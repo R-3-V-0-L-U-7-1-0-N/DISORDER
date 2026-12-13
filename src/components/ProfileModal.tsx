@@ -91,6 +91,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [authPassword, setAuthPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
+  const [authNoticeTone, setAuthNoticeTone] = useState<'info' | 'success' | 'error'>('info');
   const [cloudCheckBusy, setCloudCheckBusy] = useState(false);
   const [cloudCheckResult, setCloudCheckResult] = useState<CloudUsernameCheckResult | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
@@ -258,25 +260,59 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const handleOAuth = async (provider: 'google' | 'discord') => {
     if (!cloudAuth || !isCloudConfigured) return;
+    setAuthNotice('');
     setAuthBusy(true);
     const res =
       provider === 'google'
         ? await cloudAuth.signInWithGoogle()
         : await cloudAuth.signInWithDiscord();
     setAuthBusy(false);
-    setNotice(isAr ? res.messageAr : res.messageEn, res.ok ? 'success' : 'error');
+    const msg = isAr ? res.messageAr : res.messageEn;
+    const tone = res.ok ? 'success' : 'error';
+    setAuthNotice(msg);
+    setAuthNoticeTone(tone);
+    setNotice(msg, tone);
   };
 
   const handleUsernameAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cloudAuth || !isCloudConfigured) return;
+    if (!cloudAuth || !isCloudConfigured) {
+      const msg = isAr
+        ? 'الربط السحابي غير مفعّل حاليًا — تأكد من إعدادات Supabase.'
+        : 'Cloud authentication is not configured right now.';
+      setAuthNotice(msg);
+      setAuthNoticeTone('error');
+      setNotice(msg, 'error');
+      return;
+    }
+    if (!authUsername.trim() || !authPassword) {
+      const msg = isAr ? 'أدخل @Username وكلمة المرور أولاً.' : 'Enter both @Username and password first.';
+      setAuthNotice(msg);
+      setAuthNoticeTone('error');
+      setNotice(msg, 'error');
+      return;
+    }
+    if (authMode === 'signup' && authPassword.length < 8) {
+      const msg = isAr
+        ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.'
+        : 'Password must be at least 8 characters.';
+      setAuthNotice(msg);
+      setAuthNoticeTone('error');
+      setNotice(msg, 'error');
+      return;
+    }
+    setAuthNotice('');
     setAuthBusy(true);
     const res =
       authMode === 'signup'
         ? await cloudAuth.signUpWithUsername(authUsername, authPassword)
         : await cloudAuth.signInWithUsername(authUsername, authPassword);
     setAuthBusy(false);
-    setNotice(isAr ? res.messageAr : res.messageEn, res.ok ? 'success' : 'error');
+    const msg = isAr ? res.messageAr : res.messageEn;
+    const tone = res.ok ? 'success' : 'error';
+    setAuthNotice(msg);
+    setAuthNoticeTone(tone);
+    setNotice(msg, tone);
     if (res.ok) {
       setAuthPassword('');
       if (res.username) setUsernameInput(res.username);
@@ -938,7 +974,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <div className="inline-flex rounded-lg bg-zinc-950 border border-zinc-800 p-0.5 text-[10px] font-bold">
                     <button
                       type="button"
-                      onClick={() => setAuthMode('signup')}
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setAuthNotice('');
+                      }}
                       className={`px-2 py-1 rounded-md cursor-pointer transition ${
                         authMode === 'signup' ? 'bg-amber-500/25 text-amber-200' : 'text-zinc-400'
                       }`}
@@ -947,7 +986,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setAuthMode('signin')}
+                      onClick={() => {
+                        setAuthMode('signin');
+                        setAuthNotice('');
+                      }}
                       className={`px-2 py-1 rounded-md cursor-pointer transition ${
                         authMode === 'signin' ? 'bg-sky-500/25 text-sky-200' : 'text-zinc-400'
                       }`}
@@ -957,7 +999,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </div>
                 </div>
 
-                <form onSubmit={(e) => void handleUsernameAuthSubmit(e)} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <form noValidate onSubmit={(e) => void handleUsernameAuthSubmit(e)} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div className="flex items-center rounded-xl bg-zinc-950 border border-zinc-700 px-2.5">
                     <span className="font-mono font-bold text-amber-300 text-xs">@</span>
                     <input
@@ -965,7 +1007,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       type="text"
                       maxLength={20}
                       value={authUsername}
-                      onChange={(e) => setAuthUsername(e.target.value)}
+                      onChange={(e) => {
+                        setAuthUsername(e.target.value);
+                        if (authNotice) setAuthNotice('');
+                      }}
                       placeholder="el_patron_99"
                       className="w-full min-h-[38px] bg-transparent px-1.5 text-xs font-mono text-zinc-100 outline-none"
                     />
@@ -974,9 +1019,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <input
                       data-auth-password-input="true"
                       type={showPassword ? 'text' : 'password'}
-                      minLength={8}
                       value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
+                      onChange={(e) => {
+                        setAuthPassword(e.target.value);
+                        if (authNotice) setAuthNotice('');
+                      }}
                       placeholder={isAr ? 'كلمة المرور (8+ أحرف)' : 'Password (8+ chars)'}
                       className="w-full min-h-[38px] bg-transparent text-xs text-zinc-100 outline-none"
                     />
@@ -1011,6 +1058,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </span>
                   </button>
                 </form>
+
+                {authNotice && (
+                  <div
+                    role="alert"
+                    data-auth-feedback="true"
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                      authNoticeTone === 'success'
+                        ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-200'
+                        : authNoticeTone === 'error'
+                        ? 'bg-rose-950/40 border-rose-500/45 text-rose-200'
+                        : 'bg-zinc-900 border-zinc-700 text-amber-200'
+                    }`}
+                  >
+                    {authNotice}
+                  </div>
+                )}
               </div>
             </div>
           )}
