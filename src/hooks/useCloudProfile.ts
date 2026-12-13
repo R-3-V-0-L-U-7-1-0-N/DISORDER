@@ -10,12 +10,16 @@ import {
   deleteCloudAccount,
   detectCloudProvider,
   fetchCloudProfileBundle,
+  getRealAccountEmail,
+  hasPremiumUsernameChange,
   mergeCloudWithLocalProfile,
   pushCloudProfile,
   signInWithOAuthProvider,
   signInWithUsernamePassword,
   signOutCloud,
   signUpWithUsernamePassword,
+  updateCloudPassword,
+  updateCloudRecoveryEmail,
 } from '../utils/cloudProfileService';
 import { PlayerProfileState } from '../utils/profileManager';
 import { getSupabaseClient, isSupabaseConfigured } from '../utils/supabaseClient';
@@ -28,6 +32,8 @@ export interface CloudProfileController {
   provider: CloudAuthProvider;
   isLinked: boolean;
   cloudUsername: string | null;
+  accountEmail: string | null;
+  hasPremiumRename: boolean;
   syncStatus: CloudSyncStatus;
   lastSyncedAt: number | null;
   checkUsername: (candidate: string) => Promise<CloudUsernameCheckResult>;
@@ -36,6 +42,8 @@ export interface CloudProfileController {
   signInWithDiscord: () => Promise<CloudAuthActionResult>;
   signUpWithUsername: (username: string, password: string) => Promise<CloudAuthActionResult>;
   signInWithUsername: (username: string, password: string) => Promise<CloudAuthActionResult>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<CloudAuthActionResult>;
+  updateEmail: (newEmail: string) => Promise<CloudAuthActionResult>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<boolean>;
   deleteAccount: () => Promise<{ ok: boolean; error?: string }>;
@@ -56,6 +64,7 @@ export function useCloudProfile({
   const [userId, setUserId] = useState<string | null>(null);
   const [provider, setProvider] = useState<CloudAuthProvider>('none');
   const [cloudUsername, setCloudUsername] = useState<string | null>(profile.username);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(configured ? 'idle' : 'offline');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
@@ -73,6 +82,7 @@ export function useCloudProfile({
         setUserId(null);
         setProvider('none');
         setCloudUsername(null);
+        setAccountEmail(null);
         setSyncStatus(configured ? 'idle' : 'offline');
         return;
       }
@@ -80,6 +90,7 @@ export function useCloudProfile({
       const detected = detectCloudProvider(user);
       setUserId(user.id);
       setProvider(detected);
+      setAccountEmail(getRealAccountEmail(user));
       setSyncStatus('syncing');
 
       try {
@@ -206,11 +217,26 @@ export function useCloudProfile({
     []
   );
 
+  const changePassword = useCallback(
+    (currentPassword: string, newPassword: string) =>
+      updateCloudPassword(currentPassword, newPassword),
+    []
+  );
+
+  const updateEmail = useCallback(async (newEmail: string): Promise<CloudAuthActionResult> => {
+    const res = await updateCloudRecoveryEmail(newEmail);
+    if (res.ok) {
+      setAccountEmail(newEmail.trim().toLowerCase());
+    }
+    return res;
+  }, []);
+
   const signOut = useCallback(async () => {
     await signOutCloud();
     setUserId(null);
     setProvider('none');
     setCloudUsername(null);
+    setAccountEmail(null);
     setSyncStatus(configured ? 'idle' : 'offline');
     onUpdateProfile((prev) => ({
       ...prev,
@@ -249,6 +275,8 @@ export function useCloudProfile({
     provider,
     isLinked,
     cloudUsername,
+    accountEmail,
+    hasPremiumRename: hasPremiumUsernameChange(profile.entitlements),
     syncStatus,
     lastSyncedAt,
     checkUsername,
@@ -257,6 +285,8 @@ export function useCloudProfile({
     signInWithDiscord,
     signUpWithUsername,
     signInWithUsername,
+    changePassword,
+    updateEmail,
     signOut,
     syncNow,
     deleteAccount,

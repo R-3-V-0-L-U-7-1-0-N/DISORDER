@@ -74,4 +74,28 @@ describe('v3.1.0 — Supabase Cloud Auth, Hybrid Login & Safe Delete Confirmatio
     expect(html).toContain('Identity');
     expect(html).not.toContain('Identity &amp; Cosmetics');
   });
+
+  it('4. Renders Account Security card (Change Password + Recovery Email) & Premium Rename policy for linked accounts', () => {
+    const linkedProfile = {
+      ...createDefaultProfile(),
+      characterName: 'El Patron',
+      accountMode: 'linked' as const,
+      username: 'el_patron',
+    };
+    const linkedHtml = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={linkedProfile}
+        initialTab="account"
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(linkedHtml).toContain('data-account-security-box="true"');
+    expect(linkedHtml).toContain('data-change-password-form="true"');
+    expect(linkedHtml).toContain('data-update-email-form="true"');
+    expect(linkedHtml).toContain('Rename is Premium');
+  });
 });

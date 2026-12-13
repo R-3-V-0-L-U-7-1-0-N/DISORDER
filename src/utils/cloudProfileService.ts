@@ -39,6 +39,7 @@ export interface CloudUsernameClaimResult {
     | 'taken'
     | 'reserved'
     | 'premium_vault'
+    | 'premium_required'
     | 'cooldown_active'
     | 'guest_not_allowed'
     | 'unauthenticated'
@@ -75,6 +76,27 @@ export interface CloudProfileRow {
   preferences?: { autoResumeLastRun?: boolean } | null;
   sync_version?: number | null;
   updated_at?: string | null;
+}
+
+export const PREMIUM_RENAME_SKUS = [
+  'bl_premium_pass',
+  'bl_username_change',
+  'bl_rename_token',
+] as const;
+
+export function hasPremiumUsernameChange(entitlements: readonly string[] | undefined): boolean {
+  if (!Array.isArray(entitlements)) return false;
+  return entitlements.some((sku) => (PREMIUM_RENAME_SKUS as readonly string[]).includes(sku));
+}
+
+export function getRealAccountEmail(user: User | null): string | null {
+  const email = typeof user?.email === 'string' ? user.email.trim() : '';
+  if (!email) return null;
+  const lower = email.toLowerCase();
+  if (lower.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || lower.endsWith('@auth.blackledger.invalid')) {
+    return null;
+  }
+  return email;
 }
 
 export function isDeleteConfirmationValid(input: string): boolean {
@@ -557,6 +579,149 @@ export async function signInWithUsernamePassword(
       code: 'error',
       messageAr: 'حدث خطأ أثناء تسجيل الدخول. حاول مجددًا.',
       messageEn: 'Sign-in error. Please try again.',
+    };
+  }
+}
+
+export async function updateCloudPassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<CloudAuthActionResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      code: 'offline',
+      messageAr: 'الربط السحابي غير مفعّل حاليًا.',
+      messageEn: 'Cloud authentication is not configured.',
+    };
+  }
+  if (newPassword.length < 8) {
+    return {
+      ok: false,
+      code: 'weak_password',
+      messageAr: 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.',
+      messageEn: 'New password must be at least 8 characters long.',
+    };
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    if (!user || !user.email) {
+      return {
+        ok: false,
+        code: 'unauthenticated',
+        messageAr: 'سجّل دخولك أولاً لتغيير كلمة المرور.',
+        messageEn: 'Sign in first to change your password.',
+      };
+    }
+
+    if (currentPassword.trim().length > 0) {
+      const { error: verifyErr } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      });
+      if (verifyErr) {
+        return {
+          ok: false,
+          code: 'invalid_current_password',
+          messageAr: 'كلمة المرور الحالية غير صحيحة.',
+          messageEn: 'Current password is incorrect.',
+        };
+      }
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      return {
+        ok: false,
+        code: 'update_error',
+        messageAr: `تعذر تحديث كلمة المرور: ${error.message}`,
+        messageEn: `Failed to update password: ${error.message}`,
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'password_updated',
+      messageAr: 'تم تحديث كلمة المرور بنجاح.',
+      messageEn: 'Password updated successfully.',
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'error',
+      messageAr: 'حدث خطأ أثناء تحديث كلمة المرور.',
+      messageEn: 'Unexpected error while updating password.',
+    };
+  }
+}
+
+export async function updateCloudRecoveryEmail(
+  rawEmail: string
+): Promise<CloudAuthActionResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      code: 'offline',
+      messageAr: 'الربط السحابي غير مفعّل حاليًا.',
+      messageEn: 'Cloud authentication is not configured.',
+    };
+  }
+  const email = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      ok: false,
+      code: 'invalid_email',
+      messageAr: 'أدخل بريدًا إلكترونيًا صالحًا.',
+      messageEn: 'Enter a valid email address.',
+    };
+  }
+  if (email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || email.endsWith('@auth.blackledger.invalid')) {
+    return {
+      ok: false,
+      code: 'invalid_email',
+      messageAr: 'لا يمكن استخدام نطاق داخلي كبريد استرداد.',
+      messageEn: 'Cannot use an internal domain as a recovery email.',
+    };
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const user = sessionData.session?.user ?? null;
+    if (!user) {
+      return {
+        ok: false,
+        code: 'unauthenticated',
+        messageAr: 'سجّل دخولك أولاً لربط البريد الإلكتروني.',
+        messageEn: 'Sign in first to link a recovery email.',
+      };
+    }
+
+    const { error } = await supabase.auth.updateUser({ email });
+    if (error) {
+      return {
+        ok: false,
+        code: 'update_error',
+        messageAr: `تعذر تحديث البريد الإلكتروني: ${error.message}`,
+        messageEn: `Failed to update email: ${error.message}`,
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'email_updated',
+      messageAr: `تم ربط/تحديث البريد الإلكتروني إلى ${email} بنجاح (يبقى تسجيل الدخول بـ @Username يعمل كالمعتاد).`,
+      messageEn: `Recovery email updated to ${email} (@Username sign-in continues to work as normal).`,
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'error',
+      messageAr: 'حدث خطأ أثناء تحديث البريد الإلكتروني.',
+      messageEn: 'Unexpected error while updating email.',
     };
   }
 }

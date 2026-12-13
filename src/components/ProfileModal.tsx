@@ -93,6 +93,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
   const [authNoticeTone, setAuthNoticeTone] = useState<'info' | 'success' | 'error'>('info');
+  const [curPasswordInput, setCurPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [emailInput, setEmailInput] = useState(cloudAuth?.accountEmail || '');
+  const [securityBusy, setSecurityBusy] = useState(false);
+  const [securityNotice, setSecurityNotice] = useState('');
+  const [securityNoticeTone, setSecurityNoticeTone] = useState<'info' | 'success' | 'error'>('info');
   const [cloudCheckBusy, setCloudCheckBusy] = useState(false);
   const [cloudCheckResult, setCloudCheckResult] = useState<CloudUsernameCheckResult | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
@@ -223,6 +229,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       );
       return;
     }
+    if (res.code === 'premium_required') {
+      setNotice(
+        isAr
+          ? 'تغيير @Username بعد الحجز الأول ميزة Premium — أول اختيار مجاني، والتغيير اللاحق يتطلب تفعيل Premium.'
+          : 'Changing an existing @Username is a Premium feature — your first handle is free; later renames require Premium.',
+        'error'
+      );
+      return;
+    }
     if (res.code === 'premium_vault') {
       const tier = (res.tier || 'rare').toUpperCase();
       setNotice(
@@ -271,7 +286,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     const tone = res.ok ? 'success' : 'error';
     setAuthNotice(msg);
     setAuthNoticeTone(tone);
-    setNotice(msg, tone);
   };
 
   const handleUsernameAuthSubmit = async (e: React.FormEvent) => {
@@ -282,14 +296,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         : 'Cloud authentication is not configured right now.';
       setAuthNotice(msg);
       setAuthNoticeTone('error');
-      setNotice(msg, 'error');
       return;
     }
     if (!authUsername.trim() || !authPassword) {
       const msg = isAr ? 'أدخل @Username وكلمة المرور أولاً.' : 'Enter both @Username and password first.';
       setAuthNotice(msg);
       setAuthNoticeTone('error');
-      setNotice(msg, 'error');
       return;
     }
     if (authMode === 'signup' && authPassword.length < 8) {
@@ -298,7 +310,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         : 'Password must be at least 8 characters.';
       setAuthNotice(msg);
       setAuthNoticeTone('error');
-      setNotice(msg, 'error');
       return;
     }
     setAuthNotice('');
@@ -312,11 +323,48 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     const tone = res.ok ? 'success' : 'error';
     setAuthNotice(msg);
     setAuthNoticeTone(tone);
-    setNotice(msg, tone);
     if (res.ok) {
       setAuthPassword('');
       if (res.username) setUsernameInput(res.username);
     }
+  };
+
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cloudAuth || !isCloudConfigured) return;
+    if (newPasswordInput.length < 8) {
+      setSecurityNotice(
+        isAr ? 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.' : 'New password must be at least 8 characters.'
+      );
+      setSecurityNoticeTone('error');
+      return;
+    }
+    setSecurityNotice('');
+    setSecurityBusy(true);
+    const res = await cloudAuth.changePassword(curPasswordInput, newPasswordInput);
+    setSecurityBusy(false);
+    setSecurityNotice(isAr ? res.messageAr : res.messageEn);
+    setSecurityNoticeTone(res.ok ? 'success' : 'error');
+    if (res.ok) {
+      setCurPasswordInput('');
+      setNewPasswordInput('');
+    }
+  };
+
+  const handleUpdateEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cloudAuth || !isCloudConfigured) return;
+    if (!emailInput.trim()) {
+      setSecurityNotice(isAr ? 'أدخل البريد الإلكتروني أولاً.' : 'Enter an email address first.');
+      setSecurityNoticeTone('error');
+      return;
+    }
+    setSecurityNotice('');
+    setSecurityBusy(true);
+    const res = await cloudAuth.updateEmail(emailInput);
+    setSecurityBusy(false);
+    setSecurityNotice(isAr ? res.messageAr : res.messageEn);
+    setSecurityNoticeTone(res.ok ? 'success' : 'error');
   };
 
   const handleConfirmAccountDelete = async () => {
@@ -1078,7 +1126,106 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           )}
 
-          {/* Unique @Username Live Checker & Claimer */}
+          {/* Account Security: Change Password & Link/Change Recovery Email (Linked Accounts) */}
+          {isLinkedAccount && (
+            <div
+              data-account-security-box="true"
+              className="rounded-2xl border border-white/[0.08] bg-zinc-900/65 p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{isAr ? 'أمان الحساب (كلمة المرور والبريد الإلكتروني)' : 'Account Security (Password & Recovery Email)'}</span>
+                </div>
+                {cloudAuth?.accountEmail && (
+                  <span className="text-[10px] font-mono text-emerald-300 truncate max-w-[200px]">
+                    {cloudAuth.accountEmail}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <form
+                  noValidate
+                  data-change-password-form="true"
+                  onSubmit={(e) => void handleChangePasswordSubmit(e)}
+                  className="space-y-2 rounded-xl bg-zinc-950/70 border border-zinc-800 p-3"
+                >
+                  <div className="text-[11px] font-bold text-zinc-300">
+                    {isAr ? 'تغيير كلمة المرور' : 'Change Password'}
+                  </div>
+                  <input
+                    type="password"
+                    value={curPasswordInput}
+                    onChange={(e) => setCurPasswordInput(e.target.value)}
+                    placeholder={isAr ? 'كلمة المرور الحالية' : 'Current password'}
+                    className="w-full min-h-[36px] rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 text-xs text-zinc-100 outline-none focus:border-amber-500"
+                  />
+                  <input
+                    type="password"
+                    value={newPasswordInput}
+                    onChange={(e) => setNewPasswordInput(e.target.value)}
+                    placeholder={isAr ? 'كلمة المرور الجديدة (8+ أحرف)' : 'New password (8+ chars)'}
+                    className="w-full min-h-[36px] rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 text-xs text-zinc-100 outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!isCloudConfigured || securityBusy}
+                    className="w-full min-h-[34px] rounded-lg bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-40 border border-amber-500/45 text-amber-200 font-bold text-xs cursor-pointer transition"
+                  >
+                    {isAr ? 'تحديث كلمة المرور' : 'Update Password'}
+                  </button>
+                </form>
+
+                <form
+                  noValidate
+                  data-update-email-form="true"
+                  onSubmit={(e) => void handleUpdateEmailSubmit(e)}
+                  className="space-y-2 rounded-xl bg-zinc-950/70 border border-zinc-800 p-3 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="text-[11px] font-bold text-zinc-300">
+                      {isAr ? 'ربط أو تغيير بريد الاسترداد' : 'Link / Change Recovery Email'}
+                    </div>
+                    <p className="text-[10px] text-zinc-400 leading-snug">
+                      {isAr
+                        ? 'اختياري لاسترداد الحساب لاحقًا — يظل الدخول بـ @Username يعمل كالمعتاد.'
+                        : 'Optional for future account recovery — @Username sign-in stays active.'}
+                    </p>
+                    <input
+                      type="email"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      placeholder="boss@example.com"
+                      className="w-full min-h-[36px] rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 text-xs text-zinc-100 outline-none focus:border-sky-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!isCloudConfigured || securityBusy}
+                    className="w-full min-h-[34px] rounded-lg bg-sky-500/20 hover:bg-sky-500/35 disabled:opacity-40 border border-sky-500/45 text-sky-200 font-bold text-xs cursor-pointer transition"
+                  >
+                    {isAr ? 'حفظ البريد الإلكتروني' : 'Save Email'}
+                  </button>
+                </form>
+              </div>
+
+              {securityNotice && (
+                <div
+                  role="alert"
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                    securityNoticeTone === 'success'
+                      ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-200'
+                      : 'bg-rose-950/40 border-rose-500/45 text-rose-200'
+                  }`}
+                >
+                  {securityNotice}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Unique @Username Live Checker & Claimer (First claim free; subsequent renames require Premium) */}
           <div className="rounded-2xl border border-white/[0.08] bg-zinc-900/65 p-4 space-y-3">
             <div className="space-y-1.5">
               <label
@@ -1086,8 +1233,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 className="block text-xs font-bold text-zinc-200"
               >
                 {isAr
-                  ? 'فحص وحجز المعرّف الفريد (@Username) — تهدئة 30 يومًا'
-                  : 'Unique Handle Checker & Claim (@Username) — 30-Day Cooldown'}
+                  ? 'فحص وحجز المعرّف الفريد (@Username) — الحجز الأول مجاني • التغيير ميزة Premium'
+                  : 'Unique Handle Checker & Claim (@Username) — First Claim Free • Rename is Premium'}
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex-1 min-w-[180px] flex items-center rounded-xl bg-zinc-950 border border-zinc-700 px-3">
