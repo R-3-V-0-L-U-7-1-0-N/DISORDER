@@ -81,7 +81,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [previewAvatarId, setPreviewAvatarId] = useState<string | null>(null);
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [achFilter, setAchFilter] = useState<'all' | AchievementCategory>('all');
-  const [usernameInput, setUsernameInput] = useState(profile.username || '');
+  const [usernameInput, setUsernameInput] = useState('');
   const [accountNotice, setAccountNotice] = useState('');
   const [accountNoticeTone, setAccountNoticeTone] = useState<'info' | 'success' | 'error'>('info');
 
@@ -128,6 +128,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const currentHandle = cloudAuth?.cloudUsername || profile.username || null;
   const hasExistingUsername = Boolean(currentHandle);
   const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename);
+  const isSameAsCurrentHandle = Boolean(
+    currentHandle && usernameCheck.normalized && usernameCheck.normalized === currentHandle.toLowerCase()
+  );
   const activeProviderLabel =
     cloudAuth?.provider === 'google'
       ? 'Google'
@@ -224,13 +227,31 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   const handleClaimCloudUsername = async () => {
     if (!cloudAuth || !isCloudConfigured) return;
+    if (isSameAsCurrentHandle && currentHandle) {
+      setRenameNotice(
+        isAr
+          ? `هذا هو معرّفك الحالي بالفعل (@${currentHandle}) — أدخل معرّفًا جديدًا مختلفًا.`
+          : `That is already your current handle (@${currentHandle}) — enter a different @Username.`
+      );
+      setRenameNoticeTone('info');
+      return;
+    }
     setRenameNotice('');
     setClaimBusy(true);
     const res = await cloudAuth.claimUsername(usernameInput);
     setClaimBusy(false);
+    if (res.code === 'unchanged') {
+      setRenameNotice(
+        isAr
+          ? `هذا هو معرّفك الحالي بالفعل (@${res.username || currentHandle}) — لم يتم إجراء أي تغيير.`
+          : `That is already your current handle (@${res.username || currentHandle}) — no change was made.`
+      );
+      setRenameNoticeTone('info');
+      return;
+    }
     if (res.ok && res.username) {
-      setUsernameInput(res.username);
-      setCloudCheckResult({ available: true, normalized: res.username, code: 'ok' });
+      setUsernameInput('');
+      setCloudCheckResult(null);
       setRenameNotice(
         isAr
           ? hasExistingUsername
@@ -1409,7 +1430,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <button
                   type="button"
                   data-claim-username-btn="true"
-                  disabled={!isCloudConfigured || claimBusy || !usernameCheck.valid}
+                  disabled={!isCloudConfigured || claimBusy || !usernameCheck.valid || isSameAsCurrentHandle}
                   onClick={() => void handleClaimCloudUsername()}
                   className={`min-h-[38px] px-3.5 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition disabled:opacity-50 cursor-pointer ${
                     hasExistingUsername
@@ -1436,13 +1457,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               {usernameInput.trim().length > 0 && !cloudCheckResult && (
                 <div
-                  data-username-validation={usernameCheck.valid ? 'valid' : 'invalid'}
+                  data-username-validation={
+                    isSameAsCurrentHandle ? 'unchanged' : usernameCheck.valid ? 'valid' : 'invalid'
+                  }
                   className={`text-[11px] font-mono ${
-                    usernameCheck.valid ? 'text-emerald-400' : 'text-rose-400'
+                    isSameAsCurrentHandle
+                      ? 'text-amber-300'
+                      : usernameCheck.valid
+                      ? 'text-emerald-400'
+                      : 'text-rose-400'
                   }`}
                 >
-                  {isAr ? usernameCheck.reasonAr : usernameCheck.reasonEn}
-                  {usernameCheck.valid ? ` (@${usernameCheck.normalized})` : ''}
+                  {isSameAsCurrentHandle
+                    ? isAr
+                      ? `هذا هو معرّفك الحالي بالفعل (@${currentHandle}) — اكتب معرّفًا جديدًا.`
+                      : `Already your current handle (@${currentHandle}) — enter a different @Username.`
+                    : (
+                      <>
+                        {isAr ? usernameCheck.reasonAr : usernameCheck.reasonEn}
+                        {usernameCheck.valid ? ` (@${usernameCheck.normalized})` : ''}
+                      </>
+                    )}
                 </div>
               )}
 

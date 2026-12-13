@@ -172,7 +172,7 @@ export function useCloudProfile({
   const claimUsername = useCallback(
     async (newUsername: string): Promise<CloudUsernameClaimResult> => {
       const res = await claimUsernameCloud(newUsername);
-      if (res.ok && res.username) {
+      if (res.ok && res.username && res.code !== 'unchanged') {
         const claimed = res.username;
         setCloudUsername(claimed);
         onUpdateProfile((prev) => ({
