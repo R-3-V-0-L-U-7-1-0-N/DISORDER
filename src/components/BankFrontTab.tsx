@@ -403,7 +403,12 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               )}
               {front.dailyUpkeep > 0 && (
                 <span className="text-amber-300">
-                  {isAr ? 'تشغيل:' : 'Upkeep:'} ${front.dailyUpkeep.toLocaleString()}/d
+                  {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(front.dailyUpkeep * diff.upkeepMult).toLocaleString()}/d
+                  {diff.upkeepMult !== 1 && (
+                    <span className="text-zinc-500">
+                      {' '}({isAr ? `أساسي $${front.dailyUpkeep.toLocaleString()}` : `base $${front.dailyUpkeep.toLocaleString()}`})
+                    </span>
+                  )}
                 </span>
               )}
             </div>
@@ -572,7 +577,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 {Math.round(cargo.customsReduction * 100)}%
               </span>
               <span>
-                {isAr ? 'تشغيل:' : 'Upkeep:'} ${cargo.dailyUpkeep.toLocaleString()}/d
+                {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(cargo.dailyUpkeep * diff.upkeepMult).toLocaleString()}/d
               </span>
             </div>
           </div>
@@ -694,6 +699,11 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 type="button"
                 disabled={!canStreetHustle}
                 onClick={onStreetHustle}
+                title={
+                  isAr
+                    ? 'متاحة فقط عندما يقل إجمالي سيولتك (الكاش + الجاري + الأوفشور) عن $500 بدون بضائع أو مصانع'
+                    : 'Available only when total funds (Cash + Checking + Offshore) are under $500 with no cargo, stash stock, or facilities'
+                }
                 className="min-h-[42px] md:min-h-0 bg-amber-950/50 hover:bg-amber-900/60 disabled:opacity-30 border border-amber-500/40 text-amber-200 py-1.5 px-2 rounded-lg font-bold cursor-pointer"
               >
                 {isAr ? 'شغلانة شارع (+$1,000)' : 'Street Hustle (+$1,000)'}
@@ -703,6 +713,13 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             {!loanStatus.eligible && loanStatus.lockReasonEn && (
               <div className="text-[10px] text-zinc-500 leading-snug">
                 {isAr ? loanStatus.lockReasonAr : loanStatus.lockReasonEn}
+              </div>
+            )}
+            {diff.allowStreetHustle && !canStreetHustle && (
+              <div className="text-[10px] text-zinc-500 leading-snug">
+                {isAr
+                  ? 'شغلانة الشارع: تتطلب أقل من $500 إجمالي سيولة (كاش + جاري + أوفشور) و0 بضائع/مصانع.'
+                  : 'Street Hustle: requires under $500 total funds (Cash + Checking + Offshore) and zero cargo/facilities.'}
               </div>
             )}
           </div>
@@ -1025,10 +1042,18 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                         {isAr ? `استحقاق ي${loan.dueDay}` : `Due D${loan.dueDay}`}
                       </span>
                     </div>
+                    <label
+                      htmlFor={`credit-repay-${loan.id}`}
+                      className="block text-[10px] text-zinc-400"
+                    >
+                      {isAr ? 'مبلغ السداد ($)' : 'Repayment Amount ($)'}
+                    </label>
                     <div className="flex items-center gap-1.5">
                       <input
+                        id={`credit-repay-${loan.id}`}
                         type="number"
                         inputMode="numeric"
+                        aria-label={isAr ? 'مبلغ سداد القرض البنكي ($)' : 'Bank credit repayment amount ($)'}
                         min={1}
                         max={loan.remainingBalance}
                         value={customPayRaw}
@@ -1068,13 +1093,18 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               </h3>
               <p className="text-[11px] text-zinc-400 mt-0.5">
                 {isAr
-                  ? 'أقرض من كامل سيولتك أو الأوفشور حتى $5B (1–365 يومًا • حتى 250%) وحدّد وجهة استرداد أموالك بنفسك.'
-                  : 'Lend from local liquidity or Offshore up to $5B (1–365d • up to 250%) and choose exact repayment account.'}
+                  ? 'إقراض استراتيجي محكوم بسقف محفظة حسب الرتبة (حتى $50M للعقد و$150M للمحفظة • 7–90 يومًا) مع خيار وجهة السداد.'
+                  : 'Rank-capped underworld lending (up to $50M/contract & $150M portfolio • 7–90d) with custom repayment routing.'}
               </p>
             </div>
-            <span className="font-mono text-[10px] px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-300">
-              {lendPrev.activeCount}/{lendPrev.maxActive} {isAr ? 'عقود' : 'active'}
-            </span>
+            <div className="flex flex-col items-end gap-1 font-mono text-[10px]">
+              <span className="px-2 py-0.5 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-300">
+                {lendPrev.activeCount}/{lendPrev.maxActive} {isAr ? 'عقود' : 'active'}
+              </span>
+              <span className="text-[9px] text-zinc-400">
+                {isAr ? 'المحفظة:' : 'Portfolio:'} ${lendPrev.activeExposure.toLocaleString('en-US')} / ${lendPrev.portfolioCap.toLocaleString('en-US')}
+              </span>
+            </div>
           </div>
 
           {/* 4 Empire-Scale Borrower Tiers ($1K .. $5B) */}
@@ -1109,7 +1139,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                     {isAr ? tSpec.nameAr : tSpec.nameEn}
                   </div>
                   <div className="font-mono text-[9px] opacity-85">
-                    {fmtCap(tSpec.minAmount)}–{fmtCap(tSpec.maxAmount)}
+                    R{tSpec.minRank}+ • {fmtCap(tSpec.minAmount)}–{fmtCap(tSpec.maxAmount)}
                   </div>
                 </button>
               );
@@ -1251,7 +1281,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 className="w-full min-h-[42px] md:min-h-[36px] bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 font-mono text-base md:text-xs text-zinc-100"
               />
               <div className="flex items-center gap-1 mt-1 font-mono text-[9px]">
-                {[7, 30, 90, 180].map((d) => (
+                {[7, 14, 30, 60, 90].map((d) => (
                   <button
                     key={d}
                     type="button"
@@ -1418,7 +1448,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                           onClick={() => onResolveDefaultedLoan(c.id, 'extend')}
                           className="min-h-[38px] md:min-h-[32px] px-2 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 disabled:opacity-35 text-amber-100 border border-amber-500/40 font-bold text-[10px] cursor-pointer"
                         >
-                          {isAr ? 'تمديد +20%' : 'Roll +20%'}
+                          {isAr ? 'تمديد +12%' : 'Roll +12%'}
                         </button>
                         <button
                           type="button"

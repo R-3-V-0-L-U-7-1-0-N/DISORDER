@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Factory,
@@ -53,6 +53,19 @@ export const CargoModal: React.FC<Props> = ({
   const [stashQtyInput, setStashQtyInput] = useState<string>('1');
   const [globalWithdrawId, setGlobalWithdrawId] = useState<string | null>(null);
   const [globalWithdrawInput, setGlobalWithdrawInput] = useState<string>('1');
+  // QA-04 Fix: Guard against rapid double-tap selling the next commodity row that reflows into the same screen coordinate
+  const lastRowDepletionRef = useRef<{ cid: string; ts: number } | null>(null);
+  const handleSafeSellHere = (cid: string, sellQty: number, ownedQty: number) => {
+    const now = Date.now();
+    const prev = lastRowDepletionRef.current;
+    if (prev && prev.cid !== cid && now - prev.ts < 450) {
+      return;
+    }
+    if (sellQty >= ownedQty) {
+      lastRowDepletionRef.current = { cid, ts: now };
+    }
+    onSell(cid, sellQty);
+  };
 
   if (!open) return null;
 
@@ -408,7 +421,7 @@ export const CargoModal: React.FC<Props> = ({
                             <button
                               type="button"
                               disabled={isBlocked || layingLow || maxSellHere <= 0}
-                              onClick={() => onSell(cid, maxSellHere)}
+                              onClick={() => handleSafeSellHere(cid, maxSellHere, inv.qty)}
                               className="min-h-[36px] flex-1 inline-flex items-center justify-center gap-1 bg-amber-600/20 hover:bg-amber-600/35 disabled:opacity-35 disabled:cursor-not-allowed text-amber-300 border border-amber-500/40 px-2.5 py-1 rounded-lg font-bold cursor-pointer"
                             >
                               {layingLow && <Lock className="w-3 h-3 shrink-0" />}

@@ -52,6 +52,7 @@ import {
 } from '../engine/underworld';
 import { ProfileAvatar } from './ProfileAvatar';
 import { RankEmblem } from './RankEmblem';
+import { ModalShell } from './ui/ModalShell';
 import { OverlayPortal } from './ui/OverlayPortal';
 import { formatMoney } from '../utils/format';
 import { useDraggable } from '../hooks/useDraggable';
@@ -186,7 +187,6 @@ export const TopBar: React.FC<Props> = React.memo(({
   const [debtModalOpen, setDebtModalOpen] = useState(false);
   const [customDebtAmt, setCustomDebtAmt] = useState<string>('');
   const [surrenderModalOpen, setSurrenderModalOpen] = useState(false);
-  const debtDrag = useDraggable({ enabled: debtModalOpen, resetKey: debtModalOpen });
   const surrenderDrag = useDraggable({ enabled: surrenderModalOpen, resetKey: surrenderModalOpen });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
@@ -280,8 +280,13 @@ export const TopBar: React.FC<Props> = React.memo(({
     }
   };
 
+  const isOpeningGrace =
+    (state.difficulty === 'hard' || state.difficulty === 'legendary') && state.day <= 4;
+  const effectiveDebtInterestRate = isOpeningGrace
+    ? (state.debtInterestRate || 0) * 0.5
+    : state.debtInterestRate || 0;
   const remainingDebtPreview = Math.max(0, state.debt - parsedAmount);
-  const dailyInterestSaved = Math.round(parsedAmount * (state.debtInterestRate || 0));
+  const dailyInterestSaved = Math.round(parsedAmount * effectiveDebtInterestRate);
 
   const previewDirtyAfterDebt =
     state.dirtyCash >= parsedAmount ? state.dirtyCash - parsedAmount : 0;
@@ -341,9 +346,9 @@ export const TopBar: React.FC<Props> = React.memo(({
               </button>
             )}
             <div className="flex-1 min-w-0 space-y-1.5">
-          {/* Row 1: Rank, Day, Full City Name, Live Badges & Menu */}
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1.5 min-w-0">
+          {/* Row 1: Rank, Day, Full City Name, Live Badges & Menu (QA-02/BL-07 zero overlap) */}
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
               {!onOpenProfile && (
                 <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
                   BL
@@ -362,7 +367,10 @@ export const TopBar: React.FC<Props> = React.memo(({
                 <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
                 <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
               </button>
-              <span className="text-[11px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 shrink-0">
+              <span
+                data-mobile-day-pill="true"
+                className="text-[10px] sm:text-[11px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 shrink-0 whitespace-nowrap"
+              >
                 {isAr ? `ي${state.day}` : `D${state.day}`}
                 {state.maxDays ? `/${state.maxDays}` : ''}
               </span>
@@ -387,33 +395,12 @@ export const TopBar: React.FC<Props> = React.memo(({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               {isOnline && (
                 <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
                   {roomCode || 'MP'}
                 </span>
-              )}
-              {!isOnline && !tutorialActive && onRewindDay && rewindTargetDay !== null && (
-                <button
-                  type="button"
-                  data-topbar-rewind="mobile"
-                  onClick={onRewindDay}
-                  title={
-                    isAr
-                      ? `العودة بالزمن إلى اليوم ${rewindTargetDay} (محفوظ ${rewindDepth} أيام)`
-                      : `Rewind time to Day ${rewindTargetDay} (${rewindDepth}d saved)`
-                  }
-                  aria-label={
-                    isAr
-                      ? `العودة بالزمن إلى اليوم ${rewindTargetDay}`
-                      : `Rewind to Day ${rewindTargetDay}`
-                  }
-                  className="inline-flex items-center gap-1 min-h-[36px] text-[10px] font-mono font-black px-2 py-1 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
-                >
-                  <RotateCcw className="w-3 h-3 text-amber-300 shrink-0" />
-                  <span>{isAr ? `ي${rewindTargetDay}` : `D${rewindTargetDay}`}</span>
-                </button>
               )}
               {onToggleTheme && (
                 <button
@@ -504,6 +491,7 @@ export const TopBar: React.FC<Props> = React.memo(({
               </button>
               <button
                 type="button"
+                data-topbar-menu="mobile"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
                 className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
@@ -513,8 +501,29 @@ export const TopBar: React.FC<Props> = React.memo(({
             </div>
           </div>
 
-          {/* Row 2: Dedicated Tactical Security & Cargo Strip (Zero Overlap) */}
-          <div className="flex items-center gap-1.5">
+          {/* Row 2: Dedicated Tactical Security, Rewind & Cargo Strip (Zero Overlap even at 320px) */}
+          <div className="flex items-center gap-1 flex-wrap sm:flex-nowrap">
+            {!isOnline && !tutorialActive && onRewindDay && rewindTargetDay !== null && (
+              <button
+                type="button"
+                data-topbar-rewind="mobile"
+                onClick={onRewindDay}
+                title={
+                  isAr
+                    ? `العودة بالزمن إلى اليوم ${rewindTargetDay} (محفوظ ${rewindDepth} أيام)`
+                    : `Rewind time to Day ${rewindTargetDay} (${rewindDepth}d saved)`
+                }
+                aria-label={
+                  isAr
+                    ? `العودة بالزمن إلى اليوم ${rewindTargetDay}`
+                    : `Rewind to Day ${rewindTargetDay}`
+                }
+                className="inline-flex items-center gap-1 min-h-[32px] text-[10px] font-mono font-black px-1.5 py-0.5 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
+              >
+                <RotateCcw className="w-3 h-3 text-amber-300 shrink-0" />
+                <span>{isAr ? `ي${rewindTargetDay}` : `D${rewindTargetDay}`}</span>
+              </button>
+            )}
             <button
               type="button"
               data-tour="topbar-heat"
@@ -711,9 +720,9 @@ export const TopBar: React.FC<Props> = React.memo(({
             <div className="flex-1 min-w-0">
           {/* Tier 1: Single-Row Luxury Noir Bar — Identity (Start) | Unified Controls + Run Menu (End) */}
           <div className="py-2 flex items-center justify-between gap-2">
-            {/* Start: Brand, Rank Crest, Persistent Day/City & Unobstructed Difficulty Badge (BL-03) */}
-            <div className="flex items-center gap-1.5 xl:gap-2 min-w-0 shrink">
-              <h1 className="font-display text-sm xl:text-base font-extrabold tracking-[0.12em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
+            {/* Start: Brand, Rank Crest, Persistent Day/City & Unobstructed Difficulty Badge (BL-01/BL-03) */}
+            <div className="flex items-center gap-1.5 xl:gap-2 min-w-0 flex-1 overflow-hidden">
+              <h1 className="font-display text-xs xl:text-base font-extrabold tracking-[0.08em] xl:tracking-[0.12em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
                 BLACK LEDGER
               </h1>
 
@@ -747,14 +756,14 @@ export const TopBar: React.FC<Props> = React.memo(({
 
               <p
                 data-desktop-day-city="true"
-                className="flex items-center gap-1 text-xs text-zinc-400 min-w-0"
+                className="flex items-center gap-1 text-xs text-zinc-400 min-w-0 shrink-0"
               >
                 <span className="font-mono text-zinc-200 font-semibold shrink-0 whitespace-nowrap">
                   {isAr ? `ي${state.day}` : `D${state.day}`}
                   {state.maxDays ? `/${state.maxDays}` : '/∞'}
                 </span>
                 <span className="shrink-0">•</span>
-                <span className="text-zinc-100 font-semibold truncate max-w-[96px] xl:max-w-[130px]">
+                <span className="text-zinc-100 font-semibold truncate min-w-[44px] max-w-[84px] xl:max-w-[130px]">
                   {isAr ? city.nameAr : city.nameEn}
                 </span>
               </p>
@@ -780,8 +789,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                 >
                   {state.difficulty === 'legendary'
                     ? isAr
-                      ? 'أسطوري • IRONMAN'
-                      : 'LEGENDARY • IRONMAN'
+                      ? 'أسطوري'
+                      : 'LEGENDARY'
                     : isAr
                     ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameAr.split(' ')[0]
                     : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameEn.toUpperCase()}
@@ -2239,52 +2248,27 @@ export const TopBar: React.FC<Props> = React.memo(({
         </OverlayPortal>
       )}
 
-      {/* Custom Debt Repayment Modal (Centered Floating Modal, Portaled to z-[70]) */}
-      {isDebtModalOpen && (
-        <OverlayPortal>
-        <div
-          dir={isAr ? 'rtl' : 'ltr'}
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDebtModalOpen(false);
-          }}
-        >
-          <form
-            ref={debtDrag.setTargetRef}
-            style={debtDrag.dragStyle}
-            onSubmit={handleConfirmPayDebt}
-            className="bg-zinc-950 border border-rose-500/40 rounded-2xl max-w-md w-full max-h-[88dvh] overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-4 shadow-2xl text-xs"
-          >
-            <div
-              {...debtDrag.dragHandleProps}
-              title={isAr ? 'اسحب لتحريك النافذة' : 'Drag to move (double-click to recenter)'}
-              className="flex items-center justify-between md:cursor-grab md:active:cursor-grabbing md:select-none"
-            >
-              <div className="flex items-center gap-2">
-                <GripHorizontal className="hidden md:block w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
-                <div className="w-8 h-8 rounded-lg bg-rose-500/20 text-rose-400 flex items-center justify-center">
-                  <DollarSign className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="font-black text-sm text-zinc-100">
-                    {isAr ? 'سداد الدين (مبلغ مخصّص)' : 'Custom Debt Repayment'}
-                  </h2>
-                  <p className="text-[11px] text-zinc-400 font-mono">
-                    {isAr ? 'الفائدة اليومية:' : 'Daily Interest:'}{' '}
-                    {(state.debtInterestRate * 100).toFixed(2)}%
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDebtModalOpen(false)}
-                className="w-9 h-9 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Custom Debt Repayment Modal (ModalShell: strict Focus Trap & Focus Restore — BL-05) */}
+      <ModalShell
+        open={isDebtModalOpen}
+        onClose={() => setDebtModalOpen(false)}
+        title={isAr ? 'سداد الدين (مبلغ مخصّص)' : 'Custom Debt Repayment'}
+        subtitle={
+          isOpeningGrace
+            ? isAr
+              ? `فائدة السماح الافتتاحي (50%): ${(effectiveDebtInterestRate * 100).toFixed(2)}%/يوم (الأساسي ${(state.debtInterestRate * 100).toFixed(2)}%)`
+              : `Opening Grace Rate (50%): ${(effectiveDebtInterestRate * 100).toFixed(2)}%/d (Standard ${(state.debtInterestRate * 100).toFixed(2)}%)`
+            : isAr
+            ? `الفائدة اليومية: ${(effectiveDebtInterestRate * 100).toFixed(2)}%`
+            : `Daily Interest: ${(effectiveDebtInterestRate * 100).toFixed(2)}%`
+        }
+        icon={<DollarSign className="w-4 h-4" />}
+        tone="crimson"
+        size="sm"
+        closeLabel={isAr ? 'إغلاق' : 'Close'}
+        formOnSubmit={handleConfirmPayDebt}
+      >
+        <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-4 text-xs">
 
             {/* Debt & Cash Overview */}
             <div className="grid grid-cols-2 gap-2 font-mono">
@@ -2413,10 +2397,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                   : `Pay $${parsedAmount.toLocaleString()}`}
               </button>
             </div>
-          </form>
         </div>
-        </OverlayPortal>
-      )}
+      </ModalShell>
 
       {/* Surrender / Give Up Confirmation Modal (Centered Floating Modal, Portaled to z-[70]) */}
       {isSurrenderModalOpen && (

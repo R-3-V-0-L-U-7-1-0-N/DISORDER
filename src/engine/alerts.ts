@@ -385,8 +385,14 @@ export function computeOperationalAlerts(
     stashUpkeep +
     assetOpEx +
     (layingLow ? HEAT_OPS_CONFIG.goDarkDailyUpkeep : 0);
-  const netDailyBurn = Math.max(0, dailyFixedUpkeep - front.passiveIncome);
+  const checkingBal = Math.round(state.bank?.checking || 0);
   const pocketLiquidity = Math.round((state.dirtyCash || 0) + (state.cleanCash || 0));
+  // BL-02 Fix: Stash House upkeep can be auto-paid from Checking via spendCash(..., true),
+  // whereas core Front/Cargo/Crew upkeep draws from Pocket (Dirty + Clean) first.
+  const coreOnlyUpkeep = dailyFixedUpkeep - stashUpkeep;
+  const effectiveUpkeepFromPocket =
+    checkingBal >= stashUpkeep ? coreOnlyUpkeep : coreOnlyUpkeep + (stashUpkeep - checkingBal);
+  const netDailyBurn = Math.max(0, effectiveUpkeepFromPocket - front.passiveIncome);
   if (state.day >= 2 && netDailyBurn > 0) {
     const runwayDays = Math.floor(pocketLiquidity / netDailyBurn);
     if (runwayDays <= 3) {

@@ -356,7 +356,8 @@ export const TutorialOverlay: React.FC<Props> = ({
   const targetIsLowerBand = Boolean(
     effectiveTarget.startsWith('nav-') ||
       effectiveTarget === 'pager-advance-day' ||
-      (activeRect && activeRect.top + activeRect.height / 2 > viewport.h * 0.52)
+      effectiveTarget === 'council-petition' ||
+      (activeRect && activeRect.top + activeRect.height / 2 > viewport.h * 0.45)
   );
   // BL-01 / BL-02 Fix: Dock Academy toolbar at bottom on desktop (or when compact target is in TopBar),
   // and flip the compact coachmark card to the TOP whenever targeting bottom nav tabs (Assets/Map/etc.)!

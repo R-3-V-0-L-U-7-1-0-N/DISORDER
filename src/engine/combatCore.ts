@@ -953,11 +953,20 @@ function applyCombatCasualties(
   const ratio = deployment.totalFirepower / Math.max(1, raid.requiredFirepower);
   let baseLoss: number;
   if (won) {
+    const isApexThreat =
+      raid.agency === 'fbi' || state.difficulty === 'hard' || state.difficulty === 'legendary';
     if (
-      (ratio >= 2.0 && mitigation >= 0.3) ||
-      (ratio >= 1.8 && (raid.agency === 'police' || mitigation >= 0.15))
+      !isApexThreat &&
+      ((ratio >= 2.0 && mitigation >= 0.3) ||
+        (ratio >= 1.8 && (raid.agency === 'police' || mitigation >= 0.15)))
     ) {
       baseLoss = 0;
+    } else if (isApexThreat && ratio >= 2.0) {
+      // v3.2.0: Even overwhelming firepower faces real attrition risk against FBI or on Hard/Legendary
+      const rChip = nextRand(rng);
+      rng = rChip.nextState;
+      const chipOdds = raid.agency === 'fbi' ? 0.45 : state.difficulty === 'legendary' ? 0.35 : 0.22;
+      baseLoss = rChip.value < chipOdds ? 1 : 0;
     } else {
       baseLoss = Math.max(
         0,

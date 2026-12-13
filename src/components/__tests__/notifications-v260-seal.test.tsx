@@ -25,11 +25,15 @@ describe('v2.6.0 — Ironclad Notifications 2.0 (4-Color Priorities, Precision D
   it('1. Enforces strict Red -> Popup channel, emits Loan Default & Bank Lien alerts, and routes Moles to Agencies', () => {
     const base = createInitialState('endless', 26001, 'medium');
     const funded = issuePlayerLoan(
-      { ...base, dirtyCash: 100_000 },
+      {
+        ...base,
+        dirtyCash: 100_000,
+        reputation: { ...base.reputation!, rank: 5, rp: 1600 },
+      },
       'crew',
       50_000,
       7,
-      20
+      8
     );
     const contract = funded.bank.lendingContracts![0];
     const stressed: GameState = {

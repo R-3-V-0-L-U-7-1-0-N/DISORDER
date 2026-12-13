@@ -97,11 +97,13 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
   });
 
   it('3. Your Loan Shark Desk: blocks 3d/60% rate exploit, issues custom loan, and resolves defaults via Enforce / Roll Over / Seize', () => {
+    const init = createInitialState('90d', 90103, 'medium');
     const base: GameState = {
-      ...createInitialState('90d', 90103, 'medium'),
+      ...init,
       dirtyCash: 80_000,
+      reputation: { ...init.reputation!, rank: 5, rp: 1600 },
       gang: normalizeGangState({
-        ...createInitialState('90d', 90103, 'medium').gang,
+        ...init.gang,
         combatUnits: { soldiers: 4, sicarios: 0, militia: 0, specops: 0 },
       }),
     };
@@ -109,11 +111,11 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
     const greedy3d = getPlayerLendingPreview(base, 'merchant', 10_000, 3, 60);
     expect(greedy3d.canIssue).toBe(false);
 
-    const issued = issuePlayerLoan(base, 'crew', 20_000, 12, 22);
+    const issued = issuePlayerLoan(base, 'crew', 20_000, 12, 12);
     expect(issued.dirtyCash).toBe(60_000);
     expect(issued.bank.lendingContracts?.length).toBe(1);
     const contract = issued.bank.lendingContracts![0];
-    expect(contract.totalDue).toBe(24_400);
+    expect(contract.totalDue).toBe(22_400);
 
     const defaultedState: GameState = {
       ...issued,
@@ -125,7 +127,7 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
 
     const extended = resolveDefaultedLoan(defaultedState, contract.id, 'extend', 'player');
     expect(extended.bank.lendingContracts![0].status).toBe('active');
-    expect(extended.bank.lendingContracts![0].totalDue).toBe(Math.round(24_400 * 1.2));
+    expect(extended.bank.lendingContracts![0].totalDue).toBe(Math.round(22_400 * 1.12));
     expect(extended.bank.lendingContracts![0].extensionsUsed).toBe(1);
 
     const enforced = resolveDefaultedLoan(defaultedState, contract.id, 'enforce', 'player');
@@ -164,7 +166,7 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
     );
     expect(html).toContain('DEFAULTED');
     expect(html).toContain('Enforce');
-    expect(html).toContain('Roll +20%');
+    expect(html).toContain('Roll +12%');
     expect(html).toContain('Seize');
   });
 });

@@ -77,14 +77,14 @@ export const CODEX_PAGES: CodexPage[] = [
           'Not every dollar in Black Ledger behaves the same. Managing the pipeline from street cash to protected offshore reserves is the core of survival:',
         bulletsAr: [
           'الكاش القذر (Dirty Cash): ناتج مبيعات السوق مباشرةً وتصفية المصانع. يُستخدم أولاً في الشراء والسفر والمصاريف اليومية، لكنه مرفوض في البنك ويُصادر عند المداهمات (35% لدى الشرطة، 100% لدى الـ FBI).',
-          'الكاش النظيف (Clean Cash): ينتج من غسيل الكاش القذر عبر واجهتك الشرعية ومن الدخل السلبي اليومي. يُقبل في البنك والودائع والسندات والأوفشور، ويُستخدم تلقائيًا لتغطية أي عجز في الكاش القذر.',
-          'الحساب الجاري بالبنك (Checking): يُموّل من الكاش النظيف، وتنزل فيه تلقائيًا عوائد الودائع والسندات. يمكن للنظام السحب منه تلقائيًا للترقيات والمصانع والسفر والرشوة والكفالات، لكنه قابل للتجميد إذا خسرت محاكمة فيدرالية.',
+          'الكاش النظيف (Clean Cash): ينتج من غسيل الكاش القذر عبر واجهتك الشرعية ومن الدخل السلبي اليومي. يُقبل في الحساب الجاري والأوفشور وخط الائتمان البنكي، ويُستخدم تلقائيًا لتغطية أي عجز في الكاش القذر.',
+          'الحساب الجاري بالبنك (Checking): يُموّل من الكاش النظيف وتُصرف فيه خطوط الائتمان البنكية. يمكن للنظام السحب منه تلقائيًا للترقيات والمصانع والمخازن السرية والسفر والرشوة والكفالات، لكنه قابل للتجميد إذا خسرت محاكمة فيدرالية.',
           'حساب الأوفشور (Offshore): مُحصّن 100% ضد مداهمات الشرطة وتجميد الـ FBI. هو بوليصة التأمين الوحيدة التي تمنع خسارة الجولة إذا أُدنت في المحكمة الفيدرالية.',
         ],
         bulletsEn: [
           'Dirty Cash: Direct revenue from street sales and asset liquidation. Spent first on purchases, travel, and upkeep, but rejected by banks and seized on arrest (35% Police, 100% FBI).',
           'Clean Cash: Produced by laundering Dirty Cash through your Legal Front and from daily passive income. Accepted by the Bank and automatically covers shortfalls if Dirty Cash runs dry.',
-          'Bank Checking: Funded from Clean Cash and receives all matured CDs and bond coupons. Can auto-fund upgrades, assets, travel, bribes, and bail, but is frozen if you lose a Federal Trial.',
+          'Bank Checking: Funded from Clean Cash and receives Bank Credit Line draws (plus any legacy CD/bond maturities). Can auto-fund upgrades, assets, stash upkeep, travel, bribes, and bail, but is frozen if you lose a Federal Trial.',
           'Offshore Account: 100% immune to raids and FBI freezes. Your ultimate survival shield against Federal conviction.',
         ],
       },
@@ -100,9 +100,9 @@ export const CODEX_PAGES: CodexPage[] = [
           titleAr: 'معادلة صافي الثروة الفعلية',
           titleEn: 'Exact Net Worth Formula',
           textAr:
-            'Net Worth = Dirty + Clean + Checking + Offshore + أصول الودائع + أصول السندات + (بضاعة الجيب × النقاء) + (55% رأس مال المصانع + مخزون المصانع × النقاء) + (55% رأس مال المخازن السرية + مخزون المخازن السرية) + عروض الجملة النشطة + (السلائف × $260) − الدين.',
+            'Net Worth = Dirty + Clean + Checking + Offshore + أصول قروضك النشطة (100% للنشط / 45% للمتعثّر) + (بضاعة الجيب × السعر × النقاء) + (55% رأس مال المصانع + مخزون المصانع × السعر الأساسي × النقاء) + (55% رأس مال المخازن السرية + مخزون المخازن) + ضمانات عروض Cartel Bulk + (السلائف × $260) − الديون وخط الائتمان البنكي.',
           textEn:
-            'Net Worth = Dirty + Clean + Checking + Offshore + CD Principals + Bond Principals + (Pocket Cargo × Price × Purity) + (55% Invested Asset CapEx + Stored Asset Goods × Base Price × Purity) + (55% Stash House CapEx + Stash Stock) + Active Wholesale Lots + (Precursors × $260) − Debt.',
+            'Net Worth = Dirty + Clean + Checking + Offshore + Active Lending Principals (100% active / 45% defaulted) + (Pocket Cargo × Price × Purity) + (55% Invested Asset CapEx + Stored Asset Goods × Base Price × Purity) + (55% Stash House CapEx + Stash Stock) + Active Bulk Escrows + (Precursors × $260) − Debt − Bank Credit Owed.',
         },
       },
       {
@@ -214,7 +214,7 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyAr:
           'المدد الطويلة (1 سنة إلى 10 سنوات أو Endless) تخفّض فائدة الدين اليومية وتفتح لك المجال لبناء إمبراطورية مصانع واستثمارات بنكية طويلة الأجل. كما يمكنك الاختيار من الشريط العلوي بين «النمط الاقتصادي (Tycoon)» و«حروب الكارتيلات (Last Don Standing)»:',
         bodyEn:
-          'Longer runs (1y–10y or Endless) lower daily debt interest and reward long-term CDs, Bonds, and Tier 4 production complexes. From the Top Bar, switch between Syndicate Tycoon and Cartel War (Last Don Standing):',
+          'Longer runs (1y–10y or Endless) lower daily debt interest and reward disciplined Legal Front expansion, Loan Shark Desk lending, and Tier 4 production complexes. From the Top Bar, switch between Syndicate Tycoon and Cartel War (Last Don Standing):',
         bulletsAr: [
           'اللعب المفتوح (Open Game — الافتراضي): بدون أي شروط فوز إجبارية؛ استمتع ببناء إمبراطوريتك بحرية حتى نهاية المدة أو للأبد في Endless.',
           'أهداف الفوز القابلة للتخصيص الحر في Tycoon (من زر الكأس 🏆 في الديسكتوب والموبايل): اختر قالبًا سريعًا أو خصّص كل رقم بحرية كاملة (أي صافي ثروة من $0 حتى $1B + تشغيل/إيقاف سباق الدونات، أي رتبة 3–10، أي عدد احتكارات 1–12، قفل بدائل، أوفشور، كرسي العرّاب، وشرط $0 ديون) — مع خيار مواصلة اللعب الحر بعد الفوز!',
@@ -546,14 +546,14 @@ export const CODEX_PAGES: CodexPage[] = [
         bulletsAr: [
           'أوضاع الواجهة الشرعية (Legal Front 2.0): اختر بين «تغطية شرعية» (-25% سقف غسيل، تبريد شك مالي 1.75×)، أو «دفاتر متوازنة» (قياسي)، أو «تضخيم عدواني» (+35% سقف غسيل، +60% دخل نظيف يومي، لكن +2.5% شك مالي يوميًا).',
           'خط الائتمان البنكي المخصّص (Custom Bank Credit Line): متاح من Front Lv.2+ (Lv.3+ في الأسطوري) عندما يقل الشك المالي عن 45%. حدّد أي مبلغ من $2,000 حتى سقفك الائتماني وأي مدة من 5 إلى 60 يومًا. يُودع في الجاري بفائدة منخفضة، ويمكن سداده جزئيًا أو كليًا مبكرًا. التعثّر يفرض حجزًا بنكيًا (Bank Lien) و+28% شك مالي وبلاغ FBI، ولا يمكن تهريب أموال القرض للأوفشور.',
-          'مكتبك للإقراض الإمبراطوري (Loan Shark Desk 2.0): أقرض من كامل سيولتك المحلية (قذر ← نظيف ← جاري) أو مباشرةً من خزنة الأوفشور عبر 4 فئات (تاجر محلي حتى $5M / سمسار حتى $50M / عصابة صاعدة حتى $500M / كارتيل إقليمي حتى $5B)، بمدد من 1 إلى 365 يومًا وفوائد حتى 250% (حتى 12 عقدًا نشطًا)! أنت من يختار وجهة استرداد الفلوس لكل عقد (قذر 0% رسوم / نظيف / جاري / أوفشور). عند التعثّر اختر بين: تحصيل بالقوة، تمديد +20%، أو مصادرة ضمان (45% + ملف Kompromat حتى T3 FBI).',
-          'التحويلات المصرفية والأوفشور (Wire Pipeline): تمر الأموال عبر (كاش نضيف ↔ الحساب الجاري ↔ الأوفشور). فتح الأوفشور بـ $50,000، والتحويل إليه من الجاري فقط برسوم هيكلة 8% ← 6% ← 4% وفائدة شهرية 0.2%.',
+          'مكتبك للإقراض السري المتوازن (Loan Shark Desk 3.0): أقرض من سيولتك المحلية أو الأوفشور عبر 4 فئات مقفلة بالرتبة: تاجر محلي (R1+ حتى $250K) • سمسار (R3+ حتى $2M) • عصابة صاعدة (R5+ حتى $15M) • كارتيل إقليمي (R7+ حتى $50M)، وبحد أقصى 6 عقود وسقف محفظة يتصاعد بالرتبة حتى $150M وبمدد 7–90 يومًا! السداد لـ Clean/Checking/Offshore يخضع لسقف غسيل الواجهة الشرعية (والفائض يُرحّل للقذر مع رفع الشك). عند التعثّر: التحصيل بالقوة (Enforce) يسترد 55%–85% من الأصل فقط مع مخاطرة قتلى وHeat/WP، أو تمديد لمرة واحدة (+12%)، أو مصادرة ضمان (45% + ملف Kompromat).',
+          'التحويلات المصرفية والأوفشور (Wire Pipeline): تمر الأموال عبر (كاش نظيف ↔ الحساب الجاري ↔ الأوفشور). فتح الأوفشور بـ $50,000، والتحويل إليه من الجاري فقط برسوم 8% ← 6% ← 4%، مع فائدة شهرية متدرجة بسقف $500,000 شهريًا للحفاظ على الأوفشور كملاذ أمان لا آلة طباعة أموال.',
         ],
         bulletsEn: [
           'Legal Front 2.0 Operating Modes: Switch anytime between Legit Cover (-25% cap, 1.75× Suspicion cooling), Balanced Books (standard), or Aggressive Skim (+35% safe launder cap, +60% clean passive income, +2.5%/d Audit Suspicion).',
           'Custom Bank Credit Line: Unlocks at Front Lv.2+ (Lv.3+ on Legendary) while Audit Suspicion < 45% (25% on Legendary). Customize amount ($2,000 to Credit Limit) and term (5–60 days, bounded by run length). Credits clean Checking funds at low daily rates; partial/full early repayment saves interest. Default triggers a Checking Bank Lien, +28% Suspicion, and FBI Wanted Points; borrowed credit cannot be wired Offshore.',
-          'Empire Loan Shark Desk 2.0: Fund loans from full local liquidity (Dirty → Clean → Checking) or directly from Offshore across 4 tiers (Merchant up to $5M / Broker up to $50M / Crew up to $500M / Mega-Cartel up to $5B), custom terms (1–365d), rates up to 250%, and up to 12 active contracts! Choose exact Repayment Destination per loan (Dirty 0% fee / Clean / Checking / Offshore). On default, Enforce, Roll Over (+20%), or Seize Collateral (45% + up to T3 FBI Kompromat).',
-          'Wire Pipeline & Offshore: Clean Cash ↔ Checking ↔ Offshore. Checking transfers are 0% fee (cash deposits ≥ $25,000 trigger +4% CTR Suspicion). Offshore unlocks for $50,000 with 8% → 6% → 4% wire fees and 0.2% monthly interest.',
+          'Balanced Loan Shark Desk 3.0: Fund loans from local liquidity or Offshore across 4 rank-gated tiers — Local Merchant (R1+, up to $250K), Broker (R3+, up to $2M), Syndicate Crew (R5+, up to $15M), Mega-Cartel (R7+, up to $50M) — capped at 6 active contracts, 7–90d terms, and a rank-scaled portfolio ceiling up to $150M. Routing repayments to Clean/Checking/Offshore respects your Legal Front daily launder cap (excess overflows to Dirty with Suspicion/WP escalation). On default, Enforce recovers 55%–85% of principal only (with Heat/WP & heavy-tier KIA risk), Roll Over once (+12%), or Seize Collateral (45% + Kompromat).',
+          'Wire Pipeline & Offshore: Clean Cash ↔ Checking ↔ Offshore. Checking transfers are 0% fee (cash deposits ≥ $25,000 trigger +4% CTR Suspicion). Offshore unlocks for $50,000 with 8% → 6% → 4% wire fees and tiered monthly interest capped at $500,000/month.',
         ],
         callout: {
           kind: 'tip',
@@ -769,12 +769,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Federal arrest seizes pocket cargo and 100% of Dirty Cash and builds a Prosecution Case (12–95) driven by Heat, Suspicion, and seized value vs. your Front level and Lawyer:',
         bulletsAr: [
-          'الدفاع القانوني الكامل (Full Legal Defense): فرصته = 100 − CaseStrength (+12 مع المحامي، محصور 10%–86%). الفوز = براءة كاملة مقابل أتعاب المحاماة (وأي عجز عن دفعها يُرحّل عليك كدين) وحساباتك سليمة. الخسارة = تجميد ومصادرة الكاش والجاري والشهادات والسندات المحلية بالكامل (الأوفشور وحده هو المحصّن 100% — تنجو بعد 10 أيام سجن فقط إذا كان لديك $10,000+ في الأوفشور، وإلا Game Over!).',
+          'الدفاع القانوني الكامل (Full Legal Defense): فرصته = 100 − CaseStrength (+12 مع المحامي، محصور 10%–86%). الفوز = براءة كاملة مقابل أتعاب المحاماة (وأي عجز عن دفعها يُرحّل عليك كدين) وحساباتك سليمة. الخسارة = تجميد ومصادرة الكاش والحساب الجاري والأصول المحلية بالكامل (الأوفشور وحده هو المحصّن 100% — تنجو بعد 10 أيام سجن فقط إذا كان لديك $10,000+ في الأوفشور، وإلا Game Over!).',
           'صفقة الإقرار بالذنب (Plea Deal): نجاة مضمونة 100% بشرط امتلاك كامل الغرامة الفيدرالية في الكاش/الجاري (تُقفل إذا عجز رصيدك عن دفعها)، وتقضي 5 أيام سجن وتخرج بحساب الأوفشور سليمًا بالكامل.',
           'صفقة الوشاية (Flip / Informant): متاحة دائمًا حتى لو كان رصيدك $0! تختار منافسًا من مجلس العرّاب لتسليمه للـ FBI؛ تخرج خلال يومين بربع الغرامة فقط (وأي عجز يُرحّل للدين) وتخسّر المنافس 28% من ثروته، لكن علاقتك به تصبح −100 وتغضب باقي المجلس (−20) وينهار ولاء عصابتك (−35) وتُوسم كوشّاي 15 يومًا.',
         ],
         bulletsEn: [
-          'Full Legal Defense: Odds = 100 − CaseStrength (+12 with Lawyer, clamped 10%–86%). Win = full acquittal for legal fee (any unpaid shortfall is added to Debt) with all bank accounts intact. Loss = total domestic freeze seizing Cash, Checking, CDs & Bonds (ONLY Offshore is FBI-proof — survive after 10 days ONLY if Offshore ≥ $10,000; otherwise Game Over!).',
+          'Full Legal Defense: Odds = 100 − CaseStrength (+12 with Lawyer, clamped 10%–86%). Win = full acquittal for legal fee (any unpaid shortfall is added to Debt) with all bank accounts intact. Loss = total domestic freeze seizing Cash, Checking, and domestic assets (ONLY Offshore is FBI-proof — survive after 10 days ONLY if Offshore ≥ $10,000; otherwise Game Over!).',
           'Plea Deal: 100% guaranteed survival when you can cover the full federal settlement fine in Cash/Checking (locked if funds are short), serving 5 days while keeping Offshore completely safe.',
           'Flip / Informant Deal: Always available even at $0 cash! Hand a Council Rival to the FBI — out in 2 days at 25% of the plea fine (unpaid shortfall added to Debt), slashing the target rival’s Net Worth by 28%, setting their relation to −100, angering all rivals (−20), tanking Gang Loyalty (−35), and marking you Snitch for 15 days.',
         ],
@@ -1090,14 +1090,14 @@ export const CODEX_PAGES: CodexPage[] = [
           'أرباح المراجحة والتداول (Street Arbitrage): الشراء من مدن المنبع عند Surplus أو السعر المنخفض والبيع في الأسواق الفاخرة عند Shortage أو Thirst 50%+.',
           'علاوة النقاء الإنتاجية (Asset Purity): تصنيع السلع بتكلفة منخفضة وبيعها بنقاء 1.25×–1.38× (+38% فوق سعر السوق).',
           'التقطير الذكي وبورصة الجملة (Auto-Drip & Wholesale): مبيعات يومية تلقائية من مخازنك السرية وعروضك (ترتفع فرصة تصريفها +2% لكل Rank!).',
-          'الدخل النظيف والعوائد البنكية: صافي دخل الواجهات الشرعية (Lv.3–6) + أرباح الشهادات (3%–18%) + كوبونات السندات الشهرية + فوائد الأوفشور.',
+          'الدخل النظيف والعوائد المصرفية: صافي دخل الواجهات الشرعية (Lv.3–6) + عوائد مكتب الإقراض السري المتوازن + فوائد الأوفشور المتدرجة (حتى $500K/شهر).',
           'إتاوة العرّاب (Godfather Market Tax): دخل يومي يصل إلى $25,000/يوم لمدة 5 أيام مجانًا من ثروات المنافسين.',
         ],
         bulletsEn: [
           'Street Arbitrage: Buy low in Source hubs (or Surplus events) and sell high in Luxury hubs (Shortage or 50%+ Drought Thirst).',
           'Manufacturing Purity Premium: Produce at low unit cost and sell at 1.25×–1.38× purity (+38% above market price).',
           'Controlled Drip & Wholesale Board: Passive daily sales from Stash Houses and Wholesale lots (buyer match chance grows +2% per Rank!).',
-          'Clean Passive & Bank Yield: Net-positive Legal Front income (Lv.3–6) + Term CDs (3%–18%) + monthly Bond coupons + Offshore interest.',
+          'Clean Passive & Finance Yield: Net-positive Legal Front income (Lv.3–6) + balanced Loan Shark Desk contracts + tiered Offshore interest (capped at $500K/month).',
           'Godfather Market Tax: Up to $25,000/day tribute for 5 days collected directly from rival syndicates.',
         ],
       },
@@ -1160,7 +1160,7 @@ export const CODEX_PAGES: CodexPage[] = [
           'س: هل رمي البضاعة (Dump) من نافذة Cargo يخفض الـ Heat؟ — ج: لا، رمي البضاعة لا يخفض الـ Heat العام (لمنع الاستغلال)، لكنه يخفض فورًا وزن الشحنة وخطر التفتيش الجمركي وتكلفة الرشوة وحجم المضبوطات لو قُبض عليك.',
           'س: لماذا انتهت جولتي فجأة بإعلان «إفلاس تام» في Legendary؟ — ج: لأن مستوى Legendary لا يحتوي على Loan Shark ولا Street Hustle؛ فعندما تصل سيولتك إلى $0 (أو مبلغ أقل من أرخص سلعة ومصاريف اليوم) بدون أي بضاعة أو مخزن سري أو عروض جملة أو ودائع/سندات أو مصانع، تنهي اللعبة الجولة تلقائيًا بدل حبسك في Softlock.',
           'س: كيف أسدد جزءًا محددًا من الدين دون أن أصفّر الكاش؟ — ج: اضغط على زر «سداد / Pay» بجانب الدين في الشريط العلوي (أو شريط الهاتف)، وستفتح نافذة السداد المخصّص بنسب سريعة (25% / 50% / 75% / 100%) أو رقم تكتبه بنفسك مع تحذير أحمر لو كان المبلغ سيفلسك في Legendary.',
-          'س: ما الفرق بين الكاش القذر والكاش النظيف؟ — ج: الكاش القذر يأتي من التداول والبيع ويُصادَر جزئيًا في المداهمات؛ الكاش النظيف ينتج من غسيل الأموال عبر الواجهة الشرعية (Front) ويلزم للإيداع في البنك وشراء الشهادات والسندات وفتح الأوفشور.',
+          'س: ما الفرق بين الكاش القذر والكاش النظيف؟ — ج: الكاش القذر يأتي من التداول والبيع ويُصادَر جزئيًا في المداهمات؛ الكاش النظيف ينتج من غسيل الأموال عبر الواجهة الشرعية (Front) ويلزم للإيداع في الحساب الجاري وسداد خطوط الائتمان وفتح الأوفشور.',
           'س: كيف أستفيد من المخزن السري (Stash House) والعطش (Thirst) ولماذا يضخ المنافسون بضاعة فجأة؟ — ج: افتح مخزنًا سريًا واستخدم «تخزين / Hoard» لشفط السوق ورفع العطش حتى 2.6× ثم اختر سياسة الكارتل (Undercut / Balanced / Squeeze) وفعّل التقطير أو تفريغ الذروة. عند وصول العطش إلى 55+ يتفعّل «مغناطيس المهربين (Arbitrage Magnet)» فيضخ المنافسون النشطون شحنة (−24 عطش) لكسر احتكارك — ويمكنك تعطيلهم مسبقًا عبر «تخريب القوافل» في مجلس العرّاب!',
         ],
         bulletsEn: [
@@ -1169,9 +1169,9 @@ export const CODEX_PAGES: CodexPage[] = [
           'Q: What is inside Audit Ledger v3? — A: Four views: (1) CFO & Strategy Advisor with an S–F grade and live diagnostic radar, (2) Daily Journal with 100% reconciled Opening → Closing narrative bridges, (3) Full History with flow/time filters and plain-language explanations, and (4) Data Analytics with Cash Flow Waterfall, Burn Rate/Runway, P&L tables, and CSV/JSON export.',
           'Q: How do I survive 90%–100% Heat before repeated FBI raids wipe me out? — A: Click the Heat pill in the Top Bar to open Counter-Surveillance (Heat Ops): Go Dark in your Safe House day-by-day (−14% instant, −10%/day, −65% raid chance, with Break Cover Early), Burn the Federal Dossier (−20% using Clean Cash/Checking), or execute a Preemptive Scapegoat (−32%).',
           'Q: Does dumping cargo from the Cargo Manifest reduce global Heat? — A: No — dumping does not reduce global Heat (anti-exploit), but it immediately lowers carried weight, cross-border customs risk, border bribe cost, and arrest seizure value.',
-          'Q: Why did my Legendary run end with Automatic Bankruptcy? — A: Legendary disables Loan Shark and Street Hustle. If your liquid cash hits $0 (or hopeless dust cash below the cheapest commodity & upkeep) with zero recoverable cargo, stash, wholesale lots, CDs, bonds, or facilities, the engine ends the run cleanly instead of softlocking you.',
+          'Q: Why did my Legendary run end with Automatic Bankruptcy? — A: Legendary disables Loan Shark and Street Hustle. If your liquid cash hits $0 (or hopeless dust cash below the cheapest commodity & upkeep) with zero recoverable cargo, stash, bulk orders, active lending contracts, or facilities, the engine ends the run cleanly instead of softlocking you.',
           'Q: How do I pay only part of my debt? — A: Click Pay next to your Debt in the top HUD to open the Custom Debt Repayment modal with 25% / 50% / 75% / 100% quick buttons or any custom amount, plus a live Legendary bankruptcy warning.',
-          'Q: What is the difference between Dirty Cash and Clean Cash? — A: Dirty Cash comes from street/wholesale sales and can be seized during raids; Clean Cash comes from laundering through your Legal Front and is required for Checking deposits, CDs, Bonds, and Offshore accounts.',
+          'Q: What is the difference between Dirty Cash and Clean Cash? — A: Dirty Cash comes from street/bulk sales and can be seized during raids; Clean Cash comes from laundering through your Legal Front and is required for Checking deposits, Bank Credit repayments, and Offshore accounts.',
           'Q: How do Stash Houses, Market-Driven Smart Orders, and the Arbitrage Magnet work? — A: Open a city Stash House, Hoard supply to push Drought Thirst up to 2.6×, and arm Market-Price Smart Orders (Drip Min Price for steady daily sales above your Reserve Floor, or Auto Peak Dump Price to liquidate spikes immediately). Once Thirst reaches 55+, active rivals can trigger the Arbitrage Magnet (−24 Thirst) to break your squeeze — counter them via Rival Sabotage in the Council!',
         ],
       },

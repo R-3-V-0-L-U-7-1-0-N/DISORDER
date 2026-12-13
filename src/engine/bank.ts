@@ -671,7 +671,16 @@ function settleOffshoreMonthlyInterest(
   if (offshore > 0 && day - lastOffshoreInterestDay >= cycle) {
     const monthsDue = Math.floor((day - lastOffshoreInterestDay) / cycle);
     for (let m = 0; m < monthsDue; m++) {
-      const interest = Math.round(offshore * BANK_CONSTANTS.offshoreMonthlyRate);
+      // v3.2.0: Tiered Offshore Interest with $500K/month hard cap (keeps Offshore a sanctuary, not a $1.6B/mo printer)
+      const tier1Bal = Math.min(offshore, 50_000_000);
+      const tier2Bal = Math.min(Math.max(0, offshore - 50_000_000), 200_000_000);
+      const tier3Bal = Math.max(0, offshore - 250_000_000);
+      const rawInterest = Math.round(
+        tier1Bal * BANK_CONSTANTS.offshoreMonthlyRate +
+          tier2Bal * (BANK_CONSTANTS.offshoreMonthlyRate * 0.4) +
+          tier3Bal * (BANK_CONSTANTS.offshoreMonthlyRate * 0.1)
+      );
+      const interest = Math.min(500_000, rawInterest);
       if (interest > 0) {
         offshore += interest;
         yieldEarned += interest;

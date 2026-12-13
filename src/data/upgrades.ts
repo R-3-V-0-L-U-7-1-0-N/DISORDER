@@ -1147,8 +1147,10 @@ export function getGangBonusCost(gang: GangState, netWorth: number): number {
   const members = Math.max(1, norm.runners + norm.enforcers);
   const dailyWages = getGangDailyWages(norm);
   const payrollPart = Math.max(members * 700, Math.round(dailyWages * 2.5));
-  const wealthPart = Math.round(Math.max(0, netWorth) * 0.0012);
-  return Math.max(1200, Math.round(payrollPart + wealthPart));
+  // v3.2.0: Cap wealth scaling so ultra-rich bosses never pay multi-billion loyalty bonuses for a small crew
+  const wealthPart = Math.min(250_000, Math.round(Math.max(0, netWorth) * 0.0012));
+  const hardCap = Math.max(300_000, Math.round(dailyWages * 4.5));
+  return Math.max(1200, Math.min(hardCap, Math.round(payrollPart + wealthPart)));
 }
 
 export function getDistributionStealthReduction(gang: GangState): number {

@@ -4,6 +4,8 @@ import {
   normalizeCustomVictory,
   normalizeVictoryGoal,
 } from '../data/modes';
+import { DIFFICULTY_CONFIGS } from '../data/difficulty';
+import { DURATION_CONFIGS } from '../data/upgrades';
 import { getNetWorth } from './market';
 import { MONOPOLY_CONFIG, isCategoryLockedInCity } from './monopoly';
 import { getReputationEffects } from './reputation';
@@ -330,6 +332,10 @@ export function evaluateVictoryGoalStatus(
 /** Lets a player who won an optional goal seamlessly continue playing in Endless Free Play! */
 export function continueAfterVictory(state: GameState): GameState {
   if (!state.gameOver || !state.victory) return state;
+  const diff = DIFFICULTY_CONFIGS[state.difficulty || 'medium'] || DIFFICULTY_CONFIGS.medium;
+  const endlessBaseRate = DURATION_CONFIGS.endless.debtInterest;
+  const endlessInterestRate = Number(Math.min(0.035, endlessBaseRate * diff.debtInterestMult).toFixed(4));
+  const nextSeq = (state.logSeq || 0) + 1;
   return {
     ...state,
     gameOver: false,
@@ -340,5 +346,17 @@ export function continueAfterVictory(state: GameState): GameState {
     customVictory: undefined,
     durationMode: 'endless',
     maxDays: null,
+    debtInterestRate: endlessInterestRate,
+    logSeq: nextSeq,
+    pagerLog: [
+      {
+        id: `log-${state.day}-${nextSeq}`,
+        day: state.day,
+        type: 'info' as const,
+        textAr: `بدأت اللعب المفتوح (Endless) — تم تحديث فائدة الدين اليومية إلى ${(endlessInterestRate * 100).toFixed(2)}%.`,
+        textEn: `Continued into Free Endless — daily debt interest adjusted to ${(endlessInterestRate * 100).toFixed(2)}%.`,
+      },
+      ...(state.pagerLog || []),
+    ].slice(0, 80),
   };
 }

@@ -229,8 +229,20 @@ export function describeFactorNarrative(f: LedgerFactor, lang: Lang): string {
         : `Expired Wholesale lots liquidated at 65% salvage value for +${absMoney}.`;
     case 'player_loan_repaid':
       return isAr
-        ? `تحصيل قروض من مكتبك للإقراض السري أضاف ${absMoney} إلى كاشك القذر.`
+        ? `تحصيل قروض من مكتبك للإقراض السري أضاف ${absMoney} إلى الكاش القذر.`
         : `Borrower repayments from your Loan Shark Desk added ${absMoney} to Dirty Cash.`;
+    case 'player_loan_repaid_clean':
+      return isAr
+        ? `تحصيل قروض من مكتبك للإقراض السري أضاف ${absMoney} إلى الكاش النظيف.`
+        : `Borrower repayments from your Loan Shark Desk added ${absMoney} to Clean Cash.`;
+    case 'player_loan_repaid_checking':
+      return isAr
+        ? `تحصيل قروض من مكتبك للإقراض السري أُودع بمبلغ ${absMoney} في الحساب الجاري (Checking).`
+        : `Borrower repayments from your Loan Shark Desk credited ${absMoney} to Checking.`;
+    case 'player_loan_repaid_offshore':
+      return isAr
+        ? `تحصيل قروض من مكتبك للإقراض السري أُودع بمبلغ ${absMoney} في خزنة الأوفشور.`
+        : `Borrower repayments from your Loan Shark Desk credited ${absMoney} to Offshore Vault.`;
     case 'bank_credit_debit':
       return isAr
         ? `خصم تلقائي من الحساب الجاري لتسوية خط الائتمان البنكي (${absMoney}).`
@@ -285,6 +297,10 @@ export function describeFactorNarrative(f: LedgerFactor, lang: Lang): string {
         : `Liquidity fell ${absMoney} short of daily bills, triggering a Gang Loyalty drop.`;
     case 'heat_assets':
       return isAr ? `أضاف تشغيل المصانع +${absPct} إلى مؤشر الحرارة.` : `Active industrial facilities added +${absPct} Heat.`;
+    case 'heat_bulk':
+      return isAr
+        ? `أضاف تنفيذ صفقات حاويات الكارتيل (Cartel Bulk) حرارة +${absPct}.`
+        : `Cartel Bulk container fills generated +${absPct} Heat.`;
     case 'heat_eco':
       return isAr ? `رفعت مبيعات التقطير والجملة الحرارة بمقدار +${absPct}.` : `Auto-Drip and Wholesale market turnover added +${absPct} Heat.`;
     case 'heat_collector':
@@ -305,6 +321,10 @@ export function describeFactorNarrative(f: LedgerFactor, lang: Lang): string {
       return isAr ? `أدّى الاختفاء في المخبأ السري (Go Dark) لتبريد حاد (-${absPct}).` : `Laying Low in your Safe House cooled Heat aggressively by -${absPct}.`;
     case 'cool_city':
       return isAr ? `ساعدتك طبيعة المدينة الهادئة على التبريد (-${absPct}).` : `Local city stealth traits added -${absPct} Heat decay.`;
+    case 'heat_zero_calm':
+      return isAr
+        ? 'بقيت الحرارة هادئة عند 0% طوال اليوم (لم يُحتسب تبريد إضافي).'
+        : 'Heat stayed calm at 0% all day (no additional cooling applied).';
     case 'heat_floor_clamp':
       return isAr
         ? `منعت أرضية الحرارة الظرفية النشطة (${absPct}) هبوط الحرارة دون هذا الحد اليوم.`
@@ -662,7 +682,7 @@ export function analyzeEmpireStrategy(
     if (!worstDay || del < worstDay.delta) worstDay = { day: d.day, delta: del };
   }
 
-  const totalSales = analytics.winningSalesCount + analytics.losingSalesCount;
+  const totalSales = analytics.winningSalesCount + analytics.losingSalesCount + (analytics.breakEvenSalesCount || 0);
   const profitMarginPct =
     stats.totalTradeRevenue > 0 ? Math.round((stats.totalRealizedProfit / stats.totalTradeRevenue) * 100) : 0;
 

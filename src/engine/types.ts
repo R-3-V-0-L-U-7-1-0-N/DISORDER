@@ -1032,6 +1032,8 @@ export interface GameState {
 
   activeRaid: RaidEncounter | null;
   activeTrial: LegalCase | null;
+  /** Persistent Pure Ironman guard (BL-20): survives autosave, manual save & reload. */
+  rewindEverUsed?: boolean;
   gameOver: boolean;
   victory: boolean;
   endReasonAr: string;

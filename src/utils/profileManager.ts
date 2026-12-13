@@ -449,8 +449,19 @@ export function evaluateLiveProfileProgress(
     const isGodfather = state.council?.godfatherId === actorId;
     const isPureIronman = !opts.sandboxUsed && !opts.rewindUsed;
 
-    if (nw > career.peakNetWorth) {
-      career = { ...career, peakNetWorth: nw, peakNetWorthCityId: state.cityId };
+    // BL-16 Fix: Evaluate monotonic peak across both live NW and all recorded run snapshots
+    // so quiet-day upkeep never causes All-Time Peak NW to drop!
+    let bestRunNw = nw;
+    let bestRunCityId = state.cityId;
+    for (const snap of state.ledger?.dailySnapshots || []) {
+      const snapMax = Math.round(Math.max(snap.netWorthStart || 0, snap.netWorth || 0));
+      if (snapMax > bestRunNw) {
+        bestRunNw = snapMax;
+        bestRunCityId = snap.cityId || bestRunCityId;
+      }
+    }
+    if (bestRunNw > career.peakNetWorth) {
+      career = { ...career, peakNetWorth: bestRunNw, peakNetWorthCityId: bestRunCityId };
       changed = true;
     }
     if (state.day > career.longestDaysSurvived) {

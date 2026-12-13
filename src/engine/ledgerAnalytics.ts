@@ -142,6 +142,7 @@ export function buildDailyCashFactors(params: {
   bulkAutoRefunds?: number;
   bankYield: number;
   playerLoanRepaid?: number;
+  playerLoanRepaidByDest?: { dirty?: number; clean?: number; checking?: number; offshore?: number };
   bankCreditAutoDebit?: number;
   bondDefaultLoss: number;
   frontCargoUpkeep: number;
@@ -191,7 +192,21 @@ export function buildDailyCashFactors(params: {
   if (params.bankYield > 0) {
     out.push({ code: 'bank_yield', val: params.bankYield, unit: '$', tone: 'pos' });
   }
-  if (params.playerLoanRepaid && params.playerLoanRepaid > 0) {
+  const byDest = params.playerLoanRepaidByDest;
+  if (byDest && ((byDest.dirty || 0) + (byDest.clean || 0) + (byDest.checking || 0) + (byDest.offshore || 0) > 0)) {
+    if (byDest.dirty && byDest.dirty > 0) {
+      out.push({ code: 'player_loan_repaid', val: byDest.dirty, unit: '$', tone: 'pos' });
+    }
+    if (byDest.clean && byDest.clean > 0) {
+      out.push({ code: 'player_loan_repaid_clean', val: byDest.clean, unit: '$', tone: 'pos' });
+    }
+    if (byDest.checking && byDest.checking > 0) {
+      out.push({ code: 'player_loan_repaid_checking', val: byDest.checking, unit: '$', tone: 'pos' });
+    }
+    if (byDest.offshore && byDest.offshore > 0) {
+      out.push({ code: 'player_loan_repaid_offshore', val: byDest.offshore, unit: '$', tone: 'pos' });
+    }
+  } else if (params.playerLoanRepaid && params.playerLoanRepaid > 0) {
     out.push({ code: 'player_loan_repaid', val: params.playerLoanRepaid, unit: '$', tone: 'pos' });
   }
   if (params.bankCreditAutoDebit && params.bankCreditAutoDebit > 0) {
@@ -253,6 +268,7 @@ export function buildDailyCashFactors(params: {
 export function buildDailyHeatFactors(params: {
   assetHeat: number;
   ecoHeat: number;
+  bulkHeat?: number;
   collectorHeat: number;
   councilHeat: number;
   auditHeat: number;
@@ -273,6 +289,9 @@ export function buildDailyHeatFactors(params: {
   }
   if (params.ecoHeat > 0) {
     out.push({ code: 'heat_eco', val: r1(params.ecoHeat), unit: '%', tone: 'warn' });
+  }
+  if (params.bulkHeat && params.bulkHeat > 0) {
+    out.push({ code: 'heat_bulk', val: r1(params.bulkHeat), unit: '%', tone: 'warn' });
   }
   if (params.collectorHeat > 0) {
     out.push({ code: 'heat_collector', val: r1(params.collectorHeat), unit: '%', tone: 'neg' });
@@ -303,6 +322,9 @@ export function buildDailyHeatFactors(params: {
   }
   if (params.clampedByFloor && params.heatFloor > 0) {
     out.push({ code: 'heat_floor_clamp', val: r1(params.heatFloor), unit: '%', tone: 'info' });
+  }
+  if (out.length === 0) {
+    out.push({ code: 'heat_zero_calm', val: 0, unit: '%', tone: 'info' });
   }
   return out;
 }
@@ -410,6 +432,7 @@ export interface EmpireAnalytics {
   totalCrises: number;
   winningSalesCount: number;
   losingSalesCount: number;
+  breakEvenSalesCount: number;
   tradeWinRatePct: number;
   avgProfitPerSale: number;
   totalCashInflow: number;
@@ -479,6 +502,7 @@ export function computeEmpireAnalytics(
   let totalCrises = 0;
   let winningSalesCount = 0;
   let losingSalesCount = 0;
+  let breakEvenSalesCount = 0;
   let salesProfitSum = 0;
   let totalCashInflow = 0;
   let totalCashOutflow = 0;
@@ -537,6 +561,7 @@ export function computeEmpireAnalytics(
         salesProfitSum += salePnl;
         if (salePnl > 0) winningSalesCount += 1;
         else if (salePnl < 0) losingSalesCount += 1;
+        else breakEvenSalesCount += 1;
       }
       commMap.set(e.itemId, rec);
     }
@@ -700,11 +725,11 @@ export function computeEmpireAnalytics(
     };
   }
 
-  const totalScoredSales = winningSalesCount + losingSalesCount;
+  const totalClosedSales = winningSalesCount + losingSalesCount + breakEvenSalesCount;
   const tradeWinRatePct =
-    totalScoredSales > 0 ? Math.round((winningSalesCount / totalScoredSales) * 100) : 0;
+    totalClosedSales > 0 ? Math.round((winningSalesCount / totalClosedSales) * 100) : 0;
   const avgProfitPerSale =
-    totalScoredSales > 0 ? Math.round(salesProfitSum / totalScoredSales) : 0;
+    totalClosedSales > 0 ? Math.round(salesProfitSum / totalClosedSales) : 0;
 
   return {
     burn,
@@ -715,6 +740,7 @@ export function computeEmpireAnalytics(
     totalCrises,
     winningSalesCount,
     losingSalesCount,
+    breakEvenSalesCount,
     tradeWinRatePct,
     avgProfitPerSale,
     totalCashInflow,

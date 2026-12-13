@@ -833,8 +833,11 @@ export const AssetsTab: React.FC<Props> = React.memo(({
               totalFunds >= buildCapExInfo.cost;
 
             const defCommodity = COMMODITY_MAP[bp.defaultCommodityId];
+            // BL-25 Fix: Quote duplicate-adjusted OpEx for the next copy (0.35x drag per extra copy)
+            const nextDupOpExMult = Number((1 + buildCapExInfo.existingCopies * 0.35).toFixed(2));
+            const effectiveNextOpEx = Math.round(bp.baseDailyOpEx * nextDupOpExMult);
             const estUnitCost = Math.round(
-              (bp.baseDailyOpEx * bp.cycleDays + bp.baseInputPerBatch) /
+              (effectiveNextOpEx * bp.cycleDays + bp.baseInputPerBatch) /
                 bp.baseBatchOutput
             );
 
@@ -884,8 +887,13 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                     <span>
                       {isAr ? 'التكلفة/وحدة:' : 'Unit Cost:'} ~${estUnitCost}
                     </span>
-                    <span>
-                      {isAr ? 'تشغيل:' : 'OpEx:'} ${bp.baseDailyOpEx}/d
+                    <span className={buildCapExInfo.existingCopies > 0 ? 'text-orange-300' : ''}>
+                      {isAr ? 'تشغيل:' : 'OpEx:'} ${effectiveNextOpEx.toLocaleString()}/d
+                      {buildCapExInfo.existingCopies > 0 && (
+                        <span className="text-[10px] opacity-85">
+                          {' '}({isAr ? `×${nextDupOpExMult} وتزيد النسخ القائمة` : `×${nextDupOpExMult}, raises existing copies`})
+                        </span>
+                      )}
                     </span>
                     <span>
                       {isAr ? 'إنتاج:' : 'Batch:'} {bp.baseBatchOutput}/{bp.cycleDays}d

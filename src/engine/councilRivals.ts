@@ -740,6 +740,20 @@ export function processRivalsAndCouncilTurn(
   const logs: CouncilLog[] = [];
   const mm = DIFFICULTY_MARKET_MAKER_MULT[state.difficulty || 'medium'] ?? 1.0;
 
+  const playerNwForHegemony = getNetWorth(state, actorId);
+  const avgRivalNw =
+    state.rivals.length > 0
+      ? state.rivals.reduce((s, rv) => s + safeNonNeg(rv.netWorth), 0) / state.rivals.length
+      : 50_000;
+  const isDominantHegemon =
+    state.council.godfatherId === actorId || playerNwForHegemony >= Math.max(500_000, avgRivalNw * 4);
+  const hegemonyDecayStep =
+    isDominantHegemon && state.day >= 30 && state.day % 10 === 0
+      ? state.gameMode === 'domination'
+        ? 4
+        : 2
+      : 0;
+
   const nextRivals: CouncilRival[] = [];
   for (const rival of state.rivals) {
     const step = tickSingleRival({
@@ -751,7 +765,14 @@ export function processRivalsAndCouncilTurn(
       thirst: nextThirst,
       rngStart: rng,
     });
-    nextRivals.push(step.nextRival);
+    const decayedRival =
+      hegemonyDecayStep > 0 && !step.nextRival.bribedForElection
+        ? {
+            ...step.nextRival,
+            relation: Math.max(-100, step.nextRival.relation - hegemonyDecayStep),
+          }
+        : step.nextRival;
+    nextRivals.push(decayedRival);
     nextSaturation = step.saturation;
     nextThirst = step.thirst;
     heatDelta += step.heatDelta;

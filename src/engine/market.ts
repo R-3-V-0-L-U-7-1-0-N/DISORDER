@@ -276,7 +276,10 @@ export function getNetWorth(state: GameState, actorId: string = 'player'): numbe
   const cdTotal = (state.bank?.cds || []).reduce((sum, cd) => sum + safeNonNeg(cd.principal), 0);
   const bondTotal = (state.bank?.bonds || []).reduce((sum, b) => sum + safeNonNeg(b.principal), 0);
   const lendingEquity = Math.round(
-    (state.bank?.lendingContracts || []).reduce((sum, l) => sum + safeNonNeg(l.principal) * 0.65, 0)
+    (state.bank?.lendingContracts || []).reduce(
+      (sum, l) => sum + safeNonNeg(l.principal) * (l.status === 'defaulted' ? 0.45 : 1.0),
+      0
+    )
   );
   const bankCreditOwed = getTotalBankCreditOwed(state);
 

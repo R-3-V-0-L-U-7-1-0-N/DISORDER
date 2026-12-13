@@ -951,7 +951,17 @@ export function processDailySyndicateWorldTick(
     }
 
     const assetEq = crew.assets.reduce((s, a) => s + Math.round(a.investedCapEx * 0.65), 0);
-    crew.netWorth = Math.max(crew.cash, crew.cash + assetEq);
+    const seatedDons = Object.values(nextDons);
+    const minDonNw =
+      seatedDons.length > 0
+        ? Math.min(...seatedDons.map((d) => (Number.isFinite(d.netWorth) && d.netWorth > 0 ? d.netWorth : 1_500_000)))
+        : 35_000_000;
+    const risingCap = Math.max(1_200_000, Math.min(35_000_000, Math.round(minDonNw * 0.85)));
+    const uncappedNw = Math.max(crew.cash, crew.cash + assetEq);
+    if (uncappedNw > risingCap) {
+      crew.cash = Math.max(50_000, risingCap - assetEq);
+    }
+    crew.netWorth = Math.min(risingCap, uncappedNw);
 
     if (crew.sponsorId === actorId) {
       const rate = crew.tributeRate ?? 0.12;

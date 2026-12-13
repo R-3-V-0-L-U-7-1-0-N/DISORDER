@@ -444,7 +444,7 @@ export const BankTransferModal: React.FC<Props> = ({
           {/* Amount Input + Quick Percentage Pills */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between text-[11px]">
-              <label className="font-bold text-zinc-300">
+              <label htmlFor="bank-transfer-amount-input" className="font-bold text-zinc-300">
                 {isAr ? 'مبلغ التحويل ($)' : 'Transfer Amount ($)'}
               </label>
               <span className="font-mono text-zinc-500">
@@ -457,8 +457,10 @@ export const BankTransferModal: React.FC<Props> = ({
                 $
               </span>
               <input
+                id="bank-transfer-amount-input"
                 type="number"
                 inputMode="numeric"
+                aria-label={isAr ? 'مبلغ التحويل ($)' : 'Transfer Amount ($)'}
                 min={0}
                 max={sourceBalance}
                 value={amountInput}

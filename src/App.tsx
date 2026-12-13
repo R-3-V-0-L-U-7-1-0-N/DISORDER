@@ -143,7 +143,7 @@ export default function App() {
   const [inMainMenu, setInMainMenu] = useState<boolean>(() => !readSavedProfile().preferences.autoResumeLastRun);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>('identity');
-  const [rewindUsedInRun, setRewindUsedInRun] = useState(false);
+  const [rewindUsedInRun, setRewindUsedInRun] = useState<boolean>(() => Boolean(readAutoSave()?.state?.rewindEverUsed));
   const [uiTheme, setUiTheme] = useState<UiTheme>(() => readSavedTheme());
   const [lang, setLang] = useState<Lang>(() => {
     try {
@@ -447,7 +447,7 @@ export default function App() {
       evaluateLiveProfileProgress(profile, localState, {
         myActorId: 'player',
         sandboxUsed: sandboxEverUsed,
-        rewindUsed: rewindUsedInRun,
+        rewindUsed: rewindUsedInRun || Boolean(localState.rewindEverUsed),
         academyCompletedCount: tutorialProgress.completedChapterIds.length,
         isOnline,
       }),
@@ -471,7 +471,7 @@ export default function App() {
         const synced = evaluateLiveProfileProgress(prev, localState, {
           myActorId: 'player',
           sandboxUsed: sandboxEverUsed,
-          rewindUsed: rewindUsedInRun,
+          rewindUsed: rewindUsedInRun || Boolean(localState.rewindEverUsed),
           academyCompletedCount: tutorialProgress.completedChapterIds.length,
           isOnline,
         });
@@ -500,10 +500,16 @@ export default function App() {
     onDeleteLocalProfile: handleDeleteLocalProfile,
   });
 
-  const handleOpenProfile = useCallback((initialTab: ProfileModalTab = 'identity') => {
-    setProfileModalTab(initialTab);
-    setProfileModalOpen(true);
-  }, []);
+  const handleOpenProfile = useCallback(
+    (initialTab: ProfileModalTab = 'identity') => {
+      if (effectiveProfile !== profile && effectiveProfile.syncVersion > profile.syncVersion) {
+        setProfile(effectiveProfile);
+      }
+      setProfileModalTab(initialTab);
+      setProfileModalOpen(true);
+    },
+    [effectiveProfile, profile]
+  );
 
   const handleToggleAutoResume = useCallback(() => {
     handleUpdateProfile((prev) => ({
@@ -560,7 +566,7 @@ export default function App() {
         prev.current.day
       );
       if (!targetState) return prev;
-      return { current: targetState, rewindHistory: nextHistory };
+      return { current: { ...targetState, rewindEverUsed: true }, rewindHistory: nextHistory };
     });
     setRewindUsedInRun(true);
     setRewindToastDay(targetDay);
@@ -962,7 +968,7 @@ export default function App() {
       clearPersistedRewindHistory();
       setLocalRun({ current: envelope.state, rewindHistory: [] });
       setRewindToastDay(null);
-      setRewindUsedInRun(false);
+      setRewindUsedInRun(Boolean(envelope.state.rewindEverUsed));
       setSandboxEverUsed(envelope.meta.integrity === 'sandbox');
       if (envelope.meta.integrity !== 'sandbox') {
         setLocalSandbox(false);
@@ -1887,7 +1893,7 @@ export default function App() {
           myActorId={myActorId}
           isOnline={isOnline}
           profile={effectiveProfile}
-          pureIronman={!sandboxEverUsed && !rewindUsedInRun}
+          pureIronman={!sandboxEverUsed && !rewindUsedInRun && !localState.rewindEverUsed}
           onContinueEndless={onContinueEndless}
           onRestartOrLeave={() => {
             if (mpRoom) handleLeaveRoom();

@@ -1721,8 +1721,9 @@ export function executeDirectThreat(
 
   const nextHeat = clamp(roundTo(prevHeat + preview.failHeatGain, 1), 0, 100);
   next = { ...next, heat: nextHeat };
+  // QA-03 Fix: Match Codex Ch. 11 — Ghost identity stays capped at 1★ (299 WP) until first actual arrest!
   next = addWantedPoints(next, preview.failWpGain, {
-    identifyOnAdd: agency === 'fbi' || agency === 'interpol',
+    identifyOnAdd: false,
     frontCoverApplies: false,
     actorId,
     agency,

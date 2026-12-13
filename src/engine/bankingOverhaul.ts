@@ -546,6 +546,7 @@ export interface BorrowerTierSpec {
   nameEn: string;
   descAr: string;
   descEn: string;
+  minRank: number;
   minAmount: number;
   maxAmount: number;
   maxDailyRate: number;
@@ -559,12 +560,13 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     id: 'merchant',
     nameAr: 'تاجر محلي',
     nameEn: 'Local Merchant',
-    descAr: 'مخاطرة منخفضة • تمويل حتى $5M',
-    descEn: 'Low risk • Financing up to $5M',
+    descAr: 'رتبة R1+ • مخاطرة منخفضة • تمويل حتى $250K',
+    descEn: 'Rank 1+ • Low risk • Financing up to $250K',
+    minRank: 1,
     minAmount: 1_000,
-    maxAmount: 5_000_000,
-    maxDailyRate: 0.025,
-    baseDefaultPct: 10,
+    maxAmount: 250_000,
+    maxDailyRate: 0.008,
+    baseDefaultPct: 12,
     sampleNamesAr: ['أبو طارق للاستيراد', 'محل مجوهرات البرونكس', 'مخازن روسو الغذائية', 'ورشة سالفاتوري'],
     sampleNamesEn: ['Bronx Pawn & Gold', 'Russo Wholesale Foods', 'Salvatore Auto Shop', 'Eastside Electronics'],
   },
@@ -572,12 +574,13 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     id: 'broker',
     nameAr: 'سمسار ومستثمر',
     nameEn: 'Nightlife Broker',
-    descAr: 'مخاطرة متوسطة • تمويل حتى $50M',
-    descEn: 'Medium risk • High-margin deals up to $50M',
+    descAr: 'رتبة R3+ • مخاطرة متوسطة • تمويل حتى $2M',
+    descEn: 'Rank 3+ • Medium risk • Deals up to $2M',
+    minRank: 3,
     minAmount: 5_000,
-    maxAmount: 50_000_000,
-    maxDailyRate: 0.032,
-    baseDefaultPct: 18,
+    maxAmount: 2_000_000,
+    maxDailyRate: 0.011,
+    baseDefaultPct: 20,
     sampleNamesAr: ['نادي المخمل الليلي', 'سمسار رهانات مانهاتن', 'مُنظّم طاولات فيغاس', 'وسيط يخت ميامي'],
     sampleNamesEn: ['Velvet Room Promoter', 'Manhattan Sportsbook', 'High-Roller Fixer', 'Miami Marina Broker'],
   },
@@ -585,12 +588,13 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     id: 'crew',
     nameAr: 'عصابة صاعدة',
     nameEn: 'Syndicate Crew',
-    descAr: 'مخاطرة عالية • حتى $500M + ملفات ضغط',
-    descEn: 'High risk • Up to $500M + Kompromat collateral',
+    descAr: 'رتبة R5+ • مخاطرة عالية • حتى $15M + ملفات ضغط',
+    descEn: 'Rank 5+ • High risk • Up to $15M + Kompromat collateral',
+    minRank: 5,
     minAmount: 15_000,
-    maxAmount: 500_000_000,
-    maxDailyRate: 0.042,
-    baseDefaultPct: 26,
+    maxAmount: 15_000_000,
+    maxDailyRate: 0.014,
+    baseDefaultPct: 28,
     sampleNamesAr: ['خلية أرصفة أنتويرب', 'عصابة أنفاق الحدود', 'ذئاب الشارع الشرقي', 'مجموعة الصقر الأسود'],
     sampleNamesEn: ['Dockside Runners Crew', 'Border Tunnel Syndicate', 'Eastside Wolves', 'Black Hawk Crew'],
   },
@@ -598,35 +602,60 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     id: 'cartel',
     nameAr: 'كارتيل إقليمي',
     nameEn: 'Mega-Cartel',
-    descAr: 'تمويل إمبراطوري حتى $5B • فوائد ضخمة وملفات FBI',
-    descEn: 'Empire-scale financing up to $5B • Massive yields & FBI Kompromat',
+    descAr: 'رتبة R7+ • تمويل ضخم حتى $50M • مخاطر FBI وملفات T3',
+    descEn: 'Rank 7+ • Heavy financing up to $50M • High risk & FBI Kompromat',
+    minRank: 7,
     minAmount: 100_000,
-    maxAmount: 5_000_000_000,
-    maxDailyRate: 0.055,
-    baseDefaultPct: 32,
+    maxAmount: 50_000_000,
+    maxDailyRate: 0.016,
+    baseDefaultPct: 36,
     sampleNamesAr: ['تحالف شحن المحيط الهادئ', 'كارتيل ميناء روتردام', 'اتحاد ذهب زيورخ السري', 'نقابة جبال الأنديز'],
     sampleNamesEn: ['Pacific Freight Syndicate', 'Rotterdam Port Cartel', 'Zurich Shadow Consortium', 'Andes Sovereign Cartel'],
   },
 };
 
 export const PLAYER_LENDING_CONFIG = {
-  minTermDays: 1,
-  maxTermDays: 365,
+  minTermDays: 7,
+  maxTermDays: 90,
   minInterestPct: 1,
-  maxInterestPct: 250,
-  maxExtensionsPerLoan: 2,
-  extensionFeeRatio: 0.2,
+  maxInterestPct: 110,
+  maxExtensionsPerLoan: 1,
+  extensionFeeRatio: 0.12,
   extensionExtraDays: 7,
-  extensionExtraRiskPct: 12,
-  enforceHeatMin: 6,
-  enforceHeatMax: 12,
+  extensionExtraRiskPct: 15,
+  enforceHeatMin: 8,
+  enforceHeatMax: 18,
   enforceInfamyDelta: -18,
   seizeCashRatio: 0.45,
+  /** Rank-indexed global active principal exposure caps (R1..R10, hard ceiling $150M). */
+  portfolioCapByRank: [
+    250_000,
+    500_000,
+    2_500_000,
+    6_000_000,
+    20_000_000,
+    45_000_000,
+    100_000_000,
+    150_000_000,
+    150_000_000,
+    150_000_000,
+  ] as readonly number[],
 } as const;
 
 export function getMaxActivePlayerLoans(state: GameState): number {
   const rank = normalizeReputationState(state.reputation).rank;
-  return Math.min(12, 4 + Math.floor(rank * 0.8));
+  return Math.min(6, 2 + Math.floor(rank * 0.5));
+}
+
+export function getMaxLendingPortfolioCap(state: GameState): number {
+  const rank = normalizeReputationState(state.reputation).rank;
+  const idx = clamp(rank - 1, 0, PLAYER_LENDING_CONFIG.portfolioCapByRank.length - 1);
+  return PLAYER_LENDING_CONFIG.portfolioCapByRank[idx] ?? 150_000_000;
+}
+
+export function getActiveLendingPortfolioExposure(state: GameState): number {
+  const contracts = state.bank?.lendingContracts || [];
+  return contracts.reduce((sum, c) => sum + safeNonNeg(c.principal), 0);
 }
 
 export interface LendingRoutingSpec {
@@ -754,6 +783,14 @@ function computeSafeOffshoreClock(
   return Math.round((prevBal * baseClock + added * day) / Math.max(1, prevBal + added));
 }
 
+function getLocalFrontSafeLaunderCap(state: GameState): number {
+  const frontIdx = clamp(safeNonNegInt(state.frontLevel), 0, FRONT_UPGRADES.length - 1);
+  const front = FRONT_UPGRADES[frontIdx] || FRONT_UPGRADES[0];
+  const diff = getDifficultyConfig(state.difficulty);
+  const modeMod = getFrontModeModifiers(state);
+  return Math.max(5_000, Math.round(front.dailyCap * diff.launderCapMult * modeMod.launderCapMult));
+}
+
 function creditRepaymentDestination(
   state: GameState,
   grossAmount: number,
@@ -769,6 +806,9 @@ function creditRepaymentDestination(
   netCredited: number;
   routingFee: number;
   suspicionDelta: number;
+  overflowToDirty: number;
+  extraWp: number;
+  effectiveDest: LendingAccountId;
   destLabelAr: string;
   destLabelEn: string;
 } {
@@ -783,25 +823,51 @@ function creditRepaymentDestination(
   let nextChecking = safeNonNeg(state.bank?.checking);
   let nextOffshore = safeNonNeg(state.bank?.offshore);
   let nextLastOffshoreInterestDay = state.bank?.lastOffshoreInterestDay;
+  let overflowToDirty = 0;
+  let extraSusp = 0;
+  let extraWp = 0;
 
-  if (effectiveDest === 'clean') {
-    nextCleanCash += netCredited;
-  } else if (effectiveDest === 'checking') {
-    nextChecking += netCredited;
-  } else if (effectiveDest === 'offshore') {
-    nextLastOffshoreInterestDay = computeSafeOffshoreClock(
-      nextOffshore,
-      nextLastOffshoreInterestDay,
-      netCredited,
-      state.day
-    );
-    nextOffshore += netCredited;
-  } else {
+  if (effectiveDest === 'dirty') {
     nextDirtyCash += netCredited;
+  } else {
+    // v3.2.0 Anti-Free-Laundering Guard: Non-dirty repayments respect Legal Front safe launder capacity
+    // unless funded directly from Offshore and returning to Offshore.
+    const offshoreRoundTrip = fundingSource === 'offshore' && effectiveDest === 'offshore';
+    const safeCap = getLocalFrontSafeLaunderCap(state);
+    const hardWashCap = offshoreRoundTrip ? netCredited : Math.round(safeCap * 3);
+    const routedCleanAmt = Math.min(netCredited, hardWashCap);
+    overflowToDirty = Math.max(0, netCredited - routedCleanAmt);
+
+    if (!offshoreRoundTrip && routedCleanAmt > safeCap) {
+      const diff = getDifficultyConfig(state.difficulty);
+      const excessRatio = (routedCleanAmt - safeCap) / Math.max(1, safeCap);
+      extraSusp = clamp(Math.round(excessRatio * 14 * diff.suspicionMult), 2, 34);
+      if (excessRatio >= 1.0) {
+        extraWp = clamp(Math.round(excessRatio * 35 * diff.wantedGainMult), 15, 110);
+      }
+    }
+
+    if (effectiveDest === 'clean') {
+      nextCleanCash += routedCleanAmt;
+    } else if (effectiveDest === 'checking') {
+      nextChecking += routedCleanAmt;
+    } else {
+      nextLastOffshoreInterestDay = computeSafeOffshoreClock(
+        nextOffshore,
+        nextLastOffshoreInterestDay,
+        routedCleanAmt,
+        state.day
+      );
+      nextOffshore += routedCleanAmt;
+    }
+    if (overflowToDirty > 0) {
+      nextDirtyCash += overflowToDirty;
+    }
   }
 
+  const totalSuspAdd = spec.suspicionDelta + extraSusp;
   const nextSuspicion = clamp(
-    roundTo(safeNonNeg(state.suspicion) + spec.suspicionDelta, 1),
+    roundTo(safeNonNeg(state.suspicion) + totalSuspAdd, 1),
     0,
     100
   );
@@ -815,7 +881,10 @@ function creditRepaymentDestination(
     nextSuspicion,
     netCredited,
     routingFee,
-    suspicionDelta: spec.suspicionDelta,
+    suspicionDelta: totalSuspAdd,
+    overflowToDirty,
+    extraWp,
+    effectiveDest,
     destLabelAr: spec.labelAr,
     destLabelEn: spec.labelEn,
   };
@@ -842,6 +911,9 @@ export interface PlayerLendingPreview {
   defaultRiskPct: number;
   activeCount: number;
   maxActive: number;
+  activeExposure: number;
+  portfolioCap: number;
+  availablePortfolio: number;
 }
 
 export function getPlayerLendingPreview(
@@ -866,27 +938,33 @@ export function getPlayerLendingPreview(
     Math.round(Number.isFinite(requestedInterestPct) ? requestedInterestPct : 0)
   );
 
+  const rank = normalizeReputationState(state.reputation).rank;
+  const activeExposure = getActiveLendingPortfolioExposure(state);
+  const portfolioCap = getMaxLendingPortfolioCap(state);
+  const availablePortfolio = Math.max(0, portfolioCap - activeExposure);
+
   const clampedTermForRate = clamp(termDays || cfg.minTermDays, cfg.minTermDays, cfg.maxTermDays);
+  // v3.2.0: Concave interest curve with NO flat +8% exploit (keeps effective daily yield <= ~1.6%/d)
   const maxAcceptablePct = clamp(
-    Math.round(clampedTermForRate * tier.maxDailyRate * 100 + 8),
+    Math.round(Math.pow(clampedTermForRate, 0.9) * tier.maxDailyRate * 100 + 2),
     cfg.minInterestPct,
     cfg.maxInterestPct
   );
 
   const freeEnf = safeNonNegInt(getAvailableEnforcers(state));
   const uw = getPlayerUnderworldAlignment(state);
-  const greedExcess = Math.max(0, interestPct - Math.round(maxAcceptablePct * 0.65));
+  const greedExcess = Math.max(0, interestPct - Math.round(maxAcceptablePct * 0.6));
   const sizeRatio = clamp(amount / Math.max(1, tier.maxAmount), 0, 1);
-  const sizeRisk = Math.round(Math.pow(sizeRatio, 0.45) * 10);
-  const termRisk = Math.min(14, Math.round(Math.log2(1 + clampedTermForRate / 7) * 3.2));
-  const enfDeterrence = Math.min(20, Math.round(freeEnf * 2.5));
-  const infamyDeterrence = uw.isApexInfamy ? 6 : 0;
+  const sizeRisk = Math.round(Math.pow(sizeRatio, 0.45) * 14);
+  const termRisk = Math.min(18, Math.round(Math.log2(1 + clampedTermForRate / 7) * 4.0));
+  const enfDeterrence = Math.min(14, Math.round(freeEnf * 1.8));
+  const infamyDeterrence = uw.isApexInfamy ? 4 : 0;
   const defaultRiskPct = clamp(
     Math.round(
-      tier.baseDefaultPct + greedExcess * 0.55 + sizeRisk + termRisk - enfDeterrence - infamyDeterrence
+      tier.baseDefaultPct + greedExcess * 0.85 + sizeRisk + termRisk - enfDeterrence - infamyDeterrence
     ),
-    5,
-    78
+    8,
+    82
   );
 
   const routing = getLendingRoutingSpec(state, repaymentDest, fundingSource);
@@ -901,6 +979,9 @@ export function getPlayerLendingPreview(
   if (isActionCrisisLocked(state) || isLayingLow(state)) {
     lockReasonAr = 'الإقراض متوقف أثناء الأزمات أو الاختفاء.';
     lockReasonEn = 'Lending unavailable during crises or Go Dark.';
+  } else if (rank < tier.minRank) {
+    lockReasonAr = `فئة «${tier.nameAr}» تتطلب الرتبة R${tier.minRank}+ (رتبتك الحالية R${rank}).`;
+    lockReasonEn = `${tier.nameEn} tier requires Rank ${tier.minRank}+ (current: R${rank}).`;
   } else if (activeContracts.length >= maxActive) {
     lockReasonAr = `بلغت الحد الأقصى لعقود الإقراض النشطة (${maxActive}).`;
     lockReasonEn = `Active lending cap reached (${maxActive}).`;
@@ -913,6 +994,9 @@ export function getPlayerLendingPreview(
   } else if (amount < tier.minAmount || amount > tier.maxAmount) {
     lockReasonAr = `نطاق القرض لهذه الفئة: $${formatUsd(tier.minAmount)} – $${formatUsd(tier.maxAmount)}.`;
     lockReasonEn = `Loan range for this tier: $${formatUsd(tier.minAmount)} – $${formatUsd(tier.maxAmount)}.`;
+  } else if (amount > availablePortfolio) {
+    lockReasonAr = `تجاوزت سقف محفظة الإقراض النشطة لرتبتك ($${formatUsd(portfolioCap)} • المتاح $${formatUsd(availablePortfolio)}).`;
+    lockReasonEn = `Exceeds your Rank ${rank} active lending portfolio cap ($${formatUsd(portfolioCap)} • $${formatUsd(availablePortfolio)} left).`;
   } else if (amount > availableFunds) {
     lockReasonAr =
       fundingSource === 'offshore'
@@ -951,6 +1035,9 @@ export function getPlayerLendingPreview(
     defaultRiskPct,
     activeCount: activeContracts.length,
     maxActive,
+    activeExposure,
+    portfolioCap,
+    availablePortfolio,
   };
 }
 
@@ -1008,14 +1095,14 @@ export function issuePlayerLoan(
     },
   };
 
-  if (prev.interestPct <= 20) {
+  if (prev.interestPct <= Math.max(10, Math.round(prev.maxAcceptablePct * 0.45))) {
     next = shiftUnderworldRep(
       next,
       8,
       `إقراض رحيم لـ ${contract.borrowerNameAr} (${prev.interestPct}%)`,
       `Fair-rate syndicate loan to ${contract.borrowerNameEn} (${prev.interestPct}%)`
     );
-  } else if (prev.interestPct >= 45) {
+  } else if (prev.interestPct >= Math.max(25, Math.round(prev.maxAcceptablePct * 0.8))) {
     next = shiftUnderworldRep(
       next,
       -12,
@@ -1059,13 +1146,16 @@ export function processDailyPlayerLendingTick(
 ): {
   nextState: GameState;
   repaidCashTotal: number;
+  repaidByDest: Record<LendingAccountId, number>;
 } {
+  const emptyByDest: Record<LendingAccountId, number> = { dirty: 0, clean: 0, checking: 0, offshore: 0 };
   const contracts = state.bank?.lendingContracts || [];
-  if (contracts.length === 0) return { nextState: state, repaidCashTotal: 0 };
+  if (contracts.length === 0) return { nextState: state, repaidCashTotal: 0, repaidByDest: emptyByDest };
 
   let rng = state.prngState;
   let cur: GameState = state;
   let repaidCashTotal = 0;
+  const repaidByDest: Record<LendingAccountId, number> = { dirty: 0, clean: 0, checking: 0, offshore: 0 };
   let rpGain = 0;
   const remaining: PlayerLoanContract[] = [];
   const logs: Array<{ type: PagerMessage['type']; ar: string; en: string }> = [];
@@ -1092,7 +1182,20 @@ export function processDailyPlayerLendingTick(
             lastOffshoreInterestDay: credited.nextLastOffshoreInterestDay,
           },
         };
+        if (credited.extraWp > 0) {
+          cur = addWantedPoints(cur, credited.extraWp, {
+            identifyOnAdd: false,
+            frontCoverApplies: false,
+            actorId,
+            agency: 'fbi',
+          });
+        }
         repaidCashTotal += credited.netCredited;
+        const routedCleanAmt = Math.max(0, credited.netCredited - credited.overflowToDirty);
+        repaidByDest[credited.effectiveDest] += routedCleanAmt;
+        if (credited.overflowToDirty > 0) {
+          repaidByDest.dirty += credited.overflowToDirty;
+        }
         const profit = credited.netCredited - c.principal;
         rpGain += Math.min(25, Math.max(4, Math.round(Math.max(0, profit) / 2_500)));
         const feeTagAr = credited.routingFee > 0 ? ` بعد رسوم $${formatUsd(credited.routingFee)}` : '';
@@ -1159,7 +1262,7 @@ export function processDailyPlayerLendingTick(
     next = recordLedger(next, entry, { totalBankYield: Math.max(0, entry.profit ?? 0) });
   }
 
-  return { nextState: next, repaidCashTotal };
+  return { nextState: next, repaidCashTotal, repaidByDest };
 }
 
 export function resolveDefaultedLoan(
@@ -1197,8 +1300,8 @@ export function resolveDefaultedLoan(
           id: `log-${state.day}-${nextSeq}`,
           day: state.day,
           type: 'info' as const,
-          textAr: `أعدت جدولة دين ${loan.borrowerNameAr} (+20% ← $${formatUsd(nextDue)}) لمدة ${cfg.extensionExtraDays} أيام إضافية.`,
-          textEn: `Rolled over ${loan.borrowerNameEn}'s debt (+20% → $${formatUsd(nextDue)}) for ${cfg.extensionExtraDays} more days.`,
+          textAr: `أعدت جدولة دين ${loan.borrowerNameAr} (+12% ← $${formatUsd(nextDue)}) لمدة ${cfg.extensionExtraDays} أيام إضافية.`,
+          textEn: `Rolled over ${loan.borrowerNameEn}'s debt (+12% → $${formatUsd(nextDue)}) for ${cfg.extensionExtraDays} more days.`,
         },
         ...(state.pagerLog || []),
       ].slice(0, 80),
@@ -1215,34 +1318,57 @@ export function resolveDefaultedLoan(
     if (Math.max(localFighters, freeEnf) < 1) return state;
 
     const r = nextRand(state.prngState);
+    const r2 = nextRand(r.nextState);
     const diff = getDifficultyConfig(state.difficulty);
-    const enfPowerBonus = Math.min(0.25, Math.max(localFighters, freeEnf) * 0.04);
-    const skippedTown = r.value < Math.max(0.12, (loan.defaultRiskPct / 100) * 0.45 - enfPowerBonus * 0.5);
+    const enfPowerBonus = Math.min(0.15, Math.max(localFighters, freeEnf) * 0.025);
+    const skippedTown = r.value < Math.max(0.16, (loan.defaultRiskPct / 100) * 0.48 - enfPowerBonus * 0.5);
+    // v3.2.0: Enforce recovers strictly from PRINCIPAL (never >85% of principal) so defaults are real losses!
     const recoveryRatio = skippedTown
-      ? 0.35 + r.value * 0.25
-      : clamp(0.75 + enfPowerBonus + (r.value - 0.3) * 0.35, 0.7, 1.15);
-    const recoveredGross = Math.round(loan.totalDue * recoveryRatio);
+      ? 0.2 + r2.value * 0.15
+      : clamp(0.55 + enfPowerBonus + r2.value * 0.15, 0.55, 0.85);
+    const recoveredGross = Math.round(loan.principal * recoveryRatio);
+    const isHeavyTier = loan.borrowerTier === 'crew' || loan.borrowerTier === 'cartel';
     const heatGain = clamp(
       roundTo(
-        (cfg.enforceHeatMin +
-          (skippedTown ? 4 : 0) +
-          (loan.borrowerTier === 'crew' || loan.borrowerTier === 'cartel' ? 3 : 0)) *
-          diff.heatGainMult,
+        (cfg.enforceHeatMin + (skippedTown ? 4 : 0) + (isHeavyTier ? 4 : 0)) * diff.heatGainMult,
         1
       ),
       cfg.enforceHeatMin,
       cfg.enforceHeatMax
     );
+    const enforceWp = Math.round(
+      ((loan.borrowerTier === 'cartel' ? 55 : loan.borrowerTier === 'crew' ? 35 : 18) +
+        (skippedTown ? 10 : 0)) *
+        diff.wantedGainMult
+    );
     const credited = creditRepaymentDestination(state, recoveredGross, dest, srcPool);
     const profit = credited.netCredited - loan.principal;
 
+    // Heavy-tier debt enforcement carries real casualty risk (1 fighter KIA)
+    let nextGang = state.gang;
+    if (isHeavyTier && !skippedTown && r2.value < (loan.borrowerTier === 'cartel' ? 0.35 : 0.2)) {
+      const cu = state.gang.combatUnits || { soldiers: 0, sicarios: 0, militia: 0, specops: 0 };
+      const order = ['soldiers', 'sicarios', 'militia', 'specops'] as const;
+      for (const k of order) {
+        if (safeNonNegInt(cu[k]) > 0) {
+          nextGang = {
+            ...state.gang,
+            enforcers: Math.max(0, safeNonNegInt(state.gang.enforcers) - 1),
+            combatUnits: { ...cu, [k]: Math.max(0, safeNonNegInt(cu[k]) - 1) },
+          };
+          break;
+        }
+      }
+    }
+
     let next: GameState = {
       ...state,
-      prngState: r.nextState,
+      prngState: r2.nextState,
       dirtyCash: credited.nextDirtyCash,
       cleanCash: credited.nextCleanCash,
       suspicion: credited.nextSuspicion,
       heat: clamp(roundTo(safeNonNeg(state.heat) + heatGain, 1), 0, 100),
+      gang: nextGang,
       bank: {
         ...state.bank,
         checking: credited.nextChecking,
@@ -1251,6 +1377,15 @@ export function resolveDefaultedLoan(
         lendingContracts: contracts.filter((c) => c.id !== loanId),
       },
     };
+    const totalWpAdd = enforceWp + credited.extraWp;
+    if (totalWpAdd > 0) {
+      next = addWantedPoints(next, totalWpAdd, {
+        identifyOnAdd: false,
+        frontCoverApplies: false,
+        actorId,
+        agency: loan.borrowerTier === 'cartel' ? 'fbi' : 'local_pd',
+      });
+    }
 
     next = shiftUnderworldRep(
       next,

@@ -329,9 +329,11 @@ export const TravelTab: React.FC<Props> = React.memo(({
                   !state.gang.hasFakePassport &&
                   !bribeApplies;
 
+                const exceedsRunDeadline =
+                  !isHere && state.maxDays !== null && state.day + city.travelDays > state.maxDays;
                 const canAfford = totalFunds >= totalFare;
                 const canTravel =
-                  !isCrisis && !isHere && !lockedByWealth && !noFlyBlocked && canAfford;
+                  !isCrisis && !isHere && !lockedByWealth && !noFlyBlocked && !exceedsRunDeadline && canAfford;
 
                 const cityEv = getActiveCityEvent(activeEvents, city.id);
                 const corridorActive = getCouncilCustomsModifiers(state.council, state.cityId, city.id, state.day).corridorActive;
@@ -547,6 +549,13 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         <span className="inline-flex items-center gap-1 text-rose-400 font-bold text-[11px]">
                           <Lock className="w-3.5 h-3.5" />
                           {isAr ? 'حظر سفر (Heat 80%+ / 3★+)' : 'No-Fly (Heat 80%+ / 3★+)'}
+                        </span>
+                      ) : exceedsRunDeadline ? (
+                        <span className="inline-flex items-center gap-1 text-amber-400 font-bold text-[11px]">
+                          <Lock className="w-3.5 h-3.5" />
+                          {isAr
+                            ? `يتجاوز مدة الجولة (${city.travelDays}ي)`
+                            : `Exceeds run deadline (${city.travelDays}d)`}
                         </span>
                       ) : (
                         <button

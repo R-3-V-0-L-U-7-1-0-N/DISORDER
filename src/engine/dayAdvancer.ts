@@ -171,6 +171,21 @@ function prepareTravelDeparture(
   if (!target) {
     return { aborted: true, state: origState, pendingArrival: null, pendingCustomsIntercept: null };
   }
+  // BL-24 Fix: Never charge fare or log a false arrival if travel cannot finish before campaign deadline
+  if (!skipTravelCost && current.maxDays !== null && current.day + target.travelDays > current.maxDays) {
+    const remaining = Math.max(0, current.maxDays - current.day);
+    return {
+      aborted: true,
+      state: appendLog(
+        current,
+        'warn',
+        `لا يمكن السفر إلى ${target.nameAr}: الرحلة تستغرق ${target.travelDays} أيام ولا يتبقى سوى ${remaining} يوم قبل نهاية الجولة.`,
+        `Cannot travel to ${target.nameEn}: trip takes ${target.travelDays}d with only ${remaining}d left before the run deadline.`
+      ),
+      pendingArrival: null,
+      pendingCustomsIntercept: null,
+    };
+  }
   if (
     !skipTravelCost &&
     target.unlockMinNetWorth > 0 &&
@@ -1362,6 +1377,7 @@ export function advanceDays(
     current = processDailyGlobalBulkTick(current, actorId, layingLowToday);
     let bulkAutoSalesTotal = 0;
     let bulkAutoRefundsTotal = 0;
+    let bulkHeatTotal = 0;
     for (const le of current.ledger?.entries || []) {
       const seqNum = Number(le.id.split('-').pop()) || 0;
       if (seqNum <= preBulkSeq) break;
@@ -1371,6 +1387,9 @@ export function advanceDays(
         } else if (le.kind === 'bulk_contract_sell' || le.kind === 'bulk_cancel_salvage') {
           bulkAutoSalesTotal += le.cashDelta;
         }
+      }
+      if (typeof le.heatDelta === 'number' && le.heatDelta > 0) {
+        bulkHeatTotal = roundTo(bulkHeatTotal + le.heatDelta, 1);
       }
     }
     current = refreshBulkTenders(current, false);
@@ -1449,6 +1468,7 @@ export function advanceDays(
         bulkAutoRefunds: bulkAutoRefundsTotal,
         bankYield: dayBankYield,
         playerLoanRepaid: playerLendingTick.repaidCashTotal,
+        playerLoanRepaidByDest: playerLendingTick.repaidByDest,
         bankCreditAutoDebit: bankCreditTick.autoDebitedCash,
         bondDefaultLoss: bankTick.bondDefaultLoss,
         frontCargoUpkeep: coreUpkeep.scaledFrontCargoUpkeep,
@@ -1468,18 +1488,30 @@ export function advanceDays(
         powerVacuumExtorted,
       });
 
+      // QA-05 / BL-17 / BL-18 / BL-21 Fix:
+      // 1) Scale all bonus cooling factors by diff.heatCoolMult so Journal matches actual Heat delta
+      // 2) Suppress phantom cooling lines when Heat was already at 0% (or at floor) before cooling
+      // 3) Include Cartel Bulk fill heat (bulkHeatTotal)
+      const hadHeatToCool = preCoolHeat > heatFloor;
+      const effBaseCool = hadHeatToCool ? HEAT_OPS_CONFIG.baseDailyCool : 0;
+      const effFrontCool = hadHeatToCool ? roundTo(front.heatDecayBonus * diff.heatCoolMult, 1) : 0;
+      const effLawyerCool = hadHeatToCool ? roundTo(lawyerCool * diff.heatCoolMult, 1) : 0;
+      const effGodfatherCool = hadHeatToCool ? roundTo(godfatherCool * diff.heatCoolMult, 1) : 0;
+      const effGoDarkCool = hadHeatToCool ? roundTo(goDarkCool * diff.heatCoolMult, 1) : 0;
+      const effCityCool = hadHeatToCool ? roundTo(cityCoolBonus * diff.heatCoolMult, 1) : 0;
       const heatFactors = buildDailyHeatFactors({
         assetHeat: assetsStage.dayAssetHeat,
         ecoHeat: ecoRes.heatDelta,
+        bulkHeat: bulkHeatTotal,
         collectorHeat: collectorHeatGain,
         councilHeat: polRes.councilHeatDelta,
         auditHeat: taxAuditHeatGain,
-        baseCool: HEAT_OPS_CONFIG.baseDailyCool,
-        frontCool: front.heatDecayBonus,
-        lawyerCool,
-        godfatherCool,
-        goDarkCool,
-        cityCool: cityCoolBonus,
+        baseCool: effBaseCool,
+        frontCool: effFrontCool,
+        lawyerCool: effLawyerCool,
+        godfatherCool: effGodfatherCool,
+        goDarkCool: effGoDarkCool,
+        cityCool: effCityCool,
         heatFloor,
         clampedByFloor: clampedByHeatFloor,
       });
@@ -1561,7 +1593,21 @@ export function advanceDays(
         pendingArrival = null;
       }
       const chosenGoal = current.victoryGoal || 'open';
-      if (chosenGoal !== 'open' && current.gameMode !== 'domination') {
+      if (current.gameMode === 'domination') {
+        const survivingDons = Object.keys(current.syndicateWorld?.dons || {}).length;
+        const wonDomination = survivingDons === 0;
+        current = {
+          ...current,
+          gameOver: true,
+          victory: wonDomination,
+          endReasonAr: wonDomination
+            ? `نصر ساحق في حرب الكارتيلات! قضيت على كل الدونات المنافسين خلال ${current.maxDays} يومًا.`
+            : `انتهت مدة حرب الكارتيلات (${current.maxDays} يوم) وما زال ${survivingDons} دون منافس على قيد الحياة (لم يكتمل شرط Last Don Standing).`,
+          endReasonEn: wonDomination
+            ? `Cartel War Victory! You eliminated every rival Don within ${current.maxDays} days.`
+            : `Cartel War clock expired (${current.maxDays}d) with ${survivingDons} rival Don(s) still standing — Last Don Standing objective unmet.`,
+        };
+      } else if (chosenGoal !== 'open') {
         const finalEval = evaluateVictoryGoalStatus(current, actorId);
         current = {
           ...current,

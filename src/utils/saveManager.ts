@@ -610,6 +610,7 @@ export function hydrateSavedState(parsed: GameState): GameState {
     ) as FrontOperatingMode,
     cargoLevel: clamp(Math.floor(safeNum(parsed.cargoLevel, 0)), 0, CARGO_UPGRADES.length - 1),
     hustledToday: Boolean(parsed.hustledToday),
+    rewindEverUsed: Boolean(parsed.rewindEverUsed),
     raidImmunityUntilDay: Math.max(0, Math.floor(safeNum(parsed.raidImmunityUntilDay, 0))),
     policeRaidImmunityUntilDay: Math.max(0, Math.floor(safeNum(parsed.policeRaidImmunityUntilDay, 0))),
     inventory: sanitizeInventoryMap(parsed.inventory),

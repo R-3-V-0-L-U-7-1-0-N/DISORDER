@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.1.0',
-    date: '2026-12-12',
+    version: 'v3.2.0',
+    date: '2026-12-13',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إعادة التوازن الاقتصادي العميق (Loan Shark 3.0) وإغلاق 30 ملاحظة QA شاملة',
+    titleEn: 'Deep Economic Rebalance (Loan Shark 3.0), Late-Game Integrity & 30-Point QA Seal',
+    summaryAr:
+      'إغلاق كامل لثغرات تضخم التريليونات في الإقراض والأوفشور ومكافآت الولاء، إيقاظ ذكاء الكارتيلات في حروب السيطرة، وإصلاح جميع ملاحظات تقريرَي QA على Android والكمبيوتر (6 متوسطة + 24 منخفضة) مع تحديث شامل للكودكس والأكاديمية.',
+    summaryEn:
+      'Comprehensive late-game economic rebalance eliminating trillion-dollar lending/Offshore exploits and runaway loyalty bonuses, waking up Cartel War AI, and sealing all 30 exploratory QA findings across Android and Desktop (6 Medium + 24 Low), plus full Codex & Academy alignment.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'مكتب الإقراض المتوازن 3.0 وسقف الأوفشور: قفل فئات الإقراض بالرتبة (R1–R7) وسقف عقد $50M وسقف محفظة $150M بمدد 7–90 يومًا، استرداد Enforce من الأصل فقط (55%–85%) مع مخاطر قتلى وWP، ربط سداد Clean/Checking/Offshore بسقف غسيل الواجهة، وسقف فائدة الأوفشور الشهرية عند $500K.',
+        en: 'Balanced Loan Shark Desk 3.0 & Offshore Cap: Rank-gated tiers (R1–R7), $50M max contract / $150M portfolio ceiling, 7–90d concave terms, principal-only Enforce recovery (55%–85%) with KIA & WP risk, Legal Front wash-cap enforcement on routed repayments, and a $500K/mo tiered Offshore yield cap.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح 6 مشاكل متوسطة حرجة: حفظ علامة Rewind نهائيًا لحماية Pure Ironman (BL-20)، منع البيع المزدوج العارض في Cargo Manifest (QA-04)، إبقاء حالة Ghost حتى أول اعتقال فعلي (QA-03)، منع السفر المتجاوز لنهاية الجولة (BL-24)، ضبط فائدة Endless عند الاستمرار (BL-06)، وFocus Trap لنافذة سداد الدين (BL-05).',
+        en: '6 Medium QA Seals: Persisted Rewind tracking for Pure Ironman (BL-20), Cargo Manifest reflow double-tap guard (QA-04), Ghost cap preserved until actual arrest (QA-03), deadline-safe travel validation (BL-24), true Endless interest rate on continuation (BL-06), and Focus Trap for Debt Repayment (BL-05).',
+      },
+      {
+        kind: 'fix',
+        ar: 'دقة المحاسبة، الذكاء الاصطناعي، والخلود العسكري: توحيد عوامل تبريد Heat وحرارة Cartel Bulk ووجهات السداد ومبيعات التعادل في الدفتر، حماية All-Time Peak NW من التراجع، تسقيف مكافأة ولاء العصابة، إضافة تآكل علاقات الهيمنة وإلغاء الخلود العسكري ضد الـ FBI وLegendary.',
+        en: 'Accounting, AI & Combat Realism: Accurate difficulty-scaled Heat cooling, Cartel Bulk heat, repayment account labels & break-even sales in Ledger, monotonic All-Time Peak NW, capped crew loyalty bonus, hegemony relation decay in Cartel War, and real attrition risk vs FBI/Hard/Legendary.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تلميع واجهة الموبايل، الكودكس والأكاديمية: فصل زر Rewind عن عداد الأيام (320px/360px)، حل قص سجل Full History في الوضع العرضي (Landscape)، تحديث الكودكس والأكاديمية بالكامل (إزالة توصيات CD/Bonds القديمة، عتبة 62% لـ Easy، تسمية Cartel Bulk، وإرشاد الهاتف).',
+        en: 'Mobile UX, Codex & Academy Polish: Non-overlapping Rewind & Day HUD (320px/360px), scrollable Landscape Full History, and complete Codex & Academy updates (removed obsolete CD/Bond advice, accurate Easy 62% threshold, Cartel Bulk naming & mobile Ledger navigation).',
+      },
+    ],
+  },
+  {
+    version: 'v3.1.0',
+    date: '2026-12-12',
+    badgeAr: 'حسابات سحابية',
+    badgeEn: 'CLOUD AUTH',
     titleAr: 'المصادقة السحابية عبر Supabase وحجز @Username وحذف الحساب الآمن',
     titleEn: 'Supabase Cloud Auth, Hybrid Sign-In, @Username Vault & Safe Account Deletion',
     summaryAr:
@@ -56,8 +90,8 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
     version: 'v3.0.0',
     date: '2026-12-12',
-    badgeAr: 'أحدث إصدار',
-    badgeEn: 'LATEST',
+    badgeAr: 'القائمة والبروفايل',
+    badgeEn: 'MENU & PROFILE',
     titleAr: 'القائمة الرئيسية (Main Menu) وبروفايل الزعيم الدائم (Boss Profile) — تأسيس PC وAndroid',
     titleEn: 'Main Menu & Persistent Boss Profile (v3.0.0) — PC & Android Foundation',
     summaryAr:

@@ -201,8 +201,19 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         window.removeEventListener('keydown', onKeyDown);
       }
       unsubBack();
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+      if (
+        previouslyFocused &&
+        previouslyFocused.isConnected &&
+        typeof previouslyFocused.focus === 'function'
+      ) {
         previouslyFocused.focus();
+      } else if (typeof document !== 'undefined') {
+        const fallbackBtn = document.querySelector<HTMLElement>(
+          '[data-topbar-menu="mobile"], [data-topbar-menu="desktop"]'
+        );
+        if (fallbackBtn && fallbackBtn.offsetParent !== null) {
+          fallbackBtn.focus();
+        }
       }
     };
   }, [open, dismissible, onClose]);

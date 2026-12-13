@@ -24,6 +24,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
       dirtyCash: 0,
       cleanCash: 100_000,
       frontLevel: 4,
+      reputation: { ...base.reputation!, rank: 7, rp: 3600 },
       bank: {
         ...base.bank,
         checking: 500_000,
@@ -33,7 +34,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
     };
 
     // Zero Dirty Cash, yet $250K loan succeeds cleanly via Clean ($100K) + Checking ($150K)!
-    const issuedLocal = issuePlayerLoan(richInBank, 'broker', 250_000, 30, 60, {
+    const issuedLocal = issuePlayerLoan(richInBank, 'broker', 250_000, 30, 20, {
       fundingSource: 'local',
       repaymentDest: 'checking',
     });
@@ -44,7 +45,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
     expect(issuedLocal.bank.lendingContracts![0].repaymentDest).toBe('checking');
 
     // Offshore-funded $2M loan draws strictly from Offshore Vault
-    const issuedOffshore = issuePlayerLoan(issuedLocal, 'cartel', 2_000_000, 60, 120, {
+    const issuedOffshore = issuePlayerLoan(issuedLocal, 'cartel', 2_000_000, 60, 50, {
       fundingSource: 'offshore',
       repaymentDest: 'offshore',
     });
@@ -65,7 +66,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
     };
 
     for (const dest of ['dirty', 'clean', 'checking', 'offshore'] as const) {
-      const issued = issuePlayerLoan(funded, 'merchant', 100_000, 10, 20, {
+      const issued = issuePlayerLoan(funded, 'merchant', 100_000, 10, 7, {
         fundingSource: 'local',
         repaymentDest: dest,
       });
@@ -79,49 +80,49 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
       };
       const ticked = processDailyPlayerLendingTick(dueState, 'player');
       expect(ticked.repaidCashTotal).toBeGreaterThan(100_000);
-      if (dest === 'dirty') expect(ticked.nextState.dirtyCash).toBe(1_020_000);
+      if (dest === 'dirty') expect(ticked.nextState.dirtyCash).toBe(1_007_000);
       if (dest === 'clean') expect(ticked.nextState.cleanCash).toBe(ticked.repaidCashTotal);
       if (dest === 'checking') expect(ticked.nextState.bank.checking).toBe(ticked.repaidCashTotal);
       if (dest === 'offshore') expect(ticked.nextState.bank.offshore).toBe(50_000 + ticked.repaidCashTotal);
     }
   });
 
-  it('3. Supports Empire-Scale limits ($5B Mega-Cartel, 1-365d terms, up to 250% rate), T3 FBI Seize & save hydration', () => {
-    expect(BORROWER_TIERS.cartel.maxAmount).toBe(5_000_000_000);
-    expect(PLAYER_LENDING_CONFIG.minTermDays).toBe(1);
-    expect(PLAYER_LENDING_CONFIG.maxTermDays).toBe(365);
-    expect(PLAYER_LENDING_CONFIG.maxInterestPct).toBe(250);
+  it('3. Enforces Balanced Loan Shark Desk 3.0 caps ($50M Mega-Cartel, 7-90d terms, rank gates), T3 FBI Seize & save hydration', () => {
+    expect(BORROWER_TIERS.cartel.maxAmount).toBe(50_000_000);
+    expect(PLAYER_LENDING_CONFIG.minTermDays).toBe(7);
+    expect(PLAYER_LENDING_CONFIG.maxTermDays).toBe(90);
+    expect(PLAYER_LENDING_CONFIG.maxInterestPct).toBe(110);
 
     const baseLeg = createInitialState('endless', 25003, 'legendary');
-    const billionaire: GameState = {
+    const kingpin: GameState = {
       ...baseLeg,
-      dirtyCash: 1_000_000_000,
-      frontLevel: 6,
-      bank: { ...baseLeg.bank, offshoreUnlocked: true, offshore: 0, checking: 0 },
+      dirtyCash: 0,
+      frontLevel: 5,
+      reputation: { ...baseLeg.reputation!, rank: 8, rp: 5500 },
+      bank: { ...baseLeg.bank, offshoreUnlocked: true, offshore: 50_000_000, checking: 0 },
     };
 
-    // Issue a $1B 180-day 200% loan routing to Offshore
-    const prev = getPlayerLendingPreview(billionaire, 'cartel', 1_000_000_000, 180, 200, {
-      fundingSource: 'local',
+    // Issue a $50M 90-day 80% Offshore-funded loan routing back to Offshore
+    const prev = getPlayerLendingPreview(kingpin, 'cartel', 50_000_000, 90, 80, {
+      fundingSource: 'offshore',
       repaymentDest: 'offshore',
     });
     expect(prev.canIssue).toBe(true);
-    expect(prev.totalDue).toBe(3_000_000_000);
+    expect(prev.totalDue).toBe(90_000_000);
 
-    const issued = issuePlayerLoan(billionaire, 'cartel', 1_000_000_000, 180, 200, {
-      fundingSource: 'local',
+    const issued = issuePlayerLoan(kingpin, 'cartel', 50_000_000, 90, 80, {
+      fundingSource: 'offshore',
       repaymentDest: 'offshore',
     });
-    // Even with $0 remaining cash on Legendary, active lending contract shields from false bankruptcy!
-    expect(issued.dirtyCash).toBe(0);
+    expect(issued.bank.offshore).toBe(0);
     expect(isBankrupt(issued, 'player')).toBe(false);
 
-    // Save/hydrate preserves cartel tier, 180d term, 200% rate, and offshore repaymentDest!
+    // Save/hydrate preserves cartel tier, 90d term, 80% rate, and offshore repaymentDest!
     const hydrated = hydrateSavedState(JSON.parse(JSON.stringify(issued)));
     const hc = hydrated.bank.lendingContracts![0];
     expect(hc.borrowerTier).toBe('cartel');
-    expect(hc.termDays).toBe(180);
-    expect(hc.interestRate).toBe(2);
+    expect(hc.termDays).toBe(90);
+    expect(hc.interestRate).toBe(0.8);
     expect(hc.repaymentDest).toBe('offshore');
 
     // Seize on defaulted Mega-Cartel yields T3 FBI Kompromat & routes salvage cash to Offshore!
@@ -130,7 +131,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
       bank: { ...hydrated.bank, lendingContracts: [{ ...hc, status: 'defaulted' }] },
     };
     const seized = resolveDefaultedLoan(defaulted, hc.id, 'seize', 'player');
-    expect(seized.bank.offshore).toBeGreaterThan(400_000_000);
+    expect(seized.bank.offshore).toBeGreaterThan(20_000_000);
     expect(seized.wanted!.leverageFiles[0].agency).toBe('fbi');
     expect(seized.wanted!.leverageFiles[0].tier).toBe(3);
   });

@@ -65,9 +65,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         bodyEn:
           'This bar is your live radar: Dirty Cash fuels street deals, Clean Cash unlocks banking & fronts, Net Worth tracks empire equity, alongside the 3-Pillar pills: Tactical Heat + Wanted Stars (★) + Mafia Standing (Infamous ◄► Untouchable).',
         proTipAr:
-          'تجنب إنهاء اليوم وحرارتك 55% فأعلى بدون حماية — عند 55% تبدأ مداهمات الشرطة، وعند 76% يتدخل الـ FBI!',
+          'تجنب إنهاء اليوم فوق عتبة المداهمات بدون حماية — في وضع Easy تبدأ مداهمات الشرطة عند 62% (و55% في Medium، و48% في Hard، و40% في Legendary)، ويتدخل الـ FBI عند 76%+!',
         proTipEn:
-          'Avoid ending days at 55%+ Heat without defense—Police raids begin at 55%, and FBI raids escalate at 76%+!',
+          'Avoid ending days above the raid threshold without defense—on Easy, Police raids begin at 62% Heat (55% Medium / 48% Hard / 40% Legendary), and FBI raids escalate at 76%+!',
       },
       {
         id: 'beg-2-buy-cheap',
@@ -177,9 +177,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. افتح السجل الأسود (Audit Ledger v3)',
         titleEn: '8. Audit Your Day in the Black Ledger',
         bodyAr:
-          'آخر خطوة للمبتدئ: اضغط «السجل (Ledger)» في الشريط العلوي. هنا ترى «التقرير اليومي» وجسر الرصيد (البداية ← النهاية) وأسباب تغيّر كل دولار وكل درجة Heat!',
+          'آخر خطوة للمبتدئ: افتح «السجل (Ledger)» من الشريط العلوي على الكمبيوتر (أو من القائمة ☰ ← السجل الأسود على الهاتف). هنا ترى «التقرير اليومي» وجسر الرصيد (البداية ← النهاية) وأسباب تغيّر كل دولار وكل درجة Heat!',
         bodyEn:
-          'Final Beginner step: open the Ledger button in the Top Bar. Inspect your Daily Dossier to see the exact Opening → Closing bridge for every dollar and every point of Heat!',
+          'Final Beginner step: open Ledger in the Top Bar on desktop (or Menu ☰ → Audit Ledger on phones). Inspect your Daily Dossier to see the exact Opening → Closing bridge for every dollar and every point of Heat!',
         actionPromptAr: 'افتح نافذة السجل (Ledger).',
         actionPromptEn: 'Open the Black Ledger modal.',
         isCompleted: (_state, _baseline, ui) => ui.openModal === 'ledger',
@@ -527,9 +527,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. رائع! أصبحت تدير كارتلًا متكاملًا',
         titleEn: '8. Excellent! You Now Command a Full Syndicate',
         bodyAr:
-          'لقد جمعت بين القوة النارية، المخازن السرية، الإنتاج الصناعي، والتهريب الدولي. في الفصل الرابع والأخير (Master) ستتعلّم الأوفشور، بورصة الجملة، مجلس العرّاب، وقراءة تحليلات الإمبراطورية!',
+          'لقد جمعت بين القوة النارية، المخازن السرية، الإنتاج الصناعي، والتهريب الدولي. في الفصل الرابع (Master) ستتعلّم الأوفشور، بورصة حاويات الكارتيل (Cartel Bulk)، مجلس العرّاب، وقراءة تحليلات الإمبراطورية!',
         bodyEn:
-          'You now combine firepower, Stash Houses, industrial production, and global smuggling. In Chapter 4 (Master) you will master Offshore shielding, Wholesale Board, Godfather Council, and Empire Analytics!',
+          'You now combine firepower, Stash Houses, industrial production, and global smuggling. In Chapter 4 (Master) you will master Offshore shielding, Cartel Bulk Exchange, Godfather Council, and Empire Analytics!',
       },
     ],
   },
@@ -539,10 +539,10 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     level: 4,
     badgeAr: 'المستوى 4 • ماستر',
     badgeEn: 'Lv.4 • Master',
-    titleAr: 'الأوفشور، الجملة، مجلس العرّاب والتحليلات',
-    titleEn: 'Offshore, Wholesale, Council & Analytics',
-    subtitleAr: 'احمِ ثروتك في زيورخ، تداول بالجملة، سيطر على المجلس، وحلّل إمبراطوريتك كخبير.',
-    subtitleEn: 'Shield wealth Offshore in Zurich, trade Wholesale lots, dominate the Council, and master Analytics.',
+    titleAr: 'الأوفشور، حاويات الكارتيل، مجلس العرّاب والتحليلات',
+    titleEn: 'Offshore, Cartel Bulk, Council & Analytics',
+    subtitleAr: 'احمِ ثروتك في زيورخ، تداول في بورصة Cartel Bulk، سيطر على المجلس، وحلّل إمبراطوريتك كخبير.',
+    subtitleEn: 'Shield wealth Offshore in Zurich, trade Cartel Bulk orders, dominate the Council, and master Analytics.',
     briefingAr:
       'مرحبًا بك في مستوى النخبة! في المنظومة الثلاثية الجديدة، يبرد الـ Heat اللحظي حتى 0% عند الهدوء، بينما يصبح ملف المطلوبية (Wanted Stars) وسمعة العالم السفلي (Infamous ◄► Untouchable) هما التحدي الحقيقي أمام إمبراطوريتك.',
     briefingEn:

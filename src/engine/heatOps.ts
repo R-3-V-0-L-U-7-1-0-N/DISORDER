@@ -518,7 +518,8 @@ export function activateGoDark(
     roundTo(currentHeat - HEAT_OPS_CONFIG.goDarkImmediateCool, 1)
   );
   const dropped = Math.max(0, roundTo(currentHeat - nextHeat, 1));
-  const effDailyCool = getEffectiveGoDarkDailyCool(state);
+  const diff = getDifficultyConfig(state.difficulty);
+  const effDailyCool = roundTo(getEffectiveGoDarkDailyCool(state) * diff.heatCoolMult, 1);
   const raidReductionPct =
     currentHeat >= HEAT_OPS_CONFIG.manhuntHeatThreshold
       ? Math.round((1 - HEAT_OPS_CONFIG.goDarkManhuntRaidMult) * 100)
