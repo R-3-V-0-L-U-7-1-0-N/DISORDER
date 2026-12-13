@@ -68,8 +68,10 @@ describe('v3.1.0 — Supabase Cloud Auth, Hybrid Login & Safe Delete Confirmatio
     expect(html).toContain('data-oauth-google-btn="true"');
     expect(html).toContain('data-oauth-discord-btn="true"');
     expect(html).toContain('data-auth-username-input="true"');
+    expect(html).toContain('data-signup-check-btn="true"');
     expect(html).toContain('data-auth-password-input="true"');
     expect(html).toContain('data-profile-username-input="true"');
+    expect(html).not.toContain('data-change-username-card="true"');
     expect(html).toContain('data-delete-profile-btn="true"');
     expect(html).toContain('Identity');
     expect(html).not.toContain('Identity &amp; Cosmetics');
@@ -96,6 +98,8 @@ describe('v3.1.0 — Supabase Cloud Auth, Hybrid Login & Safe Delete Confirmatio
     expect(linkedHtml).toContain('data-account-security-box="true"');
     expect(linkedHtml).toContain('data-change-password-form="true"');
     expect(linkedHtml).toContain('data-update-email-form="true"');
-    expect(linkedHtml).toContain('Rename is Premium');
+    expect(linkedHtml).toContain('data-change-username-card="true"');
+    expect(linkedHtml).toContain('Change @Username');
+    expect(linkedHtml).toContain('PREMIUM');
   });
 });

@@ -102,6 +102,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [cloudCheckBusy, setCloudCheckBusy] = useState(false);
   const [cloudCheckResult, setCloudCheckResult] = useState<CloudUsernameCheckResult | null>(null);
   const [claimBusy, setClaimBusy] = useState(false);
+  const [renameNotice, setRenameNotice] = useState('');
+  const [renameNoticeTone, setRenameNoticeTone] = useState<'info' | 'success' | 'error'>('info');
 
   // Mandatory "delete" typed confirmation modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -116,12 +118,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const unlockedCount = Object.keys(profile.unlockedAchievements).length;
   const usernameCheck = validateUsername(usernameInput);
+  const authUsernameCheck = validateUsername(authUsername);
 
   const displayedAvatarId = previewAvatarId || profile.avatarId;
   const displayedFrameId = previewFrameId || profile.frameId;
 
   const isCloudConfigured = Boolean(cloudAuth?.configured);
   const isLinkedAccount = Boolean(cloudAuth?.isLinked || profile.accountMode === 'linked');
+  const currentHandle = cloudAuth?.cloudUsername || profile.username || null;
+  const hasExistingUsername = Boolean(currentHandle);
+  const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename);
   const activeProviderLabel =
     cloudAuth?.provider === 'google'
       ? 'Google'
@@ -199,77 +205,85 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     e.target.value = '';
   };
 
-  const handleCheckCloudUsername = async () => {
+  const handleCheckCloudUsername = async (candidate: string) => {
+    const trimmed = candidate.trim();
+    if (!trimmed) return;
     if (!cloudAuth || !isCloudConfigured) {
-      setNotice(
-        isAr ? 'الفحص السحابي غير مفعّل في هذه البيئة.' : 'Cloud check is not configured in this environment.',
-        'info'
-      );
+      setCloudCheckResult({
+        available: false,
+        normalized: validateUsername(trimmed).normalized,
+        code: 'offline',
+      });
       return;
     }
     setCloudCheckBusy(true);
-    const res = await cloudAuth.checkUsername(usernameInput);
+    const res = await cloudAuth.checkUsername(trimmed);
     setCloudCheckResult(res);
     setCloudCheckBusy(false);
   };
 
   const handleClaimCloudUsername = async () => {
     if (!cloudAuth || !isCloudConfigured) return;
+    setRenameNotice('');
     setClaimBusy(true);
     const res = await cloudAuth.claimUsername(usernameInput);
     setClaimBusy(false);
     if (res.ok && res.username) {
       setUsernameInput(res.username);
       setCloudCheckResult({ available: true, normalized: res.username, code: 'ok' });
-      setNotice(
+      setRenameNotice(
         isAr
-          ? `تم حجز المعرّف الفريد @${res.username} لحسابك بنجاح!`
-          : `Successfully claimed unique handle @${res.username}!`,
-        'success'
+          ? hasExistingUsername
+            ? `تم تغيير المعرّف الفريد إلى @${res.username} بنجاح!`
+            : `تم حجز المعرّف الفريد @${res.username} لحسابك بنجاح!`
+          : hasExistingUsername
+          ? `Successfully changed your @Username to @${res.username}!`
+          : `Successfully claimed unique handle @${res.username}!`
       );
+      setRenameNoticeTone('success');
       return;
     }
     if (res.code === 'premium_required') {
-      setNotice(
+      setRenameNotice(
         isAr
-          ? 'تغيير @Username بعد الحجز الأول ميزة Premium — أول اختيار مجاني، والتغيير اللاحق يتطلب تفعيل Premium.'
-          : 'Changing an existing @Username is a Premium feature — your first handle is free; later renames require Premium.',
-        'error'
+          ? 'تغيير @Username بعد الحجز الأول ميزة Premium — أول اختيار مجاني عند التسجيل، والتغيير اللاحق يتطلب تفعيل باقة Premium.'
+          : 'Changing an existing @Username is a Premium feature — your first handle is free at signup; later renames require Premium.'
       );
+      setRenameNoticeTone('error');
       return;
     }
     if (res.code === 'premium_vault') {
       const tier = (res.tier || 'rare').toUpperCase();
-      setNotice(
+      setRenameNotice(
         isAr
           ? `هذا المعرّف ضمن خزنة المعرّفات النادرة (${tier} Premium Vault) — سيتاح في المتجر لاحقًا.`
-          : `This handle is locked in the ${tier} Premium Vault — coming to the Store later.`,
-        'info'
+          : `This handle is locked in the ${tier} Premium Vault — coming to the Store later.`
       );
+      setRenameNoticeTone('info');
     } else if (res.code === 'cooldown_active') {
-      setNotice(
+      setRenameNotice(
         isAr
           ? 'يمكن تغيير @Username مرة واحدة فقط كل 30 يومًا.'
-          : 'You can change your @Username once every 30 days.',
-        'error'
+          : 'You can change your @Username once every 30 days.'
       );
+      setRenameNoticeTone('error');
     } else if (res.code === 'guest_not_allowed' || res.code === 'unauthenticated') {
-      setNotice(
+      setRenameNotice(
         isAr
-          ? 'اربط حسابك أولًا بـ Google أو Discord أو @Username & Password لحجز معرّف فريد.'
-          : 'Link your account via Google, Discord, or @Username & Password first to claim a handle.',
-        'info'
+          ? 'سجّل دخولك أولاً لتغيير المعرّف الفريد.'
+          : 'Sign in first to manage your unique @Username.'
       );
+      setRenameNoticeTone('info');
     } else if (res.code === 'taken') {
-      setNotice(
-        isAr ? 'هذا المعرّف محجوز بالفعل للاعب آخر.' : 'This @Username is already taken by another boss.',
-        'error'
+      setRenameNotice(
+        isAr ? 'هذا المعرّف محجوز بالفعل للاعب آخر.' : 'This @Username is already taken by another boss.'
       );
+      setRenameNoticeTone('error');
     } else {
-      setNotice(
-        isAr ? 'تعذر حجز المعرّف — تأكد من الصيغة وحاول مجددًا.' : 'Could not claim handle — check format and retry.',
-        'error'
+      setRenameNotice(
+        isAr ? 'تعذر تحديث المعرّف — تأكد من الصيغة وحاول مجددًا.' : 'Could not update handle — check format and retry.'
       );
+      setRenameNoticeTone('error');
     }
   };
 
@@ -1025,6 +1039,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClick={() => {
                         setAuthMode('signup');
                         setAuthNotice('');
+                        setCloudCheckResult(null);
                       }}
                       className={`px-2 py-1 rounded-md cursor-pointer transition ${
                         authMode === 'signup' ? 'bg-amber-500/25 text-amber-200' : 'text-zinc-400'
@@ -1037,6 +1052,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClick={() => {
                         setAuthMode('signin');
                         setAuthNotice('');
+                        setCloudCheckResult(null);
                       }}
                       className={`px-2 py-1 rounded-md cursor-pointer transition ${
                         authMode === 'signin' ? 'bg-sky-500/25 text-sky-200' : 'text-zinc-400'
@@ -1048,20 +1064,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </div>
 
                 <form noValidate onSubmit={(e) => void handleUsernameAuthSubmit(e)} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div className="flex items-center rounded-xl bg-zinc-950 border border-zinc-700 px-2.5">
+                  <div className="flex items-center rounded-xl bg-zinc-950 border border-zinc-700 ps-2.5 pe-1 gap-1">
                     <span className="font-mono font-bold text-amber-300 text-xs">@</span>
                     <input
                       data-auth-username-input="true"
+                      data-profile-username-input="true"
                       type="text"
                       maxLength={20}
                       value={authUsername}
                       onChange={(e) => {
                         setAuthUsername(e.target.value);
+                        setCloudCheckResult(null);
                         if (authNotice) setAuthNotice('');
                       }}
                       placeholder="el_patron_99"
-                      className="w-full min-h-[38px] bg-transparent px-1.5 text-xs font-mono text-zinc-100 outline-none"
+                      className="w-full min-w-0 min-h-[38px] bg-transparent px-1 text-xs font-mono text-zinc-100 outline-none"
                     />
+                    {authMode === 'signup' && (
+                      <button
+                        type="button"
+                        data-signup-check-btn="true"
+                        disabled={!isCloudConfigured || cloudCheckBusy || !authUsername.trim()}
+                        onClick={() => void handleCheckCloudUsername(authUsername)}
+                        className="shrink-0 min-h-[28px] px-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 border border-zinc-600 text-zinc-200 font-bold text-[10px] cursor-pointer transition"
+                      >
+                        {cloudCheckBusy ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : isAr ? (
+                          'فحص'
+                        ) : (
+                          'Check'
+                        )}
+                      </button>
+                    )}
                   </div>
                   <div className="flex items-center rounded-xl bg-zinc-950 border border-zinc-700 px-2.5">
                     <input
@@ -1106,6 +1141,60 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </span>
                   </button>
                 </form>
+
+                {/* Live @Username format & availability feedback built directly into Sign Up */}
+                {authMode === 'signup' && authUsername.trim().length > 0 && !cloudCheckResult && (
+                  <div
+                    data-username-validation={authUsernameCheck.valid ? 'valid' : 'invalid'}
+                    className={`text-[11px] font-mono ${
+                      authUsernameCheck.valid ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {isAr ? authUsernameCheck.reasonAr : authUsernameCheck.reasonEn}
+                    {authUsernameCheck.valid ? ` (@${authUsernameCheck.normalized})` : ''}
+                  </div>
+                )}
+
+                {authMode === 'signup' && cloudCheckResult && (
+                  <div
+                    data-cloud-username-status={cloudCheckResult.code}
+                    className={`rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                      cloudCheckResult.code === 'ok'
+                        ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-300'
+                        : cloudCheckResult.code === 'premium_vault'
+                        ? 'bg-amber-950/40 border-amber-400/55 text-amber-200'
+                        : 'bg-rose-950/40 border-rose-500/45 text-rose-300'
+                    }`}
+                  >
+                    {cloudCheckResult.code === 'ok'
+                      ? isAr
+                        ? `متاح للتسجيل الآن! (@${cloudCheckResult.normalized})`
+                        : `Available for signup now! (@${cloudCheckResult.normalized})`
+                      : cloudCheckResult.code === 'premium_vault'
+                      ? isAr
+                        ? `خزنة المعرّفات النادرة (${(cloudCheckResult.tier || 'rare').toUpperCase()} VAULT): @${cloudCheckResult.normalized} محجوز للمتجر المميز!`
+                        : `PREMIUM VAULT (${(cloudCheckResult.tier || 'rare').toUpperCase()}): @${cloudCheckResult.normalized} is reserved for the Rare Handles Store!`
+                      : cloudCheckResult.code === 'taken'
+                      ? isAr
+                        ? `المعرّف @${cloudCheckResult.normalized} محجوز بالفعل للاعب آخر.`
+                        : `@${cloudCheckResult.normalized} is already taken by another player.`
+                      : cloudCheckResult.code === 'reserved'
+                      ? isAr
+                        ? `المعرّف @${cloudCheckResult.normalized} محجوز للنظام.`
+                        : `@${cloudCheckResult.normalized} is reserved by the system.`
+                      : cloudCheckResult.code === 'offline'
+                      ? isAr
+                        ? 'وضع الأوفلاين نشط: تعذر الوصول لـ Supabase.'
+                        : 'Offline mode: cannot reach Supabase.'
+                      : cloudCheckResult.code === 'error'
+                      ? isAr
+                        ? `خطأ في فحص المعرّف: ${cloudCheckResult.errorDetail || 'تحقق من الاتصال'}`
+                        : `Handle check error: ${cloudCheckResult.errorDetail || 'check connection'}`
+                      : isAr
+                      ? authUsernameCheck.reasonAr || 'صيغة المعرّف غير صالحة.'
+                      : authUsernameCheck.reasonEn || 'Invalid handle format.'}
+                  </div>
+                )}
 
                 {authNotice && (
                   <div
@@ -1225,19 +1314,67 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           )}
 
-          {/* Unique @Username Live Checker & Claimer (First claim free; subsequent renames require Premium) */}
-          <div className="rounded-2xl border border-white/[0.08] bg-zinc-900/65 p-4 space-y-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="bl-unique-username-input"
-                className="block text-xs font-bold text-zinc-200"
-              >
-                {isAr
-                  ? 'فحص وحجز المعرّف الفريد (@Username) — الحجز الأول مجاني • التغيير ميزة Premium'
-                  : 'Unique Handle Checker & Claim (@Username) — First Claim Free • Rename is Premium'}
-              </label>
+          {/* Dedicated Change @Username Card (Linked Accounts Only — First claim free for OAuth, Renaming is Premium) */}
+          {isLinkedAccount && (
+            <div
+              data-change-username-card="true"
+              className={`rounded-2xl border p-4 space-y-3 ${
+                hasExistingUsername
+                  ? 'border-amber-500/35 bg-amber-950/15'
+                  : 'border-emerald-500/35 bg-emerald-950/15'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-100">
+                  {hasExistingUsername ? (
+                    <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                  )}
+                  <label htmlFor="bl-unique-username-input">
+                    {hasExistingUsername
+                      ? isAr
+                        ? 'تغيير المعرّف الفريد (@Username)'
+                        : 'Change @Username'
+                      : isAr
+                      ? 'اختر معرّفك الفريد الأول (@Username)'
+                      : 'Claim Your First @Username'}
+                  </label>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-mono font-black px-2 py-0.5 rounded-full border ${
+                    hasExistingUsername
+                      ? hasPremiumRename
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                        : 'bg-amber-500/20 border-amber-400/55 text-amber-200'
+                      : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                  }`}
+                >
+                  {hasExistingUsername && !hasPremiumRename && <Lock className="w-2.5 h-2.5" />}
+                  {hasExistingUsername
+                    ? hasPremiumRename
+                      ? isAr
+                        ? 'PREMIUM مفعّل'
+                        : 'PREMIUM UNLOCKED'
+                      : 'PREMIUM'
+                    : isAr
+                    ? 'مجاني للمرة الأولى'
+                    : 'FREE FIRST CLAIM'}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-zinc-400 leading-snug">
+                {hasExistingUsername
+                  ? isAr
+                    ? `معرّفك الحالي: @${currentHandle} — تغيير المعرّف بعد الحجز الأول ميزة Premium (مرة كل 30 يومًا).`
+                    : `Current handle: @${currentHandle} — changing an existing @Username is a Premium feature (30-day cooldown).`
+                  : isAr
+                  ? 'اختيارك الأول للمعرّف الفريد مجاني بالكامل (3-20 حرفًا إنجليزيًا صغيرًا أو أرقام أو _).'
+                  : 'Your first unique @Username claim is completely free (3-20 lowercase letters, numbers, or _).'}
+              </p>
+
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-1 min-w-[180px] flex items-center rounded-xl bg-zinc-950 border border-zinc-700 px-3">
+                <div className="flex-1 min-w-[180px] flex items-center rounded-xl bg-zinc-950 border border-zinc-700 ps-3 pe-1.5 gap-1">
                   <span className="font-mono font-bold text-amber-300">@</span>
                   <input
                     id="bl-unique-username-input"
@@ -1248,42 +1385,53 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onChange={(e) => {
                       setUsernameInput(e.target.value);
                       setCloudCheckResult(null);
+                      if (renameNotice) setRenameNotice('');
                     }}
-                    placeholder="el_patron_99"
-                    className="flex-1 min-h-[38px] bg-transparent px-2 py-1.5 text-xs font-mono text-zinc-100 outline-none"
+                    placeholder="new_boss_handle"
+                    className="flex-1 min-w-0 min-h-[38px] bg-transparent px-1.5 py-1.5 text-xs font-mono text-zinc-100 outline-none"
                   />
-                </div>
-                <button
-                  type="button"
-                  disabled={!isCloudConfigured || cloudCheckBusy || !usernameInput.trim()}
-                  onClick={() => void handleCheckCloudUsername()}
-                  className="min-h-[38px] px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 border border-zinc-600 text-zinc-100 font-bold text-xs cursor-pointer transition"
-                >
-                  {cloudCheckBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : isAr ? (
-                    'فحص التوفر'
-                  ) : (
-                    'Check'
-                  )}
-                </button>
-                {isLinkedAccount && (
                   <button
                     type="button"
-                    data-claim-username-btn="true"
-                    disabled={!isCloudConfigured || claimBusy || !usernameCheck.valid}
-                    onClick={() => void handleClaimCloudUsername()}
-                    className="min-h-[38px] px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-50 border border-amber-400/55 text-amber-200 font-bold text-xs cursor-pointer transition"
+                    disabled={!isCloudConfigured || cloudCheckBusy || !usernameInput.trim()}
+                    onClick={() => void handleCheckCloudUsername(usernameInput)}
+                    className="shrink-0 min-h-[28px] px-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 border border-zinc-600 text-zinc-200 font-bold text-[10px] cursor-pointer transition"
                   >
-                    {claimBusy ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    {cloudCheckBusy ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
                     ) : isAr ? (
-                      'حجز المعرّف'
+                      'فحص'
                     ) : (
-                      'Claim Handle'
+                      'Check'
                     )}
                   </button>
-                )}
+                </div>
+
+                <button
+                  type="button"
+                  data-claim-username-btn="true"
+                  disabled={!isCloudConfigured || claimBusy || !usernameCheck.valid}
+                  onClick={() => void handleClaimCloudUsername()}
+                  className={`min-h-[38px] px-3.5 rounded-xl font-bold text-xs inline-flex items-center justify-center gap-1.5 border transition disabled:opacity-50 cursor-pointer ${
+                    hasExistingUsername
+                      ? 'bg-amber-500/20 hover:bg-amber-500/35 border-amber-400/55 text-amber-200'
+                      : 'bg-emerald-500/20 hover:bg-emerald-500/35 border-emerald-400/55 text-emerald-200'
+                  }`}
+                >
+                  {claimBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : hasExistingUsername && !hasPremiumRename ? (
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                  ) : null}
+                  <span>
+                    {hasExistingUsername
+                      ? isAr
+                        ? 'تغيير المعرّف'
+                        : 'Change @Username'
+                      : isAr
+                      ? 'حجز المعرّف'
+                      : 'Claim Handle'}
+                  </span>
+                </button>
               </div>
 
               {usernameInput.trim().length > 0 && !cloudCheckResult && (
@@ -1311,12 +1459,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 >
                   {cloudCheckResult.code === 'ok'
                     ? isAr
-                      ? `متاح للحجز الفوري! (@${cloudCheckResult.normalized})`
-                      : `Available to claim now! (@${cloudCheckResult.normalized})`
+                      ? `متاح! (@${cloudCheckResult.normalized})`
+                      : `Available! (@${cloudCheckResult.normalized})`
                     : cloudCheckResult.code === 'premium_vault'
                     ? isAr
-                      ? `خزنة المعرّفات النادرة (${(cloudCheckResult.tier || 'rare').toUpperCase()} VAULT): @${cloudCheckResult.normalized} محجوز لمتجر المعرّفات المميزة قريبًا!`
-                      : `PREMIUM VAULT (${(cloudCheckResult.tier || 'rare').toUpperCase()}): @${cloudCheckResult.normalized} is reserved for the upcoming Rare Handles Store!`
+                      ? `خزنة المعرّفات النادرة (${(cloudCheckResult.tier || 'rare').toUpperCase()} VAULT): @${cloudCheckResult.normalized} محجوز للمتجر المميز!`
+                      : `PREMIUM VAULT (${(cloudCheckResult.tier || 'rare').toUpperCase()}): @${cloudCheckResult.normalized} is reserved for the Rare Handles Store!`
                     : cloudCheckResult.code === 'taken'
                     ? isAr
                       ? `المعرّف @${cloudCheckResult.normalized} محجوز بالفعل للاعب آخر.`
@@ -1327,19 +1475,35 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       : `@${cloudCheckResult.normalized} is reserved by the system.`
                     : cloudCheckResult.code === 'offline'
                     ? isAr
-                      ? 'وضع الأوفلاين نشط: تعذر الوصول لـ Supabase (تأكد من VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY وإعادة البناء).'
-                      : 'Offline mode: cannot reach Supabase (check VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY and rebuild).'
+                      ? 'وضع الأوفلاين نشط: تعذر الوصول لـ Supabase.'
+                      : 'Offline mode: cannot reach Supabase.'
                     : cloudCheckResult.code === 'error'
                     ? isAr
-                      ? `خطأ في فحص المعرّف من السحابة: ${cloudCheckResult.errorDetail || 'تحقق من الاتصال'}`
-                      : `Cloud handle check error: ${cloudCheckResult.errorDetail || 'check connection'}`
+                      ? `خطأ في فحص المعرّف: ${cloudCheckResult.errorDetail || 'تحقق من الاتصال'}`
+                      : `Handle check error: ${cloudCheckResult.errorDetail || 'check connection'}`
                     : isAr
-                    ? (usernameCheck.reasonAr || 'صيغة المعرّف غير صالحة.')
-                    : (usernameCheck.reasonEn || 'Invalid handle format.')}
+                    ? usernameCheck.reasonAr || 'صيغة المعرّف غير صالحة.'
+                    : usernameCheck.reasonEn || 'Invalid handle format.'}
+                </div>
+              )}
+
+              {renameNotice && (
+                <div
+                  role="alert"
+                  data-rename-feedback="true"
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                    renameNoticeTone === 'success'
+                      ? 'bg-emerald-950/40 border-emerald-500/45 text-emerald-200'
+                      : renameNoticeTone === 'error'
+                      ? 'bg-rose-950/40 border-rose-500/45 text-rose-200'
+                      : 'bg-zinc-900 border-zinc-700 text-amber-200'
+                  }`}
+                >
+                  {renameNotice}
                 </div>
               )}
             </div>
-          </div>
+          )}
 
           {/* Portable Backup + Google Play Compliant Delete Account */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
