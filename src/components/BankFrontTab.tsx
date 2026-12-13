@@ -109,9 +109,9 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
   const [creditTermInput, setCreditTermInput] = useState<string>('15');
   const [repayCreditMap, setRepayCreditMap] = useState<Record<string, string>>({});
   const [lendTier, setLendTier] = useState<BorrowerTierId>('merchant');
-  const [lendAmtInput, setLendAmtInput] = useState<string>('5000');
+  const [lendAmtInput, setLendAmtInput] = useState<string>('1000');
   const [lendTermInput, setLendTermInput] = useState<string>('7');
-  const [lendRateInput, setLendRateInput] = useState<string>('18');
+  const [lendRateInput, setLendRateInput] = useState<string>('5');
   const [lendFundingSource, setLendFundingSource] = useState<LendingFundingSource>('local');
   const [lendRepaymentDest, setLendRepaymentDest] = useState<LendingAccountId>('dirty');
 
@@ -883,19 +883,19 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           data-alert-focus="bank-credit-card"
           className="bg-zinc-950/90 border border-sky-500/25 rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
               <h3 className="font-bold text-sm text-sky-300 flex items-center gap-1.5">
-                <Landmark className="w-4 h-4" />
-                {isAr ? 'خط الائتمان البنكي المخصّص' : 'Custom Bank Credit Line'}
+                <Landmark className="w-4 h-4 shrink-0" />
+                <span>{isAr ? 'خط الائتمان البنكي المخصّص' : 'Custom Bank Credit Line'}</span>
               </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
+              <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
                 {isAr
                   ? 'اقترض كاشًا نظيفًا للحساب الجاري بضمان واجهتك الشرعية — حدّد المبلغ والمدة بنفسك.'
                   : 'Borrow clean Checking funds backed by your Legal Front — customize amount and repayment term.'}
               </p>
             </div>
-            <div className="text-end font-mono text-[10px]">
+            <div className="text-end font-mono text-[10px] shrink-0">
               <div className="text-zinc-400">
                 {isAr ? 'الحد المتاح' : 'Available'}
               </div>
@@ -1085,33 +1085,38 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           data-alert-focus="bank-lending-desk"
           className="bg-zinc-950/90 border border-amber-500/25 rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-bold text-sm text-amber-300 flex items-center gap-1.5">
-                <Wallet className="w-4 h-4" />
-                {isAr ? 'مكتبك للإقراض الإمبراطوري (أنت المرابي)' : 'Empire Loan Shark Desk (Underworld Lending)'}
-              </h3>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
-                {isAr
-                  ? 'إقراض استراتيجي محكوم بسقف محفظة حسب الرتبة (حتى $50M للعقد و$150M للمحفظة • 7–90 يومًا) مع خيار وجهة السداد.'
-                  : 'Rank-capped underworld lending (up to $50M/contract & $150M portfolio • 7–90d) with custom repayment routing.'}
-              </p>
-            </div>
-            <div className="flex flex-col items-end gap-1 font-mono text-[10px]">
-              <span className="px-2 py-0.5 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-300">
+          <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-bold text-sm text-amber-300 flex items-center gap-1.5">
+                  <Wallet className="w-4 h-4 shrink-0" />
+                  <span>{isAr ? 'مكتبك للإقراض الإمبراطوري (أنت المرابي)' : 'Empire Loan Shark Desk (Underworld Lending)'}</span>
+                </h3>
+                <p className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                  {isAr
+                    ? 'إقراض استراتيجي محكوم بسقف محفظة حسب الرتبة (حتى $50M للعقد و$150M للمحفظة • 7–90 يومًا) مع خيار وجهة السداد.'
+                    : 'Rank-capped underworld lending (up to $50M/contract & $150M portfolio • 7–90d) with custom repayment routing.'}
+                </p>
+              </div>
+              <span className="font-mono text-[10px] px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-amber-300 shrink-0 whitespace-nowrap">
                 {lendPrev.activeCount}/{lendPrev.maxActive} {isAr ? 'عقود' : 'active'}
               </span>
-              <span className="text-[9px] text-zinc-400">
-                {isAr ? 'المحفظة:' : 'Portfolio:'} ${lendPrev.activeExposure.toLocaleString('en-US')} / ${lendPrev.portfolioCap.toLocaleString('en-US')}
-              </span>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono bg-zinc-900/60 border border-zinc-800/80 rounded-lg px-2.5 py-1 text-zinc-400">
+              <span>{isAr ? 'سقف المحفظة النشطة لرتبتك:' : 'Rank Active Portfolio Cap:'}</span>
+              <strong className="text-amber-200">
+                ${lendPrev.activeExposure.toLocaleString('en-US')} / ${lendPrev.portfolioCap.toLocaleString('en-US')}
+              </strong>
             </div>
           </div>
 
-          {/* 4 Empire-Scale Borrower Tiers ($1K .. $5B) */}
+          {/* 4 Rank-Gated Borrower Tiers ($1K .. $50M) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             {(['merchant', 'broker', 'crew', 'cartel'] as BorrowerTierId[]).map((tid) => {
               const tSpec = BORROWER_TIERS[tid];
               const active = lendTier === tid;
+              const playerRank = state.reputation?.rank ?? 1;
+              const rankLocked = playerRank < tSpec.minRank;
               const fmtCap = (v: number) =>
                 v >= 1_000_000_000
                   ? `$${(v / 1_000_000_000).toFixed(0)}B`
@@ -1125,20 +1130,34 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   data-lending-tier={tid}
                   onClick={() => {
                     setLendTier(tid);
-                    if (lendAmt < tSpec.minAmount) setLendAmtInput(String(tSpec.minAmount));
+                    const nextAmt = Math.min(
+                      tSpec.maxAmount,
+                      Math.max(tSpec.minAmount, Math.min(lendAmt, Math.max(tSpec.minAmount, lendPrev.availableFunds)))
+                    );
+                    setLendAmtInput(String(nextAmt));
+                    const nextPrev = getPlayerLendingPreview(state, tid, nextAmt, lendTerm, lendRate, {
+                      repaymentDest: lendRepaymentDest,
+                      fundingSource: lendFundingSource,
+                    });
+                    if (lendRate > nextPrev.maxAcceptablePct) {
+                      setLendRateInput(String(nextPrev.maxAcceptablePct));
+                    }
                   }}
                   className={`min-h-[44px] p-2 rounded-xl border text-start cursor-pointer transition ${
                     active
                       ? tid === 'cartel'
                         ? 'bg-fuchsia-500/20 border-fuchsia-400/60 text-fuchsia-100'
                         : 'bg-amber-500/20 border-amber-400/60 text-amber-100'
+                      : rankLocked
+                      ? 'bg-zinc-900/40 border-zinc-800/70 text-zinc-500 opacity-65 hover:opacity-85'
                       : 'bg-zinc-900/70 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  <div className="font-bold text-[11px] truncate">
-                    {isAr ? tSpec.nameAr : tSpec.nameEn}
+                  <div className="font-bold text-[11px] truncate flex items-center gap-1">
+                    {rankLocked && <Lock className="w-2.5 h-2.5 shrink-0 opacity-75" />}
+                    <span className="truncate">{isAr ? tSpec.nameAr : tSpec.nameEn}</span>
                   </div>
-                  <div className="font-mono text-[9px] opacity-85">
+                  <div className="font-mono text-[9px] opacity-85 truncate">
                     R{tSpec.minRank}+ • {fmtCap(tSpec.minAmount)}–{fmtCap(tSpec.maxAmount)}
                   </div>
                 </button>
@@ -1195,7 +1214,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               <div className="text-[10px] font-bold text-zinc-400">
                 {isAr ? 'وجهة استرداد الفلوس عند السداد:' : 'Repayment Destination:'}
               </div>
-              <div className="grid grid-cols-4 gap-1">
+              <div className="grid grid-cols-2 gap-1">
                 {(
                   [
                     { id: 'dirty', ar: 'قذر', en: 'Dirty', cls: 'bg-rose-500/20 border-rose-400/60 text-rose-200' },
@@ -1244,7 +1263,11 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               />
               <div className="flex items-center gap-1 mt-1 font-mono text-[9px]">
                 {[0.1, 0.25, 0.5, 1.0].map((frac) => {
-                  const maxAllowed = Math.min(lendPrev.tier.maxAmount, lendPrev.availableFunds);
+                  const maxAllowed = Math.min(
+                    lendPrev.tier.maxAmount,
+                    lendPrev.availableFunds,
+                    lendPrev.availablePortfolio
+                  );
                   const val = Math.max(
                     lendPrev.tier.minAmount,
                     Math.min(lendPrev.tier.maxAmount, Math.floor(maxAllowed * frac))
@@ -1277,15 +1300,37 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 min={PLAYER_LENDING_CONFIG.minTermDays}
                 max={PLAYER_LENDING_CONFIG.maxTermDays}
                 value={lendTermInput}
-                onChange={(e) => setLendTermInput(e.target.value)}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setLendTermInput(raw);
+                  const nextTerm = Math.max(0, Math.floor(Number(raw) || 0));
+                  if (nextTerm >= PLAYER_LENDING_CONFIG.minTermDays) {
+                    const nextPrev = getPlayerLendingPreview(state, lendTier, lendAmt, nextTerm, lendRate, {
+                      repaymentDest: lendRepaymentDest,
+                      fundingSource: lendFundingSource,
+                    });
+                    if (lendRate > nextPrev.maxAcceptablePct) {
+                      setLendRateInput(String(nextPrev.maxAcceptablePct));
+                    }
+                  }
+                }}
                 className="w-full min-h-[42px] md:min-h-[36px] bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1.5 font-mono text-base md:text-xs text-zinc-100"
               />
               <div className="flex items-center gap-1 mt-1 font-mono text-[9px]">
-                {[7, 14, 30, 60, 90].map((d) => (
+                {[7, 30, 60, 90].map((d) => (
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setLendTermInput(String(d))}
+                    onClick={() => {
+                      setLendTermInput(String(d));
+                      const nextPrev = getPlayerLendingPreview(state, lendTier, lendAmt, d, lendRate, {
+                        repaymentDest: lendRepaymentDest,
+                        fundingSource: lendFundingSource,
+                      });
+                      if (lendRate > nextPrev.maxAcceptablePct) {
+                        setLendRateInput(String(nextPrev.maxAcceptablePct));
+                      }
+                    }}
                     className="flex-1 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer"
                   >
                     {d}{isAr ? 'ي' : 'd'}
