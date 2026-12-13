@@ -9,7 +9,7 @@ import {
 } from './profileManager';
 import { getSupabaseClient } from './supabaseClient';
 
-export const SHADOW_EMAIL_DOMAIN = 'auth.blackledger.invalid';
+export const SHADOW_EMAIL_DOMAIN = 'users.blackledger.app';
 
 export type CloudAuthProvider = 'none' | 'guest' | 'google' | 'discord' | 'username';
 export type PremiumVaultTier = 'mythic' | 'legendary' | 'rare';
@@ -93,7 +93,10 @@ export function detectCloudProvider(user: User | null): CloudAuthProvider {
   if (appProvider === 'google') return 'google';
   if (appProvider === 'discord') return 'discord';
 
-  if (typeof user.email === 'string' && user.email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`)) {
+  if (
+    typeof user.email === 'string' &&
+    (user.email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || user.email.endsWith('@auth.blackledger.invalid'))
+  ) {
     return 'username';
   }
   return user.email ? 'username' : 'guest';
