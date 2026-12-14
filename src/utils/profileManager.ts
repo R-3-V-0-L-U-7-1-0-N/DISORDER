@@ -7,15 +7,18 @@ import {
   isCosmeticUnlocked,
 } from '../data/profileCatalog';
 import { getNetWorth } from '../engine/market';
+import { MAX_RANK } from '../data/reputation';
 import { getReputationEffects } from '../engine/reputation';
 import { DifficultyLevel, DurationMode, GameMode, GameState } from '../engine/types';
+import { getPlayerUnderworldAlignment } from '../engine/underworld';
+import { formatMoney } from './format';
 
 export const PROFILE_STORAGE_KEY = 'black_ledger_profile_v1';
 export const PROFILE_SCHEMA_VERSION = 1;
 export const USERNAME_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type AccountMode = 'guest' | 'linked';
-export type AuthProvider = 'none' | 'google' | 'email';
+export type AuthProvider = 'none' | 'google' | 'discord' | 'email';
 
 export interface AchievementUnlockRecord {
   unlockedAt: number;
@@ -32,6 +35,7 @@ export interface LifetimeCareerStats {
   highestRank: number;
   godfatherWins: number;
   careerXp: number;
+  totalDaysPlayed?: number;
 }
 
 export interface HallOfFameEntry {
@@ -144,6 +148,7 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
       highestRank: 1,
       godfatherWins: 0,
       careerXp: 0,
+      totalDaysPlayed: 0,
     },
     hallOfFame: [],
     recordedRunSignatures: [],
@@ -303,7 +308,8 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     guestTag: typeof src.guestTag === 'string' && src.guestTag.trim() ? src.guestTag.slice(0, 24) : base.guestTag,
     accountMode,
     authProvider:
-      accountMode === 'linked' && (src.authProvider === 'google' || src.authProvider === 'email')
+      accountMode === 'linked' &&
+      (src.authProvider === 'google' || src.authProvider === 'discord' || src.authProvider === 'email')
         ? src.authProvider
         : 'none',
     username: accountMode === 'linked' && rawUsername?.valid ? rawUsername.normalized : null,
@@ -327,9 +333,10 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
           ? rawCareer.peakNetWorthCityId
           : 'bronx',
       longestDaysSurvived: Math.max(1, safeNum(rawCareer.longestDaysSurvived, 1)),
-      highestRank: Math.max(1, Math.min(8, safeNum(rawCareer.highestRank, 1))),
+      highestRank: Math.max(1, Math.min(MAX_RANK, safeNum(rawCareer.highestRank, 1))),
       godfatherWins: safeNum(rawCareer.godfatherWins),
       careerXp: safeNum(rawCareer.careerXp),
+      totalDaysPlayed: safeNum(rawCareer.totalDaysPlayed),
     },
     hallOfFame,
     recordedRunSignatures: Array.isArray(src.recordedRunSignatures)
@@ -391,16 +398,175 @@ export function exportProfileJson(profile: PlayerProfileState): string {
 export function importProfileJson(rawText: string): PlayerProfileState | null {
   try {
     const parsed = JSON.parse(rawText) as { format?: string; profile?: unknown } | PlayerProfileState;
+    let rawProfile: unknown = null;
     if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'black_ledger_profile') {
-      return hydrateProfile(parsed.profile);
+      rawProfile = parsed.profile;
+    } else if (parsed && typeof parsed === 'object' && 'profileId' in parsed) {
+      rawProfile = parsed;
     }
-    if (parsed && typeof parsed === 'object' && 'profileId' in parsed) {
-      return hydrateProfile(parsed);
-    }
-    return null;
+    if (!rawProfile || typeof rawProfile !== 'object') return null;
+    // Security Seal (v3.3.0): Paid IAP entitlements are strictly server-authoritative and NEVER imported from unsigned JSON files.
+    const sanitized = {
+      ...(rawProfile as Record<string, unknown>),
+      entitlements: [],
+    };
+    return hydrateProfile(sanitized);
   } catch {
     return null;
   }
+}
+
+export interface AchievementProgressInfo {
+  current: number;
+  target: number;
+  pct: number;
+  labelAr: string;
+  labelEn: string;
+}
+
+export function getAchievementProgress(
+  achId: string,
+  state?: GameState,
+  academyCompletedCount: number = 0,
+  actorId: string = 'player'
+): AchievementProgressInfo | null {
+  if (achId === 'academy_graduate') {
+    const cur = Math.min(5, Math.max(0, academyCompletedCount));
+    return {
+      current: cur,
+      target: 5,
+      pct: Math.round((cur / 5) * 100),
+      labelAr: `${cur}/5 فصول`,
+      labelEn: `${cur}/5 chapters`,
+    };
+  }
+  if (!state) return null;
+  const nw = Math.max(0, Math.round(getNetWorth(state, actorId)));
+  const rep = getReputationEffects(state, actorId);
+  const cleanEq = Math.max(
+    0,
+    Math.round((state.cleanCash || 0) + (state.bank?.checking || 0) + (state.bank?.offshore || 0))
+  );
+  const offshore = Math.max(0, Math.round(state.bank?.offshore || 0));
+
+  switch (achId) {
+    case 'first_million':
+      return {
+        current: Math.min(nw, 1_000_000),
+        target: 1_000_000,
+        pct: Math.min(100, Math.round((nw / 1_000_000) * 100)),
+        labelAr: `${formatMoney(nw)} / $1.00M`,
+        labelEn: `${formatMoney(nw)} / $1.00M`,
+      };
+    case 'billionaire_don':
+      return {
+        current: Math.min(nw, 100_000_000),
+        target: 100_000_000,
+        pct: Math.min(100, Math.round((nw / 100_000_000) * 100)),
+        labelAr: `${formatMoney(nw)} / $100M`,
+        labelEn: `${formatMoney(nw)} / $100M`,
+      };
+    case 'industrial_baron': {
+      const cnt = (state.assets || []).length;
+      return {
+        current: Math.min(cnt, 2),
+        target: 2,
+        pct: Math.min(100, Math.round((cnt / 2) * 100)),
+        labelAr: `${cnt}/2 منشآت`,
+        labelEn: `${cnt}/2 facilities`,
+      };
+    }
+    case 'clean_launderer':
+      return {
+        current: Math.min(cleanEq, 500_000),
+        target: 500_000,
+        pct: Math.min(100, Math.round((cleanEq / 500_000) * 100)),
+        labelAr: `${formatMoney(cleanEq)} / $500K`,
+        labelEn: `${formatMoney(cleanEq)} / $500K`,
+      };
+    case 'offshore_shield':
+      return {
+        current: Math.min(offshore, 50_000),
+        target: 50_000,
+        pct: Math.min(100, Math.round((offshore / 50_000) * 100)),
+        labelAr: `${formatMoney(offshore)} / $50K`,
+        labelEn: `${formatMoney(offshore)} / $50K`,
+      };
+    case 'ghost_operator':
+      return {
+        current: Math.min(rep.rank, 4),
+        target: 4,
+        pct: Math.min(100, Math.round((rep.rank / 4) * 100)),
+        labelAr: `رتبة R${rep.rank}/R4 (0 اعتقال)`,
+        labelEn: `Rank R${rep.rank}/R4 (0 arrests)`,
+      };
+    case 'cartel_boss_rank':
+      return {
+        current: Math.min(rep.rank, 7),
+        target: 7,
+        pct: Math.min(100, Math.round((rep.rank / 7) * 100)),
+        labelAr: `رتبة R${rep.rank}/R7`,
+        labelEn: `Rank R${rep.rank}/R7`,
+      };
+    case 'shadow_sovereign_r10':
+      return {
+        current: Math.min(rep.rank, 10),
+        target: 10,
+        pct: Math.min(100, Math.round((rep.rank / 10) * 100)),
+        labelAr: `رتبة R${rep.rank}/R10`,
+        labelEn: `Rank R${rep.rank}/R10`,
+      };
+    case 'bulk_magnate': {
+      const done = state.bulkMarket?.completedCount ?? 0;
+      return {
+        current: Math.min(done, 5),
+        target: 5,
+        pct: Math.min(100, Math.round((done / 5) * 100)),
+        labelAr: `${done}/5 عقود`,
+        labelEn: `${done}/5 contracts`,
+      };
+    }
+    case 'pure_ironman_seal': {
+      const d = Math.min(state.day, 90);
+      return {
+        current: d,
+        target: 90,
+        pct: Math.min(100, Math.round((d / 90) * 100)),
+        labelAr: `يوم ${state.day}/90`,
+        labelEn: `Day ${state.day}/90`,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en'): string {
+  const title = TITLE_MAP[profile.titleId] || TITLE_MAP.street_dealer;
+  const lvl = computeCareerLevel(profile.career.careerXp);
+  const unlocked = Object.keys(profile.unlockedAchievements).length;
+  const winRate =
+    profile.career.runsPlayed > 0
+      ? Math.round((profile.career.runsWon / profile.career.runsPlayed) * 100)
+      : 0;
+  if (lang === 'ar') {
+    return [
+      `♠️ BLACK LEDGER — بطاقة الزعيم`,
+      `الاسم: ${profile.characterName} (${getDisplayHandle(profile)})`,
+      `اللقب: ${title.labelAr} • مستوى المسيرة: Lv.${lvl.level}`,
+      `أعلى ثروة: ${formatMoney(profile.career.peakNetWorth)} • أعلى رتبة: R${profile.career.highestRank}`,
+      `الانتصارات: ${profile.career.runsWon}/${profile.career.runsPlayed} (${winRate}%) • Ironman: ${profile.career.pureIronmanRuns}`,
+      `الإنجازات: ${unlocked}/${PROFILE_ACHIEVEMENTS.length}`,
+    ].join('\n');
+  }
+  return [
+    `♠️ BLACK LEDGER — BOSS CARD`,
+    `Boss: ${profile.characterName} (${getDisplayHandle(profile)})`,
+    `Title: ${title.labelEn} • Career Lv.${lvl.level}`,
+    `Peak NW: ${formatMoney(profile.career.peakNetWorth)} • Highest Rank: R${profile.career.highestRank}`,
+    `Victories: ${profile.career.runsWon}/${profile.career.runsPlayed} (${winRate}%) • Pure Ironman: ${profile.career.pureIronmanRuns}`,
+    `Achievements: ${unlocked}/${PROFILE_ACHIEVEMENTS.length}`,
+  ].join('\n');
 }
 
 /**
@@ -480,26 +646,72 @@ export function evaluateLiveProfileProgress(
     if (cleanEquity >= 500_000) grantAchievement('clean_launderer', state.day);
     if (rep.rank >= 4 && arrests === 0) grantAchievement('ghost_operator', state.day);
     if ((state.bank?.offshore || 0) >= 50_000) grantAchievement('offshore_shield', state.day);
-    if (isGodfather) grantAchievement('godfather_chair', state.day);
+    if (isGodfather) {
+      grantAchievement('godfather_chair', state.day);
+      // Track Godfather election wins even if the player loses the seat before gameOver
+      const gfSig = `gf_${state.seed}`;
+      if (!recordedRunSignatures.includes(gfSig)) {
+        career = { ...career, godfatherWins: career.godfatherWins + 1 };
+        recordedRunSignatures = [...recordedRunSignatures, gfSig].slice(-40);
+        changed = true;
+      }
+    }
     if (rep.rank >= 7) grantAchievement('cartel_boss_rank', state.day);
+    if (rep.rank >= MAX_RANK) grantAchievement('shadow_sovereign_r10', state.day);
     if (isPureIronman && (state.victory || state.day >= 90)) {
       grantAchievement('pure_ironman_seal', state.day);
     }
+    if ((state.bulkMarket?.completedCount ?? 0) >= 5) {
+      grantAchievement('bulk_magnate', state.day);
+    }
+    const uwAlign = getPlayerUnderworldAlignment(state);
+    if (uwAlign.isApexInfamy || uwAlign.isApexHonor) {
+      grantAchievement('apex_alignment', state.day);
+    }
+    const hasHighAgencyMole = (state.wanted?.compromisedOfficials || []).some(
+      (m) => (m.agency === 'fbi' || m.agency === 'interpol') && m.untilDay >= state.day
+    );
+    if (hasHighAgencyMole) {
+      grantAchievement('fbi_mole_master', state.day);
+    }
+    let hasCityMonopoly = false;
+    for (const cityCtrl of Object.values(state.marketControl || {})) {
+      for (const entry of Object.values(cityCtrl || {})) {
+        if ((entry?.shares?.[actorId] ?? 0) >= 75) {
+          hasCityMonopoly = true;
+          break;
+        }
+      }
+      if (hasCityMonopoly) break;
+    }
+    if (hasCityMonopoly) {
+      grantAchievement('city_monopolist', state.day);
+    }
 
     if (state.gameOver) {
-      const sig = `${state.day}_${nw}_${rep.rank}_${state.difficulty || 'medium'}_${state.durationMode}_${state.victory ? 'W' : 'L'}`;
+      const sig = `${state.seed}_${state.day}_${nw}_${rep.rank}_${state.difficulty || 'medium'}_${state.durationMode}_${state.gameMode || 'tycoon'}_${state.victory ? 'W' : 'L'}`;
       if (!recordedRunSignatures.includes(sig)) {
-        if (state.victory) grantAchievement('campaign_victor', state.day);
+        if (state.victory) {
+          grantAchievement('campaign_victor', state.day);
+          if (state.gameMode === 'domination') {
+            grantAchievement('cartel_war_victor', state.day);
+          }
+          if (state.difficulty === 'legendary') {
+            grantAchievement('shadow_sovereign_r10', state.day);
+          }
+        }
         const runXp =
           Math.min(600, state.day * 2) +
           (state.victory ? 300 : 50) +
           (isPureIronman && state.victory ? 250 : 0);
+        const alreadyCountedGf = recordedRunSignatures.includes(`gf_${state.seed}`);
         career = {
           ...career,
           runsPlayed: career.runsPlayed + 1,
           runsWon: career.runsWon + (state.victory ? 1 : 0),
           pureIronmanRuns: career.pureIronmanRuns + (isPureIronman && state.victory ? 1 : 0),
-          godfatherWins: career.godfatherWins + (isGodfather ? 1 : 0),
+          godfatherWins: career.godfatherWins + (isGodfather && !alreadyCountedGf ? 1 : 0),
+          totalDaysPlayed: (career.totalDaysPlayed ?? 0) + Math.max(1, state.day),
           careerXp: career.careerXp + runXp,
         };
         const entry: HallOfFameEntry = {
@@ -519,7 +731,7 @@ export function evaluateLiveProfileProgress(
         hallOfFame = [...hallOfFame, entry]
           .sort((a, b) => Number(b.victory) - Number(a.victory) || b.netWorth - a.netWorth || b.day - a.day)
           .slice(0, 10);
-        recordedRunSignatures = [...recordedRunSignatures, sig].slice(-30);
+        recordedRunSignatures = [...recordedRunSignatures, sig].slice(-40);
         changed = true;
       }
     }

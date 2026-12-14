@@ -8,7 +8,9 @@ import {
 import { AlertToastStack } from './components/AlertToastStack';
 import { GameOverModal, NewGameConfirmModal } from './components/GameOverModal';
 import { GlobalNewsCard } from './components/GlobalNewsCard';
+import { AchievementToast } from './components/AchievementToast';
 import { TacticalMilestoneBanner } from './components/TacticalMilestoneBanner';
+import { ACHIEVEMENT_MAP, ProfileAchievementDef } from './data/profileCatalog';
 import { MainMenu } from './components/MainMenu';
 import { MarketTab } from './components/MarketTab';
 import { ProfileModalTab } from './components/ProfileModal';
@@ -461,9 +463,38 @@ export default function App() {
     ]
   );
 
+  const [achievementToast, setAchievementToast] = useState<ProfileAchievementDef | null>(null);
+  const seenAchievementsRef = useRef<Set<string> | null>(null);
+  const achToastTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     writeSavedProfile(effectiveProfile);
   }, [effectiveProfile]);
+
+  useEffect(() => {
+    const keys = Object.keys(effectiveProfile.unlockedAchievements);
+    if (seenAchievementsRef.current === null) {
+      seenAchievementsRef.current = new Set(keys);
+      return;
+    }
+    const newlyUnlocked = keys.find((id) => !seenAchievementsRef.current!.has(id));
+    seenAchievementsRef.current = new Set(keys);
+    if (!newlyUnlocked) return;
+    const def = ACHIEVEMENT_MAP[newlyUnlocked];
+    if (!def || typeof window === 'undefined') return;
+    if (achToastTimerRef.current !== null) {
+      window.clearTimeout(achToastTimerRef.current);
+    }
+    const showId = window.setTimeout(() => {
+      SFX.cash();
+      setAchievementToast(def);
+      achToastTimerRef.current = window.setTimeout(() => {
+        setAchievementToast(null);
+        achToastTimerRef.current = null;
+      }, 4500);
+    }, 0);
+    achToastTimerRef.current = showId;
+  }, [effectiveProfile.unlockedAchievements]);
 
   const handleUpdateProfile = useCallback(
     (updater: (prev: PlayerProfileState) => PlayerProfileState) => {
@@ -1164,6 +1195,7 @@ export default function App() {
                 ...prev,
                 characterName: clean,
                 updatedAt: Date.now(),
+                syncVersion: prev.syncVersion + 1,
               }));
             }
             handleNewGame(mode, diff, gm);
@@ -1727,6 +1759,8 @@ export default function App() {
             profile={effectiveProfile}
             initialTab={profileModalTab}
             cloudAuth={cloudAuth}
+            liveState={localState}
+            academyCompletedCount={tutorialProgress.completedChapterIds.length}
             onClose={() => setProfileModalOpen(false)}
             onUpdateProfile={handleUpdateProfile}
             onDeleteLocalProfile={handleDeleteLocalProfile}
@@ -1821,6 +1855,13 @@ export default function App() {
           onMuteAll={toggleAlertsMuted}
         />
       )}
+
+      <AchievementToast
+        achievement={achievementToast}
+        lang={lang}
+        onOpenAchievements={() => handleOpenProfile('achievements')}
+        onDismiss={() => setAchievementToast(null)}
+      />
 
       {!showMainMenu && !state.gameOver && (
         <TacticalMilestoneBanner

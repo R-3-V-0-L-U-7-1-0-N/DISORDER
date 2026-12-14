@@ -1,0 +1,393 @@
+import React, { useState } from 'react';
+import { Check, Copy, Crown, Lock } from 'lucide-react';
+import {
+  ACHIEVEMENT_MAP,
+  PROFILE_AVATARS,
+  PROFILE_FRAMES,
+  PROFILE_TITLES,
+  TITLE_MAP,
+  isCosmeticUnlocked,
+} from '../../data/profileCatalog';
+import { Lang } from '../../engine/types';
+import {
+  PlayerProfileState,
+  computeCareerLevel,
+  formatBossCardText,
+  getDisplayHandle,
+  sanitizeCharacterName,
+} from '../../utils/profileManager';
+import { ProfileAvatar } from '../ProfileAvatar';
+
+interface ProfileIdentityTabProps {
+  lang: Lang;
+  profile: PlayerProfileState;
+  charNameInput: string;
+  onCharNameInputChange: (val: string) => void;
+  onUpdateProfile: (updater: (prev: PlayerProfileState) => PlayerProfileState) => void;
+}
+
+export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
+  lang,
+  profile,
+  charNameInput,
+  onCharNameInputChange,
+  onUpdateProfile,
+}) => {
+  const isAr = lang === 'ar';
+  const [nameSavedBanner, setNameSavedBanner] = useState(false);
+  const [cardCopiedBanner, setCardCopiedBanner] = useState(false);
+  const [previewAvatarId, setPreviewAvatarId] = useState<string | null>(null);
+  const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
+  const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
+
+  const careerLvl = computeCareerLevel(profile.career.careerXp);
+  const displayedAvatarId = previewAvatarId || profile.avatarId;
+  const displayedFrameId = previewFrameId || profile.frameId;
+  const displayedTitle =
+    TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
+
+  const isPreviewingAny = Boolean(previewAvatarId || previewFrameId || previewTitleId);
+
+  const handleSaveCharacterName = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const clean = sanitizeCharacterName(charNameInput);
+    onCharNameInputChange(clean);
+    onUpdateProfile((prev) => ({
+      ...prev,
+      characterName: clean,
+      updatedAt: Date.now(),
+      syncVersion: prev.syncVersion + 1,
+    }));
+    setNameSavedBanner(true);
+    window.setTimeout(() => setNameSavedBanner(false), 2000);
+  };
+
+  const handleCopyBossCard = async () => {
+    const text = formatBossCardText(profile, lang);
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCardCopiedBanner(true);
+        window.setTimeout(() => setCardCopiedBanner(false), 2200);
+      }
+    } catch {
+      // ignore clipboard permission denial
+    }
+  };
+
+  return (
+    <div data-profile-panel="identity" className="space-y-5">
+      {/* Live Boss Card Preview + Career XP Bar + Character Name Form */}
+      <div className="rounded-2xl border border-amber-500/30 bg-zinc-900/70 p-4 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
+            <div className="min-w-0 space-y-1">
+              <div className="font-display font-black text-lg text-zinc-50 truncate">
+                {sanitizeCharacterName(charNameInput)}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${displayedTitle.colorClass}`}
+                >
+                  {isAr ? displayedTitle.labelAr : displayedTitle.labelEn}
+                </span>
+                <span className="text-[11px] font-mono text-zinc-400">
+                  {getDisplayHandle(profile)}
+                </span>
+              </div>
+              {isPreviewingAny && (
+                <div className="text-[10px] font-mono text-amber-300">
+                  {isAr
+                    ? 'وضع المعاينة الحية لعنصر مقفول (اضغط مجددًا للإلغاء)'
+                    : 'Live Previewing Locked Cosmetic (tap again to clear)'}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveCharacterName}
+            className="w-full sm:w-72 space-y-1.5"
+          >
+            <label
+              htmlFor="bl-character-name-input"
+              className="block text-[11px] font-bold text-zinc-300"
+            >
+              {isAr ? 'اسم شخصيتك كـ Dealer / Drug Lord' : 'Character Name (Dealer / Drug Lord)'}
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                id="bl-character-name-input"
+                data-profile-character-input="true"
+                type="text"
+                maxLength={24}
+                value={charNameInput}
+                onChange={(e) => onCharNameInputChange(e.target.value)}
+                className="flex-1 min-w-0 min-h-[38px] rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-1.5 text-xs text-zinc-100 focus:border-amber-500 outline-none"
+              />
+              <button
+                type="submit"
+                data-profile-save-name="true"
+                className="min-h-[38px] px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-200 font-bold text-xs cursor-pointer transition shrink-0"
+              >
+                {nameSavedBanner ? <Check className="w-4 h-4" /> : isAr ? 'حفظ' : 'Save'}
+              </button>
+            </div>
+            <div className="text-[10px] text-zinc-400">
+              {isAr
+                ? 'اضغط Enter للحفظ — يظهر في القائمة، الأونلاين، ونهاية الجولة.'
+                : 'Press Enter to save — shown in Main Menu, Online & Run Summary.'}
+            </div>
+          </form>
+        </div>
+
+        {/* Live Career Level XP Bar + Shareable Boss Card Copy */}
+        <div className="pt-2.5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex-1 min-w-0 space-y-1" data-career-xp-bar="true">
+            <div className="flex items-center justify-between text-[10px] font-mono">
+              <span className="text-amber-300 font-bold">
+                {isAr ? `مستوى المسيرة Lv.${careerLvl.level}` : `Career Level Lv.${careerLvl.level}`}
+              </span>
+              <span className="text-zinc-400">
+                {careerLvl.currentLevelXp} / {careerLvl.nextLevelXp} XP ({careerLvl.progressPct}%)
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-zinc-950 border border-white/[0.08] overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-500 via-amber-300 to-emerald-400 transition-all duration-300"
+                style={{ width: `${careerLvl.progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-copy-boss-card-btn="true"
+            onClick={() => void handleCopyBossCard()}
+            className="min-h-[34px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition"
+          >
+            {cardCopiedBanner ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-emerald-300">{isAr ? 'تم نسخ البطاقة!' : 'Boss Card Copied!'}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isAr ? 'نسخ بطاقة الزعيم' : 'Copy Boss Card'}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Boss Portraits */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+            {isAr ? 'صور الزعيم (Free • Earned • Premium)' : 'Boss Portraits (Free • Earned • Premium)'}
+          </h3>
+          <span className="text-[10px] font-mono text-zinc-400">
+            {PROFILE_AVATARS.length} {isAr ? 'صورة' : 'portraits'}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+          {PROFILE_AVATARS.map((av) => {
+            const unlocked = isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements);
+            const selected = profile.avatarId === av.id;
+            const isPreviewing = previewAvatarId === av.id;
+            const reqAch = av.requiredAchievementId ? ACHIEVEMENT_MAP[av.requiredAchievementId] : null;
+            return (
+              <button
+                key={av.id}
+                type="button"
+                data-avatar-option={av.id}
+                onClick={() => {
+                  if (unlocked) {
+                    setPreviewAvatarId(null);
+                    onUpdateProfile((prev) => ({
+                      ...prev,
+                      avatarId: av.id,
+                      updatedAt: Date.now(),
+                      syncVersion: prev.syncVersion + 1,
+                    }));
+                  } else {
+                    setPreviewAvatarId((p) => (p === av.id ? null : av.id));
+                  }
+                }}
+                className={`rounded-xl border p-2.5 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
+                  selected
+                    ? 'bg-amber-500/15 border-amber-400/75'
+                    : isPreviewing
+                    ? 'bg-sky-500/15 border-sky-400/70'
+                    : 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
+                }`}
+              >
+                <ProfileAvatar avatarId={av.id} frameId={displayedFrameId} size="md" />
+                <div className="font-bold text-[11px] text-zinc-100 leading-tight">
+                  {isAr ? av.nameAr : av.nameEn}
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                    av.tier === 'premium'
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-400/45'
+                      : av.tier === 'earned' && !unlocked
+                      ? 'bg-zinc-800 text-zinc-300'
+                      : 'bg-emerald-500/15 text-emerald-300'
+                  }`}
+                >
+                  {av.tier === 'premium' ? (
+                    <>
+                      <Crown className="w-2.5 h-2.5" />
+                      {unlocked ? (isAr ? 'مملوك' : 'OWNED') : `PREMIUM • ${av.priceLabel}`}
+                    </>
+                  ) : av.tier === 'earned' && !unlocked ? (
+                    <>
+                      <Lock className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate max-w-[100px]">
+                        {reqAch ? (isAr ? reqAch.titleAr : reqAch.titleEn) : isAr ? 'بالإنجاز' : 'EARNED'}
+                      </span>
+                    </>
+                  ) : selected ? (
+                    isAr ? 'مُفعّل' : 'ACTIVE'
+                  ) : (
+                    isAr ? 'مجاني' : 'FREE'
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Titles (Live Preview + explicit achievement unlock names) & Portrait Frames */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+            {isAr ? 'الألقاب (Titles — اضغط للمعاينة أو التفعيل)' : 'Boss Titles (Tap to Equip or Preview)'}
+          </h3>
+          <div className="space-y-1.5">
+            {PROFILE_TITLES.map((t) => {
+              const unlocked = isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements);
+              const selected = profile.titleId === t.id;
+              const isPreviewing = previewTitleId === t.id;
+              const reqAch = t.requiredAchievementId ? ACHIEVEMENT_MAP[t.requiredAchievementId] : null;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  data-title-option={t.id}
+                  onClick={() => {
+                    if (unlocked) {
+                      setPreviewTitleId(null);
+                      onUpdateProfile((prev) => ({
+                        ...prev,
+                        titleId: t.id,
+                        updatedAt: Date.now(),
+                        syncVersion: prev.syncVersion + 1,
+                      }));
+                    } else {
+                      setPreviewTitleId((p) => (p === t.id ? null : t.id));
+                    }
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-start cursor-pointer transition ${
+                    selected
+                      ? 'bg-amber-500/15 border-amber-400/70'
+                      : isPreviewing
+                      ? 'bg-sky-500/15 border-sky-400/70'
+                      : unlocked
+                      ? 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
+                      : 'bg-zinc-950/60 border-white/[0.05] opacity-85 hover:border-white/20'
+                  }`}
+                >
+                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${t.colorClass}`}>
+                    {isAr ? t.labelAr : t.labelEn}
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-400 inline-flex items-center gap-1 min-w-0">
+                    {t.tier === 'premium' ? (
+                      <>
+                        <Crown className="w-3 h-3 text-amber-400 shrink-0" />
+                        <span>{unlocked ? (isAr ? 'مملوك' : 'Owned') : `IAP ${t.priceLabel}`}</span>
+                      </>
+                    ) : !unlocked ? (
+                      <>
+                        <Lock className="w-3 h-3 shrink-0" />
+                        <span className="truncate max-w-[130px]">
+                          {reqAch ? (isAr ? reqAch.titleAr : reqAch.titleEn) : isAr ? 'إنجاز' : 'Achievement'}
+                        </span>
+                      </>
+                    ) : selected ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      isAr ? 'اختيار' : 'Equip'
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+            {isAr ? 'إطارات الشارة (Frames)' : 'Portrait Frames'}
+          </h3>
+          <div className="grid grid-cols-2 gap-2">
+            {PROFILE_FRAMES.map((fr) => {
+              const unlocked = isCosmeticUnlocked(fr, profile.unlockedAchievements, profile.entitlements);
+              const selected = profile.frameId === fr.id;
+              const isPreviewing = previewFrameId === fr.id;
+              const reqAch = fr.requiredAchievementId ? ACHIEVEMENT_MAP[fr.requiredAchievementId] : null;
+              return (
+                <button
+                  key={fr.id}
+                  type="button"
+                  data-frame-option={fr.id}
+                  onClick={() => {
+                    if (unlocked) {
+                      setPreviewFrameId(null);
+                      onUpdateProfile((prev) => ({
+                        ...prev,
+                        frameId: fr.id,
+                        updatedAt: Date.now(),
+                        syncVersion: prev.syncVersion + 1,
+                      }));
+                    } else {
+                      setPreviewFrameId((p) => (p === fr.id ? null : fr.id));
+                    }
+                  }}
+                  className={`rounded-xl border p-3 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
+                    selected
+                      ? 'bg-amber-500/15 border-amber-400/70'
+                      : isPreviewing
+                      ? 'bg-sky-500/15 border-sky-400/70'
+                      : 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
+                  }`}
+                >
+                  <ProfileAvatar avatarId={displayedAvatarId} frameId={fr.id} size="sm" />
+                  <div className="font-bold text-[11px] text-zinc-100">
+                    {isAr ? fr.nameAr : fr.nameEn}
+                  </div>
+                  <div className="text-[9px] font-mono text-zinc-400 truncate max-w-full">
+                    {fr.tier === 'premium'
+                      ? unlocked
+                        ? isAr ? 'مملوك' : 'OWNED'
+                        : `PREMIUM • ${fr.priceLabel}`
+                      : !unlocked
+                      ? reqAch
+                        ? isAr ? reqAch.titleAr : reqAch.titleEn
+                        : isAr ? 'مقفل بإنجاز' : 'EARNED'
+                      : selected
+                      ? isAr ? 'مُفعّل' : 'ACTIVE'
+                      : isAr ? 'مجاني' : 'FREE'}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

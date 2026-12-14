@@ -149,7 +149,10 @@ export function mergeCloudWithLocalProfile(
   provider: CloudAuthProvider
 ): PlayerProfileState {
   const isLinked = provider === 'google' || provider === 'discord' || provider === 'username';
-  const mergedEntitlements = Array.from(new Set([...local.entitlements, ...cloudEntitlements]));
+  // Security Seal (v3.3.0): Paid entitlements are strictly server-authoritative when signed into Cloud.
+  const mergedEntitlements = isLinked
+    ? Array.from(new Set(cloudEntitlements))
+    : Array.from(new Set([...local.entitlements, ...cloudEntitlements]));
 
   if (!cloudRow) {
     return {
@@ -187,6 +190,7 @@ export function mergeCloudWithLocalProfile(
     highestRank: Math.max(localCareer.highestRank, Number(cloudCareer.highestRank || 1)),
     godfatherWins: Math.max(localCareer.godfatherWins, Number(cloudCareer.godfatherWins || 0)),
     careerXp: Math.max(localCareer.careerXp, Number(cloudCareer.careerXp || 0)),
+    totalDaysPlayed: Math.max(localCareer.totalDaysPlayed ?? 0, Number(cloudCareer.totalDaysPlayed || 0)),
   };
 
   const hofMap = new Map<string, HallOfFameEntry>();
@@ -223,8 +227,10 @@ export function mergeCloudWithLocalProfile(
         : local.guestTag,
     accountMode: isLinked && cloudUsername ? 'linked' : local.accountMode,
     authProvider:
-      provider === 'google' || provider === 'discord'
+      provider === 'google'
         ? 'google'
+        : provider === 'discord'
+        ? 'discord'
         : provider === 'username'
         ? 'email'
         : local.authProvider,
@@ -585,7 +591,8 @@ export async function signInWithUsernamePassword(
 
 export async function updateCloudPassword(
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
+  opts?: { isOAuthFirstPassword?: boolean }
 ): Promise<CloudAuthActionResult> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -617,7 +624,21 @@ export async function updateCloudPassword(
       };
     }
 
-    if (currentPassword.trim().length > 0) {
+    const detected = detectCloudProvider(user);
+    const mustVerifyCurrent = !(
+      opts?.isOAuthFirstPassword &&
+      (detected === 'google' || detected === 'discord')
+    );
+
+    if (mustVerifyCurrent) {
+      if (!currentPassword.trim()) {
+        return {
+          ok: false,
+          code: 'missing_current_password',
+          messageAr: 'أدخل كلمة المرور الحالية أولاً للتحقق من هويتك.',
+          messageEn: 'Enter your current password first to verify your identity.',
+        };
+      }
       const { error: verifyErr } = await supabase.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
@@ -722,6 +743,100 @@ export async function updateCloudRecoveryEmail(
       code: 'error',
       messageAr: 'حدث خطأ أثناء تحديث البريد الإلكتروني.',
       messageEn: 'Unexpected error while updating email.',
+    };
+  }
+}
+
+export async function sendCloudPasswordResetEmail(
+  rawIdentifier: string
+): Promise<CloudAuthActionResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      code: 'offline',
+      messageAr: 'الربط السحابي غير مفعّل حاليًا.',
+      messageEn: 'Cloud authentication is not configured.',
+    };
+  }
+  const trimmed = rawIdentifier.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      code: 'missing_identifier',
+      messageAr: 'أدخل @Username أو البريد الإلكتروني المرتبط بالحساب.',
+      messageEn: 'Enter your @Username or linked recovery email.',
+    };
+  }
+
+  try {
+    let targetEmail = '';
+    if (trimmed.includes('@') && !trimmed.startsWith('@')) {
+      targetEmail = trimmed.toLowerCase();
+    } else {
+      const normalized = trimmed.replace(/^@+/, '').toLowerCase();
+      const { data, error } = await supabase.rpc('resolve_username_login', {
+        p_username: normalized,
+      });
+      if (error || !data || typeof data !== 'object') {
+        return {
+          ok: false,
+          code: 'resolve_error',
+          messageAr: 'تعذر التحقق من المعرّف — حاول لاحقًا.',
+          messageEn: 'Could not look up that handle — please retry.',
+        };
+      }
+      const resolved = data as { ok?: boolean; login_email?: string; code?: string };
+      if (!resolved.ok || !resolved.login_email) {
+        return {
+          ok: false,
+          code: 'not_found',
+          messageAr: 'لم يتم العثور على حساب بهذا المعرّف.',
+          messageEn: 'No account found with that @Username.',
+        };
+      }
+      targetEmail = resolved.login_email.toLowerCase();
+    }
+
+    if (
+      targetEmail.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) ||
+      targetEmail.endsWith('@auth.blackledger.invalid')
+    ) {
+      return {
+        ok: false,
+        code: 'no_recovery_email',
+        messageAr:
+          'هذا الحساب لا يملك بريد استرداد حقيقي مربوط بعد — لا يمكن إرسال رابط استعادة كلمة المرور.',
+        messageEn:
+          'This account has no linked recovery email yet — password reset email cannot be sent.',
+      };
+    }
+
+    const redirectTo = getOAuthRedirectUrl();
+    const { error: resetErr } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+      redirectTo,
+    });
+    if (resetErr) {
+      return {
+        ok: false,
+        code: 'reset_error',
+        messageAr: `تعذر إرسال رابط الاسترداد: ${resetErr.message}`,
+        messageEn: `Failed to send reset link: ${resetErr.message}`,
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'reset_sent',
+      messageAr: 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريد الاسترداد المرتبط بالحساب.',
+      messageEn: 'Password reset link sent to your linked recovery email.',
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'error',
+      messageAr: 'حدث خطأ أثناء إرسال طلب استعادة كلمة المرور.',
+      messageEn: 'Unexpected error while requesting password reset.',
     };
   }
 }

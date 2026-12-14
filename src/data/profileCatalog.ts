@@ -416,6 +416,66 @@ export const PROFILE_ACHIEVEMENTS: readonly ProfileAchievementDef[] = [
     descEn: 'Achieve Victory or surpass Day 90 with zero Sandbox and zero Rewind.',
     platformKey: 'ACH_PURE_IRONMAN',
   },
+  {
+    id: 'cartel_war_victor',
+    category: 'mafia',
+    xpReward: 600,
+    titleAr: 'سيد حرب الكارتيلات',
+    titleEn: 'Last Don Standing',
+    descAr: 'الفوز بجولة في نمط حرب الكارتيلات (Cartel War) وإسقاط جميع الدونات.',
+    descEn: 'Win a Cartel War campaign and eliminate every rival Don.',
+    platformKey: 'ACH_CARTEL_WAR_VICTOR',
+  },
+  {
+    id: 'city_monopolist',
+    category: 'economy',
+    xpReward: 400,
+    titleAr: 'محتكر المدينة',
+    titleEn: 'City Monopolist',
+    descAr: 'تحقيق احتكار سوقي (75%+ حصة) لسلعة في أي مدينة عالمية.',
+    descEn: 'Establish a 75%+ market monopoly on any commodity in a city.',
+    platformKey: 'ACH_CITY_MONOPOLIST',
+  },
+  {
+    id: 'bulk_magnate',
+    category: 'economy',
+    xpReward: 350,
+    titleAr: 'قطب حاويات الكارتيل',
+    titleEn: 'Cartel Bulk Magnate',
+    descAr: 'إتمام 5 عقود شحن حاويات أو أكثر في بورصة Cartel Bulk خلال جولة واحدة.',
+    descEn: 'Complete 5 or more Cartel Bulk container contracts in a single run.',
+    platformKey: 'ACH_BULK_MAGNATE',
+  },
+  {
+    id: 'fbi_mole_master',
+    category: 'law',
+    xpReward: 450,
+    titleAr: 'زرع العميل الفيدرالي',
+    titleEn: 'Inside the Bureau',
+    descAr: 'تجنيد عميل مخترَق (Compromised Mole) داخل الـ FBI أو الإنتربول.',
+    descEn: 'Plant a Compromised Mole inside the FBI or Interpol.',
+    platformKey: 'ACH_FBI_MOLE_MASTER',
+  },
+  {
+    id: 'apex_alignment',
+    category: 'mafia',
+    xpReward: 450,
+    titleAr: 'أسطورة العالم السفلي',
+    titleEn: 'Underworld Apex',
+    descAr: 'بلوغ قمة أحد مساري السمعة: «المُرعِب (The Infamous)» أو «الذي لا يُمس (The Untouchable)».',
+    descEn: 'Reach the apex of either standing path: The Infamous or The Untouchable.',
+    platformKey: 'ACH_APEX_ALIGNMENT',
+  },
+  {
+    id: 'shadow_sovereign_r10',
+    category: 'ironman',
+    xpReward: 900,
+    titleAr: 'سيّد الظل (R10)',
+    titleEn: 'Shadow Sovereign (R10)',
+    descAr: 'بلوغ أعلى رتبة في النقابة (R10 Shadow Sovereign) أو الفوز على صعوبة Legendary.',
+    descEn: 'Reach max Syndicate Rank 10 (Shadow Sovereign) or win a Legendary campaign.',
+    platformKey: 'ACH_SHADOW_SOVEREIGN',
+  },
 ];
 
 export const AVATAR_MAP: Record<string, ProfileAvatarItem> = Object.fromEntries(
@@ -429,6 +489,32 @@ export const TITLE_MAP: Record<string, ProfileTitleItem> = Object.fromEntries(
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(
   PROFILE_FRAMES.map((f) => [f.id, f])
 );
+
+export const ACHIEVEMENT_MAP: Record<string, ProfileAchievementDef> = Object.fromEntries(
+  PROFILE_ACHIEVEMENTS.map((a) => [a.id, a])
+);
+
+export function getAchievementCosmeticRewards(
+  achId: string
+): Array<{ kind: 'avatar' | 'title' | 'frame'; labelAr: string; labelEn: string }> {
+  const rewards: Array<{ kind: 'avatar' | 'title' | 'frame'; labelAr: string; labelEn: string }> = [];
+  for (const av of PROFILE_AVATARS) {
+    if (av.requiredAchievementId === achId) {
+      rewards.push({ kind: 'avatar', labelAr: `صورة: ${av.nameAr}`, labelEn: `Portrait: ${av.nameEn}` });
+    }
+  }
+  for (const ti of PROFILE_TITLES) {
+    if (ti.requiredAchievementId === achId) {
+      rewards.push({ kind: 'title', labelAr: `لقب: ${ti.labelAr}`, labelEn: `Title: ${ti.labelEn}` });
+    }
+  }
+  for (const fr of PROFILE_FRAMES) {
+    if (fr.requiredAchievementId === achId) {
+      rewards.push({ kind: 'frame', labelAr: `إطار: ${fr.nameAr}`, labelEn: `Frame: ${fr.nameEn}` });
+    }
+  }
+  return rewards;
+}
 
 export function isCosmeticUnlocked(
   item: { tier: CosmeticTier; requiredAchievementId?: string; skuId?: string },

@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.2.0',
-    date: '2026-12-13',
+    version: 'v3.3.0',
+    date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'تطوير ملف الزعيم الشامل، إغلاق ثغرات الأمان، 18 إنجازًا وتصاميم Premium فريدة',
+    titleEn: 'Boss Profile Overhaul, Cloud Security Seal, 18 Achievements & Unique Premium Art',
+    summaryAr:
+      'إصلاح جذري لثغرات أمان ونزاهة الحسابات (عزل كامل عند تسجيل الخروج، حماية كلمة المرور، منع تزوير Premium عبر JSON، ورفع سقف الرتبة إلى R10)، مع تفكيك واجهة البروفايل، تصاميم SVG فريدة لكل صور Premium، إشعارات إنجاز حيّة، و18 إنجازًا بأشرطة تقدم وفلاتر لقاعة المشاهير.',
+    summaryEn:
+      'Complete Boss Profile security & UX overhaul: strict sign-out isolation, enforced current-password verification, server-authoritative Premium entitlements, R10 max rank tracking, unique handcrafted Premium SVG portraits, live Achievement Unlocked toasts, 18 achievements with progress bars, Hall of Fame filters, Forgot Password, and modular tabs.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إغلاق 7 ثغرات أمان ونزاهة بيانات: تصفير البروفايل المحلي تمامًا عند تسجيل الخروج لمنع تسرّب البيانات بين الحسابات، إلزام كلمة المرور الحالية عند التغيير، منع استيراد صلاحيات Premium من ملفات JSON، رفع سقف أعلى رتبة مسجلة من R8 إلى R10، دعم مزوّد Discord، وتحديث سياسة الخصوصية لـ Google Play.',
+        en: '7 Security & Integrity Seals: Clean local profile reset on Sign Out (zero cross-account leakage), mandatory current password verification, server-authoritative Premium entitlements stripped from JSON imports, highestRank expanded to R10, native Discord provider persistence, and Google Play compliant privacy policy.',
+      },
+      {
+        kind: 'feature',
+        ar: '18 إنجازًا مع إشعارات فتح فورية وأشرطة تقدم: إضافة 6 إنجازات كبرى (سيد حرب الكارتيلات، محتكر المدينة، قطب Cartel Bulk، زرع عميل FBI/Interpol، قمة السمعة، وسيّد الظل R10/Legendary) مع إشعار فوري وصوت احتفالي وعرض المكافآت التجميلية لكل إنجاز.',
+        en: '18 Achievements with Live Toasts & Progress Bars: Added 6 flagship achievements (Last Don Standing, City Monopolist, Cartel Bulk Magnate, Inside the Bureau, Underworld Apex, Shadow Sovereign R10/Legendary) with live popups, progress bars & cosmetic reward badges.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تصاميم SVG فريدة لكل بورتريهات Premium ومعاينة الألقاب: استبدال الأشكال المكررة برسوم مخصصة (Velvet Don، Hologram Architect، Crimson Emperor، Obsidian Kingpin)، شريط مستوى المسيرة XP، زر نسخ بطاقة الزعيم، وحفظ الاسم بزر Enter.',
+        en: 'Unique Handcrafted Premium Portraits & Title Previews: Bespoke SVG art for all 4 Premium portraits, live preview for locked Titles with exact unlock requirements, Career XP progress bar, 1-click Copy Boss Card, and Enter-to-save Character Name.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'فلاتر قاعة المشاهير، نسيت كلمة المرور، ومؤشر المزامنة: إضافة نسبة الفوز وإجمالي أيام اللعب وفلاتر Tycoon/Cartel War/Ironman، نموذج Forgot Password وتأكيد كلمة المرور الجديدة وإظهار/إخفاء الحقول وعدّاد تهدئة 30 يومًا، وتفكيك ProfileModal إلى 4 مكونات فرعية.',
+        en: 'Hall of Fame Filters, Forgot Password & Modular UI: Added Win Rate %, Total Days Played, Tycoon/Cartel War/Ironman filters, Forgot Password reset flow, Confirm New Password + visibility toggle, 30-day rename cooldown indicator, and modular tab architecture.',
+      },
+    ],
+  },
+  {
+    version: 'v3.2.0',
+    date: '2026-12-13',
+    badgeAr: 'توازن و QA',
+    badgeEn: 'BALANCE & QA',
     titleAr: 'إعادة التوازن الاقتصادي العميق (Loan Shark 3.0) وإغلاق 30 ملاحظة QA شاملة',
     titleEn: 'Deep Economic Rebalance (Loan Shark 3.0), Late-Game Integrity & 30-Point QA Seal',
     summaryAr:

@@ -1,0 +1,217 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import {
+  PROFILE_ACHIEVEMENTS,
+  getAchievementCosmeticRewards,
+} from '../../data/profileCatalog';
+import { GAME_UPDATES, LATEST_GAME_UPDATE } from '../../data/updates';
+import { createInitialState } from '../../engine/turnProcessor';
+import { GameState } from '../../engine/types';
+import { mergeCloudWithLocalProfile } from '../../utils/cloudProfileService';
+import {
+  createDefaultProfile,
+  evaluateLiveProfileProgress,
+  exportProfileJson,
+  formatBossCardText,
+  getAchievementProgress,
+  hydrateProfile,
+  importProfileJson,
+} from '../../utils/profileManager';
+import { AchievementToast } from '../AchievementToast';
+import { ProfileAvatar } from '../ProfileAvatar';
+import { ProfileModal } from '../ProfileModal';
+
+const noop = () => {};
+
+describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium Art & Modular UI', () => {
+  it('1. Security Seal: preserves highestRank up to R10, supports Discord provider, strips forged JSON entitlements & enforces server-authoritative cloud entitlements', () => {
+    const rawR10 = {
+      ...createDefaultProfile(),
+      accountMode: 'linked' as const,
+      authProvider: 'discord' as const,
+      username: 'shadow_don',
+      career: { ...createDefaultProfile().career, highestRank: 10 },
+    };
+    const hydrated = hydrateProfile(rawR10);
+    expect(hydrated.career.highestRank).toBe(10);
+    expect(hydrated.authProvider).toBe('discord');
+
+    // Forged entitlements inside an unsigned .blprofile.json file are strictly stripped on import!
+    const forgedExport = exportProfileJson({
+      ...hydrated,
+      entitlements: ['bl_avatar_blood_emperor', 'bl_premium_pass'],
+    });
+    const imported = importProfileJson(forgedExport);
+    expect(imported).not.toBeNull();
+    expect(imported!.entitlements).toEqual([]);
+
+    // Cloud merge treats server entitlements as sole source of truth for linked accounts
+    const localWithForged = {
+      ...createDefaultProfile(),
+      entitlements: ['bl_premium_pass'],
+    };
+    const merged = mergeCloudWithLocalProfile(
+      localWithForged,
+      { id: 'u1', username: 'legit_boss', sync_version: 3 },
+      ['bl_frame_holo_prism'],
+      'discord'
+    );
+    expect(merged.authProvider).toBe('discord');
+    expect(merged.entitlements).toEqual(['bl_frame_holo_prism']);
+    expect(merged.entitlements).not.toContain('bl_premium_pass');
+  });
+
+  it('2. Evaluates all 6 new achievements (18 total), tracks Godfather wins even if unseated, counts totalDaysPlayed & provides live progress', () => {
+    expect(PROFILE_ACHIEVEMENTS.length).toBe(18);
+    const base = createDefaultProfile(1_700_000_000_000);
+    const init = createInitialState('90d', 33001, 'legendary', 'domination');
+    const apexState: GameState = {
+      ...init,
+      day: 45,
+      dirtyCash: 2_000_000,
+      reputation: { ...init.reputation!, rank: 10, rp: 15000 },
+      council: { ...init.council, godfatherId: 'player' },
+      bulkMarket: { ...init.bulkMarket!, completedCount: 6 },
+      underworldRep: { ...init.underworldRep!, score: -1500 },
+      wanted: {
+        ...init.wanted!,
+        compromisedOfficials: [
+          {
+            agency: 'fbi',
+            untilDay: 55,
+            strength: 0.5,
+          },
+        ],
+      },
+      marketControl: {
+        bronx: {
+          weed: { shares: { player: 80 }, controllerId: 'player' },
+        },
+      },
+      gameOver: true,
+      victory: true,
+    };
+
+    const evaluated = evaluateLiveProfileProgress(base, apexState, {
+      sandboxUsed: false,
+      rewindUsed: false,
+      academyCompletedCount: 5,
+    });
+    expect(evaluated.career.highestRank).toBe(10);
+    expect(evaluated.career.godfatherWins).toBe(1);
+    expect(evaluated.career.totalDaysPlayed).toBe(45);
+    expect(evaluated.unlockedAchievements.cartel_war_victor).toBeDefined();
+    expect(evaluated.unlockedAchievements.city_monopolist).toBeDefined();
+    expect(evaluated.unlockedAchievements.bulk_magnate).toBeDefined();
+    expect(evaluated.unlockedAchievements.fbi_mole_master).toBeDefined();
+    expect(evaluated.unlockedAchievements.apex_alignment).toBeDefined();
+    expect(evaluated.unlockedAchievements.shadow_sovereign_r10).toBeDefined();
+
+    const prog = getAchievementProgress(
+      'bulk_magnate',
+      { ...init, bulkMarket: { ...init.bulkMarket!, completedCount: 3 } },
+      2
+    );
+    expect(prog?.pct).toBe(60);
+    expect(getAchievementCosmeticRewards('godfather_chair').length).toBeGreaterThanOrEqual(3);
+    expect(formatBossCardText(evaluated, 'en')).toContain('BLACK LEDGER');
+  });
+
+  it('3. Renders unique handcrafted SVG art for all 4 Premium portraits (zero duplicated SVG bodies)', () => {
+    const ids = [
+      'noir_fedora',
+      'shadow_syndicate',
+      'godfather_crown',
+      'obsidian_kingpin',
+      'velvet_don',
+      'hologram_architect',
+      'blood_emperor',
+    ];
+    const svgs = ids.map((id) => {
+      const html = renderToStaticMarkup(<ProfileAvatar avatarId={id} frameId="obsidian_matte" size="md" />);
+      const m = html.match(/<svg[\s\S]*<\/svg>/);
+      return m ? m[0] : '';
+    });
+    expect(new Set(svgs).size).toBe(ids.length);
+  });
+
+  it('4. Renders modular Profile tabs (XP bar, Copy Card, HoF filters, Achievement Progress & Toast, Forgot Password, Sync Pill) and v3.3.0 sole LATEST badge', () => {
+    const live = createInitialState('90d', 33002, 'medium');
+    const profile = {
+      ...createDefaultProfile(),
+      characterName: 'Don Vieri',
+      accountMode: 'linked' as const,
+      username: 'don_vieri',
+    };
+
+    const idHtml = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={profile}
+        initialTab="identity"
+        liveState={live}
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(idHtml).toContain('data-career-xp-bar="true"');
+    expect(idHtml).toContain('data-copy-boss-card-btn="true"');
+
+    const careerHtml = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={profile}
+        initialTab="career"
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(careerHtml).toContain('data-hof-filters="true"');
+    expect(careerHtml).toContain('Total Days Played');
+
+    const achHtml = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={profile}
+        initialTab="achievements"
+        liveState={live}
+        academyCompletedCount={2}
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(achHtml).toContain('data-achievement-progress="academy_graduate"');
+
+    const toastHtml = renderToStaticMarkup(
+      <AchievementToast
+        achievement={PROFILE_ACHIEVEMENTS[0]}
+        lang="en"
+        onOpenAchievements={noop}
+        onDismiss={noop}
+      />
+    );
+    expect(toastHtml).toContain('Achievement Unlocked!');
+
+    const guestAccHtml = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={createDefaultProfile()}
+        initialTab="account"
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
+
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.3.0');
+    expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
+  });
+});

@@ -15,6 +15,7 @@ import {
   mergeCloudWithLocalProfile,
   pushCloudProfile,
   signInWithOAuthProvider,
+  sendCloudPasswordResetEmail,
   signInWithUsernamePassword,
   signOutCloud,
   signUpWithUsernamePassword,
@@ -42,8 +43,13 @@ export interface CloudProfileController {
   signInWithDiscord: () => Promise<CloudAuthActionResult>;
   signUpWithUsername: (username: string, password: string) => Promise<CloudAuthActionResult>;
   signInWithUsername: (username: string, password: string) => Promise<CloudAuthActionResult>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<CloudAuthActionResult>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+    opts?: { isOAuthFirstPassword?: boolean }
+  ) => Promise<CloudAuthActionResult>;
   updateEmail: (newEmail: string) => Promise<CloudAuthActionResult>;
+  sendPasswordReset: (identifier: string) => Promise<CloudAuthActionResult>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<boolean>;
   deleteAccount: () => Promise<{ ok: boolean; error?: string }>;
@@ -218,8 +224,16 @@ export function useCloudProfile({
   );
 
   const changePassword = useCallback(
-    (currentPassword: string, newPassword: string) =>
-      updateCloudPassword(currentPassword, newPassword),
+    (
+      currentPassword: string,
+      newPassword: string,
+      opts?: { isOAuthFirstPassword?: boolean }
+    ) => updateCloudPassword(currentPassword, newPassword, opts),
+    []
+  );
+
+  const sendPasswordReset = useCallback(
+    (identifier: string) => sendCloudPasswordResetEmail(identifier),
     []
   );
 
@@ -233,19 +247,17 @@ export function useCloudProfile({
 
   const signOut = useCallback(async () => {
     await signOutCloud();
+    lastPushedSigRef.current = '';
     setUserId(null);
     setProvider('none');
     setCloudUsername(null);
     setAccountEmail(null);
+    setLastSyncedAt(null);
     setSyncStatus(configured ? 'idle' : 'offline');
-    onUpdateProfile((prev) => ({
-      ...prev,
-      accountMode: 'guest',
-      authProvider: 'none',
-      username: null,
-      updatedAt: Date.now(),
-    }));
-  }, [configured, onUpdateProfile]);
+    // Security Seal (v3.3.0): Reset local profile to a clean Guest state on sign-out
+    // so achievements, career stats & paid entitlements never leak into another account on the same device.
+    onDeleteLocalProfile();
+  }, [configured, onDeleteLocalProfile]);
 
   const syncNow = useCallback(async (): Promise<boolean> => {
     if (!userId) return false;
@@ -287,6 +299,7 @@ export function useCloudProfile({
     signInWithUsername,
     changePassword,
     updateEmail,
+    sendPasswordReset,
     signOut,
     syncNow,
     deleteAccount,
