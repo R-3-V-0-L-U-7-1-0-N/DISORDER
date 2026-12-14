@@ -67,7 +67,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
   });
 
   it('2. Evaluates all 6 new achievements (18 total), tracks Godfather wins even if unseated, counts totalDaysPlayed & provides live progress', () => {
-    expect(PROFILE_ACHIEVEMENTS.length).toBe(18);
+    expect(PROFILE_ACHIEVEMENTS.length).toBe(100);
     const base = createDefaultProfile(1_700_000_000_000);
     const init = createInitialState('90d', 33001, 'legendary', 'domination');
     const apexState: GameState = {
@@ -262,7 +262,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.6.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.7.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

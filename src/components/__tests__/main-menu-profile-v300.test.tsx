@@ -221,7 +221,7 @@ describe('v3.0.0 — Main Menu & Persistent Boss Profile (PC & Android Foundatio
     expect(idHtml).toContain('PREMIUM');
     expect(PROFILE_AVATARS.length).toBe(36);
     expect(PROFILE_TITLES.length).toBe(24);
-    expect(PROFILE_ACHIEVEMENTS.length).toBe(18);
+    expect(PROFILE_ACHIEVEMENTS.length).toBe(100);
 
     const accHtml = renderToStaticMarkup(
       <ProfileModal
@@ -295,6 +295,6 @@ describe('v3.0.0 — Main Menu & Persistent Boss Profile (PC & Android Foundatio
     expect(goHtml).toContain('Scarface');
     expect(goHtml).toContain('PURE IRONMAN');
     expect(goHtml).toContain('Return to Main Menu');
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.6.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.7.0');
   });
 });

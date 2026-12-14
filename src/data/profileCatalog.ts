@@ -1,6 +1,25 @@
+import {
+  ACHIEVEMENT_CATEGORIES,
+  ACHIEVEMENT_MAP,
+  ACHIEVEMENT_RARITY_META,
+  PROFILE_ACHIEVEMENTS,
+  type AchievementCategory,
+  type AchievementRarity,
+  type ProfileAchievementDef,
+} from './achievementsCatalog';
+
+export {
+  ACHIEVEMENT_CATEGORIES,
+  ACHIEVEMENT_MAP,
+  ACHIEVEMENT_RARITY_META,
+  PROFILE_ACHIEVEMENTS,
+  type AchievementCategory,
+  type AchievementRarity,
+  type ProfileAchievementDef,
+};
+
 export type CosmeticTier = 'free' | 'earned' | 'premium';
 export type AvatarCategory = 'noir' | 'predators' | 'wealth' | 'personas' | 'relics' | 'vault';
-export type AchievementCategory = 'economy' | 'law' | 'mafia' | 'ironman';
 
 export interface ProfileAvatarItem {
   id: string;
@@ -93,17 +112,6 @@ export function getFrameClipPath(shape: FrameShape): string | undefined {
     default:
       return undefined;
   }
-}
-
-export interface ProfileAchievementDef {
-  id: string;
-  category: AchievementCategory;
-  xpReward: number;
-  titleAr: string;
-  titleEn: string;
-  descAr: string;
-  descEn: string;
-  platformKey: string;
 }
 
 export const AVATAR_CATEGORIES: readonly { id: 'all' | AvatarCategory; ar: string; en: string }[] = [
@@ -1183,189 +1191,6 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
 ];
 
-export const PROFILE_ACHIEVEMENTS: readonly ProfileAchievementDef[] = [
-  {
-    id: 'debt_free',
-    category: 'economy',
-    xpReward: 150,
-    titleAr: 'حرّ بلا ديون',
-    titleEn: 'Debt-Free Operator',
-    descAr: 'سدّد دين البداية بالكامل ($0 دين) في جولة حقيقية.',
-    descEn: 'Clear your starting debt completely ($0 debt) in a live run.',
-    platformKey: 'ACH_DEBT_FREE',
-  },
-  {
-    id: 'first_million',
-    category: 'economy',
-    xpReward: 300,
-    titleAr: 'المليون الأول',
-    titleEn: 'First Millionaire',
-    descAr: 'بلوغ صافي ثروة $1,000,000 أو أكثر في جولة نظيفة.',
-    descEn: 'Reach $1,000,000+ Net Worth in a non-sandbox campaign.',
-    platformKey: 'ACH_FIRST_MILLION',
-  },
-  {
-    id: 'billionaire_don',
-    category: 'economy',
-    xpReward: 750,
-    titleAr: 'إمبراطورية المائة مليون',
-    titleEn: 'Centimillion Empire',
-    descAr: 'بلوغ صافي ثروة $100,000,000 في جولة واحدة.',
-    descEn: 'Reach $100,000,000+ Net Worth in a single campaign.',
-    platformKey: 'ACH_HUNDRED_MILLION',
-  },
-  {
-    id: 'industrial_baron',
-    category: 'economy',
-    xpReward: 250,
-    titleAr: 'بارون الصناعة',
-    titleEn: 'Industrial Baron',
-    descAr: 'امتلاك وتشغيل منشأتين إنتاجيتين أو أكثر معًا.',
-    descEn: 'Own and operate 2 or more production facilities simultaneously.',
-    platformKey: 'ACH_INDUSTRIAL_BARON',
-  },
-  {
-    id: 'clean_launderer',
-    category: 'economy',
-    xpReward: 300,
-    titleAr: 'ملك الواجهات النظيفة',
-    titleEn: 'Laundromat King',
-    descAr: 'جمع $500,000+ بين الكاش النظيف والبنك والأوفشور.',
-    descEn: 'Hold $500,000+ combined across Clean Cash, Checking & Offshore.',
-    platformKey: 'ACH_CLEAN_LAUNDERER',
-  },
-  {
-    id: 'ghost_operator',
-    category: 'law',
-    xpReward: 350,
-    titleAr: 'الشبح غير المرئي',
-    titleEn: 'The Unidentified Ghost',
-    descAr: 'الوصول لرتبة R4 (مهرب) فأعلى بدون أي سجل اعتقال.',
-    descEn: 'Reach Syndicate Rank 4+ with zero arrests on record.',
-    platformKey: 'ACH_GHOST_OPERATOR',
-  },
-  {
-    id: 'offshore_shield',
-    category: 'law',
-    xpReward: 250,
-    titleAr: 'درع زيورخ المحصّن',
-    titleEn: 'Zurich Vault Shield',
-    descAr: 'تأمين $50,000+ داخل خزنة الأوفشور المحمية 100% من الـ FBI.',
-    descEn: 'Secure $50,000+ inside your FBI-proof Zurich Offshore Vault.',
-    platformKey: 'ACH_OFFSHORE_SHIELD',
-  },
-  {
-    id: 'godfather_chair',
-    category: 'mafia',
-    xpReward: 500,
-    titleAr: 'عرّاب المجلس',
-    titleEn: 'Elected Godfather',
-    descAr: 'الفوز بانتخابات مجلس العرّاب وتولّي رئاسة المفوضية.',
-    descEn: 'Win a Godfather Council Election and take the Commission chair.',
-    platformKey: 'ACH_GODFATHER_CHAIR',
-  },
-  {
-    id: 'cartel_boss_rank',
-    category: 'mafia',
-    xpReward: 550,
-    titleAr: 'زعيم الكارتيل (R7)',
-    titleEn: 'Cartel Boss (Rank 7)',
-    descAr: 'بلوغ رتبة R7 Cartel Boss في جولة نظيفة.',
-    descEn: 'Achieve Syndicate Rank 7: Cartel Boss in a clean run.',
-    platformKey: 'ACH_CARTEL_BOSS',
-  },
-  {
-    id: 'academy_graduate',
-    category: 'mafia',
-    xpReward: 200,
-    titleAr: 'خريج الأكاديمية (5/5)',
-    titleEn: 'Command Academy Graduate',
-    descAr: 'إتمام جميع الفصول الخمسة في أكاديمية التدريب التفاعلي.',
-    descEn: 'Complete all 5 chapters of the Interactive Command Academy.',
-    platformKey: 'ACH_ACADEMY_GRADUATE',
-  },
-  {
-    id: 'campaign_victor',
-    category: 'ironman',
-    xpReward: 450,
-    titleAr: 'إمبراطورية مكتملة',
-    titleEn: 'Campaign Victor',
-    descAr: 'إنهاء جولة كاملة بنجاح (Victory) دون الإفلاس أو السجن.',
-    descEn: 'Complete a full campaign victory without bankruptcy or conviction.',
-    platformKey: 'ACH_CAMPAIGN_VICTOR',
-  },
-  {
-    id: 'pure_ironman_seal',
-    category: 'ironman',
-    xpReward: 800,
-    titleAr: 'ختم الأيرون مان الصافي',
-    titleEn: 'Pure Ironman Certified',
-    descAr: 'تحقيق النصر أو تجاوز 90 يومًا بدون Sandbox وبدون أي Rewind.',
-    descEn: 'Achieve Victory or surpass Day 90 with zero Sandbox and zero Rewind.',
-    platformKey: 'ACH_PURE_IRONMAN',
-  },
-  {
-    id: 'cartel_war_victor',
-    category: 'mafia',
-    xpReward: 600,
-    titleAr: 'سيد حرب الكارتيلات',
-    titleEn: 'Last Don Standing',
-    descAr: 'الفوز بجولة في نمط حرب الكارتيلات (Cartel War) وإسقاط جميع الدونات.',
-    descEn: 'Win a Cartel War campaign and eliminate every rival Don.',
-    platformKey: 'ACH_CARTEL_WAR_VICTOR',
-  },
-  {
-    id: 'city_monopolist',
-    category: 'economy',
-    xpReward: 400,
-    titleAr: 'محتكر المدينة',
-    titleEn: 'City Monopolist',
-    descAr: 'تحقيق احتكار سوقي (75%+ حصة) لسلعة في أي مدينة عالمية.',
-    descEn: 'Establish a 75%+ market monopoly on any commodity in a city.',
-    platformKey: 'ACH_CITY_MONOPOLIST',
-  },
-  {
-    id: 'bulk_magnate',
-    category: 'economy',
-    xpReward: 350,
-    titleAr: 'قطب حاويات الكارتيل',
-    titleEn: 'Cartel Bulk Magnate',
-    descAr: 'إتمام 5 عقود شحن حاويات أو أكثر في بورصة Cartel Bulk خلال جولة واحدة.',
-    descEn: 'Complete 5 or more Cartel Bulk container contracts in a single run.',
-    platformKey: 'ACH_BULK_MAGNATE',
-  },
-  {
-    id: 'fbi_mole_master',
-    category: 'law',
-    xpReward: 450,
-    titleAr: 'زرع العميل الفيدرالي',
-    titleEn: 'Inside the Bureau',
-    descAr: 'تجنيد عميل مخترَق (Compromised Mole) داخل الـ FBI أو الإنتربول.',
-    descEn: 'Plant a Compromised Mole inside the FBI or Interpol.',
-    platformKey: 'ACH_FBI_MOLE_MASTER',
-  },
-  {
-    id: 'apex_alignment',
-    category: 'mafia',
-    xpReward: 450,
-    titleAr: 'أسطورة العالم السفلي',
-    titleEn: 'Underworld Apex',
-    descAr: 'بلوغ قمة أحد مساري السمعة: «المُرعِب (The Infamous)» أو «الذي لا يُمس (The Untouchable)».',
-    descEn: 'Reach the apex of either standing path: The Infamous or The Untouchable.',
-    platformKey: 'ACH_APEX_ALIGNMENT',
-  },
-  {
-    id: 'shadow_sovereign_r10',
-    category: 'ironman',
-    xpReward: 900,
-    titleAr: 'سيّد الظل (R10)',
-    titleEn: 'Shadow Sovereign (R10)',
-    descAr: 'بلوغ أعلى رتبة في النقابة (R10 Shadow Sovereign) أو الفوز على صعوبة Legendary.',
-    descEn: 'Reach max Syndicate Rank 10 (Shadow Sovereign) or win a Legendary campaign.',
-    platformKey: 'ACH_SHADOW_SOVEREIGN',
-  },
-];
-
 export const AVATAR_MAP: Record<string, ProfileAvatarItem> = Object.fromEntries(
   PROFILE_AVATARS.map((a) => [a.id, a])
 );
@@ -1376,10 +1201,6 @@ export const TITLE_MAP: Record<string, ProfileTitleItem> = Object.fromEntries(
 
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(
   PROFILE_FRAMES.map((f) => [f.id, f])
-);
-
-export const ACHIEVEMENT_MAP: Record<string, ProfileAchievementDef> = Object.fromEntries(
-  PROFILE_ACHIEVEMENTS.map((a) => [a.id, a])
 );
 
 export function getAchievementCosmeticRewards(

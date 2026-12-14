@@ -464,9 +464,8 @@ export default function App() {
     ]
   );
 
-  const [achievementToast, setAchievementToast] = useState<ProfileAchievementDef | null>(null);
+  const [achievementQueue, setAchievementQueue] = useState<ProfileAchievementDef[]>([]);
   const seenAchievementsRef = useRef<Set<string> | null>(null);
-  const achToastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     writeSavedProfile(effectiveProfile);
@@ -478,24 +477,29 @@ export default function App() {
       seenAchievementsRef.current = new Set(keys);
       return;
     }
-    const newlyUnlocked = keys.find((id) => !seenAchievementsRef.current!.has(id));
+    const newlyUnlocked = keys.filter((id) => !seenAchievementsRef.current!.has(id));
     seenAchievementsRef.current = new Set(keys);
-    if (!newlyUnlocked) return;
-    const def = ACHIEVEMENT_MAP[newlyUnlocked];
-    if (!def || typeof window === 'undefined') return;
-    if (achToastTimerRef.current !== null) {
-      window.clearTimeout(achToastTimerRef.current);
-    }
-    const showId = window.setTimeout(() => {
+    if (newlyUnlocked.length === 0 || typeof window === 'undefined') return;
+    const defs = newlyUnlocked
+      .map((id) => ACHIEVEMENT_MAP[id])
+      .filter((d): d is ProfileAchievementDef => Boolean(d));
+    if (defs.length === 0) return;
+    const enqueueTimer = window.setTimeout(() => {
       SFX.cash();
-      setAchievementToast(def);
-      achToastTimerRef.current = window.setTimeout(() => {
-        setAchievementToast(null);
-        achToastTimerRef.current = null;
-      }, 4500);
+      setAchievementQueue((prev) => [...prev, ...defs]);
     }, 0);
-    achToastTimerRef.current = showId;
+    return () => window.clearTimeout(enqueueTimer);
   }, [effectiveProfile.unlockedAchievements]);
+
+  const activeAchievementToast = achievementQueue[0] ?? null;
+
+  useEffect(() => {
+    if (!activeAchievementToast || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      setAchievementQueue((prev) => prev.slice(1));
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [activeAchievementToast]);
 
   const handleUpdateProfile = useCallback(
     (updater: (prev: PlayerProfileState) => PlayerProfileState) => {
@@ -1858,10 +1862,11 @@ export default function App() {
       )}
 
       <AchievementToast
-        achievement={achievementToast}
+        achievement={activeAchievementToast}
+        queueRemaining={Math.max(0, achievementQueue.length - 1)}
         lang={lang}
         onOpenAchievements={() => handleOpenProfile('achievements')}
-        onDismiss={() => setAchievementToast(null)}
+        onDismiss={() => setAchievementQueue((prev) => prev.slice(1))}
       />
 
       {!showMainMenu && !state.gameOver && (

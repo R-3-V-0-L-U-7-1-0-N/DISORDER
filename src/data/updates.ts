@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.6.0',
+    version: 'v3.7.0',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'منظومة الـ 100 إنجاز الشاملة (8 محاور، 4 درجات ندرة، 10 أسرار وطابور إشعارات)',
+    titleEn: '100-Achievement Empire System (8 Axes, 4 Rarity Tiers, 10 Secrets & Toast Queue)',
+    summaryAr:
+      'توسيع نظام الإنجازات من 18 إلى 100 إنجاز متنوع يغطي كل أنظمة اللعبة العميقة (الاقتصاد والبنوك والإقراض، السوق والاحتكار، الصناعة، العصابة والترسانة، المافيا وحرب الكارتيلات، القانون والاستخبارات، الإتقان والصمود، و10 تحديات سرّية مخفية)، مع متصفح بحث وفلاتر وأشرطة تقدم وطابور إشعارات متتابع.',
+    summaryEn:
+      'Expanded achievements from 18 to 100 unique milestones across 8 gameplay axes (Economy & Banking, Market & Cartel, Industry, Gang & Arsenal, Mafia & War, Law & Stealth, Mastery & Modes, plus 10 hidden Secret Challenges) with 4 rarity tiers (Bronze/Silver/Gold/Mythic), live progress bars, smart search/closest-to-unlock sorting, and a sequential toast queue.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: '100 إنجاز على 8 محاور و4 درجات ندرة (برونزي • فضي • ذهبي • أسطوري): تشمل كل أنظمة Black Ledger من تصفير الدين والمليار الأسود واحتكار 6 أسواق والـ SpecOps والترسانة الثقيلة ومراسيم المجلس وزرع العملاء والـ Legendary Pure Ironman.',
+        en: '100 Achievements Across 8 Axes & 4 Rarity Tiers (Bronze, Silver, Gold, Mythic): Covers every Black Ledger system from Debt-Free and Black Billionaire to 6-Market Cartels, Tier-4 Labs, SpecOps/RPG-7 Arsenals, Council Decrees, FBI Moles, and Legendary Pure Ironman.',
+      },
+      {
+        kind: 'feature',
+        ar: '10 إنجازات سرّية مخفية (Secret ???): تحديات جريئة مخفية الوصف حتى تُكتشف أثناء اللعب (مثل الذئب المنفرد، العائد من الحافة، معجزة المحكمة، رحّالة 12 مدينة، والشبح المطلق).',
+        en: '10 Hidden Secret Challenges: Spoiler-protected cards (???) covering daring playstyles like Lone Wolf Tycoon, Back From the Brink, Courtroom Miracle, 12-City Globetrotter, and The Ultimate Phantom.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'محرك تقييم أحادي المرور O(N) وطابور إشعارات وبحث ذكي: تقييم الـ 100 إنجاز في تمريرة واحدة سريعة، طابور إشعارات متتابع عند فتح عدة إنجازات معًا، فلتر «الأقرب للفتح»، ومربع بحث فوري يحافظ على سرية الإنجازات المخفية.',
+        en: 'Single-Pass O(N) Evaluator, Sequential Toast Queue & Smart Browser: Ultra-fast evaluation with 48+ live progress bars, multi-unlock toast queue with rarity styling, Closest-to-Unlock sorting, and spoiler-safe instant search.',
+      },
+    ],
+  },
+  {
+    version: 'v3.6.0',
+    date: '2026-12-14',
+    badgeAr: 'إطارات 3D',
+    badgeEn: '3D FRAMES',
     titleAr: '24 إطارًا منحوتًا ثلاثي الأبعاد (3D Bold Frames) وألقاب شرف مشطوفة ومضيئة',
     titleEn: '24 Sculpted 3D Bold Prestige Frames & Luminous Chamfered Boss Nameplates',
     summaryAr:

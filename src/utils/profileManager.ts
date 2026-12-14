@@ -10,8 +10,15 @@ import { getNetWorth } from '../engine/market';
 import { MAX_RANK } from '../data/reputation';
 import { getReputationEffects } from '../engine/reputation';
 import { DifficultyLevel, DurationMode, GameMode, GameState } from '../engine/types';
-import { getPlayerUnderworldAlignment } from '../engine/underworld';
+import {
+  AchievementProgressInfo,
+  CareerSnapshotForAchievements,
+  computeAchievementProgress,
+  evaluateAllAchievements,
+} from './achievementEvaluator';
 import { formatMoney } from './format';
+
+export type { AchievementProgressInfo };
 
 export const PROFILE_STORAGE_KEY = 'black_ledger_profile_v1';
 export const PROFILE_SCHEMA_VERSION = 1;
@@ -416,129 +423,14 @@ export function importProfileJson(rawText: string): PlayerProfileState | null {
   }
 }
 
-export interface AchievementProgressInfo {
-  current: number;
-  target: number;
-  pct: number;
-  labelAr: string;
-  labelEn: string;
-}
-
 export function getAchievementProgress(
   achId: string,
   state?: GameState,
   academyCompletedCount: number = 0,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  career?: CareerSnapshotForAchievements
 ): AchievementProgressInfo | null {
-  if (achId === 'academy_graduate') {
-    const cur = Math.min(5, Math.max(0, academyCompletedCount));
-    return {
-      current: cur,
-      target: 5,
-      pct: Math.round((cur / 5) * 100),
-      labelAr: `${cur}/5 فصول`,
-      labelEn: `${cur}/5 chapters`,
-    };
-  }
-  if (!state) return null;
-  const nw = Math.max(0, Math.round(getNetWorth(state, actorId)));
-  const rep = getReputationEffects(state, actorId);
-  const cleanEq = Math.max(
-    0,
-    Math.round((state.cleanCash || 0) + (state.bank?.checking || 0) + (state.bank?.offshore || 0))
-  );
-  const offshore = Math.max(0, Math.round(state.bank?.offshore || 0));
-
-  switch (achId) {
-    case 'first_million':
-      return {
-        current: Math.min(nw, 1_000_000),
-        target: 1_000_000,
-        pct: Math.min(100, Math.round((nw / 1_000_000) * 100)),
-        labelAr: `${formatMoney(nw)} / $1.00M`,
-        labelEn: `${formatMoney(nw)} / $1.00M`,
-      };
-    case 'billionaire_don':
-      return {
-        current: Math.min(nw, 100_000_000),
-        target: 100_000_000,
-        pct: Math.min(100, Math.round((nw / 100_000_000) * 100)),
-        labelAr: `${formatMoney(nw)} / $100M`,
-        labelEn: `${formatMoney(nw)} / $100M`,
-      };
-    case 'industrial_baron': {
-      const cnt = (state.assets || []).length;
-      return {
-        current: Math.min(cnt, 2),
-        target: 2,
-        pct: Math.min(100, Math.round((cnt / 2) * 100)),
-        labelAr: `${cnt}/2 منشآت`,
-        labelEn: `${cnt}/2 facilities`,
-      };
-    }
-    case 'clean_launderer':
-      return {
-        current: Math.min(cleanEq, 500_000),
-        target: 500_000,
-        pct: Math.min(100, Math.round((cleanEq / 500_000) * 100)),
-        labelAr: `${formatMoney(cleanEq)} / $500K`,
-        labelEn: `${formatMoney(cleanEq)} / $500K`,
-      };
-    case 'offshore_shield':
-      return {
-        current: Math.min(offshore, 50_000),
-        target: 50_000,
-        pct: Math.min(100, Math.round((offshore / 50_000) * 100)),
-        labelAr: `${formatMoney(offshore)} / $50K`,
-        labelEn: `${formatMoney(offshore)} / $50K`,
-      };
-    case 'ghost_operator':
-      return {
-        current: Math.min(rep.rank, 4),
-        target: 4,
-        pct: Math.min(100, Math.round((rep.rank / 4) * 100)),
-        labelAr: `رتبة R${rep.rank}/R4 (0 اعتقال)`,
-        labelEn: `Rank R${rep.rank}/R4 (0 arrests)`,
-      };
-    case 'cartel_boss_rank':
-      return {
-        current: Math.min(rep.rank, 7),
-        target: 7,
-        pct: Math.min(100, Math.round((rep.rank / 7) * 100)),
-        labelAr: `رتبة R${rep.rank}/R7`,
-        labelEn: `Rank R${rep.rank}/R7`,
-      };
-    case 'shadow_sovereign_r10':
-      return {
-        current: Math.min(rep.rank, 10),
-        target: 10,
-        pct: Math.min(100, Math.round((rep.rank / 10) * 100)),
-        labelAr: `رتبة R${rep.rank}/R10`,
-        labelEn: `Rank R${rep.rank}/R10`,
-      };
-    case 'bulk_magnate': {
-      const done = state.bulkMarket?.completedCount ?? 0;
-      return {
-        current: Math.min(done, 5),
-        target: 5,
-        pct: Math.min(100, Math.round((done / 5) * 100)),
-        labelAr: `${done}/5 عقود`,
-        labelEn: `${done}/5 contracts`,
-      };
-    }
-    case 'pure_ironman_seal': {
-      const d = Math.min(state.day, 90);
-      return {
-        current: d,
-        target: 90,
-        pct: Math.min(100, Math.round((d / 90) * 100)),
-        labelAr: `يوم ${state.day}/90`,
-        labelEn: `Day ${state.day}/90`,
-      };
-    }
-    default:
-      return null;
-  }
+  return computeAchievementProgress(achId, state, academyCompletedCount, actorId, career);
 }
 
 export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en'): string {
@@ -608,10 +500,6 @@ export function evaluateLiveProfileProgress(
   if (!opts.sandboxUsed && !opts.isOnline) {
     const nw = Math.round(getNetWorth(state, actorId));
     const rep = getReputationEffects(state, actorId);
-    const cleanEquity = Math.round(
-      (state.cleanCash || 0) + (state.bank?.checking || 0) + (state.bank?.offshore || 0)
-    );
-    const arrests = state.wanted?.timesArrested ?? 0;
     const isGodfather = state.council?.godfatherId === actorId;
     const isPureIronman = !opts.sandboxUsed && !opts.rewindUsed;
 
@@ -639,15 +527,7 @@ export function evaluateLiveProfileProgress(
       changed = true;
     }
 
-    if (state.day > 1 && state.debt <= 0) grantAchievement('debt_free', state.day);
-    if (nw >= 1_000_000) grantAchievement('first_million', state.day);
-    if (nw >= 100_000_000) grantAchievement('billionaire_don', state.day);
-    if ((state.assets || []).length >= 2) grantAchievement('industrial_baron', state.day);
-    if (cleanEquity >= 500_000) grantAchievement('clean_launderer', state.day);
-    if (rep.rank >= 4 && arrests === 0) grantAchievement('ghost_operator', state.day);
-    if ((state.bank?.offshore || 0) >= 50_000) grantAchievement('offshore_shield', state.day);
     if (isGodfather) {
-      grantAchievement('godfather_chair', state.day);
       // Track Godfather election wins even if the player loses the seat before gameOver
       const gfSig = `gf_${state.seed}`;
       if (!recordedRunSignatures.includes(gfSig)) {
@@ -656,50 +536,10 @@ export function evaluateLiveProfileProgress(
         changed = true;
       }
     }
-    if (rep.rank >= 7) grantAchievement('cartel_boss_rank', state.day);
-    if (rep.rank >= MAX_RANK) grantAchievement('shadow_sovereign_r10', state.day);
-    if (isPureIronman && (state.victory || state.day >= 90)) {
-      grantAchievement('pure_ironman_seal', state.day);
-    }
-    if ((state.bulkMarket?.completedCount ?? 0) >= 5) {
-      grantAchievement('bulk_magnate', state.day);
-    }
-    const uwAlign = getPlayerUnderworldAlignment(state);
-    if (uwAlign.isApexInfamy || uwAlign.isApexHonor) {
-      grantAchievement('apex_alignment', state.day);
-    }
-    const hasHighAgencyMole = (state.wanted?.compromisedOfficials || []).some(
-      (m) => (m.agency === 'fbi' || m.agency === 'interpol') && m.untilDay >= state.day
-    );
-    if (hasHighAgencyMole) {
-      grantAchievement('fbi_mole_master', state.day);
-    }
-    let hasCityMonopoly = false;
-    for (const cityCtrl of Object.values(state.marketControl || {})) {
-      for (const entry of Object.values(cityCtrl || {})) {
-        if ((entry?.shares?.[actorId] ?? 0) >= 75) {
-          hasCityMonopoly = true;
-          break;
-        }
-      }
-      if (hasCityMonopoly) break;
-    }
-    if (hasCityMonopoly) {
-      grantAchievement('city_monopolist', state.day);
-    }
 
     if (state.gameOver) {
       const sig = `${state.seed}_${state.day}_${nw}_${rep.rank}_${state.difficulty || 'medium'}_${state.durationMode}_${state.gameMode || 'tycoon'}_${state.victory ? 'W' : 'L'}`;
       if (!recordedRunSignatures.includes(sig)) {
-        if (state.victory) {
-          grantAchievement('campaign_victor', state.day);
-          if (state.gameMode === 'domination') {
-            grantAchievement('cartel_war_victor', state.day);
-          }
-          if (state.difficulty === 'legendary') {
-            grantAchievement('shadow_sovereign_r10', state.day);
-          }
-        }
         const runXp =
           Math.min(600, state.day * 2) +
           (state.victory ? 300 : 50) +
@@ -735,6 +575,16 @@ export function evaluateLiveProfileProgress(
         changed = true;
       }
     }
+
+    // v3.7.0 Single-Pass 100-Achievement Evaluator
+    const careerLevel = computeCareerLevel(career.careerXp).level;
+    evaluateAllAchievements(
+      state,
+      actorId,
+      career,
+      { isPureIronman, careerLevel },
+      grantAchievement
+    );
   }
 
   if (!changed) return base;
