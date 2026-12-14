@@ -348,7 +348,7 @@ export const TopBar: React.FC<Props> = React.memo(({
             <div className="flex-1 min-w-0 space-y-1.5">
           {/* Row 1: Rank, Day, Full City Name, Live Badges & Menu (QA-02/BL-07 zero overlap) */}
           <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
+            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
               {!onOpenProfile && (
                 <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
                   BL
@@ -392,7 +392,7 @@ export const TopBar: React.FC<Props> = React.memo(({
               )}
               <span
                 title={isAr ? city.nameAr : city.nameEn}
-                className="text-[11px] sm:text-xs font-bold text-zinc-100 truncate min-w-[54px]"
+                className="text-[11px] sm:text-xs font-bold text-zinc-100 whitespace-nowrap shrink-0"
               >
                 {isAr ? city.nameAr : city.nameEn}
               </span>
@@ -766,7 +766,10 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {state.maxDays ? `/${state.maxDays}` : '/∞'}
                 </span>
                 <span className="shrink-0">•</span>
-                <span className="text-zinc-100 font-semibold truncate min-w-[44px] max-w-[84px] xl:max-w-[130px]">
+                <span
+                  title={isAr ? city.nameAr : city.nameEn}
+                  className="text-zinc-100 font-semibold whitespace-nowrap"
+                >
                   {isAr ? city.nameAr : city.nameEn}
                 </span>
               </p>

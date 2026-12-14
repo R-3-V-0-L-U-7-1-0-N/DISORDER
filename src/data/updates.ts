@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.4',
+    version: 'v3.7.5',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إظهار اسم المدينة بالكامل في شريط TopBar (موبايل وديسكتوب)',
+    titleEn: 'Full City Name in TopBar (Mobile & Desktop)',
+    summaryAr:
+      'إزالة الاقتطاع والحد الأقصى للعرض عن اسم المدينة في شريط TopBar ليظهر بالكامل دون قصّ أو اختصار في الموبايل والديسكتوب.',
+    summaryEn:
+      'Removed truncation and max-width caps on the city label in TopBar so the full city name displays clearly on both mobile and desktop.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'إظهار اسم المدينة كاملًا في الموبايل: إزالة truncate عن اسم المدينة مع إتاحة التمرير الأفقي السلس عند ضيق المساحة.',
+        en: 'Full Mobile City Name: Removed truncate on the city label with smooth horizontal scroll fallback on ultra-narrow screens.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'إزالة قيود max-w عن اسم المدينة في شريط الديسكتوب العلوي.',
+        en: 'Full Desktop City Name: Removed max-width truncation limits on the desktop header city label.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.4',
+    date: '2026-12-14',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'توسيع شريط الموبايل العلوي ومنع اقتطاع القيم التكتيكية',
     titleEn: 'Roomier Mobile TopBar & Unclipped Tactical Badges',
     summaryAr:
