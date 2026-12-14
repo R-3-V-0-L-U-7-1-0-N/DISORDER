@@ -1,4 +1,4 @@
-const CACHE_NAME = 'black-ledger-pwa-v6';
+const CACHE_NAME = 'black-ledger-pwa-v7';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -84,7 +84,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
-    url.pathname.startsWith('/avatars/')
+    url.pathname.startsWith('/avatars/') ||
+    url.pathname.startsWith('/frames/')
   ) {
     event.respondWith(
       caches.match(req).then((cached) => {

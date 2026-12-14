@@ -153,6 +153,7 @@ const TitleFlankOrnament: React.FC<{
       fill="none"
       aria-hidden="true"
       className={`shrink-0 ${mirror ? '-scale-x-100' : ''}`}
+      style={{ filter: `drop-shadow(0 0 4px ${color}aa)` }}
     >
       {renderPath()}
     </svg>
@@ -167,25 +168,58 @@ export const BossTitleBadge: React.FC<BossTitleBadgeProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const isMd = size === 'md';
-  const iconPx = isMd ? 14 : 11;
+  const iconPx = isMd ? 16 : 13;
+  const isLuminous = title.plateStyle === 'mythic' || title.plateStyle === 'ornate';
+  const isBeveled = title.plateStyle !== 'standard';
 
   const plateDecoration =
     title.plateStyle === 'mythic'
-      ? 'shadow-[0_0_14px_rgba(245,185,66,0.22),inset_0_1px_0_rgba(255,255,255,0.2)] bl-title-sheen'
+      ? 'bl-title-sheen bl-title-glow'
       : title.plateStyle === 'ornate'
-      ? 'shadow-[0_2px_10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]'
-      : 'shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]';
+      ? 'bl-title-sheen'
+      : '';
 
   return (
     <span
       data-boss-title={title.id}
       data-title-emblem={title.emblem}
-      className={`relative overflow-hidden inline-flex items-center gap-1.5 border font-bold tracking-wide select-none ${
-        isMd ? 'px-3 py-1 text-[11px] rounded-lg' : 'px-2 py-0.5 text-[10px] rounded-md'
-      } ${title.colorClass} ${plateDecoration} ${className}`}
+      data-title-plate={title.plateStyle}
+      className={`relative overflow-hidden inline-flex items-center gap-2 border font-bold tracking-wider select-none ${
+        isMd ? 'px-3.5 py-1.5 text-[11px]' : 'px-2.5 py-1 text-[10px]'
+      } ${isBeveled ? 'bl-chamfer-plate' : 'rounded-md'} ${title.colorClass} ${plateDecoration} ${className}`}
+      style={{
+        boxShadow: isLuminous
+          ? `0 0 14px ${title.emblemHex}40, inset 0 1px 0 ${title.emblemHex}66, inset 0 -1px 0 ${title.emblemHex}33`
+          : `inset 0 1px 0 ${title.emblemHex}30`,
+      }}
     >
+      {/* Top & bottom luminous rim-light hairline */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-3 top-0 h-[1.5px]"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${title.emblemHex}${isLuminous ? 'e6' : '70'}, transparent)`,
+        }}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-4 bottom-0 h-[1px]"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${title.emblemHex}${isLuminous ? '99' : '40'}, transparent)`,
+        }}
+      />
+
       <TitleFlankOrnament emblem={title.emblem} color={title.emblemHex} sizePx={iconPx} />
-      <span className="leading-none truncate">{isAr ? title.labelAr : title.labelEn}</span>
+      <span
+        className="leading-none truncate font-display"
+        style={
+          isLuminous
+            ? { textShadow: `0 0 10px ${title.emblemHex}66` }
+            : undefined
+        }
+      >
+        {isAr ? title.labelAr : title.labelEn}
+      </span>
       <TitleFlankOrnament emblem={title.emblem} color={title.emblemHex} mirror sizePx={iconPx} />
     </span>
   );

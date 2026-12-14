@@ -173,12 +173,27 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(6);
     expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(8);
 
-    const frameSvgs = PROFILE_FRAMES.map((f) => {
-      const h = renderToStaticMarkup(<ProfileAvatar avatarId="noir_fedora" frameId={f.id} size="md" />);
-      const m = h.match(/<svg[^>]*data-frame-art=[^>]*>([\s\S]*?)<\/svg>/);
-      return m ? m[1].replace(/blf-[ma]-[^")]+/g, 'ID') : '';
-    });
-    expect(new Set(frameSvgs).size).toBe(24);
+    // v3.6.0: Verify all 24 frames have distinct 3D WebP overlays on md/lg and compact SVG fallback on xs
+    const frameSrcs = PROFILE_FRAMES.map((f) => f.imageSrc);
+    expect(new Set(frameSrcs).size).toBe(24);
+    for (const f of PROFILE_FRAMES) {
+      expect(f.imageSrc).toBe(`/frames/${f.id}.webp`);
+      expect(f.portraitInsetPct).toBeGreaterThanOrEqual(10);
+      expect(f.portraitInsetPct).toBeLessThanOrEqual(24);
+    }
+
+    const mdFrameHtml = renderToStaticMarkup(
+      <ProfileAvatar avatarId="noir_fedora" frameId="godfather_gold" size="md" />
+    );
+    expect(mdFrameHtml).toContain('data-profile-frame-mode="3d"');
+    expect(mdFrameHtml).toContain('src="/frames/godfather_gold.webp"');
+    expect(mdFrameHtml).toContain('bl-frame-shimmer');
+
+    const xsFrameHtml = renderToStaticMarkup(
+      <ProfileAvatar avatarId="noir_fedora" frameId="godfather_gold" size="xs" />
+    );
+    expect(xsFrameHtml).toContain('data-profile-frame-mode="compact"');
+    expect(xsFrameHtml).toContain('data-frame-art="godfather_gold"');
 
     expect(PROFILE_TITLES.length).toBe(24);
     expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(10);
@@ -190,6 +205,9 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(titleHtml).toContain('data-boss-title="godfather_elect"');
     expect(titleHtml).toContain('data-title-emblem="laurel"');
+    expect(titleHtml).toContain('data-title-plate="mythic"');
+    expect(titleHtml).toContain('bl-chamfer-plate');
+    expect(titleHtml).toContain('bl-title-glow');
     expect(titleHtml).toContain('-scale-x-100');
 
     const careerHtml = renderToStaticMarkup(
@@ -244,7 +262,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.5.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.6.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

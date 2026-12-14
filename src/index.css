@@ -310,11 +310,37 @@
   pointer-events: none;
 }
 
+@keyframes bl-title-glow {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.14);
+  }
+}
+
+.bl-title-glow {
+  animation: bl-title-glow 3.4s ease-in-out infinite;
+}
+
+.bl-chamfer-plate {
+  border-radius: 4px;
+  clip-path: polygon(
+    7px 0%,
+    calc(100% - 7px) 0%,
+    100% 50%,
+    calc(100% - 7px) 100%,
+    7px 100%,
+    0% 50%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bl-frame-shimmer,
   .bl-frame-ember,
   .bl-frame-prism,
   .bl-frame-pulse,
+  .bl-title-glow,
   .bl-title-sheen::after {
     animation: none;
   }

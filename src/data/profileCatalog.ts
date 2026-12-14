@@ -58,6 +58,8 @@ export type FrameAnimation = 'none' | 'shimmer' | 'ember' | 'prism' | 'pulse';
 export interface ProfileFrameItem {
   id: string;
   tier: CosmeticTier;
+  imageSrc: string;
+  portraitInsetPct: number;
   nameAr: string;
   nameEn: string;
   shape: FrameShape;
@@ -85,7 +87,7 @@ export function getFrameClipPath(shape: FrameShape): string | undefined {
     case 'hex':
       return 'polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%)';
     case 'shield':
-      return 'polygon(10% 4%, 90% 4%, 96% 18%, 92% 62%, 50% 98%, 8% 62%, 4% 18%)';
+      return 'polygon(12% 4%, 88% 4%, 92% 20%, 88% 60%, 50% 96%, 12% 60%, 8% 20%)';
     case 'circle':
       return 'circle(47% at 50% 50%)';
     default:
@@ -842,6 +844,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   // ================= 10 FREE SCULPTED FRAMES =================
   {
     id: 'obsidian_matte',
+    imageSrc: '/frames/obsidian_matte.webp',
+    portraitInsetPct: 13,
     tier: 'free',
     nameAr: 'أوبسيديان آرت ديكو',
     nameEn: 'Matte Obsidian',
@@ -852,6 +856,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'noir_brass',
+    imageSrc: '/frames/noir_brass.webp',
+    portraitInsetPct: 14,
     tier: 'free',
     nameAr: 'نحاس التروس والبستوني',
     nameEn: 'Noir Brass',
@@ -862,6 +868,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'velvet_ledger',
+    imageSrc: '/frames/velvet_ledger.webp',
+    portraitInsetPct: 14,
     tier: 'free',
     nameAr: 'السجل المخملي',
     nameEn: 'Velvet Ledger',
@@ -872,6 +880,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'steel_vault',
+    imageSrc: '/frames/steel_vault.webp',
+    portraitInsetPct: 14,
     tier: 'free',
     nameAr: 'فولاذ خزنة زيورخ',
     nameEn: 'Zurich Vault Steel',
@@ -882,6 +892,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'art_deco_gilt',
+    imageSrc: '/frames/art_deco_gilt.webp',
+    portraitInsetPct: 15,
     tier: 'free',
     nameAr: 'آرت ديكو ذهبي',
     nameEn: 'Art Deco Gilt',
@@ -892,6 +904,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'smuggler_compass',
+    imageSrc: '/frames/smuggler_compass.webp',
+    portraitInsetPct: 17,
     tier: 'free',
     nameAr: 'بوصلة الميناء',
     nameEn: 'Harbor Compass',
@@ -902,6 +916,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'casino_spade',
+    imageSrc: '/frames/casino_spade.webp',
+    portraitInsetPct: 16,
     tier: 'free',
     nameAr: 'طاولة الرهانات',
     nameEn: 'High-Roller Spade',
@@ -912,6 +928,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'midnight_neon',
+    imageSrc: '/frames/midnight_neon.webp',
+    portraitInsetPct: 15,
     tier: 'free',
     nameAr: 'نيون منتصف الليل',
     nameEn: 'Midnight Neon',
@@ -922,6 +940,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'silver_pinstripe',
+    imageSrc: '/frames/silver_pinstripe.webp',
+    portraitInsetPct: 14,
     tier: 'free',
     nameAr: 'فضة الكونسيليري',
     nameEn: 'Silver Pinstripe',
@@ -932,6 +952,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'mahogany_club',
+    imageSrc: '/frames/mahogany_club.webp',
+    portraitInsetPct: 14,
     tier: 'free',
     nameAr: 'نادي الماهوجني',
     nameEn: 'Mahogany Club',
@@ -944,6 +966,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   // ================= 6 EARNED PRESTIGE FRAMES =================
   {
     id: 'ironman_emerald',
+    imageSrc: '/frames/ironman_emerald.webp',
+    portraitInsetPct: 14,
     tier: 'earned',
     nameAr: 'درع الأيرون مان السداسي',
     nameEn: 'Ironman Emerald',
@@ -957,6 +981,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'godfather_gold',
+    imageSrc: '/frames/godfather_gold.webp',
+    portraitInsetPct: 18,
     tier: 'earned',
     nameAr: 'تاج وذهب المجلس',
     nameEn: 'Commission Gold',
@@ -970,6 +996,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'ghost_silver',
+    imageSrc: '/frames/ghost_silver.webp',
+    portraitInsetPct: 17,
     tier: 'earned',
     nameAr: 'نصل الشبح الفضي',
     nameEn: 'Ghost Blade',
@@ -982,6 +1010,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'cartel_chains',
+    imageSrc: '/frames/cartel_chains.webp',
+    portraitInsetPct: 15,
     tier: 'earned',
     nameAr: 'سلاسل حرب الكارتيلات',
     nameEn: 'Cartel Warlord',
@@ -994,6 +1024,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'monopoly_crest',
+    imageSrc: '/frames/monopoly_crest.webp',
+    portraitInsetPct: 14,
     tier: 'earned',
     nameAr: 'ختم الاحتكار الذهبي',
     nameEn: 'Monopoly Medallion',
@@ -1006,6 +1038,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'sovereign_obsidian',
+    imageSrc: '/frames/sovereign_obsidian.webp',
+    portraitInsetPct: 15,
     tier: 'earned',
     nameAr: 'عرش سيّد الظل (R10)',
     nameEn: 'Shadow Sovereign',
@@ -1021,6 +1055,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   // ================= 8 PREMIUM ANIMATED LUXURY FRAMES =================
   {
     id: 'crimson_ember',
+    imageSrc: '/frames/crimson_ember.webp',
+    portraitInsetPct: 19,
     tier: 'premium',
     nameAr: 'هالة الجمر القرمزي',
     nameEn: 'Crimson Ember',
@@ -1035,6 +1071,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'holo_prism',
+    imageSrc: '/frames/holo_prism.webp',
+    portraitInsetPct: 14,
     tier: 'premium',
     nameAr: 'منشور الهولوجرام',
     nameEn: 'Holographic Prism',
@@ -1049,6 +1087,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'liquid_gold_24k',
+    imageSrc: '/frames/liquid_gold_24k.webp',
+    portraitInsetPct: 16,
     tier: 'premium',
     nameAr: 'ذهب سائل 24K',
     nameEn: 'Liquid 24K Gold',
@@ -1063,6 +1103,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'blood_ruby_crown',
+    imageSrc: '/frames/blood_ruby_crown.webp',
+    portraitInsetPct: 19,
     tier: 'premium',
     nameAr: 'درع وتاج الياقوت',
     nameEn: 'Crimson Emperor Shield',
@@ -1077,6 +1119,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'emerald_viper',
+    imageSrc: '/frames/emerald_viper.webp',
+    portraitInsetPct: 14,
     tier: 'premium',
     nameAr: 'أفعى الزمرد الملكية',
     nameEn: 'Emerald Viper',
@@ -1091,6 +1135,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'cyber_circuit',
+    imageSrc: '/frames/cyber_circuit.webp',
+    portraitInsetPct: 11,
     tier: 'premium',
     nameAr: 'الدائرة العصبية',
     nameEn: 'Neural Overdrive',
@@ -1105,6 +1151,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'venetian_baroque',
+    imageSrc: '/frames/venetian_baroque.webp',
+    portraitInsetPct: 17,
     tier: 'premium',
     nameAr: 'باروك البندقية',
     nameEn: 'Venetian Baroque',
@@ -1119,6 +1167,8 @@ export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
   },
   {
     id: 'eclipse_diamond',
+    imageSrc: '/frames/eclipse_diamond.webp',
+    portraitInsetPct: 17,
     tier: 'premium',
     nameAr: 'كسوف الألماس الأسود',
     nameEn: 'Black Diamond Eclipse',

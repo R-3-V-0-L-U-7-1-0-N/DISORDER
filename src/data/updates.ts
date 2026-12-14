@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.5.1',
+    version: 'v3.6.0',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: '24 إطارًا منحوتًا ثلاثي الأبعاد (3D Bold Frames) وألقاب شرف مشطوفة ومضيئة',
+    titleEn: '24 Sculpted 3D Bold Prestige Frames & Luminous Chamfered Boss Nameplates',
+    summaryAr:
+      'الارتقاء بإطارات ملف الزعيم من خطوط مسطّحة إلى 24 إطارًا ثلاثي الأبعاد منحوتًا بعمق وإضاءة معدنية أصيلة تعبّر عن أنظمة اللعبة (السجل المخملي بالختم الشمعي، خزنة زيورخ، بوصلة التهريب، درع الأيرون مان، تاج العرّاب، نصال الشبح، سلاسل الكارتيل، الجمر المصهور، والمنشور الهولوجرامي)، مع ترقية الألقاب الـ 24 إلى لوحات شرف مشطوفة ومضيئة.',
+    summaryEn:
+      'Upgraded all 24 avatar frames from flat outlines to bold, sculpted 3D RGBA WebP frames inspired by Black Ledger lore (wax-sealed velvet ledger, Zurich vault door, smuggler wheel, emerald ironman hex, ruby Godfather crown, stiletto blades, cartel chains, molten embers & holographic prism), paired with luminous chamfered Boss Title nameplates.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: '24 إطارًا ثلاثي الأبعاد بقلب شفاف (public/frames/*.webp): 10 مجانية + 6 بالإنجازات + 8 Premium متحركة بوهج ضوئي (جمر، ذهب سائل، هولوجرام، زمرد)، مقصوصة بدقة هندسية مطابقة لكل شكل بـ 0% فجوة و0% تسرّب.',
+        en: '24 Hand-Sculpted 3D RGBA WebP Frames: 10 Free + 6 Achievement Earned + 8 Animated Luminous Premium halos, precision-centered with per-frame geometric masking for zero gap and zero portrait bleed.',
+      },
+      {
+        kind: 'feature',
+        ar: 'ترقية لوحات الألقاب المضيئة (BossTitleBadge): قصّ هندسي مشطوف (Chamfered Nameplates)، خطوط إضاءة علوية وسفلية متوهجة، رموز جانبية أكبر ومضيئة بظل نيون/ذهبي، ولمعة معدنية للألقاب المكتسبة والـ Premium.',
+        en: 'Luminous Chamfered Boss Nameplates: Angled bevel silhouettes, glowing top/bottom rim highlights, enlarged luminous symmetrical flank emblems, and animated metallic sheen for prestige titles.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'نظام عرض هجين وأوفلاين PWA v7: عرض الإطارات الـ 3D الكاملة في مقاسات sm/md/lg مع وضع مدمج فائق الوضوح في شريط الموبايل الصغير (xs)، وتخزين /frames/ أوفلاين عبر Service Worker v7.',
+        en: 'Hybrid HUD Rendering & Offline PWA v7: Full 3D sculpted frames across sm/md/lg with crisp compact fallback for tiny mobile HUD (xs), plus offline /frames/ caching in Service Worker v7.',
+      },
+    ],
+  },
+  {
+    version: 'v3.5.1',
+    date: '2026-12-14',
+    badgeAr: 'توطين ولغة',
+    badgeEn: 'LOCALIZATION',
     titleAr: 'تدقيق شامل للغة والتوطين (العربية والإنجليزية) وتوحيد الأرقام والمصطلحات',
     titleEn: 'Full Language & Localization Audit, Terminology Unification & Consistent Numerals',
     summaryAr:
