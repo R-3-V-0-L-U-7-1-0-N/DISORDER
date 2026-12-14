@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.0',
+    version: 'v3.7.2',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'هيكلة قاعدة بيانات Supabase الموحّدة ودعم المعرّفات المحجوزة للإدارة',
+    titleEn: 'Unified Supabase Database Schema & Admin Reserved Handle Support',
+    summaryAr:
+      'تنظيم جداول وسياسات الأمان (RLS) ودوال RPC في ملف ترحيل SQL شامل، مع دعم استيعاب المعرّفات المحجوزة المعينة من السيرفر لحسابات الإدارة دون إسقاط الجلسة إلى وضع الضيف.',
+    summaryEn:
+      'Consolidated Supabase tables, RLS policies, and security-definer RPCs into a clean migration script, and enabled client profile hydration to preserve server-assigned reserved/vault @Usernames cleanly.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'تنظيم كامل لهيكل قاعدة البيانات (supabase/migrations/20261214_organized_schema_and_reserved_handles.sql): تنظيم جداول profiles وuser_entitlements وreserved_usernames مع سياسات RLS وفهارس البحث السريع.',
+        en: 'Organized Supabase Architecture: Structured profiles, user_entitlements, and reserved_usernames tables with case-insensitive unique indexes, RLS policies, and security-definer RPCs.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تفعيل المعرّفات المحجوزة للإدارة بأمان: إضافة دالة admin_assign_reserved_username المحمية بصلاحية service_role فقط، وتحديث hydrateProfile لقبول المعرّف المحجوز المعين من السيرفر مع استمرار حظره أمام التسجيل العام.',
+        en: 'Safe Admin Reserved Handle Support: Added service_role-only admin_assign_reserved_username RPC and updated hydrateProfile to honor server-assigned reserved handles while still blocking public signup claims.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.0',
+    date: '2026-12-14',
+    badgeAr: '100 إنجاز',
+    badgeEn: '100 ACHIEVEMENTS',
     titleAr: 'منظومة الـ 100 إنجاز الشاملة (8 محاور، 4 درجات ندرة، 10 أسرار وطابور إشعارات)',
     titleEn: '100-Achievement Empire System (8 Axes, 4 Rarity Tiers, 10 Secrets & Toast Queue)',
     summaryAr:

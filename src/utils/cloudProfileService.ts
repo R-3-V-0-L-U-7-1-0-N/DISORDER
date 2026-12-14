@@ -12,7 +12,7 @@ import { getSupabaseClient } from './supabaseClient';
 export const SHADOW_EMAIL_DOMAIN = 'users.blackledger.app';
 
 export type CloudAuthProvider = 'none' | 'guest' | 'google' | 'discord' | 'username';
-export type PremiumVaultTier = 'mythic' | 'legendary' | 'rare';
+export type PremiumVaultTier = 'system' | 'mythic' | 'legendary' | 'rare';
 
 export interface CloudUsernameCheckResult {
   available: boolean;

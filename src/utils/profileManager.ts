@@ -183,7 +183,7 @@ export function sanitizeCharacterName(raw: string): string {
   return cleaned.length >= 2 ? cleaned : 'The Boss';
 }
 
-export function validateUsername(raw: string): UsernameValidationResult {
+export function validateUsername(raw: string, opts?: { allowReserved?: boolean }): UsernameValidationResult {
   const trimmed = raw.trim().replace(/^@+/, '');
   const normalized = trimmed.toLowerCase();
 
@@ -219,7 +219,7 @@ export function validateUsername(raw: string): UsernameValidationResult {
       reasonEn: 'Cannot start/end with underscore or contain consecutive underscores.',
     };
   }
-  if (RESERVED_USERNAMES.has(normalized) || normalized.startsWith('guest_')) {
+  if (normalized.startsWith('guest_') || (!opts?.allowReserved && RESERVED_USERNAMES.has(normalized))) {
     return {
       valid: false,
       normalized,
@@ -306,7 +306,9 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
         .slice(0, 10)
     : [];
 
-  const rawUsername = typeof src.username === 'string' ? validateUsername(src.username) : null;
+  // Server-assigned reserved/vault handles (e.g. @revolution, @admin) hydrate cleanly when already linked
+  const rawUsername =
+    typeof src.username === 'string' ? validateUsername(src.username, { allowReserved: true }) : null;
   const accountMode: AccountMode = src.accountMode === 'linked' && rawUsername?.valid ? 'linked' : 'guest';
 
   return {

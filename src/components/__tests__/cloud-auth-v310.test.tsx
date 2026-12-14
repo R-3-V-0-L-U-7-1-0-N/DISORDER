@@ -4,7 +4,7 @@ import {
   isDeleteConfirmationValid,
   mergeCloudWithLocalProfile,
 } from '../../utils/cloudProfileService';
-import { createDefaultProfile } from '../../utils/profileManager';
+import { createDefaultProfile, validateUsername } from '../../utils/profileManager';
 import { ProfileModal } from '../ProfileModal';
 
 const noop = () => {};
@@ -101,5 +101,26 @@ describe('v3.1.0 — Supabase Cloud Auth, Hybrid Login & Safe Delete Confirmatio
     expect(linkedHtml).toContain('data-change-username-card="true"');
     expect(linkedHtml).toContain('Change @Username');
     expect(linkedHtml).toContain('PREMIUM');
+  });
+
+  it('5. Blocks reserved handles on public client signup while cleanly hydrating server-assigned admin handles', () => {
+    // Public client signup/rename still rejects reserved handles
+    expect(validateUsername('revolution').valid).toBe(false);
+    expect(validateUsername('admin').valid).toBe(false);
+
+    // Once assigned in Supabase profiles table, mergeCloudWithLocalProfile hydrates it cleanly as linked
+    const local = createDefaultProfile(1_700_000_000_000);
+    const mergedAdmin = mergeCloudWithLocalProfile(
+      local,
+      {
+        id: 'admin-uid-1',
+        username: 'revolution',
+        sync_version: 2,
+      },
+      [],
+      'username'
+    );
+    expect(mergedAdmin.accountMode).toBe('linked');
+    expect(mergedAdmin.username).toBe('revolution');
   });
 });
