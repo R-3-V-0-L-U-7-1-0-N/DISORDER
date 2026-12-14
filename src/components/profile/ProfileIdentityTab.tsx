@@ -115,7 +115,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
               {isPreviewingAny && (
                 <div className="text-[10px] font-mono text-amber-300">
                   {isAr
-                    ? 'وضع المعاينة الحية لعنصر مقفول (اضغط مجددًا للإلغاء)'
+                    ? 'وضع المعاينة الحية لعنصر مقفل (اضغط مجددًا للإلغاء)'
                     : 'Live Previewing Locked Cosmetic (tap again to clear)'}
                 </div>
               )}

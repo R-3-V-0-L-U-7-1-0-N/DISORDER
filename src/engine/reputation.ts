@@ -341,8 +341,8 @@ export function reconcileReputationRank(
       cityId: nextState.cityId,
       titleAr: `ترقية رتبة: R${cfg.level} ${cfg.nameAr}`,
       titleEn: `Rank Promotion: R${cfg.level} ${cfg.nameEn}`,
-      detailAr: `السمعة الحالية: ${rep.rp.toLocaleString()} RP`,
-      detailEn: `Current Reputation: ${rep.rp.toLocaleString()} RP`,
+      detailAr: `السمعة الحالية: ${rep.rp.toLocaleString('en-US')} RP`,
+      detailEn: `Current Reputation: ${rep.rp.toLocaleString('en-US')} RP`,
       severity: 'positive',
     });
   } else if (nextRank < rep.rank) {
@@ -359,8 +359,8 @@ export function reconcileReputationRank(
       cityId: nextState.cityId,
       titleAr: `تراجع الرتبة إلى R${cfg.level} ${cfg.nameAr}`,
       titleEn: `Rank Demoted to R${cfg.level} ${cfg.nameEn}`,
-      detailAr: `السمعة الحالية: ${rep.rp.toLocaleString()} RP`,
-      detailEn: `Current Reputation: ${rep.rp.toLocaleString()} RP`,
+      detailAr: `السمعة الحالية: ${rep.rp.toLocaleString('en-US')} RP`,
+      detailEn: `Current Reputation: ${rep.rp.toLocaleString('en-US')} RP`,
       severity: 'danger',
     });
   }

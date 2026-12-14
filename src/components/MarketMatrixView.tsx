@@ -72,7 +72,7 @@ const CATEGORY_DOT: Record<CommodityCategory, string> = {
 
 function formatCompactPrice(price: number): string {
   if (price >= 10_000) return `$${(price / 1000).toFixed(1)}k`;
-  return `$${price.toLocaleString()}`;
+  return `$${price.toLocaleString('en-US')}`;
 }
 
 interface TileProps {
@@ -382,7 +382,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                   ({c.weight}w)
                 </span>
                 <span className="font-mono font-black text-sm text-emerald-300">
-                  ${p.price.toLocaleString()}
+                  ${p.price.toLocaleString('en-US')}
                 </span>
                 <span
                   className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
@@ -442,7 +442,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                 </span>
                 {p.prevPrice !== p.price && (
                   <span className="text-zinc-500">
-                    {isAr ? `24س: $${p.prevPrice.toLocaleString()}` : `24h: $${p.prevPrice.toLocaleString()}`}
+                    {isAr ? `24س: $${p.prevPrice.toLocaleString('en-US')}` : `24h: $${p.prevPrice.toLocaleString('en-US')}`}
                   </span>
                 )}
                 <span>
@@ -454,7 +454,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                 </span>
                 {inv && ownedQty > 0 && (
                   <span>
-                    {isAr ? 'متوسط:' : 'Avg:'} ${inv.avgCost.toLocaleString()} (
+                    {isAr ? 'متوسط:' : 'Avg:'} ${inv.avgCost.toLocaleString('en-US')} (
                     <strong
                       className={unitProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}
                     >
@@ -465,8 +465,8 @@ export const MarketMatrixView: React.FC<Props> = ({
                 )}
                 {brokerTax > 0 && (
                   <span className="text-rose-400">
-                    {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString()} •{' '}
-                    {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString()}
+                    {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString('en-US')} •{' '}
+                    {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString('en-US')}
                   </span>
                 )}
               </div>
@@ -687,7 +687,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                   {isAr ? 'السعر' : 'Price'}
                 </div>
                 <div className="font-black text-emerald-300 text-sm">
-                  ${p.price.toLocaleString()}
+                  ${p.price.toLocaleString('en-US')}
                 </div>
               </div>
               <div>
@@ -721,7 +721,7 @@ export const MarketMatrixView: React.FC<Props> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 font-mono text-[11px]">
                 {inv && ownedQty > 0 && (
                   <span className="text-zinc-400">
-                    {isAr ? 'متوسط:' : 'Avg:'} ${inv.avgCost.toLocaleString()} •{' '}
+                    {isAr ? 'متوسط:' : 'Avg:'} ${inv.avgCost.toLocaleString('en-US')} •{' '}
                     <strong
                       className={unitProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}
                     >
@@ -737,8 +737,8 @@ export const MarketMatrixView: React.FC<Props> = ({
                 )}
                 {brokerTax > 0 && (
                   <span className="text-rose-400">
-                    {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString()} •{' '}
-                    {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString()}
+                    {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString('en-US')} •{' '}
+                    {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString('en-US')}
                   </span>
                 )}
               </div>

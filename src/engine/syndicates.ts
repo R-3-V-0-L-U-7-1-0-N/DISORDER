@@ -567,8 +567,8 @@ export function sponsorRisingCrew(
   next = appendSyndicateLog(
     next,
     'success',
-    `رعيت العصابة الصاعدة «${crew.nameAr}» مقابل $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString()}! ستدفع لك إتاوة يومية وتدعمك في المجلس ما دمت عادلًا وقويًا.`,
-    `Sponsored Rising Crew "${crew.nameEn}" for $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString()}! They will pay daily tribute and back your Council agenda while loyal.`
+    `رعيت العصابة الصاعدة «${crew.nameAr}» مقابل $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')}! ستدفع لك إتاوة يومية وتدعمك في المجلس ما دمت عادلًا وقويًا.`,
+    `Sponsored Rising Crew "${crew.nameEn}" for $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')}! They will pay daily tribute and back your Council agenda while loyal.`
   );
   return recordLedger(next, {
     category: 'empire',
@@ -577,8 +577,8 @@ export function sponsorRisingCrew(
     cashDelta: -SPONSORSHIP_CONFIG.sponsorCost,
     titleAr: `رعاية عصابة صاعدة: ${crew.nameAr}`,
     titleEn: `Sponsored Rising Crew: ${crew.nameEn}`,
-    detailAr: `تمويل +$${SPONSORSHIP_CONFIG.crewCashGrant.toLocaleString()} و+${SPONSORSHIP_CONFIG.crewFirepowerBoost} FP • إتاوة 12%`,
-    detailEn: `+$${SPONSORSHIP_CONFIG.crewCashGrant.toLocaleString()} funding & +${SPONSORSHIP_CONFIG.crewFirepowerBoost} FP • 12% tribute`,
+    detailAr: `تمويل +$${SPONSORSHIP_CONFIG.crewCashGrant.toLocaleString('en-US')} و+${SPONSORSHIP_CONFIG.crewFirepowerBoost} FP • إتاوة 12%`,
+    detailEn: `+$${SPONSORSHIP_CONFIG.crewCashGrant.toLocaleString('en-US')} funding & +${SPONSORSHIP_CONFIG.crewFirepowerBoost} FP • 12% tribute`,
     severity: 'positive',
   });
 }

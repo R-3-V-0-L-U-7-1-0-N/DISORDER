@@ -99,13 +99,13 @@ export const RaidModal: React.FC<Props> = ({
                     : 'text-rose-400'
                 }
               >
-                {deployment.totalFirepower.toLocaleString()}
+                {deployment.totalFirepower.toLocaleString('en-US')}
               </strong>{' '}
-              / {raid.requiredFirepower.toLocaleString()}
+              / {raid.requiredFirepower.toLocaleString('en-US')}
             </span>
             <span>
               {isAr ? 'الرصيد المتاح (كاش + بنك):' : 'Funds (Cash + Bank):'}{' '}
-              <strong className="text-emerald-400">${totalFunds.toLocaleString()}</strong>
+              <strong className="text-emerald-400">${totalFunds.toLocaleString('en-US')}</strong>
             </span>
           </div>
           <div className="text-[10px] text-zinc-400 flex flex-wrap justify-between gap-x-3 gap-y-0.5 border-t border-zinc-800/80 pt-1">
@@ -267,7 +267,7 @@ export const RaidModal: React.FC<Props> = ({
               </div>
             </div>
             <span className="font-mono font-bold text-amber-300 shrink-0 ms-2">
-              ${fallGuy.cost.toLocaleString()}
+              ${fallGuy.cost.toLocaleString('en-US')}
             </span>
           </button>
 
@@ -291,7 +291,7 @@ export const RaidModal: React.FC<Props> = ({
             </div>
             <div className="text-end font-mono shrink-0 ms-2">
               <div className="font-bold text-sky-300">
-                ${raid.bribeCost.toLocaleString()}
+                ${raid.bribeCost.toLocaleString('en-US')}
               </div>
               <div className="text-[10px] text-sky-400">
                 {raid.bribeChance ?? (raid.agency === 'fbi' ? 60 : 88)}%

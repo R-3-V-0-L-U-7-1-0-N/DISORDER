@@ -99,6 +99,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     <ModalShell
       open={open}
       onClose={onClose}
+      lang={lang}
       size="xl"
       tone="gold"
       eyebrow={isAr ? 'ملف الزعيم // الهوية والسجل المهني' : 'BOSS PROFILE // IDENTITY & CAREER'}
@@ -209,7 +210,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   setDeleteConfirmText('');
                 }}
                 className="text-zinc-400 hover:text-zinc-200 cursor-pointer p-1"
-                aria-label="Close"
+                aria-label={isAr ? 'إغلاق' : 'Close'}
               >
                 <X className="w-4 h-4" />
               </button>

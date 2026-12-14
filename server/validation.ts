@@ -347,7 +347,7 @@ export interface JoinRoomInput {
 export function parseJoinRoomPayload(raw: unknown): ParseResult<JoinRoomInput> {
   const r = asUnknownRecord(raw);
   const roomCode = cleanStr(r.code ?? r.roomCode, 16).toUpperCase();
-  if (!roomCode) return { ok: false, error: 'Missing room code' };
+  if (!roomCode) return { ok: false, error: 'كود الغرفة مفقود / Missing room code' };
   return {
     ok: true,
     data: {
@@ -372,7 +372,7 @@ export function parseRejoinRoomPayload(raw: unknown): ParseResult<RejoinRoomInpu
   const playerId = cleanStr(r.playerId, 64);
   const authToken = cleanStr(r.authToken, 128);
   if (!roomCode || !playerId || !authToken) {
-    return { ok: false, error: 'Missing code, playerId, or authToken' };
+    return { ok: false, error: 'بيانات الجلسة أو كود الغرفة ناقصة / Missing code, playerId, or authToken' };
   }
   return { ok: true, data: { roomCode, playerId, authToken } };
 }
@@ -386,7 +386,7 @@ export interface LeaveRoomInput {
 export function parseLeaveRoomPayload(raw: unknown): ParseResult<LeaveRoomInput> {
   const r = asUnknownRecord(raw);
   const roomCode = cleanStr(r.code ?? r.roomCode, 16).toUpperCase();
-  if (!roomCode) return { ok: false, error: 'Missing room code' };
+  if (!roomCode) return { ok: false, error: 'كود الغرفة مفقود / Missing room code' };
   return {
     ok: true,
     data: {
@@ -408,7 +408,7 @@ export function parseSendChatPayload(raw: unknown): ParseResult<SendChatInput> {
   const r = asUnknownRecord(raw);
   const roomCode = cleanStr(r.code ?? r.roomCode, 16).toUpperCase();
   const text = cleanStr(r.text, 200);
-  if (!roomCode || !text) return { ok: false, error: 'Missing room code or chat text' };
+  if (!roomCode || !text) return { ok: false, error: 'كود الغرفة أو نص الرسالة مفقود / Missing room code or chat text' };
   return {
     ok: true,
     data: {
@@ -435,7 +435,7 @@ export function parsePlayerActionEnvelope(raw: unknown): ParseResult<PlayerActio
   const roomCode = cleanStr(r.code ?? r.roomCode, 16).toUpperCase();
   const type = cleanStr(r.type, 48);
   if (!roomCode || !type) {
-    return { ok: false, error: 'Missing room code or action type' };
+    return { ok: false, error: 'كود الغرفة أو نوع الإجراء مفقود / Missing room code or action type' };
   }
   const rawSeq = r.actionSeq;
   const hasActionSeq = rawSeq !== undefined;

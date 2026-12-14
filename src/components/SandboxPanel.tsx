@@ -259,7 +259,7 @@ export const SandboxPanel: React.FC<Props> = ({
         >
           <div ref={setTargetRef} style={dragStyle} className="bg-zinc-950 border-s md:border border-fuchsia-500/40 md:rounded-2xl w-full max-w-xl h-[100dvh] md:h-[94dvh] md:me-3 flex flex-col shadow-2xl text-xs pt-safe pb-safe overflow-hidden">
             {/* Header */}
-            <div {...dragHandleProps} title="Drag header to move (double-click to recenter)" className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-fuchsia-950/30 md:cursor-grab md:active:cursor-grabbing md:select-none">
+            <div {...dragHandleProps} title={isAr ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)' : 'Drag header to move (double-click to recenter)'} className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-fuchsia-950/30 md:cursor-grab md:active:cursor-grabbing md:select-none">
               <div className="flex items-center gap-2">
                 <GripHorizontal className="hidden md:block w-4 h-4 text-fuchsia-300/60 shrink-0" aria-hidden="true" />
                 <FlaskConical className="w-5 h-5 text-fuchsia-400" />
@@ -403,7 +403,7 @@ export const SandboxPanel: React.FC<Props> = ({
                       {[
                         {
                           label: isAr ? 'قذر (Dirty)' : 'Dirty Cash',
-                          val: `$${state.dirtyCash.toLocaleString()}`,
+                          val: `$${state.dirtyCash.toLocaleString('en-US')}`,
                           color: 'text-amber-300',
                           step: '$50K',
                           onMinus: () => dispatchAction({ kind: 'add_cash', dirty: -50000 }),
@@ -412,7 +412,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         },
                         {
                           label: isAr ? 'نظيف (Clean)' : 'Clean Cash',
-                          val: `$${state.cleanCash.toLocaleString()}`,
+                          val: `$${state.cleanCash.toLocaleString('en-US')}`,
                           color: 'text-emerald-300',
                           step: '$100K',
                           onMinus: () => dispatchAction({ kind: 'add_cash', clean: -100000 }),
@@ -421,7 +421,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         },
                         {
                           label: isAr ? 'جاري (Bank)' : 'Checking',
-                          val: `$${state.bank.checking.toLocaleString()}`,
+                          val: `$${state.bank.checking.toLocaleString('en-US')}`,
                           color: 'text-sky-300',
                           step: '$250K',
                           onMinus: () => dispatchAction({ kind: 'add_cash', checking: -250000 }),
@@ -430,7 +430,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         },
                         {
                           label: isAr ? 'أوفشور' : 'Offshore',
-                          val: `$${state.bank.offshore.toLocaleString()}`,
+                          val: `$${state.bank.offshore.toLocaleString('en-US')}`,
                           color: 'text-teal-300',
                           step: '$100K',
                           onMinus: () => dispatchAction({ kind: 'add_cash', offshore: -100000 }),
@@ -439,7 +439,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         },
                         {
                           label: isAr ? 'الدين (Debt)' : 'Debt',
-                          val: `$${state.debt.toLocaleString()}`,
+                          val: `$${state.debt.toLocaleString('en-US')}`,
                           color: 'text-rose-300',
                           step: '$10K',
                           onMinus: () => dispatchAction({ kind: 'add_cash', debt: -10000 }),
@@ -457,7 +457,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         },
                         {
                           label: isAr ? 'سمعة (RP)' : 'Rep (RP)',
-                          val: `${normalizeReputationState(state.reputation).rp.toLocaleString()}`,
+                          val: `${normalizeReputationState(state.reputation).rp.toLocaleString('en-US')}`,
                           color: 'text-indigo-300',
                           step: '500',
                           onMinus: () => dispatchAction({ kind: 'add_rp', amount: -500 }),
@@ -480,7 +480,7 @@ export const SandboxPanel: React.FC<Props> = ({
                               type="button"
                               disabled={!canControl}
                               onClick={row.onZero}
-                              title="Set to 0"
+                              title={isAr ? 'تصفير إلى 0' : 'Set to 0'}
                               className="px-1.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 text-zinc-400 border border-zinc-700 font-bold cursor-pointer text-[10px]"
                             >
                               0
@@ -624,7 +624,7 @@ export const SandboxPanel: React.FC<Props> = ({
                     <div className="grid grid-cols-2 gap-3 pt-1">
                       <div className="space-y-1">
                         <div className="flex items-center justify-between font-mono">
-                          <span>Front Lv</span>
+                          <span>{isAr ? 'مستوى الواجهة' : 'Front Lv'}</span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -660,7 +660,7 @@ export const SandboxPanel: React.FC<Props> = ({
 
                       <div className="space-y-1">
                         <div className="flex items-center justify-between font-mono">
-                          <span>Cargo Lv</span>
+                          <span>{isAr ? 'مستوى الشحن' : 'Cargo Lv'}</span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
@@ -748,7 +748,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         value={spawnQty}
                         onChange={(e) => setSpawnQty(Math.max(1, Number(e.target.value) || 1))}
                         className="min-h-[40px] sm:min-h-0 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 font-mono text-base sm:text-xs text-zinc-100"
-                        placeholder="Qty"
+                        placeholder={isAr ? 'الكمية' : 'Qty'}
                       />
                       <input
                         type="number"
@@ -1014,10 +1014,10 @@ export const SandboxPanel: React.FC<Props> = ({
                         onChange={(e) => setMarketStatus(e.target.value as MarketItemStatus)}
                         className="bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100"
                       >
-                        <option value="normal">Normal</option>
-                        <option value="surplus">Surplus</option>
-                        <option value="shortage">Shortage</option>
-                        <option value="crackdown">Crackdown</option>
+                        <option value="normal">{isAr ? 'عادي (Normal)' : 'Normal'}</option>
+                        <option value="surplus">{isAr ? 'فائض (Surplus)' : 'Surplus'}</option>
+                        <option value="shortage">{isAr ? 'عجز (Shortage)' : 'Shortage'}</option>
+                        <option value="crackdown">{isAr ? 'حملة أمنية (Crackdown)' : 'Crackdown'}</option>
                       </select>
                     </div>
 
@@ -1789,16 +1789,16 @@ export const SandboxPanel: React.FC<Props> = ({
                           {xray.netDailyCashflow === 0
                             ? '$0/d'
                             : xray.netDailyCashflow > 0
-                            ? `+$${xray.netDailyCashflow.toLocaleString()}/d`
-                            : `-$${Math.abs(xray.netDailyCashflow).toLocaleString()}/d`}
+                            ? `+$${xray.netDailyCashflow.toLocaleString('en-US')}/d`
+                            : `-$${Math.abs(xray.netDailyCashflow).toLocaleString('en-US')}/d`}
                         </div>
                         <div className="text-[10px] text-zinc-500">
                           {xray.dailyFrontIncome > 0
-                            ? `+$${xray.dailyFrontIncome.toLocaleString()}`
+                            ? `+$${xray.dailyFrontIncome.toLocaleString('en-US')}`
                             : '$0'}{' '}
                           /{' '}
                           {xray.dailyUpkeepTotal > 0
-                            ? `-$${xray.dailyUpkeepTotal.toLocaleString()}`
+                            ? `-$${xray.dailyUpkeepTotal.toLocaleString('en-US')}`
                             : '$0'}
                         </div>
                       </div>

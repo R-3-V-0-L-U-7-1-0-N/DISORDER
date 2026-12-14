@@ -62,7 +62,7 @@ function integrityBadge(integrity: RunIntegrity, isAr: boolean) {
   if (integrity === 'ironman') {
     return {
       cls: 'bg-amber-950/70 text-amber-300 border-amber-500/50',
-      text: isAr ? 'IRONMAN' : 'IRONMAN',
+      text: isAr ? 'أيرون مان' : 'IRONMAN',
     };
   }
   if (integrity === 'sandbox') {
@@ -321,7 +321,7 @@ export const SaveLoadModal: React.FC<Props> = ({
                   <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span>
                     {isAr
-                      ? 'وضع Ironman الصارم مفعّل (Legendary): الحفظ اليدوي مقفول للحفاظ على نزاهة التحدي. الحفظ التلقائي يحميك دائمًا عند إغلاق الجهاز، ويمكنك تصدير ملف .blsave لنقل الجولة لجهاز آخر.'
+                      ? 'وضع Ironman الصارم مفعّل (Legendary): الحفظ اليدوي مقفل للحفاظ على نزاهة التحدي. الحفظ التلقائي يحميك دائمًا عند إغلاق الجهاز، ويمكنك تصدير ملف .blsave لنقل الجولة لجهاز آخر.'
                       : 'Ironman Mode Active (Legendary): Manual save checkpoints are locked to preserve challenge integrity. Auto-Save protects against shutdowns, and Export .blsave transfers your run across devices.'}
                   </span>
                 </div>

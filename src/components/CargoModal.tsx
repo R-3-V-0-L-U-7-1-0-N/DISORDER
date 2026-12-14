@@ -299,7 +299,7 @@ export const CargoModal: React.FC<Props> = ({
                       {isAr ? 'القيمة السوقية هنا' : 'Live Value Here'}
                     </span>
                     <span className="font-bold text-sky-300">
-                      ${totalPocketVal.toLocaleString()}
+                      ${totalPocketVal.toLocaleString('en-US')}
                     </span>
                   </div>
                   <div className="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5">
@@ -393,17 +393,17 @@ export const CargoModal: React.FC<Props> = ({
                               </div>
                               <div className="text-[11px] font-mono text-zinc-400 mt-1 flex flex-wrap gap-x-2.5">
                                 <span>
-                                  {isAr ? 'متوسط الشراء:' : 'Avg:'} ${inv.avgCost.toLocaleString()}
+                                  {isAr ? 'متوسط الشراء:' : 'Avg:'} ${inv.avgCost.toLocaleString('en-US')}
                                 </span>
                                 <span>
-                                  {isAr ? 'البيع هنا:' : 'Here:'} ${sellUnit.toLocaleString()}
+                                  {isAr ? 'البيع هنا:' : 'Here:'} ${sellUnit.toLocaleString('en-US')}
                                 </span>
                               </div>
                             </div>
 
                             <div className="text-end font-mono shrink-0">
                               <div className="font-bold text-zinc-100">
-                                ${totalMarketVal.toLocaleString()}
+                                ${totalMarketVal.toLocaleString('en-US')}
                               </div>
                               <div
                                 className={`text-[11px] font-bold ${

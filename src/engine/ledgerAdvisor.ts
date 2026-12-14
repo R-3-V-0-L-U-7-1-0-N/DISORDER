@@ -138,7 +138,7 @@ export function describeFactorNarrative(f: LedgerFactor, lang: Lang): string {
     case 'policy_mult':
       return isAr
         ? f.val > 1
-          ? `سياسة الكارتل (الاحتكار/العصر) رفعت سعر البيع إلى ${f.val.toFixed(2)}×.`
+          ? `سياسة الكارتيل (الاحتكار/العصر) رفعت سعر البيع إلى ${f.val.toFixed(2)}×.`
           : `سياسة خفض الأسعار (Undercut) خفّضت السعر إلى ${f.val.toFixed(2)}× لتوسيع حصتك السوقية أسرع.`
         : f.val > 1
         ? `Your cartel pricing policy lifted unit revenue by ${f.val.toFixed(2)}×.`

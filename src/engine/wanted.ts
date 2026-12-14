@@ -1405,7 +1405,7 @@ function applyBlackmailSuccess(
       suspicionDelta: preview.suspicionGain,
       titleAr: `ابتزاز ناجح: شطب ملف (${cfg.nameAr})`,
       titleEn: `Blackmail Success: File Expunged (${cfg.nameEn})`,
-      detailAr: `-${preview.wpReductionExpunge} WP${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% Heat` : ''} • +${preview.suspicionGain}% شك`,
+      detailAr: `-${preview.wpReductionExpunge} مطلوبية${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% حرارة` : ''} • +${preview.suspicionGain}% شك`,
       detailEn: `-${preview.wpReductionExpunge} WP${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% Heat` : ''} • +${preview.suspicionGain}% Suspicion`,
       severity: 'positive',
     });
@@ -1508,7 +1508,7 @@ function applyBlackmailBackfire(
     suspicionDelta: failSusp,
     titleAr: `فشل ابتزاز مسؤول (${cfg.nameAr})`,
     titleEn: `Blackmail Backfire (${cfg.nameEn})`,
-    detailAr: `+${preview.failHeatGain}% Heat • +${preview.failWpGain} WP`,
+    detailAr: `+${preview.failHeatGain}% حرارة • +${preview.failWpGain} مطلوبية`,
     detailEn: `+${preview.failHeatGain}% Heat • +${preview.failWpGain} WP`,
     severity: 'danger',
   });
@@ -1713,7 +1713,7 @@ export function executeDirectThreat(
       heatDelta: roundTo(nextHeat - prevHeat, 1),
       titleAr: `تهديد ناجح ضد ${cfg.nameAr}`,
       titleEn: `Direct Threat Succeeded (${cfg.nameEn})`,
-      detailAr: `-${preview.wpReduction} WP • +${preview.heatGainOnSuccess}% Heat • ${th.successUnderworldPenalty} Infamy UP`,
+      detailAr: `-${preview.wpReduction} مطلوبية • +${preview.heatGainOnSuccess}% حرارة • ${th.successUnderworldPenalty} سمعة الرهبة`,
       detailEn: `-${preview.wpReduction} WP • +${preview.heatGainOnSuccess}% Heat • ${th.successUnderworldPenalty} Infamy UP`,
       severity: 'warn',
     });
@@ -1747,7 +1747,7 @@ export function executeDirectThreat(
     heatDelta: roundTo(nextHeat - prevHeat, 1),
     titleAr: `فشل تهديد ${cfg.nameAr} (ارتداد أمني)`,
     titleEn: `Threat Backlash (${cfg.nameEn})`,
-    detailAr: `+${preview.failHeatGain}% Heat • +${preview.failWpGain} WP`,
+    detailAr: `+${preview.failHeatGain}% حرارة • +${preview.failWpGain} مطلوبية`,
     detailEn: `+${preview.failHeatGain}% Heat • +${preview.failWpGain} WP`,
     severity: 'danger',
   });

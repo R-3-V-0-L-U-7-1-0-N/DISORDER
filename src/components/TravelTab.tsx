@@ -371,7 +371,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                           </span>
                         </div>
                         <span className="font-mono text-zinc-300 bg-zinc-950/80 border border-zinc-800 rounded-md px-1.5 py-0.5 text-[11px] shrink-0">
-                          {city.travelDays}d • ${city.travelCost.toLocaleString()}
+                          {city.travelDays}d • ${city.travelCost.toLocaleString('en-US')}
                         </span>
                       </div>
 
@@ -456,7 +456,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                                   cargoPreview.isDemandCapped
                                     ? cargoPreview.estDay1Revenue
                                     : cargoPreview.estRevenue
-                                ).toLocaleString()}
+                                ).toLocaleString('en-US')}
                               </strong>
                             </span>
                             <span
@@ -486,7 +486,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                               </span>
                               <span>
                                 {isAr ? 'الإجمالي:' : 'Full:'} $
-                                {cargoPreview.estRevenue.toLocaleString()} (
+                                {cargoPreview.estRevenue.toLocaleString('en-US')} (
                                 {formatSignedMoney(cargoPreview.estNetProfit)})
                               </span>
                             </div>
@@ -524,7 +524,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
 
                         {bribeApplies && bribeCost > 0 && (
                           <span className="text-[10px] text-emerald-400">
-                            (+${bribeCost.toLocaleString()} {isAr ? 'رشوة' : 'bribe'})
+                            (+${bribeCost.toLocaleString('en-US')} {isAr ? 'رشوة' : 'bribe'})
                           </span>
                         )}
                       </div>
@@ -537,8 +537,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         <span className="inline-flex items-center gap-1 text-amber-400 font-semibold text-[11px]">
                           <Lock className="w-3.5 h-3.5" />
                           {isAr
-                            ? `يتطلب $${city.unlockMinNetWorth.toLocaleString()}`
-                            : `Requires $${city.unlockMinNetWorth.toLocaleString()}`}
+                            ? `يتطلب $${city.unlockMinNetWorth.toLocaleString('en-US')}`
+                            : `Requires $${city.unlockMinNetWorth.toLocaleString('en-US')}`}
                         </span>
                       ) : layingLow ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-950/50 border border-sky-500/40 text-sky-300 font-bold text-[11px] select-none cursor-not-allowed">
@@ -567,8 +567,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
                           <span>
                             {totalFare > 0
                               ? isAr
-                                ? `سفر ($${totalFare.toLocaleString()})`
-                                : `Travel ($${totalFare.toLocaleString()})`
+                                ? `سفر ($${totalFare.toLocaleString('en-US')})`
+                                : `Travel ($${totalFare.toLocaleString('en-US')})`
                               : isAr
                               ? 'سفر'
                               : 'Travel'}

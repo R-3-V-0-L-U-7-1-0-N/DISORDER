@@ -833,15 +833,15 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           title={
                             p.prevPrice !== p.price
                               ? isAr
-                                ? `تغيّر 24 ساعة: $${p.prevPrice.toLocaleString()} ← $${p.price.toLocaleString()}`
-                                : `24h Move: $${p.prevPrice.toLocaleString()} → $${p.price.toLocaleString()}`
+                                ? `تغيّر 24 ساعة: $${p.prevPrice.toLocaleString('en-US')} ← $${p.price.toLocaleString('en-US')}`
+                                : `24h Move: $${p.prevPrice.toLocaleString('en-US')} → $${p.price.toLocaleString('en-US')}`
                               : isAr
                               ? 'سعر مستقر خلال 24 ساعة'
                               : 'Stable over 24h'
                           }
                           className="flex items-center justify-end gap-1 text-base font-black text-zinc-100"
                         >
-                          <span>${p.price.toLocaleString()}</span>
+                          <span>${p.price.toLocaleString('en-US')}</span>
                           {p.trend === 'up' && (
                             <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
                           )}
@@ -929,8 +929,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono px-0.5">
                         {effectiveBrokerTax > 0 ? (
                           <span className="text-rose-400">
-                            {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString()} •{' '}
-                            {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString()}
+                            {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString('en-US')} •{' '}
+                            {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString('en-US')}
                           </span>
                         ) : (
                           <span className="text-zinc-500 truncate">
@@ -1175,15 +1175,15 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           title={
                             p.prevPrice !== p.price
                               ? isAr
-                                ? `تغيّر 24 ساعة: $${p.prevPrice.toLocaleString()} ← $${p.price.toLocaleString()}`
-                                : `24h Move: $${p.prevPrice.toLocaleString()} → $${p.price.toLocaleString()}`
+                                ? `تغيّر 24 ساعة: $${p.prevPrice.toLocaleString('en-US')} ← $${p.price.toLocaleString('en-US')}`
+                                : `24h Move: $${p.prevPrice.toLocaleString('en-US')} → $${p.price.toLocaleString('en-US')}`
                               : isAr
                               ? 'سعر مستقر خلال 24 ساعة'
                               : 'Stable over 24h'
                           }
                           className="flex items-center gap-1"
                         >
-                          ${p.price.toLocaleString()}
+                          ${p.price.toLocaleString('en-US')}
                           {p.trend === 'up' && (
                             <TrendingUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           )}
@@ -1193,16 +1193,16 @@ export const MarketTab: React.FC<Props> = React.memo(({
                         </div>
                         {p.prevPrice !== p.price && (
                           <div className="text-[9px] text-zinc-500 font-normal leading-tight mt-0.5">
-                            {isAr ? `أمس $${p.prevPrice.toLocaleString()}` : `24h $${p.prevPrice.toLocaleString()}`}
+                            {isAr ? `أمس $${p.prevPrice.toLocaleString('en-US')}` : `24h $${p.prevPrice.toLocaleString('en-US')}`}
                           </div>
                         )}
                         {effectiveBrokerTax > 0 && (
                           <div className="text-[10px] text-rose-400 font-normal leading-tight mt-0.5">
                             <div>
-                              {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString()}
+                              {isAr ? 'ش:' : 'B:'} ${buyUnitPrice.toLocaleString('en-US')}
                             </div>
                             <div>
-                              {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString()}
+                              {isAr ? 'ب:' : 'S:'} ${sellUnitPrice.toLocaleString('en-US')}
                             </div>
                           </div>
                         )}
@@ -1387,11 +1387,11 @@ export const MarketTab: React.FC<Props> = React.memo(({
                 >
                   {localStash
                     ? isAr
-                      ? `ترقية Lv.${localStash.level + 1} ($${stashUpgradeCost.toLocaleString()})`
-                      : `Upgrade Lv.${localStash.level + 1} ($${stashUpgradeCost.toLocaleString()})`
+                      ? `ترقية Lv.${localStash.level + 1} ($${stashUpgradeCost.toLocaleString('en-US')})`
+                      : `Upgrade Lv.${localStash.level + 1} ($${stashUpgradeCost.toLocaleString('en-US')})`
                     : isAr
-                    ? `فتح مخزن ($${stashUpgradeCost.toLocaleString()})`
-                    : `Open Stash ($${stashUpgradeCost.toLocaleString()})`}
+                    ? `فتح مخزن ($${stashUpgradeCost.toLocaleString('en-US')})`
+                    : `Open Stash ($${stashUpgradeCost.toLocaleString('en-US')})`}
                 </button>
               )}
 
@@ -1416,15 +1416,15 @@ export const MarketTab: React.FC<Props> = React.memo(({
                 >
                   {confirmKey === 'down_stash'
                     ? isAr
-                      ? `تأكيد (+$${stashDown.refund.toLocaleString()})؟`
-                      : `Confirm (+$${stashDown.refund.toLocaleString()})?`
+                      ? `تأكيد (+$${stashDown.refund.toLocaleString('en-US')})؟`
+                      : `Confirm (+$${stashDown.refund.toLocaleString('en-US')})?`
                     : stashDown.isClose
                     ? isAr
-                      ? `إغلاق المخزن (+$${stashDown.refund.toLocaleString()})`
-                      : `Close Stash (+$${stashDown.refund.toLocaleString()})`
+                      ? `إغلاق المخزن (+$${stashDown.refund.toLocaleString('en-US')})`
+                      : `Close Stash (+$${stashDown.refund.toLocaleString('en-US')})`
                     : isAr
-                    ? `تخفيض Lv.${localStash.level - 1} (+$${stashDown.refund.toLocaleString()})`
-                    : `Downgrade Lv.${localStash.level - 1} (+$${stashDown.refund.toLocaleString()})`}
+                    ? `تخفيض Lv.${localStash.level - 1} (+$${stashDown.refund.toLocaleString('en-US')})`
+                    : `Downgrade Lv.${localStash.level - 1} (+$${stashDown.refund.toLocaleString('en-US')})`}
                 </button>
               )}
             </div>
@@ -2191,12 +2191,12 @@ export const MarketTab: React.FC<Props> = React.memo(({
                                     </span>
                                     {st.dripMinPrice && st.dripMinPrice > 0 && (
                                       <span className="text-[10px] text-sky-300">
-                                        Drip≥${st.dripMinPrice.toLocaleString('en-US')}
+                                        {isAr ? `تقطير ≥ $${st.dripMinPrice.toLocaleString('en-US')}` : `Drip≥$${st.dripMinPrice.toLocaleString('en-US')}`}
                                       </span>
                                     )}
                                     {st.autoPeakDumpPrice && st.autoPeakDumpPrice > 0 && (
                                       <span className="text-[10px] text-amber-300">
-                                        Dump≥${st.autoPeakDumpPrice.toLocaleString('en-US')}
+                                        {isAr ? `تفريغ ≥ $${st.autoPeakDumpPrice.toLocaleString('en-US')}` : `Dump≥$${st.autoPeakDumpPrice.toLocaleString('en-US')}`}
                                       </span>
                                     )}
                                   </div>
@@ -2319,8 +2319,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           : `Refresh (${refCd}d)`
                         : refFee > 0
                         ? isAr
-                          ? `تحديث العقود ($${refFee.toLocaleString()})`
-                          : `Refresh ($${refFee.toLocaleString()})`
+                          ? `تحديث العقود ($${refFee.toLocaleString('en-US')})`
+                          : `Refresh ($${refFee.toLocaleString('en-US')})`
                         : isAr
                         ? 'تحديث العقود'
                         : 'Refresh Tenders'}
@@ -2808,13 +2808,13 @@ export const MarketTab: React.FC<Props> = React.memo(({
                       </div>
                       <div className="text-end font-mono shrink-0">
                         <div className="font-black text-emerald-400">
-                          ${prev.totalValue.toLocaleString()}
+                          ${prev.totalValue.toLocaleString('en-US')}
                         </div>
                         <div className="text-[10px] text-zinc-400">
-                          ${t.unitPrice.toLocaleString()}/u
+                          ${t.unitPrice.toLocaleString('en-US')}/u
                           {prev.escortFee > 0 && (
                             <span className="text-amber-300 ms-1">
-                              +${prev.escortFee.toLocaleString()} {isAr ? 'قافلة' : 'escort'}
+                              +${prev.escortFee.toLocaleString('en-US')} {isAr ? 'قافلة' : 'escort'}
                             </span>
                           )}
                         </div>
@@ -2861,11 +2861,11 @@ export const MarketTab: React.FC<Props> = React.memo(({
                       {prev.canExecute
                         ? isBuy
                           ? isAr
-                            ? `شراء الحاوية ($${(prev.totalValue + prev.escortFee).toLocaleString()})`
-                            : `Buy Container ($${(prev.totalValue + prev.escortFee).toLocaleString()})`
+                            ? `شراء الحاوية ($${(prev.totalValue + prev.escortFee).toLocaleString('en-US')})`
+                            : `Buy Container ($${(prev.totalValue + prev.escortFee).toLocaleString('en-US')})`
                           : isAr
-                          ? `تنفيذ عقد التصدير (+$${prev.totalValue.toLocaleString()})`
-                          : `Ship Export Contract (+$${prev.totalValue.toLocaleString()})`
+                          ? `تنفيذ عقد التصدير (+$${prev.totalValue.toLocaleString('en-US')})`
+                          : `Ship Export Contract (+$${prev.totalValue.toLocaleString('en-US')})`
                         : isAr
                         ? prev.lockReasonAr
                         : prev.lockReasonEn}

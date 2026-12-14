@@ -311,7 +311,7 @@ export const HeatModal: React.FC<Props> = ({
                   -{HEAT_OPS_CONFIG.dossierCool}% / -{WANTED_CONFIG.dossierWantedReduction}WP
                 </div>
                 <div className="text-[11px] text-amber-300 font-bold">
-                  ${ops.dossierCost.toLocaleString()}
+                  ${ops.dossierCost.toLocaleString('en-US')}
                 </div>
               </div>
             </div>
@@ -319,8 +319,8 @@ export const HeatModal: React.FC<Props> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 bg-zinc-950 border border-zinc-800/80 rounded-lg px-2.5 py-1.5">
               <span>
                 {isAr
-                  ? `المتوفر نظيف/جاري: $${ops.dossierCleanAvailable.toLocaleString()} • +${HEAT_OPS_CONFIG.dossierSuspicionGain}% شك`
-                  : `Clean/Checking: $${ops.dossierCleanAvailable.toLocaleString()} • +${HEAT_OPS_CONFIG.dossierSuspicionGain}% Suspicion`}
+                  ? `المتوفر نظيف/جاري: $${ops.dossierCleanAvailable.toLocaleString('en-US')} • +${HEAT_OPS_CONFIG.dossierSuspicionGain}% شك`
+                  : `Clean/Checking: $${ops.dossierCleanAvailable.toLocaleString('en-US')} • +${HEAT_OPS_CONFIG.dossierSuspicionGain}% Suspicion`}
               </span>
               <span>
                 {isAr
@@ -337,8 +337,8 @@ export const HeatModal: React.FC<Props> = ({
             >
               {ops.dossierEligible
                 ? isAr
-                  ? `طمس الملفات الآن (-$${ops.dossierCost.toLocaleString()})`
-                  : `Burn Dossier Now (-$${ops.dossierCost.toLocaleString()})`
+                  ? `طمس الملفات الآن (-$${ops.dossierCost.toLocaleString('en-US')})`
+                  : `Burn Dossier Now (-$${ops.dossierCost.toLocaleString('en-US')})`
                 : isAr
                 ? ops.dossierLockAr
                 : ops.dossierLockEn}
@@ -429,8 +429,8 @@ export const HeatModal: React.FC<Props> = ({
                 <div>
                   <div className="font-bold text-amber-300 text-[11px]">
                     {isAr
-                      ? `قسم الجهات القانونية (${stars}★ • ${wanted.points.toLocaleString()} WP)`
-                      : `Law Enforcement Section (${stars}★ • ${wanted.points.toLocaleString()} WP)`}
+                      ? `قسم الجهات القانونية (${stars}★ • ${wanted.points.toLocaleString('en-US')} WP)`
+                      : `Law Enforcement Section (${stars}★ • ${wanted.points.toLocaleString('en-US')} WP)`}
                   </div>
                   <div className="text-[10px] text-zinc-400">
                     {isAr

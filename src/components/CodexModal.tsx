@@ -223,10 +223,10 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={d.id} className="hover:bg-zinc-800/30">
                 <td className="p-2.5 font-bold text-amber-300">{isAr ? d.nameAr : d.nameEn}</td>
                 <td className="p-2.5 font-mono">
-                  ${d.startDirtyCash.toLocaleString()} / ${d.startCleanCash.toLocaleString()}
+                  ${d.startDirtyCash.toLocaleString('en-US')} / ${d.startCleanCash.toLocaleString('en-US')}
                 </td>
                 <td className="p-2.5 font-mono">
-                  ${d.startDebt.toLocaleString()} ({d.debtInterestMult}×)
+                  ${d.startDebt.toLocaleString('en-US')} ({d.debtInterestMult}×)
                 </td>
                 <td className="p-2.5 font-mono">
                   {d.heatGainMult}× / {d.customsRiskMult}× / {d.raidProbMult}×
@@ -350,10 +350,10 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                   {isAr ? `${c.nameAr} (${c.nameEn})` : c.nameEn}
                 </td>
                 <td className="p-2 capitalize text-zinc-400">{c.category}</td>
-                <td className="p-2 font-mono text-emerald-300">${c.basePrice.toLocaleString()}</td>
+                <td className="p-2 font-mono text-emerald-300">${c.basePrice.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono">{c.weight}w</td>
                 <td className="p-2 font-mono text-amber-300">
-                  ${Math.round(c.basePrice / c.weight).toLocaleString()}
+                  ${Math.round(c.basePrice / c.weight).toLocaleString('en-US')}
                 </td>
                 <td
                   className={`p-2 font-mono ${
@@ -408,7 +408,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 </td>
                 <td className="p-2 capitalize text-zinc-400">{city.type}</td>
                 <td className="p-2 font-mono">
-                  {city.travelDays}d • ${city.travelCost.toLocaleString()}
+                  {city.travelDays}d • ${city.travelCost.toLocaleString('en-US')}
                 </td>
                 <td
                   className={`p-2 font-mono ${
@@ -435,7 +435,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                     ? isAr
                       ? 'مفتوحة'
                       : 'Starter'
-                    : `$${city.unlockMinNetWorth.toLocaleString()}`}
+                    : `$${city.unlockMinNetWorth.toLocaleString('en-US')}`}
                 </td>
               </tr>
             ))}
@@ -468,13 +468,13 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={f.level} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-mono font-bold text-emerald-400">Lv.{f.level + 1}</td>
                 <td className="p-2 font-bold">{isAr ? f.nameAr : f.nameEn}</td>
-                <td className="p-2 font-mono">${f.cost.toLocaleString()}</td>
-                <td className="p-2 font-mono text-sky-300">${f.dailyCap.toLocaleString()}</td>
+                <td className="p-2 font-mono">${f.cost.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono text-sky-300">${f.dailyCap.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono">{Math.round(f.feeRate * 100)}%</td>
                 <td className="p-2 font-mono">
-                  <span className="text-rose-300">-${f.dailyUpkeep.toLocaleString()}</span>
+                  <span className="text-rose-300">-${f.dailyUpkeep.toLocaleString('en-US')}</span>
                   {' / '}
-                  <span className="text-emerald-300">+${f.passiveIncome.toLocaleString()}</span>
+                  <span className="text-emerald-300">+${f.passiveIncome.toLocaleString('en-US')}</span>
                 </td>
                 <td className="p-2 font-mono">
                   -{Math.round(f.customsReduction * 100)}% / -{Math.round((f.wantedShieldPct ?? 0) * 100)}%
@@ -513,9 +513,9 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={c.level} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-mono font-bold text-emerald-400">Lv.{c.level + 1}</td>
                 <td className="p-2 font-bold">{isAr ? c.nameAr : c.nameEn}</td>
-                <td className="p-2 font-mono">${c.cost.toLocaleString()}</td>
-                <td className="p-2 font-mono text-sky-300">{c.capacity.toLocaleString()}w</td>
-                <td className="p-2 font-mono text-rose-300">${c.dailyUpkeep.toLocaleString()}</td>
+                <td className="p-2 font-mono">${c.cost.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono text-sky-300">{c.capacity.toLocaleString('en-US')}w</td>
+                <td className="p-2 font-mono text-rose-300">${c.dailyUpkeep.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono">-{Math.round(c.customsReduction * 100)}%</td>
                 <td className="p-2 font-mono">
                   {c.allowsHeavyWeaponTransit ? (
@@ -552,7 +552,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <td className="p-2.5 font-bold text-emerald-300">
                 {isAr ? 'أوضاع الواجهة الشرعية' : 'Legal Front Modes'}
               </td>
-              <td className="p-2.5 font-mono">Legit / Balanced / Skim</td>
+              <td className="p-2.5 font-mono">{isAr ? 'شرعي / متوازن / تلاعب' : 'Legit / Balanced / Skim'}</td>
               <td className="p-2.5 font-mono text-emerald-300">
                 {isAr ? '+35% سقف • +60% دخل' : '+35% cap • +60% income'}
               </td>
@@ -587,7 +587,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 {isAr ? 'خزنة الأوفشور (زيورخ)' : 'Offshore Vault (Zurich)'}
               </td>
               <td className="p-2.5 font-mono">
-                ${BANK_CONSTANTS.offshoreUnlockCost.toLocaleString()} {isAr ? 'فتح' : 'unlock'}
+                ${BANK_CONSTANTS.offshoreUnlockCost.toLocaleString('en-US')} {isAr ? 'فتح' : 'unlock'}
               </td>
               <td className="p-2.5 font-mono text-emerald-300">
                 +{(BANK_CONSTANTS.offshoreMonthlyRate * 100).toFixed(1)}% / 30d
@@ -612,8 +612,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
             <tr>
               <th className="p-2 text-start">{isAr ? 'المنشأة' : 'Facility'}</th>
               <th className="p-2 text-start">{isAr ? 'الفتح (NW / Front)' : 'Unlock'}</th>
-              <th className="p-2 text-start">CapEx</th>
-              <th className="p-2 text-start">OpEx/d</th>
+              <th className="p-2 text-start">{isAr ? 'رأس المال (CapEx)' : 'CapEx'}</th>
+              <th className="p-2 text-start">{isAr ? 'التشغيل/ي (OpEx)' : 'OpEx/d'}</th>
               <th className="p-2 text-start">{isAr ? 'خامات/دفعة' : 'Input/Batch'}</th>
               <th className="p-2 text-start">{isAr ? 'الدورة والإنتاج' : 'Cycle & Out'}</th>
               <th className="p-2 text-start">{isAr ? 'المخزن' : 'Storage'}</th>
@@ -634,9 +634,9 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <td className="p-2 font-mono">
                   ${(bp.unlockNetWorth / 1000).toFixed(0)}K / Lv.{bp.unlockFrontLevel + 1}
                 </td>
-                <td className="p-2 font-mono">${bp.baseCapEx.toLocaleString()}</td>
-                <td className="p-2 font-mono text-rose-300">${bp.baseDailyOpEx.toLocaleString()}</td>
-                <td className="p-2 font-mono">${bp.baseInputPerBatch.toLocaleString()}</td>
+                <td className="p-2 font-mono">${bp.baseCapEx.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono text-rose-300">${bp.baseDailyOpEx.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono">${bp.baseInputPerBatch.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono text-emerald-300">
                   {bp.cycleDays}d → {bp.baseBatchOutput}u
                 </td>
@@ -662,10 +662,10 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
         <table className="w-full text-[11px] text-start border-collapse">
           <thead className="bg-zinc-950/70 text-zinc-400">
             <tr>
-              <th className="p-2 text-start">Tier</th>
+              <th className="p-2 text-start">{isAr ? 'الفئة' : 'Tier'}</th>
               <th className="p-2 text-start">{isAr ? 'الاسم' : 'Name'}</th>
               <th className="p-2 text-start">{isAr ? 'تكلفة الترقية' : 'Upgrade Cost'}</th>
-              <th className="p-2 text-start">OpEx</th>
+              <th className="p-2 text-start">{isAr ? 'التشغيل' : 'OpEx'}</th>
               <th className="p-2 text-start">{isAr ? 'الإنتاج' : 'Output'}</th>
               <th className="p-2 text-start">{isAr ? 'التخزين' : 'Storage'}</th>
               <th className="p-2 text-start">{isAr ? 'الحرارة' : 'Heat'}</th>
@@ -785,8 +785,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={r.id} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-mono font-bold text-rose-400">R{r.rankLevel}</td>
                 <td className="p-2 font-bold">{isAr ? r.nameAr : r.nameEn}</td>
-                <td className="p-2 font-mono text-amber-300">${r.hireCost.toLocaleString()}</td>
-                <td className="p-2 font-mono text-rose-300">${r.dailyWage.toLocaleString()}</td>
+                <td className="p-2 font-mono text-amber-300">${r.hireCost.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono text-rose-300">${r.dailyWage.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono">{r.baseFirepower}</td>
                 <td className="p-2 font-mono font-bold text-emerald-400">{r.weaponSynergy}×</td>
                 <td className="p-2 font-mono">Lv.{r.minFrontLevel + 1}</td>
@@ -820,8 +820,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={r.id} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-mono font-bold text-sky-400">R{r.rankLevel}</td>
                 <td className="p-2 font-bold">{isAr ? r.nameAr : r.nameEn}</td>
-                <td className="p-2 font-mono text-amber-300">${r.hireCost.toLocaleString()}</td>
-                <td className="p-2 font-mono text-rose-300">${r.dailyWage.toLocaleString()}</td>
+                <td className="p-2 font-mono text-amber-300">${r.hireCost.toLocaleString('en-US')}</td>
+                <td className="p-2 font-mono text-rose-300">${r.dailyWage.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono font-bold text-sky-300">+{r.cargoBonus}w</td>
                 <td className="p-2 font-mono text-emerald-400">
                   -{(r.dealHeatReduction * 100).toFixed(1)}%
@@ -856,10 +856,10 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <tr key={a.level} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-rose-400">{a.level + 1}</td>
                   <td className="p-2 font-bold">{isAr ? a.nameAr : a.nameEn}</td>
-                  <td className="p-2 font-mono">${a.cost.toLocaleString()}</td>
+                  <td className="p-2 font-mono">${a.cost.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-sky-300">{a.weaponCapacity}</td>
                   <td className="p-2 font-mono text-amber-300">T{a.maxWeaponTier}</td>
-                  <td className="p-2 font-mono text-rose-300">${a.dailyUpkeep.toLocaleString()}</td>
+                  <td className="p-2 font-mono text-rose-300">${a.dailyUpkeep.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-emerald-400">-{Math.round(a.repairDiscount * 100)}%</td>
                 </tr>
               ))}
@@ -884,9 +884,9 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <tr key={d.level} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-amber-400">{d.level + 1}</td>
                   <td className="p-2 font-bold">{isAr ? d.nameAr : d.nameEn}</td>
-                  <td className="p-2 font-mono">${d.cost.toLocaleString()}</td>
+                  <td className="p-2 font-mono">${d.cost.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-amber-300">{d.ammoCapacity}</td>
-                  <td className="p-2 font-mono text-rose-300">${d.dailyUpkeep.toLocaleString()}</td>
+                  <td className="p-2 font-mono text-rose-300">${d.dailyUpkeep.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-emerald-400">-{Math.round(d.ammoDiscount * 100)}%</td>
                 </tr>
               ))}
@@ -919,17 +919,17 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               <tr key={w.id} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-mono font-bold text-rose-400">T{w.tier}</td>
                 <td className="p-2 font-bold">{isAr ? w.nameAr : w.nameEn}</td>
-                <td className="p-2 font-mono text-amber-300">${w.unitCost.toLocaleString()}</td>
+                <td className="p-2 font-mono text-amber-300">${w.unitCost.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono font-bold text-rose-300">+{w.firepower}</td>
                 <td className="p-2 font-mono">{w.ammoPerFight}</td>
                 <td className="p-2 font-mono">
-                  +{w.ammoPackSize} (${w.ammoPackCost.toLocaleString()})
+                  +{w.ammoPackSize} (${w.ammoPackCost.toLocaleString('en-US')})
                 </td>
                 <td className="p-2">
                   {w.portable ? (
                     <span className="text-emerald-400 font-bold">{isAr ? 'محمول دائمًا' : 'Always Portable'}</span>
                   ) : (
-                    <span className="text-zinc-400">Cargo Lv.4+</span>
+                    <span className="text-zinc-400">{isAr ? 'شحن Lv.4+' : 'Cargo Lv.4+'}</span>
                   )}
                 </td>
               </tr>
@@ -1000,7 +1000,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
             {items.map((it, idx) => (
               <tr key={idx} className="hover:bg-zinc-800/30">
                 <td className="p-2 font-bold">{isAr ? it.nameAr : it.nameEn}</td>
-                <td className="p-2 font-mono text-amber-300">${it.cost.toLocaleString()}</td>
+                <td className="p-2 font-mono text-amber-300">${it.cost.toLocaleString('en-US')}</td>
                 <td className="p-2 font-mono text-rose-300">{it.wage}</td>
                 <td className="p-2 text-zinc-300">{isAr ? it.effectAr : it.effectEn}</td>
               </tr>
@@ -1031,7 +1031,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <tr key={r.tier} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-emerald-400">T{r.tier}</td>
                   <td className="p-2 font-bold">{isAr ? r.nameAr : r.nameEn}</td>
-                  <td className="p-2 font-mono">${r.cost.toLocaleString()}</td>
+                  <td className="p-2 font-mono">${r.cost.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-sky-300">{r.multiplier}×</td>
                   <td className="p-2 font-mono text-emerald-300">
                     -{Math.round(r.heatReduction * 100)}%
@@ -1060,7 +1060,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <tr key={e.tier} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-amber-400">T{e.tier}</td>
                   <td className="p-2 font-bold">{isAr ? e.nameAr : e.nameEn}</td>
-                  <td className="p-2 font-mono">${e.cost.toLocaleString()}</td>
+                  <td className="p-2 font-mono">${e.cost.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-amber-300">{e.multiplier}×</td>
                   <td className="p-2 font-mono text-emerald-300">-{Math.round(e.casualtyMitigation * 100)}%</td>
                   <td className="p-2 font-mono">+${e.extraWagePerMember}</td>
@@ -1094,7 +1094,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
             {REPUTATION_RANKS.map((r) => {
               const parts: string[] = [];
               if (r.gates.minNetWorth > 0)
-                parts.push(`$${(r.gates.minNetWorth / 1000).toLocaleString()}K NW`);
+                parts.push(`$${(r.gates.minNetWorth / 1000).toLocaleString('en-US')}K NW`);
               if (r.gates.minFrontLevel > 0) parts.push(`Front Lv.${r.gates.minFrontLevel + 1}`);
               if (r.gates.minEnforcers > 0) parts.push(`${r.gates.minEnforcers} Fighters`);
               if (r.gates.minAssets > 0) parts.push(`${r.gates.minAssets} Assets`);
@@ -1110,7 +1110,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                   <td className="p-2 font-bold">
                     {isAr ? `${r.nameAr} (${r.nameEn})` : r.nameEn}
                   </td>
-                  <td className="p-2 font-mono">{r.minRp.toLocaleString()}</td>
+                  <td className="p-2 font-mono">{r.minRp.toLocaleString('en-US')}</td>
                   <td className="p-2 font-mono text-zinc-300">
                     {parts.length > 0 ? parts.join(' • ') : '—'}
                   </td>
@@ -1223,8 +1223,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
         srcEn: 'Syndicate Crew & Specialists',
         whenAr: 'عند التجنيد',
         whenEn: 'When hired',
-        rangeAr: `مقاتل $${COMBAT_RANKS[0].dailyWage}–$${COMBAT_RANKS[COMBAT_RANKS.length - 1].dailyWage.toLocaleString()} • موزّع $${RUNNER_RANKS[0].dailyWage}–$${RUNNER_RANKS[RUNNER_RANKS.length - 1].dailyWage.toLocaleString()} • سائق $${GANG_PRICES.driverDailyWage} • محامي $${GANG_PRICES.lawyerDailyWage}`,
-        rangeEn: `Fighters $${COMBAT_RANKS[0].dailyWage}–$${COMBAT_RANKS[COMBAT_RANKS.length - 1].dailyWage.toLocaleString()} • Runners $${RUNNER_RANKS[0].dailyWage}–$${RUNNER_RANKS[RUNNER_RANKS.length - 1].dailyWage.toLocaleString()} • Driver $${GANG_PRICES.driverDailyWage} • Lawyer $${GANG_PRICES.lawyerDailyWage}`,
+        rangeAr: `مقاتل $${COMBAT_RANKS[0].dailyWage}–$${COMBAT_RANKS[COMBAT_RANKS.length - 1].dailyWage.toLocaleString('en-US')} • موزّع $${RUNNER_RANKS[0].dailyWage}–$${RUNNER_RANKS[RUNNER_RANKS.length - 1].dailyWage.toLocaleString('en-US')} • سائق $${GANG_PRICES.driverDailyWage} • محامي $${GANG_PRICES.lawyerDailyWage}`,
+        rangeEn: `Fighters $${COMBAT_RANKS[0].dailyWage}–$${COMBAT_RANKS[COMBAT_RANKS.length - 1].dailyWage.toLocaleString('en-US')} • Runners $${RUNNER_RANKS[0].dailyWage}–$${RUNNER_RANKS[RUNNER_RANKS.length - 1].dailyWage.toLocaleString('en-US')} • Driver $${GANG_PRICES.driverDailyWage} • Lawyer $${GANG_PRICES.lawyerDailyWage}`,
         tipAr: 'وظّف المتخصصين أولاً قبل تضخيم الجيش.',
         tipEn: 'Hire Driver & Lawyer early before scaling high-wage ranks.',
       },
@@ -1233,8 +1233,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
         srcEn: 'Armory & Ammo Depot',
         whenAr: 'من Lv.2+',
         whenEn: 'From Lv.2+',
-        rangeAr: `السلاح -$${ARMORY_UPGRADES[1].dailyUpkeep.toLocaleString()}→-$${ARMORY_UPGRADES[ARMORY_UPGRADES.length - 1].dailyUpkeep.toLocaleString()}/يوم • الذخيرة -$${AMMO_DEPOT_UPGRADES[1].dailyUpkeep.toLocaleString()}→-$${AMMO_DEPOT_UPGRADES[AMMO_DEPOT_UPGRADES.length - 1].dailyUpkeep.toLocaleString()}/يوم`,
-        rangeEn: `Armory -$${ARMORY_UPGRADES[1].dailyUpkeep.toLocaleString()}→-$${ARMORY_UPGRADES[ARMORY_UPGRADES.length - 1].dailyUpkeep.toLocaleString()}/d • Depot -$${AMMO_DEPOT_UPGRADES[1].dailyUpkeep.toLocaleString()}→-$${AMMO_DEPOT_UPGRADES[AMMO_DEPOT_UPGRADES.length - 1].dailyUpkeep.toLocaleString()}/d`,
+        rangeAr: `السلاح -$${ARMORY_UPGRADES[1].dailyUpkeep.toLocaleString('en-US')}→-$${ARMORY_UPGRADES[ARMORY_UPGRADES.length - 1].dailyUpkeep.toLocaleString('en-US')}/يوم • الذخيرة -$${AMMO_DEPOT_UPGRADES[1].dailyUpkeep.toLocaleString('en-US')}→-$${AMMO_DEPOT_UPGRADES[AMMO_DEPOT_UPGRADES.length - 1].dailyUpkeep.toLocaleString('en-US')}/يوم`,
+        rangeEn: `Armory -$${ARMORY_UPGRADES[1].dailyUpkeep.toLocaleString('en-US')}→-$${ARMORY_UPGRADES[ARMORY_UPGRADES.length - 1].dailyUpkeep.toLocaleString('en-US')}/d • Depot -$${AMMO_DEPOT_UPGRADES[1].dailyUpkeep.toLocaleString('en-US')}→-$${AMMO_DEPOT_UPGRADES[AMMO_DEPOT_UPGRADES.length - 1].dailyUpkeep.toLocaleString('en-US')}/d`,
         tipAr: 'لا توسّع مخزن السلاح قبل أن تمتلئ سعته الحالية.',
         tipEn: 'Expand Armory only when slots or weapon tiers are needed.',
       },
@@ -1324,9 +1324,9 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <tr key={t.level} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-amber-300">Lv.{t.level}</td>
                   <td className="p-2 font-mono font-bold text-emerald-300">{t.capacity}w</td>
-                  <td className="p-2 font-mono">${t.localCost.toLocaleString()}</td>
-                  <td className="p-2 font-mono">${t.intlCost.toLocaleString()}</td>
-                  <td className="p-2 font-mono text-rose-300">-${t.upkeep.toLocaleString()}/d</td>
+                  <td className="p-2 font-mono">${t.localCost.toLocaleString('en-US')}</td>
+                  <td className="p-2 font-mono">${t.intlCost.toLocaleString('en-US')}</td>
+                  <td className="p-2 font-mono text-rose-300">-${t.upkeep.toLocaleString('en-US')}/d</td>
                   <td className="p-2 text-zinc-300">
                     {isAr ? '55% في الثروة وعند الإغلاق فارغًا' : '55% in Net Worth & empty closure'}
                   </td>
@@ -1339,7 +1339,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
         <TableCard
           title={
             isAr
-              ? 'سياسات تسعير الكارتل (عند العطش ≥ 40) وبورصة الجملة'
+              ? 'سياسات تسعير الكارتيل (عند العطش ≥ 40) وبورصة الجملة'
               : 'Cartel Pricing Policies (Thirst ≥ 40) & Wholesale Tiers'
           }
         >
@@ -1519,7 +1519,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               {LAW_AGENCIES.map((ag) => (
                 <tr key={ag.id} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-bold text-amber-300">{isAr ? ag.nameAr : ag.nameEn}</td>
-                  <td className="p-2 font-mono text-sky-300">${ag.gatherCost.toLocaleString()}</td>
+                  <td className="p-2 font-mono text-sky-300">${ag.gatherCost.toLocaleString('en-US')}</td>
                   <td className="p-2 text-zinc-300">
                     {isAr ? ag.jurisdictionAr : ag.jurisdictionEn} •{' '}
                     <span className="font-mono text-emerald-300">-{ag.threatWpCut} WP</span>
@@ -1531,7 +1531,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 return (
                   <tr key={pid} className="hover:bg-zinc-800/30 bg-zinc-950/35">
                     <td className="p-2 font-bold text-emerald-300">{isAr ? pk.nameAr : pk.nameEn}</td>
-                    <td className="p-2 font-mono text-amber-300">${pk.cost.toLocaleString()}</td>
+                    <td className="p-2 font-mono text-amber-300">${pk.cost.toLocaleString('en-US')}</td>
                     <td className="p-2 text-zinc-300">{isAr ? pk.descAr : pk.descEn}</td>
                   </tr>
                 );
@@ -1568,7 +1568,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
               return (
                 <tr key={inf.tier} className="hover:bg-zinc-800/30">
                   <td className="p-2 font-mono font-bold text-amber-300">
-                    ±{inf.threshold.toLocaleString()} UP
+                    ±{inf.threshold.toLocaleString('en-US')} UP
                   </td>
                   <td className="p-2 font-bold text-rose-300">
                     {isAr ? inf.nameAr : inf.nameEn}
@@ -1656,7 +1656,7 @@ export const CodexModal: React.FC<Props> = ({ open, lang, onClose }) => {
     >
       <div ref={setTargetRef} style={dragStyle} className={`${isDragging || hasMoved ? "" : "bl-slide-up"} bg-zinc-950 md:border border-white/[0.1] rounded-none md:rounded-2xl max-w-6xl w-full h-[100dvh] md:h-[90vh] flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)] pt-safe pb-safe`}>
         {/* Header */}
-        <div {...dragHandleProps} title="Drag header to move (double-click to recenter)" className="flex flex-wrap items-center justify-between gap-2.5 md:gap-3 px-3.5 md:px-5 py-3 md:py-3.5 border-b border-zinc-800 bg-zinc-900/90 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
+        <div {...dragHandleProps} title={isAr ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)' : 'Drag header to move (double-click to recenter)'} className="flex flex-wrap items-center justify-between gap-2.5 md:gap-3 px-3.5 md:px-5 py-3 md:py-3.5 border-b border-zinc-800 bg-zinc-900/90 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
           <div className="flex items-center gap-2.5">
             <GripHorizontal className="hidden md:block w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
             <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
@@ -1701,7 +1701,7 @@ export const CodexModal: React.FC<Props> = ({ open, lang, onClose }) => {
 
             <button
               onClick={onClose}
-              aria-label="Close"
+              aria-label={isAr ? 'إغلاق' : 'Close'}
               className="w-9 h-9 md:w-auto md:h-auto flex items-center justify-center p-1.5 rounded-lg bg-zinc-800/80 md:bg-transparent hover:bg-zinc-800 text-zinc-300 md:text-zinc-400 hover:text-white cursor-pointer shrink-0"
             >
               <X className="w-5 h-5" />

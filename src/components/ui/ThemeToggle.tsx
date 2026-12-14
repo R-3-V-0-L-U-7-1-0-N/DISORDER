@@ -33,7 +33,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         type="button"
         onClick={() => setTheme('classic')}
         aria-pressed={theme === 'classic'}
-        title={isAr ? 'المظهر الكلاسيكي (مافيا نوار)' : 'Classic Theme (Mafia Noir)'}
+        title={isAr ? 'المظهر الكلاسيكي (مافيا نوير)' : 'Classic Theme (Mafia Noir)'}
         className={`inline-flex items-center justify-center gap-1.5 min-h-[48px] sm:min-h-[30px] px-2.5 rounded-lg text-xs font-bold cursor-pointer transition active:scale-[0.97] ${
           theme === 'classic'
             ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50 shadow-[0_0_12px_rgba(212,162,76,0.28)]'

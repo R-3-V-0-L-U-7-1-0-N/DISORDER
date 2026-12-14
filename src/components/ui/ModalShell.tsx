@@ -18,6 +18,7 @@ export interface ModalShellProps {
   tone?: ModalTone;
   size?: ModalSize;
   variant?: ModalVariant;
+  lang?: 'ar' | 'en';
   dismissible?: boolean;
   closeLabel?: string;
   headerExtra?: React.ReactNode;
@@ -93,14 +94,24 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   tone = 'gold',
   size = 'md',
   variant = 'dialog',
+  lang,
   dismissible = true,
-  closeLabel = 'Close',
+  closeLabel,
   headerExtra,
   footer,
   bodyClassName,
   formOnSubmit,
   children,
 }) => {
+  const isArUi =
+    lang === 'ar' ||
+    (lang === undefined &&
+      typeof document !== 'undefined' &&
+      document.documentElement.lang === 'ar');
+  const resolvedCloseLabel = closeLabel ?? (isArUi ? 'إغلاق' : 'Close');
+  const dragHintTitle = isArUi
+    ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)'
+    : 'Drag header to move (double-click to recenter)';
   const panelRef = useRef<HTMLDivElement | null>(null);
   const { setTargetRef, dragHandleProps, dragStyle, isDragging, hasMoved } = useDraggable({
     enabled: open,
@@ -241,7 +252,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
       <div
         {...dragHandleProps}
-        title="Drag header to move (double-click to recenter)"
+        title={dragHintTitle}
         className="relative z-10 flex items-start justify-between gap-3 px-4 sm:px-5 py-3 sm:py-4 [@media(max-height:500px)]:py-2 border-b border-white/[0.08] shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none"
       >
         <div className="flex items-start gap-3.5 min-w-0">
@@ -283,7 +294,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
             type="button"
             data-modal-close="true"
             onClick={onClose}
-            aria-label={closeLabel}
+            aria-label={resolvedCloseLabel}
             className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:scale-95 border border-white/[0.1] text-zinc-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition"
           >
             <X className="w-4 h-4" />

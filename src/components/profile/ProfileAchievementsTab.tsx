@@ -61,7 +61,7 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
         </div>
         <span className="text-[10px] font-mono text-zinc-400">
           {unlockedTotal}/{PROFILE_ACHIEVEMENTS.length} ({pctTotal}%) •{' '}
-          {isAr ? 'Steam & Play Games Ready' : 'Steam & Play Games Ready'}
+          {isAr ? 'جاهز لـ Steam وPlay Games' : 'Steam & Play Games Ready'}
         </span>
       </div>
 

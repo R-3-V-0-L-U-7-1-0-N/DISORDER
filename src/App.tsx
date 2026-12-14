@@ -312,6 +312,7 @@ export default function App() {
     if (typeof document !== 'undefined') {
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.lang = lang;
+      document.title = lang === 'ar' ? 'السجل الأسود — Black Ledger' : 'Black Ledger';
     }
   }, [lang]);
 

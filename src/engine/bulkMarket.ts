@@ -130,7 +130,7 @@ export const BULK_HUB_SPECS: BulkHubSpec[] = [
   {
     cityId: 'medellin',
     commodities: ['cocaine', 'crack', 'weed'],
-    sponsorAr: 'كارتل التصدير الكولومبي',
+    sponsorAr: 'كارتيل التصدير الكولومبي',
     sponsorEn: 'Medellin Export Cartel',
   },
   {
@@ -227,7 +227,7 @@ export function normalizeBulkMarketState(
         recommendedEscortFp: Number.isFinite(recFp) ? clamp(Math.round(recFp), 0, 5_000) : 150,
         baseRiskPct: Number.isFinite(risk) ? clamp(Math.round(risk), 2, 60) : 18,
         expiresDay: Math.max(1, safeNonNegInt(t.expiresDay, 1)),
-        sponsorNameAr: typeof t.sponsorNameAr === 'string' && t.sponsorNameAr.trim() ? t.sponsorNameAr.slice(0, 120) : 'كارتل شحن',
+        sponsorNameAr: typeof t.sponsorNameAr === 'string' && t.sponsorNameAr.trim() ? t.sponsorNameAr.slice(0, 120) : 'كارتيل شحن',
         sponsorNameEn: typeof t.sponsorNameEn === 'string' && t.sponsorNameEn.trim() ? t.sponsorNameEn.slice(0, 120) : 'Cartel Freight',
       });
     }

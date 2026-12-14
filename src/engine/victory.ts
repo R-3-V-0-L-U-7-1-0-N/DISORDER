@@ -280,8 +280,8 @@ export function evaluateVictoryGoalStatus(
       pct: free ? 100 : 0,
       labelAr: 'تصفير الديون',
       labelEn: 'Zero Debt',
-      valueAr: free ? '$0 ✓' : `$${state.debt.toLocaleString()}`,
-      valueEn: free ? '$0 ✓' : `$${state.debt.toLocaleString()}`,
+      valueAr: free ? '$0 ✓' : `$${state.debt.toLocaleString('en-US')}`,
+      valueEn: free ? '$0 ✓' : `$${state.debt.toLocaleString('en-US')}`,
     });
   }
 

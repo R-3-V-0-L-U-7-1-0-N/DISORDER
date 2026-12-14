@@ -87,7 +87,7 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
               {isAr ? 'المضبوطات' : 'Seized Assets'}
             </div>
             <div className="font-mono font-bold text-rose-300">
-              ${(trial.seizedCargoValue + trial.seizedDirtyCash).toLocaleString()}
+              ${(trial.seizedCargoValue + trial.seizedDirtyCash).toLocaleString('en-US')}
             </div>
           </div>
           <div>
@@ -127,8 +127,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
             <span>
               {hasOffshoreSafety
                 ? isAr
-                  ? `شبكة أمان الأوفشور مفعّلة ($${state.bank.offshore.toLocaleString()}): حتى لو خسرت الدفاع القانوني ستنجو بعد 10 أيام سجن.`
-                  : `Offshore Backup Active ($${state.bank.offshore.toLocaleString()}): Even if Legal Defense fails, you survive after 10 days.`
+                  ? `شبكة أمان الأوفشور مفعّلة ($${state.bank.offshore.toLocaleString('en-US')}): حتى لو خسرت الدفاع القانوني ستنجو بعد 10 أيام سجن.`
+                  : `Offshore Backup Active ($${state.bank.offshore.toLocaleString('en-US')}): Even if Legal Defense fails, you survive after 10 days.`
                 : canAffordPlea
                 ? isAr
                   ? 'تحذير: لا تملك $10,000+ في الأوفشور! خسارة الدفاع القانوني = Game Over. صفقة الإقرار بالذنب أو الوشاية تضمن نجاتك.'
@@ -159,7 +159,7 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
                 </div>
               </div>
               <span className="font-mono font-bold text-sky-300 shrink-0 ms-2">
-                ${trial.bailCost.toLocaleString()}
+                ${trial.bailCost.toLocaleString('en-US')}
               </span>
             </button>
 
@@ -233,8 +233,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
                 </div>
                 <div className="text-[11px] text-zinc-400">
                   {isAr
-                    ? `الفوز = براءة كاملة مقابل أتعاب $${trial.defenseLegalFee.toLocaleString()}${defenseShortfall > 0 ? ` (يُرحّل $${defenseShortfall.toLocaleString()} كدين)` : ''}. الخسارة = تجميد الجاري والشهادات والسندات المحلية (أو Game Over بلا أوفشور $10K+).`
-                    : `Win = Federal Acquittal ($${trial.defenseLegalFee.toLocaleString()} fee${defenseShortfall > 0 ? `, $${defenseShortfall.toLocaleString()} added to Debt` : ''}). Loss = Checking, CDs & Bonds frozen (or Game Over without $10K+ Offshore).`}
+                    ? `الفوز = براءة كاملة مقابل أتعاب $${trial.defenseLegalFee.toLocaleString('en-US')}${defenseShortfall > 0 ? ` (يُرحّل $${defenseShortfall.toLocaleString('en-US')} كدين)` : ''}. الخسارة = تجميد الجاري والشهادات والسندات المحلية (أو Game Over بلا أوفشور $10K+).`
+                    : `Win = Federal Acquittal ($${trial.defenseLegalFee.toLocaleString('en-US')} fee${defenseShortfall > 0 ? `, $${defenseShortfall.toLocaleString('en-US')} added to Debt` : ''}). Loss = Checking, CDs & Bonds frozen (or Game Over without $10K+ Offshore).`}
                 </div>
               </div>
               <span className="font-mono font-bold text-emerald-400 text-sm shrink-0 ms-2">
@@ -262,13 +262,13 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
                         ? '5 أيام سجن + تسوية نقدية كاملة من الكاش/الجاري، مع حماية الأوفشور.'
                         : '5 days prison + full settlement fine from Cash/Checking, keeping Offshore safe.'
                       : isAr
-                      ? `مغلق — يتطلب $${trial.pleaFine.toLocaleString()} في الكاش/الجاري (المتاح: $${totalFunds.toLocaleString()}).`
-                      : `Locked — requires $${trial.pleaFine.toLocaleString()} in Cash/Checking (Available: $${totalFunds.toLocaleString()}).`}
+                      ? `مغلق — يتطلب $${trial.pleaFine.toLocaleString('en-US')} في الكاش/الجاري (المتاح: $${totalFunds.toLocaleString('en-US')}).`
+                      : `Locked — requires $${trial.pleaFine.toLocaleString('en-US')} in Cash/Checking (Available: $${totalFunds.toLocaleString('en-US')}).`}
                   </div>
                 </div>
               </div>
               <span className={`font-mono font-bold shrink-0 ms-2 ${canAffordPlea ? 'text-amber-300' : 'text-rose-400'}`}>
-                ${trial.pleaFine.toLocaleString()}
+                ${trial.pleaFine.toLocaleString('en-US')}
               </span>
             </button>
 
@@ -284,8 +284,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
                     </div>
                     <div className="text-[11px] text-zinc-400">
                       {isAr
-                        ? `يومان سجن فقط وغرامة مخففة ($${flipFine.toLocaleString()}${flipShortfall > 0 ? ` — يُرحّل $${flipShortfall.toLocaleString()} كدين` : ''})، لكن ينهار ولاء العصابة (-35) ويكرهك المجلس وتُوسم كوشّاي 15 يومًا.`
-                        : `Only 2 days + reduced fine ($${flipFine.toLocaleString()}${flipShortfall > 0 ? ` — $${flipShortfall.toLocaleString()} added to Debt` : ''}), but Gang Loyalty drops -35, Council turns hostile & Snitch mark (15d).`}
+                        ? `يومان سجن فقط وغرامة مخففة ($${flipFine.toLocaleString('en-US')}${flipShortfall > 0 ? ` — يُرحّل $${flipShortfall.toLocaleString('en-US')} كدين` : ''})، لكن ينهار ولاء العصابة (-35) ويكرهك المجلس وتُوسم كوشّاي 15 يومًا.`
+                        : `Only 2 days + reduced fine ($${flipFine.toLocaleString('en-US')}${flipShortfall > 0 ? ` — $${flipShortfall.toLocaleString('en-US')} added to Debt` : ''}), but Gang Loyalty drops -35, Council turns hostile & Snitch mark (15d).`}
                     </div>
                   </div>
                 </div>

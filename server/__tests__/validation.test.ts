@@ -176,5 +176,19 @@ describe('Phase 2A — Server Structured Logger & Runtime Schema Validation Seal
     });
     expect(badSeq.ok).toBe(true);
     if (badSeq.ok) expect(badSeq.data.actionSeq).toBeNull();
+
+    // v3.5.1: Bilingual Arabic/English validation errors matching server/index.ts
+    const badJoin = parseJoinRoomPayload({});
+    expect(badJoin.ok).toBe(false);
+    if (!badJoin.ok) {
+      expect(badJoin.error).toContain('كود الغرفة');
+      expect(badJoin.error).toContain('Missing room code');
+    }
+    const badChat = parseSendChatPayload({});
+    expect(badChat.ok).toBe(false);
+    if (!badChat.ok) {
+      expect(badChat.error).toContain('نص الرسالة');
+      expect(badChat.error).toContain('Missing room code or chat text');
+    }
   });
 });

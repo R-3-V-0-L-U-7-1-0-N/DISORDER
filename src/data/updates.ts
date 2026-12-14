@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.5.0',
+    version: 'v3.5.1',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'تدقيق شامل للغة والتوطين (العربية والإنجليزية) وتوحيد الأرقام والمصطلحات',
+    titleEn: 'Full Language & Localization Audit, Terminology Unification & Consistent Numerals',
+    summaryAr:
+      'فحص وإصلاح شامل لجميع النصوص والتلميحات عبر الواجهة والمحرك والسيرفر: تعريب كل العناصر المتسرّبة بالإنجليزية، توحيد المصطلحات العربية (كارتيل، نوير، مقفل، بريد إلكتروني)، إزالة تكرار أسماء الأفاتارات والألقاب، توحيد تنسيق الأرقام بـ en-US، ومزامنة عنوان التبويب.',
+    summaryEn:
+      'Comprehensive localization polish across UI, engine, and server: translated remaining English labels, tooltips, and Sandbox/Codex controls, unified Arabic terminology, disambiguated overlapping avatar/title names, bilingualized server validation errors, synced document.title, and standardized all 320 numeric toLocaleString() calls.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'تعريب جميع النصوص المتسرّبة للواجهة العربية: رؤوس وخلايا دليل اللعبة (Codex)، لوحة Sandbox، شارات التقطير والتفريغ للمخازن البعيدة، تفاصيل سجل المطلوبية والابتزاز، تلميحات السحب وأزرار الإغلاق، ورسائل التحقق الخمس في سيرفر الأونلاين.',
+        en: 'Zero English Leaks in Arabic Mode: Localized Codex headers/cells, SandboxPanel controls & status options, remote Stash Drip/Dump pills, Wanted/Sandbox logs, modal drag tooltips & Close labels, and all 5 multiplayer server validation errors.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'توحيد المصطلحات العربية وفكّ تكرار مسميات الهوية: توحيد «كارتيل»، «مافيا نوير»، «مقفل»، و«بريد إلكتروني» في كل الملفات، مع تمييز أسماء الأفاتارات (وسيط النوير، السجل القرمزي، Rain Fixer) عن الألقاب المشابهة.',
+        en: 'Unified Terminology & Distinct Cosmetics: Standardized Arabic spelling across Codex, Tutorial & Profile, and disambiguated overlapping portrait/title names (Noir Broker, Crimson Ledger, Rain Fixer).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'توحيد عرض الأرقام ومزامنة عنوان الصفحة: تحويل 320 استدعاء .toLocaleString() إلى en-US لمنع تداخل الأرقام الشرقية والغربية في المتصفحات العربية، وتحديث document.title تلقائيًا عند تبديل اللغة.',
+        en: 'Consistent Numerals & Tab Title Sync: Standardized 320 bare .toLocaleString() calls to en-US to prevent mixed numeral glyphs on Arabic browsers, and synced document.title on language switch.',
+      },
+    ],
+  },
+  {
+    version: 'v3.5.0',
+    date: '2026-12-14',
+    badgeAr: 'إطارات وألقاب',
+    badgeEn: 'FRAMES & TITLES',
     titleAr: '24 إطارًا منحوتًا (Sculpted Frames) و24 لقب زعيم مزين برموز متناظرة',
     titleEn: '24 Sculpted Prestige Frames & 24 Flanked Boss Title Nameplates',
     summaryAr:
@@ -153,13 +182,13 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
     titleAr: 'المصادقة السحابية عبر Supabase وحجز @Username وحذف الحساب الآمن',
     titleEn: 'Supabase Cloud Auth, Hybrid Sign-In, @Username Vault & Safe Account Deletion',
     summaryAr:
-      'ربط سحابي كامل عبر Supabase يدعم وضع Guest مع ترقية فورية، الدخول بـ Google وDiscord، إنشاء الحساب والدخول بـ @Username وكلمة مرور بدون إيميل، فحص وحجز @Username مع خزنة Premium Vault، ونافذة تأكيد حذف الحساب بكتابة delete.',
+      'ربط سحابي كامل عبر Supabase يدعم وضع Guest مع ترقية فورية، الدخول بـ Google وDiscord، إنشاء الحساب والدخول بـ @Username وكلمة مرور بدون بريد إلكتروني، فحص وحجز @Username مع خزنة Premium Vault، ونافذة تأكيد حذف الحساب بكتابة delete.',
     summaryEn:
       'Full Supabase cloud sync supporting zero-friction Guest mode with seamless upgrade, Google & Discord OAuth, @Username & Password auth without email, live @Username checker with Premium Vault tiers, and a typed "delete" confirmation modal for permanent account deletion.',
     highlights: [
       {
         kind: 'feature',
-        ar: 'دخول سحابي هجين ومزامنة عبر الأجهزة: اربط أو سجل دخولك عبر Google أو Discord أو @Username وكلمة مرور (بدون إيميل ولا SMTP) مع دمج غير مدمّر للإنجازات والسجل المهني وقاعة المشاهير.',
+        ar: 'دخول سحابي هجين ومزامنة عبر الأجهزة: اربط أو سجل دخولك عبر Google أو Discord أو @Username وكلمة مرور (بدون بريد إلكتروني ولا SMTP) مع دمج غير مدمّر للإنجازات والسجل المهني وقاعة المشاهير.',
         en: 'Hybrid Cloud Auth & Cross-Device Sync: Link or sign in with Google, Discord, or @Username & Password (no email or SMTP required) with non-destructive merging of career stats, achievements, and Hall of Fame.',
       },
       {

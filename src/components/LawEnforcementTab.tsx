@@ -270,14 +270,14 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
           <div className="space-y-2 bg-black/40 border border-white/[0.06] rounded-xl p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
               <span className="text-zinc-200 font-bold">
-                {progress.points.toLocaleString()} /{' '}
-                {(progress.nextStarThreshold ?? WANTED_MAX_POINTS).toLocaleString()} WP
+                {progress.points.toLocaleString('en-US')} /{' '}
+                {(progress.nextStarThreshold ?? WANTED_MAX_POINTS).toLocaleString('en-US')} WP
               </span>
               <span className="text-zinc-400">
                 {progress.nextStarThreshold
                   ? isAr
-                    ? `المتبقي للنجمة ${stars + 1}★: ${progress.wpToNextStar.toLocaleString()} WP`
-                    : `${progress.wpToNextStar.toLocaleString()} WP to ${stars + 1}★`
+                    ? `المتبقي للنجمة ${stars + 1}★: ${progress.wpToNextStar.toLocaleString('en-US')} WP`
+                    : `${progress.wpToNextStar.toLocaleString('en-US')} WP to ${stars + 1}★`
                   : isAr
                   ? 'أقصى مستوى مطلوبية عالمية (5★)'
                   : 'APEX GLOBAL MANHUNT (5★)'}
@@ -315,7 +315,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         : 'bg-zinc-900/60 border-white/[0.04] text-zinc-500'
                     }`}
                   >
-                    {st}★ • {req.toLocaleString()}
+                    {st}★ • {req.toLocaleString('en-US')}
                   </div>
                 );
               })}
@@ -616,8 +616,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                               className="min-h-[34px] px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-35 disabled:cursor-not-allowed border border-sky-400/35 text-sky-200 font-bold text-[10px] cursor-pointer transition"
                             >
                               {isAr
-                                ? `تغطية الأثر ($${coverCost.toLocaleString()})`
-                                : `Cover Tracks ($${coverCost.toLocaleString()})`}
+                                ? `تغطية الأثر ($${coverCost.toLocaleString('en-US')})`
+                                : `Cover Tracks ($${coverCost.toLocaleString('en-US')})`}
                             </button>
                             <button
                               type="button"
@@ -797,7 +797,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         {isAr ? 'جمع ملف ضغط' : 'Gather Intel'}
                       </span>
                       <span className="text-[10px] font-mono text-sky-300">
-                        ${gatherCost.toLocaleString()}
+                        ${gatherCost.toLocaleString('en-US')}
                       </span>
                     </button>
 
@@ -901,7 +901,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         onClick={() => onBuyLawPerk(pid)}
                         className="w-full min-h-[36px] rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 text-amber-200 border border-amber-500/40 font-mono font-bold cursor-pointer transition"
                       >
-                        {isAr ? `تفعيل ($${perk.cost.toLocaleString()})` : `Unlock ($${perk.cost.toLocaleString()})`}
+                        {isAr ? `تفعيل ($${perk.cost.toLocaleString('en-US')})` : `Unlock ($${perk.cost.toLocaleString('en-US')})`}
                       </button>
                     )}
                   </div>

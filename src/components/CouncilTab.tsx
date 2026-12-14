@@ -207,8 +207,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
       : `Cooldown ${washCdLeft}d`
     : totalWithChecking < tributeCost
     ? isAr
-      ? `تحتاج $${tributeCost.toLocaleString()}`
-      : `Requires $${tributeCost.toLocaleString()}`
+      ? `تحتاج $${tributeCost.toLocaleString('en-US')}`
+      : `Requires $${tributeCost.toLocaleString('en-US')}`
     : '';
 
   const bloodLockedReason = isBlocked
@@ -229,8 +229,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
       : `Requires ${UNDERWORLD_WASH_CONFIG.bloodStatementMinEnforcers}+ Enforcers`
     : totalWithChecking < UNDERWORLD_WASH_CONFIG.bloodStatementCost
     ? isAr
-      ? `تحتاج $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString()}`
-      : `Requires $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString()}`
+      ? `تحتاج $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')}`
+      : `Requires $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')}`
     : '';
 
   const synWorld = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
@@ -550,8 +550,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   <span className="text-zinc-400">
                     {tributeLockedReason ||
                       (isAr
-                        ? `التكلفة: $${tributeCost.toLocaleString()} • +${UNDERWORLD_WASH_CONFIG.tributeRelationBoost} علاقات العائلات`
-                        : `Cost: $${tributeCost.toLocaleString()} • +${UNDERWORLD_WASH_CONFIG.tributeRelationBoost} family relations`)}
+                        ? `التكلفة: $${tributeCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.tributeRelationBoost} علاقات العائلات`
+                        : `Cost: $${tributeCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.tributeRelationBoost} family relations`)}
                   </span>
                   <span className="text-zinc-500">CD {UNDERWORLD_WASH_CONFIG.washCooldownDays}d</span>
                 </div>
@@ -576,8 +576,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   <span className="text-zinc-400">
                     {bloodLockedReason ||
                       (isAr
-                        ? `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString()} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} ولاء • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`
-                        : `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString()} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} Loyalty • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`)}
+                        ? `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} ولاء • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`
+                        : `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} Loyalty • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`)}
                   </span>
                   <span className="text-zinc-500">CD {UNDERWORLD_WASH_CONFIG.washCooldownDays}d</span>
                 </div>
@@ -1076,8 +1076,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-35 text-white font-bold text-xs cursor-pointer"
                     >
                       {isAr
-                        ? `دفع ($${warfare.pendingUltimatum.demandCash.toLocaleString()})`
-                        : `Pay ($${warfare.pendingUltimatum.demandCash.toLocaleString()})`}
+                        ? `دفع ($${warfare.pendingUltimatum.demandCash.toLocaleString('en-US')})`
+                        : `Pay ($${warfare.pendingUltimatum.demandCash.toLocaleString('en-US')})`}
                     </button>
                     <button
                       type="button"
@@ -1217,7 +1217,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     </div>
                     <div className="text-end font-mono">
                       <div className="text-emerald-400 font-bold">
-                        ${r.netWorth.toLocaleString()}
+                        ${r.netWorth.toLocaleString('en-US')}
                       </div>
                       <div className="text-[10px] text-zinc-500">
                         {city ? (isAr ? city.nameAr : city.nameEn) : r.cityId}
@@ -1333,8 +1333,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           <Gift className="w-3 h-3 shrink-0" />
                           <span className="truncate">
                             {isAr
-                              ? `هدية ($${giftCost.toLocaleString()})`
-                              : `Gift ($${giftCost.toLocaleString()})`}
+                              ? `هدية ($${giftCost.toLocaleString('en-US')})`
+                              : `Gift ($${giftCost.toLocaleString('en-US')})`}
                           </span>
                         </button>
                       )}
@@ -1365,8 +1365,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                 ? 'تأكيد الخاوة؟'
                                 : 'Confirm Extort?'
                               : isAr
-                              ? `خاوة (+$${extortPayout.toLocaleString()})`
-                              : `Extort (+$${extortPayout.toLocaleString()})`}
+                              ? `خاوة (+$${extortPayout.toLocaleString('en-US')})`
+                              : `Extort (+$${extortPayout.toLocaleString('en-US')})`}
                           </span>
                         </button>
                       )}
@@ -1397,8 +1397,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                 ? 'تأكيد التخريب؟'
                                 : 'Confirm Sabotage?'
                               : isAr
-                              ? `تخريب ($${sabotageCost.toLocaleString()})`
-                              : `Sabotage ($${sabotageCost.toLocaleString()})`}
+                              ? `تخريب ($${sabotageCost.toLocaleString('en-US')})`
+                              : `Sabotage ($${sabotageCost.toLocaleString('en-US')})`}
                           </span>
                         </button>
                       )}
@@ -1412,8 +1412,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         <Handshake className="w-3 h-3 shrink-0" />
                         <span className="truncate">
                           {isAr
-                            ? `شراء صوت ($${lobbyCost.toLocaleString()})`
-                            : `Lobby ($${lobbyCost.toLocaleString()})`}
+                            ? `شراء صوت ($${lobbyCost.toLocaleString('en-US')})`
+                            : `Lobby ($${lobbyCost.toLocaleString('en-US')})`}
                         </span>
                       </button>
                     </div>
@@ -1701,7 +1701,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                           onClick={() => onNegotiateTruce(r.id)}
                                           className="flex-1 min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed text-zinc-200 border border-zinc-600 font-bold text-[11px] cursor-pointer transition"
                                         >
-                                          {isAr ? `هدنة ($${truceCost.toLocaleString()})` : `Truce ($${truceCost.toLocaleString()})`}
+                                          {isAr ? `هدنة ($${truceCost.toLocaleString('en-US')})` : `Truce ($${truceCost.toLocaleString('en-US')})`}
                                         </button>
                                       )}
                                       {activeSites.length === 0 && onDemandCapitulation && (
@@ -1848,8 +1848,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
             </h3>
             <span className="text-[11px] font-mono text-zinc-400">
               {isAr
-                ? `شروط الـ Don: $${DON_MEMBERSHIP_REQUIREMENTS.minNetWorth.toLocaleString()} • ${DON_MEMBERSHIP_REQUIREMENTS.minFirepower} FP • ${DON_MEMBERSHIP_REQUIREMENTS.minAssets}+ منشأة • ${DON_MEMBERSHIP_REQUIREMENTS.minSurvivalDays}+ يوم`
-                : `Don Reqs: $${DON_MEMBERSHIP_REQUIREMENTS.minNetWorth.toLocaleString()} • ${DON_MEMBERSHIP_REQUIREMENTS.minFirepower} FP • ${DON_MEMBERSHIP_REQUIREMENTS.minAssets}+ Site • ${DON_MEMBERSHIP_REQUIREMENTS.minSurvivalDays}+d`}
+                ? `شروط الـ Don: $${DON_MEMBERSHIP_REQUIREMENTS.minNetWorth.toLocaleString('en-US')} • ${DON_MEMBERSHIP_REQUIREMENTS.minFirepower} FP • ${DON_MEMBERSHIP_REQUIREMENTS.minAssets}+ منشأة • ${DON_MEMBERSHIP_REQUIREMENTS.minSurvivalDays}+ يوم`
+                : `Don Reqs: $${DON_MEMBERSHIP_REQUIREMENTS.minNetWorth.toLocaleString('en-US')} • ${DON_MEMBERSHIP_REQUIREMENTS.minFirepower} FP • ${DON_MEMBERSHIP_REQUIREMENTS.minAssets}+ Site • ${DON_MEMBERSHIP_REQUIREMENTS.minSurvivalDays}+d`}
             </span>
           </div>
 
@@ -1956,7 +1956,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       </div>
                       <div className="text-end font-mono">
                         <div className="text-emerald-400 font-bold">
-                          ${crew.netWorth.toLocaleString()}
+                          ${crew.netWorth.toLocaleString('en-US')}
                         </div>
                         <div className="text-[10px] text-zinc-500">
                           {city ? (isAr ? city.nameAr : city.nameEn) : crew.homeCityId}
@@ -2073,8 +2073,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                 ? `الحد الأقصى للتابعين (${SPONSORSHIP_CONFIG.maxActiveVassals}/${SPONSORSHIP_CONFIG.maxActiveVassals})`
                                 : `Max Vassals (${SPONSORSHIP_CONFIG.maxActiveVassals}/${SPONSORSHIP_CONFIG.maxActiveVassals})`
                               : isAr
-                              ? `رعاية وتبنّي ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString()})`
-                              : `Sponsor Crew ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString()})`}
+                              ? `رعاية وتبنّي ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`
+                              : `Sponsor Crew ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`}
                           </button>
                         </div>
                       )

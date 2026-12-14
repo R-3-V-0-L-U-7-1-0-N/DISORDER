@@ -31,7 +31,7 @@ function fmtGateVal(key: string, val: number): string {
     return formatMoney(val);
   }
   if (key === 'frontLevel') return `Lv.${val}`;
-  return val.toLocaleString();
+  return val.toLocaleString('en-US');
 }
 
 export const ReputationModal: React.FC<Props> = ({
@@ -149,8 +149,8 @@ export const ReputationModal: React.FC<Props> = ({
                   </div>
                   <span className="font-mono text-emerald-400 font-bold">
                     {next
-                      ? `${rep.rp.toLocaleString()} / ${next.minRp.toLocaleString()} RP`
-                      : `${rep.rp.toLocaleString()} RP`}
+                      ? `${rep.rp.toLocaleString('en-US')} / ${next.minRp.toLocaleString('en-US')} RP`
+                      : `${rep.rp.toLocaleString('en-US')} RP`}
                   </span>
                 </div>
 
@@ -293,9 +293,9 @@ export const ReputationModal: React.FC<Props> = ({
                           )}
                         </div>
                         <div className="text-[10px] text-zinc-400 font-mono">
-                          {r.minRp.toLocaleString()} RP
+                          {r.minRp.toLocaleString('en-US')} RP
                           {r.gates.minNetWorth > 0
-                            ? ` • $${(r.gates.minNetWorth / 1000).toLocaleString()}K NW`
+                            ? ` • $${(r.gates.minNetWorth / 1000).toLocaleString('en-US')}K NW`
                             : ''}
                           {r.gates.minFrontLevel > 0
                             ? ` • Front Lv.${r.gates.minFrontLevel + 1}`

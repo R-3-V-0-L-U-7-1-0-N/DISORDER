@@ -201,12 +201,12 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     briefingEn:
       'Dirty cash gets seized on arrest and cannot fund bank yields or federal fixers. Here you will scale your Legal Front, manage Heat & Suspicion, and survive your first Police Raid.',
     masteryTakeawaysAr: [
-      `تجاوز السقف اليومي للغسيل أو إيداع $${CTR_THRESHOLD.toLocaleString()}+ نقدًا في البنوك يرفع الشك المالي (Suspicion) — أبقِه تحت 65% لتفادي التفتيش الضريبي.`,
+      `تجاوز السقف اليومي للغسيل أو إيداع $${CTR_THRESHOLD.toLocaleString('en-US')}+ نقدًا في البنوك يرفع الشك المالي (Suspicion) — أبقِه تحت 65% لتفادي التفتيش الضريبي.`,
       `وضع الاختفاء (Go Dark) يبرّد فورًا -${HEAT_OPS_CONFIG.goDarkImmediateCool}% ثم -${HEAT_OPS_CONFIG.goDarkDailyCool}%/يوم ويخفض خطر المداهمة -65%، لكنه يكلف $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/يوم.`,
       'تذكّر دائمًا: أموال البنك والأوفشور محمية من الهروب ومن احتجاز الشرطة القصير.',
     ],
     masteryTakeawaysEn: [
-      `Exceeding your daily Front cap or depositing $${CTR_THRESHOLD.toLocaleString()}+ triggers CTR Suspicion—keep Suspicion under 65% to dodge Tax Audits.`,
+      `Exceeding your daily Front cap or depositing $${CTR_THRESHOLD.toLocaleString('en-US')}+ triggers CTR Suspicion—keep Suspicion under 65% to dodge Tax Audits.`,
       `Go Dark cools -${HEAT_OPS_CONFIG.goDarkImmediateCool}% instantly plus -${HEAT_OPS_CONFIG.goDarkDailyCool}%/d extra cooling and -65% raid risk at $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/d upkeep.`,
       'Bank Checking and Offshore funds survive Tactical Escapes and Police custody.',
     ],
@@ -237,9 +237,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '2. رقِّ الواجهة الشرعية إلى Lv.2',
         titleEn: '2. Upgrade Your Legal Front to Lv.2',
         bodyAr:
-          `الواجهة الشرعية ترفع سقف الغسيل الآمن وتقلل عمولته، وتمنحك دخلاً سلبيًا يوميًا نظيفًا، وتفتح لاحقًا خيار «حرق الملف الفيدرالي». رقِّ الواجهة الآن ($${FRONT_LV2_COST.toLocaleString()}).`,
+          `الواجهة الشرعية ترفع سقف الغسيل الآمن وتقلل عمولته، وتمنحك دخلاً سلبيًا يوميًا نظيفًا، وتفتح لاحقًا خيار «حرق الملف الفيدرالي». رقِّ الواجهة الآن ($${FRONT_LV2_COST.toLocaleString('en-US')}).`,
         bodyEn:
-          `A stronger Legal Front raises your safe laundering cap, lowers laundering fees, generates daily Clean passive income, and unlocks Burn the Dossier. Upgrade it now ($${FRONT_LV2_COST.toLocaleString()}).`,
+          `A stronger Legal Front raises your safe laundering cap, lowers laundering fees, generates daily Clean passive income, and unlocks Burn the Dossier. Upgrade it now ($${FRONT_LV2_COST.toLocaleString('en-US')}).`,
         actionPromptAr: 'اضغط زر ترقية الواجهة الشرعية.',
         actionPromptEn: 'Click the Upgrade Legal Front button.',
         isCompleted: (state, baseline) => state.frontLevel > baseline.frontLevel,
@@ -257,9 +257,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         bodyEn:
           'Use the Money Laundering panel to convert Dirty Cash into Clean Cash. Staying within your daily Safe Cap prevents Suspicion spikes.',
         proTipAr:
-          `إيداع $${CTR_THRESHOLD.toLocaleString()}+ نقدًا في الحساب الجاري دفعة واحدة يطلق تقرير CTR (+4% شك مالي) — وزّع إيداعاتك تحت هذا الحد!`,
+          `إيداع $${CTR_THRESHOLD.toLocaleString('en-US')}+ نقدًا في الحساب الجاري دفعة واحدة يطلق تقرير CTR (+4% شك مالي) — وزّع إيداعاتك تحت هذا الحد!`,
         proTipEn:
-          `Depositing $${CTR_THRESHOLD.toLocaleString()}+ cash at once triggers a CTR audit flag (+4% Suspicion)—structure deposits below that threshold!`,
+          `Depositing $${CTR_THRESHOLD.toLocaleString('en-US')}+ cash at once triggers a CTR audit flag (+4% Suspicion)—structure deposits below that threshold!`,
         actionPromptAr: 'قم بعملية غسيل أموال واحدة على الأقل.',
         actionPromptEn: 'Execute at least one Money Laundering transaction.',
         isCompleted: (state, baseline) => state.launderedToday > baseline.launderedToday,
@@ -365,7 +365,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
   {
     id: 'syndicate',
     level: 3,
-    badgeAr: 'المستوى 3 • زعيم كارتل',
+    badgeAr: 'المستوى 3 • زعيم كارتيل',
     badgeEn: 'Lv.3 • Syndicate',
     titleAr: 'العصابة، المخازن، المصانع والتهريب الدولي',
     titleEn: 'Crew, Arsenal, Stash Houses & Facilities',
@@ -524,7 +524,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         chapterId: 'syndicate',
         mode: 'info',
         target: 'topbar-telemetry',
-        titleAr: '8. رائع! أصبحت تدير كارتلًا متكاملًا',
+        titleAr: '8. رائع! أصبحت تدير كارتيلًا متكاملًا',
         titleEn: '8. Excellent! You Now Command a Full Syndicate',
         bodyAr:
           'لقد جمعت بين القوة النارية، المخازن السرية، الإنتاج الصناعي، والتهريب الدولي. في الفصل الرابع (Master) ستتعلّم الأوفشور، بورصة حاويات الكارتيل (Cartel Bulk)، مجلس العرّاب، وقراءة تحليلات الإمبراطورية!',

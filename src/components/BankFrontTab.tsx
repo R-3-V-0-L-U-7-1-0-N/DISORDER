@@ -266,10 +266,10 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 {isAr ? 'سقف الغسيل الآمن اليوم' : 'Safe Launder Left'}
               </div>
               <div className="text-sm font-black text-emerald-400 mt-0.5">
-                ${safeRemaining.toLocaleString()}
+                ${safeRemaining.toLocaleString('en-US')}
               </div>
               <div className="text-[10px] text-zinc-500">
-                / ${effectiveDailyCap.toLocaleString()}
+                / ${effectiveDailyCap.toLocaleString('en-US')}
               </div>
             </div>
 
@@ -278,7 +278,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 {isAr ? 'إجمالي الأصول النظيفة' : 'Clean & Bank Equity'}
               </div>
               <div className="text-sm font-black text-sky-300 mt-0.5">
-                ${totalBankingAssets.toLocaleString()}
+                ${totalBankingAssets.toLocaleString('en-US')}
               </div>
             </div>
 
@@ -288,7 +288,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               </div>
               <div className="text-sm font-black text-teal-300 mt-0.5">
                 {state.bank.offshoreUnlocked
-                  ? `$${state.bank.offshore.toLocaleString()}`
+                  ? `$${state.bank.offshore.toLocaleString('en-US')}`
                   : isAr
                   ? 'مغلق'
                   : 'LOCKED'}
@@ -389,8 +389,8 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             <div className="text-[11px] font-mono text-zinc-400 flex flex-wrap gap-x-3 gap-y-1">
               <span>
                 {isAr ? 'السقف الآمن:' : 'Safe Cap:'} $
-                {state.launderedToday.toLocaleString()} / $
-                {effectiveDailyCap.toLocaleString()}
+                {state.launderedToday.toLocaleString('en-US')} / $
+                {effectiveDailyCap.toLocaleString('en-US')}
               </span>
               <span>
                 {isAr ? 'العمولة:' : 'Fee:'} {Math.round(front.feeRate * 100)}%
@@ -398,15 +398,15 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               {effectivePassiveIncome > 0 && (
                 <span className="text-emerald-400">
                   {isAr ? 'دخل نظيف:' : 'Clean Income:'} +$
-                  {effectivePassiveIncome.toLocaleString()}/d
+                  {effectivePassiveIncome.toLocaleString('en-US')}/d
                 </span>
               )}
               {front.dailyUpkeep > 0 && (
                 <span className="text-amber-300">
-                  {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(front.dailyUpkeep * diff.upkeepMult).toLocaleString()}/d
+                  {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(front.dailyUpkeep * diff.upkeepMult).toLocaleString('en-US')}/d
                   {diff.upkeepMult !== 1 && (
                     <span className="text-zinc-500">
-                      {' '}({isAr ? `أساسي $${front.dailyUpkeep.toLocaleString()}` : `base $${front.dailyUpkeep.toLocaleString()}`})
+                      {' '}({isAr ? `أساسي $${front.dailyUpkeep.toLocaleString('en-US')}` : `base $${front.dailyUpkeep.toLocaleString('en-US')}`})
                     </span>
                   )}
                 </span>
@@ -498,7 +498,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   : `Upgrade: ${nextFront.nameEn}`}
               </span>
               <span className="font-mono text-emerald-400">
-                ${nextFront.cost.toLocaleString()}
+                ${nextFront.cost.toLocaleString('en-US')}
               </span>
             </button>
           ) : (
@@ -540,7 +540,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   </span>
                 </span>
                 <span className="font-mono text-emerald-400 shrink-0">
-                  +${frontDown.refund.toLocaleString()}
+                  +${frontDown.refund.toLocaleString('en-US')}
                 </span>
               </button>
               {!frontDown.eligible && frontDown.reasonEn && (
@@ -577,7 +577,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 {Math.round(cargo.customsReduction * 100)}%
               </span>
               <span>
-                {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(cargo.dailyUpkeep * diff.upkeepMult).toLocaleString()}/d
+                {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(cargo.dailyUpkeep * diff.upkeepMult).toLocaleString('en-US')}/d
               </span>
             </div>
           </div>
@@ -595,7 +595,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   : `Upgrade: ${nextCargo.nameEn} (${nextCargo.capacity}w)`}
               </span>
               <span className="font-mono text-amber-300">
-                ${nextCargo.cost.toLocaleString()}
+                ${nextCargo.cost.toLocaleString('en-US')}
               </span>
             </button>
           ) : (
@@ -637,7 +637,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   </span>
                 </span>
                 <span className="font-mono text-emerald-400 shrink-0">
-                  +${cargoDown.refund.toLocaleString()}
+                  +${cargoDown.refund.toLocaleString('en-US')}
                 </span>
               </button>
               {!cargoDown.eligible && cargoDown.reasonEn && (
@@ -657,8 +657,8 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               </span>
               {loanStatus.allowed && (
                 <span className="font-mono text-[10px] text-zinc-400">
-                  {isAr ? 'سقف الدين:' : 'Cap:'} ${state.debt.toLocaleString()}/$
-                  {loanStatus.maxDebt.toLocaleString()} • +
+                  {isAr ? 'سقف الدين:' : 'Cap:'} ${state.debt.toLocaleString('en-US')}/$
+                  {loanStatus.maxDebt.toLocaleString('en-US')} • +
                   {Math.round(loanStatus.feeRate * 100)}%
                 </span>
               )}
@@ -692,8 +692,8 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 className="min-h-[42px] md:min-h-0 bg-rose-950/50 hover:bg-rose-900/60 disabled:opacity-30 border border-rose-500/40 text-rose-200 py-1.5 px-2 rounded-lg font-bold cursor-pointer"
               >
                 {isAr
-                  ? `قرض مرابي (+$${(loanStatus.loanAmount || 3000).toLocaleString()})`
-                  : `Loan Shark (+$${(loanStatus.loanAmount || 3000).toLocaleString()})`}
+                  ? `قرض مرابي (+$${(loanStatus.loanAmount || 3000).toLocaleString('en-US')})`
+                  : `Loan Shark (+$${(loanStatus.loanAmount || 3000).toLocaleString('en-US')})`}
               </button>
               <button
                 type="button"
@@ -763,7 +763,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
 
             <div className="flex items-end justify-between gap-2 pt-1 border-t border-zinc-900">
               <div className="font-mono text-lg font-black text-emerald-400">
-                ${state.cleanCash.toLocaleString()}
+                ${state.cleanCash.toLocaleString('en-US')}
               </div>
               <button
                 type="button"
@@ -797,7 +797,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
 
             <div className="flex items-end justify-between gap-2 pt-1 border-t border-zinc-900">
               <div className="font-mono text-lg font-black text-sky-300">
-                ${state.bank.checking.toLocaleString()}
+                ${state.bank.checking.toLocaleString('en-US')}
               </div>
               <button
                 type="button"
@@ -849,14 +849,14 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   <Lock className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {isAr
-                      ? `فتح الحساب ($${OFFSHORE_UNLOCK_COST.toLocaleString()})`
-                      : `Unlock ($${OFFSHORE_UNLOCK_COST.toLocaleString()})`}
+                      ? `فتح الحساب ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')})`
+                      : `Unlock ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')})`}
                   </span>
                 </button>
               ) : (
                 <>
                   <div className="font-mono text-lg font-black text-teal-300">
-                    ${state.bank.offshore.toLocaleString()}
+                    ${state.bank.offshore.toLocaleString('en-US')}
                   </div>
                   <button
                     type="button"

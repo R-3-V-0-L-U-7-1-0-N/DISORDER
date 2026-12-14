@@ -334,14 +334,14 @@ export const TopBar: React.FC<Props> = React.memo(({
                 onClick={onOpenProfile}
                 title={
                   isAr
-                    ? `ملف الزعيم: ${characterName || 'The Boss'}`
+                    ? `ملف الزعيم: ${characterName || 'الزعيم'}`
                     : `Boss Profile: ${characterName || 'The Boss'}`
                 }
                 className="w-[56px] shrink-0 flex flex-col items-center justify-center gap-0.5 p-1 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/95 active:scale-95 border border-amber-500/35 hover:border-amber-400/70 cursor-pointer transition"
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="xs" />
                 <span className="text-[9px] font-bold text-zinc-100 max-w-[48px] truncate leading-tight">
-                  {characterName || 'The Boss'}
+                  {characterName || (isAr ? 'الزعيم' : 'The Boss')}
                 </span>
               </button>
             )}
@@ -706,14 +706,14 @@ export const TopBar: React.FC<Props> = React.memo(({
                 onClick={onOpenProfile}
                 title={
                   isAr
-                    ? `ملف الزعيم: ${characterName || 'The Boss'} — اضغط للتخصيص والإنجازات`
+                    ? `ملف الزعيم: ${characterName || 'الزعيم'} — اضغط للتخصيص والإنجازات`
                     : `Boss Profile: ${characterName || 'The Boss'} — Click to customize & view career`
                 }
                 className="my-1.5 w-[70px] shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/90 active:scale-95 border border-amber-500/35 hover:border-amber-400/75 shadow-sm cursor-pointer transition"
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" />
                 <span className="text-[10px] font-bold text-zinc-100 max-w-[60px] truncate leading-none">
-                  {characterName || 'The Boss'}
+                  {characterName || (isAr ? 'الزعيم' : 'The Boss')}
                 </span>
               </button>
             )}
@@ -1315,7 +1315,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     {isAr ? 'قذر:' : 'Dirty:'}
                   </span>
                   <span className="font-mono font-bold text-amber-300">
-                    ${state.dirtyCash.toLocaleString()}
+                    ${state.dirtyCash.toLocaleString('en-US')}
                   </span>
                 </div>
 
@@ -1324,7 +1324,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     {isAr ? 'نضيف:' : 'Clean:'}
                   </span>
                   <span className="font-mono font-bold text-emerald-400">
-                    ${state.cleanCash.toLocaleString()}
+                    ${state.cleanCash.toLocaleString('en-US')}
                   </span>
                 </div>
 
@@ -1333,7 +1333,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     {isAr ? 'الدين:' : 'Debt:'}
                   </span>
                   <span className="font-mono font-bold text-rose-400">
-                    ${state.debt.toLocaleString()}
+                    ${state.debt.toLocaleString('en-US')}
                   </span>
                   {state.debt > 0 && maxPayable > 0 && (
                     <button
@@ -1411,8 +1411,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                     onClick={onOpenLaw}
                     title={
                       isAr
-                        ? `المطلوبية المؤسسية: ${wantedStars}★ (${wantedState.points.toLocaleString()} WP) — فتح قسم الجهات القانونية`
-                        : `Wanted Level: ${wantedStars}★ (${wantedState.points.toLocaleString()} WP) — Open Law Enforcement`
+                        ? `المطلوبية المؤسسية: ${wantedStars}★ (${wantedState.points.toLocaleString('en-US')} WP) — فتح قسم الجهات القانونية`
+                        : `Wanted Level: ${wantedStars}★ (${wantedState.points.toLocaleString('en-US')} WP) — Open Law Enforcement`
                     }
                     className={`border rounded-lg px-2.5 py-1 flex items-center gap-1.5 cursor-pointer transition hover:brightness-115 ${
                       wantedStars >= 3
@@ -1800,9 +1800,9 @@ export const TopBar: React.FC<Props> = React.memo(({
                       <span>{isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}</span>
                     </div>
                     <div className="text-[10px] font-mono text-zinc-400">
-                      {repFx.rp.toLocaleString()} RP
+                      {repFx.rp.toLocaleString('en-US')} RP
                       {repFx.nextRankConfig
-                        ? ` / ${repFx.nextRankConfig.minRp.toLocaleString()}`
+                        ? ` / ${repFx.nextRankConfig.minRp.toLocaleString('en-US')}`
                         : ' (MAX)'}
                     </div>
                   </div>
@@ -1827,7 +1827,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     {isAr ? 'كاش قذر' : 'Dirty Cash'}
                   </div>
                   <div className="text-sm font-bold text-amber-300">
-                    ${state.dirtyCash.toLocaleString()}
+                    ${state.dirtyCash.toLocaleString('en-US')}
                   </div>
                 </div>
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5">
@@ -1835,7 +1835,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     {isAr ? 'كاش نضيف' : 'Clean Cash'}
                   </div>
                   <div className="text-sm font-bold text-emerald-400">
-                    ${state.cleanCash.toLocaleString()}
+                    ${state.cleanCash.toLocaleString('en-US')}
                   </div>
                 </div>
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between gap-1">
@@ -1844,7 +1844,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                       {isAr ? 'الدين' : 'Debt'}
                     </div>
                     <div className="text-sm font-bold text-rose-400 truncate">
-                      ${state.debt.toLocaleString()}
+                      ${state.debt.toLocaleString('en-US')}
                     </div>
                   </div>
                   {state.debt > 0 && maxPayable > 0 && (
@@ -2277,7 +2277,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {isAr ? 'إجمالي الدين الحالي' : 'Current Debt'}
                 </div>
                 <div className="text-sm font-bold text-rose-400">
-                  ${state.debt.toLocaleString()}
+                  ${state.debt.toLocaleString('en-US')}
                 </div>
               </div>
               <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5">
@@ -2285,7 +2285,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {isAr ? 'الكاش المتاح (قذر + نضيف)' : 'Available Cash'}
                 </div>
                 <div className="text-sm font-bold text-emerald-400">
-                  ${totalCash.toLocaleString()}
+                  ${totalCash.toLocaleString('en-US')}
                 </div>
               </div>
             </div>
@@ -2332,7 +2332,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {isAr ? 'مبلغ السداد المخصّص ($):' : 'Custom Amount ($):'}
                 </label>
                 <span className="font-mono text-zinc-500">
-                  {isAr ? 'الحد الأقصى:' : 'Max:'} ${maxPayable.toLocaleString()}
+                  {isAr ? 'الحد الأقصى:' : 'Max:'} ${maxPayable.toLocaleString('en-US')}
                 </span>
               </div>
               <input
@@ -2355,7 +2355,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {isAr ? 'الدين المتبقي بعد السداد:' : 'Remaining Debt:'}
                 </span>
                 <span className="font-bold text-zinc-100">
-                  ${remainingDebtPreview.toLocaleString()}
+                  ${remainingDebtPreview.toLocaleString('en-US')}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -2363,7 +2363,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {isAr ? 'فائدة يومية موفَّرة:' : 'Daily Interest Saved:'}
                 </span>
                 <span className="font-bold text-emerald-400">
-                  {dailyInterestSaved > 0 ? `+$${dailyInterestSaved.toLocaleString()}/d` : '$0/d'}
+                  {dailyInterestSaved > 0 ? `+$${dailyInterestSaved.toLocaleString('en-US')}/d` : '$0/d'}
                 </span>
               </div>
             </div>
@@ -2393,8 +2393,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                 className="flex-[2] min-h-[46px] py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white font-black font-mono cursor-pointer shadow"
               >
                 {isAr
-                  ? `تأكيد سداد $${parsedAmount.toLocaleString()}`
-                  : `Pay $${parsedAmount.toLocaleString()}`}
+                  ? `تأكيد سداد $${parsedAmount.toLocaleString('en-US')}`
+                  : `Pay $${parsedAmount.toLocaleString('en-US')}`}
               </button>
             </div>
         </div>

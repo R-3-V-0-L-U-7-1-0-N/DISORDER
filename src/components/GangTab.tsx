@@ -240,8 +240,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                   ? 'الولاء مكتمل (100%)'
                   : 'Loyalty Maxed (100%)'
                 : isAr
-                ? `مكافأة ولاء +20% ($${bonusCost.toLocaleString()})`
-                : `Loyalty Bonus +20% ($${bonusCost.toLocaleString()})`}
+                ? `مكافأة ولاء +20% ($${bonusCost.toLocaleString('en-US')})`
+                : `Loyalty Bonus +20% ($${bonusCost.toLocaleString('en-US')})`}
             </button>
           </div>
 
@@ -249,7 +249,7 @@ export const GangTab: React.FC<Props> = React.memo(({
             <div className="bg-zinc-900/75 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-[10px] text-zinc-400">{isAr ? 'القوة النارية' : 'Active Firepower'}</div>
               <div className="text-base font-mono font-black text-rose-400 mt-0.5">
-                {deployment.totalFirepower.toLocaleString()}{' '}
+                {deployment.totalFirepower.toLocaleString('en-US')}{' '}
                 <span className="text-[10px] text-zinc-400">
                   ({currentEnforcerTier.multiplier}x)
                 </span>
@@ -281,7 +281,7 @@ export const GangTab: React.FC<Props> = React.memo(({
               <div className="text-[10px] text-zinc-400">{isAr ? 'ولاء العصابة' : 'Gang Loyalty'}</div>
               <div className="text-base font-mono font-black text-amber-300 mt-0.5">{norm.loyalty}%</div>
               <div className="text-[10px] text-zinc-500 font-mono">
-                {isAr ? `$${dailyPayroll.toLocaleString()}/ي` : `$${dailyPayroll.toLocaleString()}/d`}
+                {isAr ? `$${dailyPayroll.toLocaleString('en-US')}/ي` : `$${dailyPayroll.toLocaleString('en-US')}/d`}
               </div>
             </div>
 
@@ -386,7 +386,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                     onClick={() => onAction('upgrade_enforcer_tier')}
                     className="bg-rose-600 hover:bg-rose-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                   >
-                    ${nextEnforcerTier.cost.toLocaleString()}
+                    ${nextEnforcerTier.cost.toLocaleString('en-US')}
                   </button>
                 )}
                 {norm.enforcerTier > 1 && (
@@ -435,7 +435,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                     onClick={() => onAction('upgrade_runner_tier')}
                     className="bg-sky-600 hover:bg-sky-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                   >
-                    ${nextRunnerTier.cost.toLocaleString()}
+                    ${nextRunnerTier.cost.toLocaleString('en-US')}
                   </button>
                 )}
                 {norm.runnerTier > 1 && (() => {
@@ -531,7 +531,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                         {isAr ? 'قوة:' : 'Base FP:'} {rank.baseFirepower} •{' '}
                         {isAr ? 'مضاعف السلاح:' : 'Wpn Synergy:'}{' '}
                         <strong className="text-emerald-400">{rank.weaponSynergy}x</strong> •{' '}
-                        ${effWage.toLocaleString()}/d
+                        ${effWage.toLocaleString('en-US')}/d
                       </div>
                     </div>
 
@@ -574,7 +574,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                           onClick={() => onAction(`hire_combat:${rank.id}`)}
                           className="min-h-[40px] sm:min-h-[34px] bg-rose-600 hover:bg-rose-500 active:scale-95 disabled:opacity-30 text-white px-3 py-1.5 rounded-xl font-mono font-bold cursor-pointer transition"
                         >
-                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${effHireCost.toLocaleString()}`}
+                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${effHireCost.toLocaleString('en-US')}`}
                         </button>
                       )}
                     </div>
@@ -631,7 +631,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                       </div>
                       <div className="text-[10px] font-mono text-zinc-500">
                         +{effCargo} Cargo • -{Math.round(rank.dealHeatReduction * 1000) / 10}% Heat •{' '}
-                        ${effWage.toLocaleString()}/d
+                        ${effWage.toLocaleString('en-US')}/d
                       </div>
                     </div>
 
@@ -680,7 +680,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                           onClick={() => onAction(`hire_runner_rank:${rank.id}`)}
                           className="min-h-[40px] sm:min-h-[34px] bg-sky-400 hover:bg-sky-300 active:scale-95 disabled:opacity-30 text-zinc-950 px-3 py-1.5 rounded-xl font-mono font-black cursor-pointer transition"
                         >
-                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${rank.hireCost.toLocaleString()}`}
+                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${rank.hireCost.toLocaleString('en-US')}`}
                         </button>
                       )}
                     </div>
@@ -740,7 +740,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                       onClick={() => onAction('upgrade_armory')}
                       className="bg-rose-600 hover:bg-rose-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                     >
-                      Lv.{nextArmory.level + 1} (${nextArmory.cost.toLocaleString()})
+                      Lv.{nextArmory.level + 1} (${nextArmory.cost.toLocaleString('en-US')})
                     </button>
                   )}
                   {norm.armoryLevel > 0 && (
@@ -757,8 +757,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                     >
                       <ArrowDownCircle className="w-3 h-3 shrink-0" />
                       {confirmKey === 'down_armory'
-                        ? isAr ? `تأكيد (+$${armoryDown.refund.toLocaleString()})؟` : `Confirm (+$${armoryDown.refund.toLocaleString()})?`
-                        : `Lv.${armoryDown.targetLevel + 1} (+$${armoryDown.refund.toLocaleString()})`}
+                        ? isAr ? `تأكيد (+$${armoryDown.refund.toLocaleString('en-US')})؟` : `Confirm (+$${armoryDown.refund.toLocaleString('en-US')})?`
+                        : `Lv.${armoryDown.targetLevel + 1} (+$${armoryDown.refund.toLocaleString('en-US')})`}
                     </button>
                   )}
                 </div>
@@ -775,7 +775,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                     {isAr ? 'سعة الأسلحة:' : 'Weapon Slots:'} {usedWeapons} / {armory.weaponCapacity}
                   </span>
                   <span className="text-zinc-400">
-                    ${armory.dailyUpkeep.toLocaleString()}/d
+                    ${armory.dailyUpkeep.toLocaleString('en-US')}/d
                     {armory.repairDiscount > 0
                       ? ` • -${Math.round(armory.repairDiscount * 100)}% ${isAr ? 'صيانة' : 'Repair'}`
                       : ''}
@@ -814,7 +814,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                       onClick={() => onAction('upgrade_ammo_depot')}
                       className="bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-zinc-950 px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                     >
-                      Lv.{nextAmmoDepot.level + 1} (${nextAmmoDepot.cost.toLocaleString()})
+                      Lv.{nextAmmoDepot.level + 1} (${nextAmmoDepot.cost.toLocaleString('en-US')})
                     </button>
                   )}
                   {norm.ammoDepotLevel > 0 && (
@@ -831,8 +831,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                     >
                       <ArrowDownCircle className="w-3 h-3 shrink-0" />
                       {confirmKey === 'down_depot'
-                        ? isAr ? `تأكيد (+$${depotDown.refund.toLocaleString()})؟` : `Confirm (+$${depotDown.refund.toLocaleString()})?`
-                        : `Lv.${depotDown.targetLevel + 1} (+$${depotDown.refund.toLocaleString()})`}
+                        ? isAr ? `تأكيد (+$${depotDown.refund.toLocaleString('en-US')})؟` : `Confirm (+$${depotDown.refund.toLocaleString('en-US')})?`
+                        : `Lv.${depotDown.targetLevel + 1} (+$${depotDown.refund.toLocaleString('en-US')})`}
                     </button>
                   )}
                 </div>
@@ -849,7 +849,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                     {isAr ? 'سعة الذخيرة:' : 'Ammo Capacity:'} {usedAmmo} / {ammoDepot.ammoCapacity}
                   </span>
                   <span className="text-zinc-400">
-                    ${ammoDepot.dailyUpkeep.toLocaleString()}/d
+                    ${ammoDepot.dailyUpkeep.toLocaleString('en-US')}/d
                     {ammoDepot.ammoDiscount > 0
                       ? ` • -${Math.round(ammoDepot.ammoDiscount * 100)}% ${isAr ? 'ذخيرة' : 'Ammo'}`
                       : ''}
@@ -883,8 +883,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                   className="bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-zinc-950 px-3 py-1 rounded-lg font-bold font-mono cursor-pointer"
                 >
                   {isAr
-                    ? `تعبئة كل الذخيرة ($${estRestockAllCost.toLocaleString()})`
-                    : `Restock All ($${estRestockAllCost.toLocaleString()})`}
+                    ? `تعبئة كل الذخيرة ($${estRestockAllCost.toLocaleString('en-US')})`
+                    : `Restock All ($${estRestockAllCost.toLocaleString('en-US')})`}
                 </button>
                 <button
                   type="button"
@@ -894,8 +894,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                 >
                   <Wrench className="w-3 h-3" />
                   {isAr
-                    ? `صيانة الكل ($${totalMaintainAllCost.toLocaleString()})`
-                    : `Maintain All ($${totalMaintainAllCost.toLocaleString()})`}
+                    ? `صيانة الكل ($${totalMaintainAllCost.toLocaleString('en-US')})`
+                    : `Maintain All ($${totalMaintainAllCost.toLocaleString('en-US')})`}
                 </button>
               </div>
             </div>
@@ -1059,7 +1059,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                             ? isAr
                               ? 'المخزن ممتلئ'
                               : 'Full'
-                            : `${isAr ? 'شراء' : 'Buy'} $${weaponBuyCost.toLocaleString()}`}
+                            : `${isAr ? 'شراء' : 'Buy'} $${weaponBuyCost.toLocaleString('en-US')}`}
                         </button>
 
                         {(() => {
@@ -1075,7 +1075,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                               onClick={() => onAction(`restock_ammo:${w.id}`)}
                               className="min-h-[40px] sm:min-h-0 bg-amber-600/25 hover:bg-amber-600/40 disabled:opacity-30 text-amber-200 border border-amber-500/40 py-1.5 px-2 rounded-lg font-bold cursor-pointer"
                             >
-                              +{addRounds || w.ammoPackSize} (${proratedCost.toLocaleString()})
+                              +{addRounds || w.ammoPackSize} (${proratedCost.toLocaleString('en-US')})
                             </button>
                           );
                         })()}
@@ -1091,7 +1091,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                           <Wrench className="w-3 h-3" />
                           {st.condition >= 100
                             ? '100%'
-                            : `$${maintainCost.toLocaleString()}`}
+                            : `$${maintainCost.toLocaleString('en-US')}`}
                         </button>
                       </div>
 
@@ -1112,8 +1112,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                               }`}
                             >
                               {confirmKey === `sell_w_${w.id}`
-                                ? isAr ? `تأكيد (+$${gunSell.toLocaleString()})؟` : `Confirm (+$${gunSell.toLocaleString()})?`
-                                : isAr ? `بيع 1 (+$${gunSell.toLocaleString()})` : `Sell 1 (+$${gunSell.toLocaleString()})`}
+                                ? isAr ? `تأكيد (+$${gunSell.toLocaleString('en-US')})؟` : `Confirm (+$${gunSell.toLocaleString('en-US')})?`
+                                : isAr ? `بيع 1 (+$${gunSell.toLocaleString('en-US')})` : `Sell 1 (+$${gunSell.toLocaleString('en-US')})`}
                             </button>
 
                             <button
@@ -1127,8 +1127,8 @@ export const GangTab: React.FC<Props> = React.memo(({
                               }`}
                             >
                               {confirmKey === `sell_a_${w.id}`
-                                ? isAr ? `تأكيد (+$${ammoSell.toLocaleString()})؟` : `Confirm (+$${ammoSell.toLocaleString()})?`
-                                : isAr ? `بيع -${ammoSellQty} ذخيرة (+$${ammoSell.toLocaleString()})` : `Sell -${ammoSellQty} Ammo (+$${ammoSell.toLocaleString()})`}
+                                ? isAr ? `تأكيد (+$${ammoSell.toLocaleString('en-US')})؟` : `Confirm (+$${ammoSell.toLocaleString('en-US')})?`
+                                : isAr ? `بيع -${ammoSellQty} ذخيرة (+$${ammoSell.toLocaleString('en-US')})` : `Sell -${ammoSellQty} Ammo (+$${ammoSell.toLocaleString('en-US')})`}
                             </button>
                           </div>
                         );
@@ -1186,7 +1186,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                   onClick={() => onAction('hire_driver')}
                   className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                 >
-                  ${GANG_PRICES.driverHire.toLocaleString()}
+                  ${GANG_PRICES.driverHire.toLocaleString('en-US')}
                 </button>
               )}
             </div>
@@ -1227,7 +1227,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                   onClick={() => onAction('hire_lawyer')}
                   className="bg-purple-600 hover:bg-purple-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                 >
-                  ${GANG_PRICES.lawyerHire.toLocaleString()}
+                  ${GANG_PRICES.lawyerHire.toLocaleString('en-US')}
                 </button>
               )}
             </div>

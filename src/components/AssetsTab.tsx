@@ -220,7 +220,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                 {isAr ? 'التشغيل اليومي' : 'Daily Fixed OpEx'}
               </div>
               <div className="text-lg font-mono font-black text-amber-300 mt-0.5">
-                ${(layingLow ? 0 : totalDailyOpEx).toLocaleString()}/d
+                ${(layingLow ? 0 : totalDailyOpEx).toLocaleString('en-US')}/d
               </div>
             </div>
 
@@ -250,7 +250,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                 {isAr ? 'قيمة الأصول' : 'Asset Equity'}
               </div>
               <div className="text-lg font-mono font-black text-zinc-100 mt-0.5">
-                ${totalEquity.toLocaleString()}
+                ${totalEquity.toLocaleString('en-US')}
               </div>
             </div>
           </div>
@@ -377,7 +377,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                       <div className="text-[11px] text-zinc-400 font-mono mt-1">
                         {isAr ? 'التكلفة/وحدة:' : 'Est. Unit Cost:'}{' '}
                         <strong className="text-emerald-400">${unitCost}</strong> •{' '}
-                        {isAr ? 'تشغيل:' : 'OpEx:'} ${dailyOpEx.toLocaleString()}/d •{' '}
+                        {isAr ? 'تشغيل:' : 'OpEx:'} ${dailyOpEx.toLocaleString('en-US')}/d •{' '}
                         {isAr ? 'الدورة:' : 'Cycle:'} {asset.cycleProgress}/{bp.cycleDays}d (+{batchOut}{' '}
                         {isAr ? item?.nameAr : item?.nameEn})
                       </div>
@@ -392,7 +392,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                           className="min-h-[38px] sm:min-h-0 flex items-center gap-1 bg-sky-600 hover:bg-sky-500 disabled:opacity-30 text-white px-2.5 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
                         >
                           <ArrowUpCircle className="w-3.5 h-3.5" />
-                          T{asset.tier + 1} (${upgradeCost.toLocaleString()})
+                          T{asset.tier + 1} (${upgradeCost.toLocaleString('en-US')})
                         </button>
                       )}
 
@@ -428,11 +428,11 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                         title={
                           liqInfo.stockSalvage > 0
                             ? isAr
-                              ? `تصفية مقابل $${liqInfo.totalRefund.toLocaleString()} ($${liqInfo.capExRefund.toLocaleString()} رأس مال + $${liqInfo.stockSalvage.toLocaleString()} تصفية مخزون 50%)`
-                              : `Liquidate for $${liqInfo.totalRefund.toLocaleString()} ($${liqInfo.capExRefund.toLocaleString()} CapEx + $${liqInfo.stockSalvage.toLocaleString()} 50% stock salvage)`
+                              ? `تصفية مقابل $${liqInfo.totalRefund.toLocaleString('en-US')} ($${liqInfo.capExRefund.toLocaleString('en-US')} رأس مال + $${liqInfo.stockSalvage.toLocaleString('en-US')} تصفية مخزون 50%)`
+                              : `Liquidate for $${liqInfo.totalRefund.toLocaleString('en-US')} ($${liqInfo.capExRefund.toLocaleString('en-US')} CapEx + $${liqInfo.stockSalvage.toLocaleString('en-US')} 50% stock salvage)`
                             : isAr
-                            ? `تصفية مقابل $${liqInfo.totalRefund.toLocaleString()}`
-                            : `Liquidate for $${liqInfo.totalRefund.toLocaleString()}`
+                            ? `تصفية مقابل $${liqInfo.totalRefund.toLocaleString('en-US')}`
+                            : `Liquidate for $${liqInfo.totalRefund.toLocaleString('en-US')}`
                         }
                         className={`min-h-[38px] sm:min-h-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold border cursor-pointer transition disabled:opacity-30 ${
                           confirmAssetId === asset.id
@@ -443,8 +443,8 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                         <Trash2 className="w-3.5 h-3.5" />
                         {confirmAssetId === asset.id
                           ? isAr
-                            ? `تأكيد (+$${liqInfo.totalRefund.toLocaleString()})؟`
-                            : `Confirm (+$${liqInfo.totalRefund.toLocaleString()})?`
+                            ? `تأكيد (+$${liqInfo.totalRefund.toLocaleString('en-US')})؟`
+                            : `Confirm (+$${liqInfo.totalRefund.toLocaleString('en-US')})?`
                           : isAr
                           ? 'تصفية (55%)'
                           : 'Sell (55%)'}
@@ -865,7 +865,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                     </div>
                     <div className="text-end shrink-0">
                       <span className="font-mono font-bold text-emerald-400 block">
-                        ${buildCapExInfo.cost.toLocaleString()}
+                        ${buildCapExInfo.cost.toLocaleString('en-US')}
                       </span>
                       {buildCapExInfo.existingCopies > 0 && (
                         <span className="text-[10px] font-mono text-orange-300">
@@ -888,7 +888,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                       {isAr ? 'التكلفة/وحدة:' : 'Unit Cost:'} ~${estUnitCost}
                     </span>
                     <span className={buildCapExInfo.existingCopies > 0 ? 'text-orange-300' : ''}>
-                      {isAr ? 'تشغيل:' : 'OpEx:'} ${effectiveNextOpEx.toLocaleString()}/d
+                      {isAr ? 'تشغيل:' : 'OpEx:'} ${effectiveNextOpEx.toLocaleString('en-US')}/d
                       {buildCapExInfo.existingCopies > 0 && (
                         <span className="text-[10px] opacity-85">
                           {' '}({isAr ? `×${nextDupOpExMult} وتزيد النسخ القائمة` : `×${nextDupOpExMult}, raises existing copies`})
@@ -911,8 +911,8 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                   <div className="flex items-center gap-1.5 text-[11px] text-amber-400 font-semibold pt-2 border-t border-zinc-800">
                     <Lock className="w-3.5 h-3.5 shrink-0" />
                     {isAr
-                      ? `يتطلب ثروة $${bp.unlockNetWorth.toLocaleString()} + واجهة Lv.${bp.unlockFrontLevel + 1}`
-                      : `Requires $${bp.unlockNetWorth.toLocaleString()} Net Worth + Front Lv.${bp.unlockFrontLevel + 1}`}
+                      ? `يتطلب ثروة $${bp.unlockNetWorth.toLocaleString('en-US')} + واجهة Lv.${bp.unlockFrontLevel + 1}`
+                      : `Requires $${bp.unlockNetWorth.toLocaleString('en-US')} Net Worth + Front Lv.${bp.unlockFrontLevel + 1}`}
                   </div>
                 ) : (
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-zinc-800">

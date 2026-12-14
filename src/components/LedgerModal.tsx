@@ -1013,7 +1013,7 @@ export const LedgerModal: React.FC<Props> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div {...dragHandleProps} title="Drag header to move (double-click to recenter)" className="flex items-center justify-between gap-3 px-4 py-3 border-b border-zinc-800 bg-zinc-900/95 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
+        <div {...dragHandleProps} title={isAr ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)' : 'Drag header to move (double-click to recenter)'} className="flex items-center justify-between gap-3 px-4 py-3 border-b border-zinc-800 bg-zinc-900/95 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
           <div className="flex items-center gap-2.5 min-w-0">
             <GripHorizontal className="hidden md:block w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
             <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 flex items-center justify-center shrink-0">

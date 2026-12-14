@@ -335,7 +335,7 @@ export const BankTransferModal: React.FC<Props> = ({
                   {isAr ? 'المتاح' : 'Available'}
                 </div>
                 <div className={`text-sm font-black ${fromMeta.accentText}`}>
-                  ${sourceBalance.toLocaleString()}
+                  ${sourceBalance.toLocaleString('en-US')}
                 </div>
               </div>
             </div>
@@ -423,7 +423,7 @@ export const BankTransferModal: React.FC<Props> = ({
                       </span>
                       {!dest.locked && (
                         <div className="text-[10px] text-zinc-500 mt-1">
-                          ${meta.balance.toLocaleString()}
+                          ${meta.balance.toLocaleString('en-US')}
                         </div>
                       )}
                     </div>
@@ -448,7 +448,7 @@ export const BankTransferModal: React.FC<Props> = ({
                 {isAr ? 'مبلغ التحويل ($)' : 'Transfer Amount ($)'}
               </label>
               <span className="font-mono text-zinc-500">
-                {isAr ? 'الحد الأقصى:' : 'Max:'} ${sourceBalance.toLocaleString()}
+                {isAr ? 'الحد الأقصى:' : 'Max:'} ${sourceBalance.toLocaleString('en-US')}
               </span>
             </div>
 
@@ -492,7 +492,7 @@ export const BankTransferModal: React.FC<Props> = ({
                 {isAr ? 'المبلغ المُرسل:' : 'Transfer Amount:'}
               </span>
               <span className="text-zinc-200 font-bold">
-                ${clampedAmt.toLocaleString()}
+                ${clampedAmt.toLocaleString('en-US')}
               </span>
             </div>
             <div className="flex justify-between text-zinc-400">
@@ -502,7 +502,7 @@ export const BankTransferModal: React.FC<Props> = ({
                   : `Wire Fee (${Math.round(activeDest.feeRate * 100)}%):`}
               </span>
               <span className={feeAmt > 0 ? 'text-amber-300 font-bold' : 'text-emerald-400'}>
-                {feeAmt > 0 ? `-$${feeAmt.toLocaleString()}` : '$0'}
+                {feeAmt > 0 ? `-$${feeAmt.toLocaleString('en-US')}` : '$0'}
               </span>
             </div>
             <div className="h-px bg-zinc-800 my-1" />
@@ -511,7 +511,7 @@ export const BankTransferModal: React.FC<Props> = ({
                 {isAr ? `يصل إلى ${toMeta.nameAr}:` : `Credited to ${toMeta.nameEn}:`}
               </span>
               <span className="text-emerald-400 font-black text-sm">
-                {netAmt > 0 ? `+$${netAmt.toLocaleString()}` : '$0'}
+                {netAmt > 0 ? `+$${netAmt.toLocaleString('en-US')}` : '$0'}
               </span>
             </div>
           </div>
@@ -522,8 +522,8 @@ export const BankTransferModal: React.FC<Props> = ({
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
                 {isAr
-                  ? `تقرير CTR مصرفي: إيداع $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString()}+ نقدًا دفعة واحدة يرفع الشك المالي +${BANK_CONSTANTS.ctrSuspicionBump}% (قسّم الإيداع تحت $25K لتفاديه).`
-                  : `Bank CTR Alert: Cash deposits of $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString()}+ add +${BANK_CONSTANTS.ctrSuspicionBump}% Audit Suspicion (split under $25K to avoid).`}
+                  ? `تقرير CTR مصرفي: إيداع $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')}+ نقدًا دفعة واحدة يرفع الشك المالي +${BANK_CONSTANTS.ctrSuspicionBump}% (قسّم الإيداع تحت $25K لتفاديه).`
+                  : `Bank CTR Alert: Cash deposits of $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')}+ add +${BANK_CONSTANTS.ctrSuspicionBump}% Audit Suspicion (split under $25K to avoid).`}
               </span>
             </div>
           )}
@@ -544,8 +544,8 @@ export const BankTransferModal: React.FC<Props> = ({
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {isAr
-                  ? `الحد الأدنى لهذا التحويل هو $${activeDest.minAmount.toLocaleString()}.`
-                  : `Minimum amount for this wire is $${activeDest.minAmount.toLocaleString()}.`}
+                  ? `الحد الأدنى لهذا التحويل هو $${activeDest.minAmount.toLocaleString('en-US')}.`
+                  : `Minimum amount for this wire is $${activeDest.minAmount.toLocaleString('en-US')}.`}
               </span>
             </div>
           )}

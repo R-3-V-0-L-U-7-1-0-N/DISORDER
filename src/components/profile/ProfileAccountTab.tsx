@@ -521,7 +521,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
               ? 'ملفك وإنجازاتك وقاعة المشاهير متزامنة سحابيًا عبر Supabase. عند تسجيل الخروج يُعاد الجهاز إلى وضع ضيف نظيف لحماية بياناتك.'
               : 'Your Boss profile, achievements & Hall of Fame are cloud-synced via Supabase. Signing out resets local profile data cleanly to prevent cross-account leakage.'
             : isAr
-            ? 'يمكنك اللعب فورًا كضيف (Guest). عند ربط حسابك بـ Google أو Discord أو @Username & Password (بدون إيميل)، يُرقّى نفس ملفك ويُحفظ سحابيًا عبر PC وAndroid.'
+            ? 'يمكنك اللعب فورًا كضيف (Guest). عند ربط حسابك بـ Google أو Discord أو @Username & Password (بدون بريد إلكتروني)، يُرقّى نفس ملفك ويُحفظ سحابيًا عبر PC وAndroid.'
             : 'Play immediately as a Guest. Link via Google, Discord, or @Username & Password (no email needed) to upgrade this exact profile and sync across PC & Android.'}
         </p>
         {isLinkedAccount && cloudAuth && (
@@ -625,7 +625,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-zinc-300">
                 {isAr
-                  ? 'أو الدخول بـ @Username وكلمة مرور (بدون إيميل)'
+                  ? 'أو الدخول بـ @Username وكلمة مرور (بدون بريد إلكتروني)'
                   : 'Or use @Username & Password (No Email Needed)'}
               </span>
               <div className="inline-flex rounded-lg bg-zinc-950 border border-zinc-800 p-0.5 text-[10px] font-bold">

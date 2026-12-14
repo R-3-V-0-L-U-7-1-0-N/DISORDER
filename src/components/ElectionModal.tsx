@@ -377,7 +377,7 @@ export const ElectionModal: React.FC<Props> = ({
                       {isAr ? r.nameAr : r.nameEn}
                     </div>
                     <div className="text-[10px] text-zinc-400 font-mono">
-                      ${r.netWorth.toLocaleString()}
+                      ${r.netWorth.toLocaleString('en-US')}
                     </div>
                   </div>
                   <span className="text-[11px] text-amber-400 font-bold">

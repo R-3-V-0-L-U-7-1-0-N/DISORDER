@@ -570,8 +570,8 @@ export function applySandboxAction(
           heat: Math.min(100, state.heat + 15),
         },
         'danger',
-        `[Sandbox] تفتيش ضريبي مُحاكى! غرامة $${fine.toLocaleString()} و+15% Heat.`,
-        `[Sandbox] Simulated Financial Audit! Fined $${fine.toLocaleString()} & +15% Heat.`
+        `[Sandbox] تفتيش ضريبي مُحاكى! غرامة $${fine.toLocaleString('en-US')} و+15% Heat.`,
+        `[Sandbox] Simulated Financial Audit! Fined $${fine.toLocaleString('en-US')} & +15% Heat.`
       );
     }
 
@@ -904,15 +904,15 @@ export function applySandboxAction(
         return awardReputation(
           state,
           amt,
-          `[Sandbox] حقن +${amt.toLocaleString()} RP`,
-          `[Sandbox] Injected +${amt.toLocaleString()} RP`,
+          `[Sandbox] حقن +${amt.toLocaleString('en-US')} RP`,
+          `[Sandbox] Injected +${amt.toLocaleString('en-US')} RP`,
           { skipDiffMult: true }
         );
       }
       return penalizeReputation(state, {
         flatPenalty: Math.abs(amt),
-        reasonAr: `[Sandbox] خصم -${Math.abs(amt).toLocaleString()} RP`,
-        reasonEn: `[Sandbox] Deducted -${Math.abs(amt).toLocaleString()} RP`,
+        reasonAr: `[Sandbox] خصم -${Math.abs(amt).toLocaleString('en-US')} RP`,
+        reasonEn: `[Sandbox] Deducted -${Math.abs(amt).toLocaleString('en-US')} RP`,
       });
     }
 
@@ -1640,7 +1640,7 @@ export function runSandboxDiagnostics(
     severity: boundsOk ? 'pass' : 'fail',
     labelAr: 'حدود الحرارة والشك والولاء (0–100%)',
     labelEn: 'Heat / Suspicion / Loyalty Bounds',
-    detailAr: `Heat=${state.heat}% • Susp=${state.suspicion}% • Loy=${g.loyalty}%`,
+    detailAr: `الحرارة=${state.heat}% • الشك=${state.suspicion}% • الولاء=${g.loyalty}%`,
     detailEn: `Heat=${state.heat}% • Susp=${state.suspicion}% • Loy=${g.loyalty}%`,
   });
 
