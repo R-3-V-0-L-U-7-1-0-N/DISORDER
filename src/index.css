@@ -237,3 +237,85 @@
 [dir="rtl"] .bl-toast-drain {
   transform-origin: right center;
 }
+
+/* ==================== PRESTIGE FRAMES & BOSS TITLE NAMEPLATES (v3.5.0) ==================== */
+@keyframes bl-frame-shimmer {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(245, 185, 66, 0.35)) brightness(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.72)) brightness(1.16);
+  }
+}
+
+@keyframes bl-frame-ember {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px rgba(225, 29, 72, 0.45)) brightness(1);
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.78)) brightness(1.15);
+  }
+}
+
+@keyframes bl-frame-prism {
+  0%, 100% {
+    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.48)) hue-rotate(0deg);
+  }
+  50% {
+    filter: drop-shadow(0 0 11px rgba(192, 132, 252, 0.72)) hue-rotate(24deg);
+  }
+}
+
+@keyframes bl-frame-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.38));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.75));
+  }
+}
+
+@keyframes bl-title-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.bl-frame-shimmer {
+  animation: bl-frame-shimmer 3.2s ease-in-out infinite;
+}
+
+.bl-frame-ember {
+  animation: bl-frame-ember 2.6s ease-in-out infinite;
+}
+
+.bl-frame-prism {
+  animation: bl-frame-prism 4.4s ease-in-out infinite;
+}
+
+.bl-frame-pulse {
+  animation: bl-frame-pulse 3s ease-in-out infinite;
+}
+
+.bl-title-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  animation: bl-title-sheen 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bl-frame-shimmer,
+  .bl-frame-ember,
+  .bl-frame-prism,
+  .bl-frame-pulse,
+  .bl-title-sheen::after {
+    animation: none;
+  }
+}

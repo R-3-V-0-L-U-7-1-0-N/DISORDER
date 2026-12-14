@@ -4,6 +4,8 @@ import {
   AVATAR_MAP,
   PROFILE_ACHIEVEMENTS,
   PROFILE_AVATARS,
+  PROFILE_FRAMES,
+  PROFILE_TITLES,
   getAchievementCosmeticRewards,
 } from '../../data/profileCatalog';
 import { GAME_UPDATES, LATEST_GAME_UPDATE } from '../../data/updates';
@@ -20,6 +22,7 @@ import {
   importProfileJson,
 } from '../../utils/profileManager';
 import { AchievementToast } from '../AchievementToast';
+import { BossTitleBadge } from '../BossTitleBadge';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { ProfileModal } from '../ProfileModal';
 
@@ -161,6 +164,33 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(idHtml).toContain('data-career-xp-bar="true"');
     expect(idHtml).toContain('data-copy-boss-card-btn="true"');
     expect(idHtml).toContain('data-avatar-category-filters="true"');
+    expect(idHtml).toContain('data-title-tier-filters="true"');
+    expect(idHtml).toContain('data-frame-tier-filters="true"');
+
+    // v3.5.0: Verify 24 Sculpted Frames (10 Free, 6 Earned, 8 Premium) & 24 Flanked Titles (10 Free, 8 Earned, 6 Premium)
+    expect(PROFILE_FRAMES.length).toBe(24);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'free').length).toBe(10);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(6);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(8);
+
+    const frameSvgs = PROFILE_FRAMES.map((f) => {
+      const h = renderToStaticMarkup(<ProfileAvatar avatarId="noir_fedora" frameId={f.id} size="md" />);
+      const m = h.match(/<svg[^>]*data-frame-art=[^>]*>([\s\S]*?)<\/svg>/);
+      return m ? m[1].replace(/blf-[ma]-[^")]+/g, 'ID') : '';
+    });
+    expect(new Set(frameSvgs).size).toBe(24);
+
+    expect(PROFILE_TITLES.length).toBe(24);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(10);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'earned').length).toBe(8);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'premium').length).toBe(6);
+
+    const titleHtml = renderToStaticMarkup(
+      <BossTitleBadge title={PROFILE_TITLES.find((t) => t.id === 'godfather_elect')!} lang="en" size="md" />
+    );
+    expect(titleHtml).toContain('data-boss-title="godfather_elect"');
+    expect(titleHtml).toContain('data-title-emblem="laurel"');
+    expect(titleHtml).toContain('-scale-x-100');
 
     const careerHtml = renderToStaticMarkup(
       <ProfileModal
@@ -214,7 +244,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.4.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.5.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

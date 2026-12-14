@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.4.0',
+    version: 'v3.5.0',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: '24 إطارًا منحوتًا (Sculpted Frames) و24 لقب زعيم مزين برموز متناظرة',
+    titleEn: '24 Sculpted Prestige Frames & 24 Flanked Boss Title Nameplates',
+    summaryAr:
+      'استبدال الإطارات اللونية البسيطة بـ 24 إطارًا منحوتًا بهندسات حقيقية (مربعات مشطوفة، سداسية، دروع، دوائر باروكية، وتيجان) مع حركة ضوئية لـ 8 إطارات Premium، وتوسيع الألقاب إلى 24 لوحة شرف مزينة برموز متناظرة يمينًا ويسارًا مع فلاتر عرض سريعة.',
+    summaryEn:
+      'Replaced basic colored borders with 24 handcrafted sculptural vector frames (beveled Art Deco, hexagonal armor, shields, brass compasses, baroque crowns & animated Premium halos) and expanded Boss Titles to 24 flanked ornamental nameplates with symmetrical left/right emblems.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: '24 إطارًا منحوتًا بهندسات متميزة: 10 إطارات مجانية (آرت ديكو، تروس وبستوني، خزنة زيورخ، بوصلة، طاولة رهانات، نيون، ماهوجني) + 6 إطارات بالإنجازات (درع الأيرون مان السداسي، تاج المجلس، نصل الشبح، سلاسل الكارتيل، ختم الاحتكار، عرش R10) + 8 إطارات Premium متحركة.',
+        en: '24 Handcrafted Sculpted Frames: 10 Free (Art Deco, Brass Gears, Zurich Vault, Harbor Compass, High-Roller, Midnight Neon, Mahogany) + 6 Achievement Earned (Hex Ironman, Commission Crown, Ghost Blade, Cartel Chains, Monopoly Medallion, R10 Sovereign) + 8 Animated Premium Halos.',
+      },
+      {
+        kind: 'feature',
+        ar: '24 لقب زعيم مزين برموز متناظرة (BossTitleBadge): 10 ألقاب مجانية + 8 ألقاب إنجاز + 6 لوحات شرف Premium، كل لقب محاط برمز مطابق من اليمين واليسار (أغصان غار، دروع، خناجر، بستوني، تيجان، موازين، مفاتيح، وجمر) مع لمعة معدنية ودمج مباشر في شاشة نهاية الجولة.',
+        en: '24 Flanked Boss Title Nameplates: 10 Free + 8 Earned + 6 Mythic Premium plates, each symmetrically flanked left & right with bespoke vector emblems (laurel wings, shields, daggers, spades, crowns, scales, keys & flames), showcased across Profile and Game Over screens.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'فلاتر ذكية ومعاينة حية: شريط تصفية فوري لكل من الألقاب والإطارات (الكل / مجاني / بالإنجازات / Premium) مع قص هندسي مطابق لشكل كل إطار واحترام إعداد prefers-reduced-motion.',
+        en: 'Smart Filters & Geometric Masking: Instant tier filters for both Titles and Frames, exact silhouette clip-path masking per frame shape, and full prefers-reduced-motion accessibility support.',
+      },
+    ],
+  },
+  {
+    version: 'v3.4.0',
+    date: '2026-12-14',
+    badgeAr: 'معرض الصور',
+    badgeEn: 'AVATARS ART',
     titleAr: 'معرض صور الزعيم الفني (36 بورتريه Mafia Noir مرسوم) وفلاتر الهوية',
     titleEn: 'Boss Portraits Art Collection (36 Illustrated Mafia Noir Avatars) & Gallery Filters',
     summaryAr:

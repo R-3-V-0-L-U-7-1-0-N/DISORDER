@@ -4,6 +4,8 @@ import {
   ACHIEVEMENT_MAP,
   AVATAR_CATEGORIES,
   AvatarCategory,
+  COSMETIC_TIER_FILTERS,
+  CosmeticTier,
   PROFILE_AVATARS,
   PROFILE_FRAMES,
   PROFILE_TITLES,
@@ -18,6 +20,7 @@ import {
   getDisplayHandle,
   sanitizeCharacterName,
 } from '../../utils/profileManager';
+import { BossTitleBadge } from '../BossTitleBadge';
 import { ProfileAvatar } from '../ProfileAvatar';
 
 interface ProfileIdentityTabProps {
@@ -42,6 +45,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
+  const [titleFilter, setTitleFilter] = useState<'all' | CosmeticTier>('all');
+  const [frameFilter, setFrameFilter] = useState<'all' | CosmeticTier>('all');
 
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const displayedAvatarId = previewAvatarId || profile.avatarId;
@@ -54,6 +59,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     avatarCategory === 'all'
       ? PROFILE_AVATARS
       : PROFILE_AVATARS.filter((av) => av.category === avatarCategory);
+  const filteredTitles =
+    titleFilter === 'all'
+      ? PROFILE_TITLES
+      : PROFILE_TITLES.filter((t) => t.tier === titleFilter);
+  const filteredFrames =
+    frameFilter === 'all'
+      ? PROFILE_FRAMES
+      : PROFILE_FRAMES.filter((f) => f.tier === frameFilter);
 
   const handleSaveCharacterName = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -94,11 +107,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 {sanitizeCharacterName(charNameInput)}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${displayedTitle.colorClass}`}
-                >
-                  {isAr ? displayedTitle.labelAr : displayedTitle.labelEn}
-                </span>
+                <BossTitleBadge title={displayedTitle} lang={lang} size="md" />
                 <span className="text-[11px] font-mono text-zinc-400">
                   {getDisplayHandle(profile)}
                 </span>
@@ -292,14 +301,34 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
       </div>
 
-      {/* Titles (Live Preview + explicit achievement unlock names) & Portrait Frames */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-            {isAr ? 'الألقاب (Titles — اضغط للمعاينة أو التفعيل)' : 'Boss Titles (Tap to Equip or Preview)'}
-          </h3>
-          <div className="space-y-1.5">
-            {PROFILE_TITLES.map((t) => {
+      {/* Sculpted Prestige Frames (24) & Flanked Boss Title Nameplates (24) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Titles Gallery (24 Flanked Nameplates) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+              {isAr ? 'ألقاب الزعيم المزينة (24 لقبًا)' : 'Flanked Boss Titles (24)'}
+            </h3>
+            <div className="flex flex-wrap gap-1" data-title-tier-filters="true">
+              {COSMETIC_TIER_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setTitleFilter(f.id)}
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                    titleFilter === f.id
+                      ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {isAr ? f.ar : f.en}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="max-h-[360px] overflow-y-auto overscroll-contain pe-1 space-y-1.5">
+            {filteredTitles.map((t) => {
               const unlocked = isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements);
               const selected = profile.titleId === t.id;
               const isPreviewing = previewTitleId === t.id;
@@ -322,20 +351,18 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       setPreviewTitleId((p) => (p === t.id ? null : t.id));
                     }
                   }}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-start cursor-pointer transition ${
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-start cursor-pointer transition ${
                     selected
                       ? 'bg-amber-500/15 border-amber-400/70'
                       : isPreviewing
                       ? 'bg-sky-500/15 border-sky-400/70'
                       : unlocked
                       ? 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
-                      : 'bg-zinc-950/60 border-white/[0.05] opacity-85 hover:border-white/20'
+                      : 'bg-zinc-950/60 border-white/[0.05] opacity-90 hover:border-white/20'
                   }`}
                 >
-                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${t.colorClass}`}>
-                    {isAr ? t.labelAr : t.labelEn}
-                  </span>
-                  <span className="text-[10px] font-mono text-zinc-400 inline-flex items-center gap-1 min-w-0">
+                  <BossTitleBadge title={t} lang={lang} size="sm" className="max-w-[65%]" />
+                  <span className="text-[10px] font-mono text-zinc-400 inline-flex items-center gap-1 min-w-0 shrink-0">
                     {t.tier === 'premium' ? (
                       <>
                         <Crown className="w-3 h-3 text-amber-400 shrink-0" />
@@ -344,7 +371,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     ) : !unlocked ? (
                       <>
                         <Lock className="w-3 h-3 shrink-0" />
-                        <span className="truncate max-w-[130px]">
+                        <span className="truncate max-w-[115px]">
                           {reqAch ? (isAr ? reqAch.titleAr : reqAch.titleEn) : isAr ? 'إنجاز' : 'Achievement'}
                         </span>
                       </>
@@ -360,12 +387,32 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-            {isAr ? 'إطارات الشارة (Frames)' : 'Portrait Frames'}
-          </h3>
-          <div className="grid grid-cols-2 gap-2">
-            {PROFILE_FRAMES.map((fr) => {
+        {/* Sculpted Frames Gallery (24 Bespoke Vector Frames) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+              {isAr ? 'الإطارات المنحوتة (24 إطارًا)' : 'Sculpted Frames (24)'}
+            </h3>
+            <div className="flex flex-wrap gap-1" data-frame-tier-filters="true">
+              {COSMETIC_TIER_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFrameFilter(f.id)}
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                    frameFilter === f.id
+                      ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {isAr ? f.ar : f.en}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="max-h-[360px] overflow-y-auto overscroll-contain pe-1 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {filteredFrames.map((fr) => {
               const unlocked = isCosmeticUnlocked(fr, profile.unlockedAchievements, profile.entitlements);
               const selected = profile.frameId === fr.id;
               const isPreviewing = previewFrameId === fr.id;
@@ -388,7 +435,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       setPreviewFrameId((p) => (p === fr.id ? null : fr.id));
                     }
                   }}
-                  className={`rounded-xl border p-3 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
+                  className={`rounded-xl border p-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition ${
                     selected
                       ? 'bg-amber-500/15 border-amber-400/70'
                       : isPreviewing
@@ -396,8 +443,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       : 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
                   }`}
                 >
-                  <ProfileAvatar avatarId={displayedAvatarId} frameId={fr.id} size="sm" />
-                  <div className="font-bold text-[11px] text-zinc-100">
+                  <ProfileAvatar avatarId={displayedAvatarId} frameId={fr.id} size="md" />
+                  <div className="font-bold text-[10px] text-zinc-100 leading-tight line-clamp-1">
                     {isAr ? fr.nameAr : fr.nameEn}
                   </div>
                   <div className="text-[9px] font-mono text-zinc-400 truncate max-w-full">

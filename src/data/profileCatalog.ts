@@ -18,26 +18,79 @@ export interface ProfileAvatarItem {
   priceLabel?: string;
 }
 
+export type TitleEmblemId =
+  | 'deco_dash'
+  | 'diamond'
+  | 'chevron'
+  | 'spade'
+  | 'dagger'
+  | 'shield'
+  | 'laurel'
+  | 'crown'
+  | 'crosshair'
+  | 'scales'
+  | 'skull'
+  | 'key'
+  | 'flame'
+  | 'prism'
+  | 'anchor'
+  | 'vault';
+
+export type TitlePlateStyle = 'standard' | 'beveled' | 'ornate' | 'mythic';
+
 export interface ProfileTitleItem {
   id: string;
   tier: CosmeticTier;
   labelAr: string;
   labelEn: string;
   colorClass: string;
+  emblem: TitleEmblemId;
+  emblemHex: string;
+  plateStyle: TitlePlateStyle;
   requiredAchievementId?: string;
   skuId?: string;
   priceLabel?: string;
 }
+
+export type FrameShape = 'square' | 'chamfer' | 'hex' | 'shield' | 'circle';
+export type FrameAnimation = 'none' | 'shimmer' | 'ember' | 'prism' | 'pulse';
 
 export interface ProfileFrameItem {
   id: string;
   tier: CosmeticTier;
   nameAr: string;
   nameEn: string;
+  shape: FrameShape;
+  primaryHex: string;
+  secondaryHex: string;
+  glowHex?: string;
+  animation?: FrameAnimation;
   ringClass: string;
   requiredAchievementId?: string;
   skuId?: string;
   priceLabel?: string;
+}
+
+export const COSMETIC_TIER_FILTERS: readonly { id: 'all' | CosmeticTier; ar: string; en: string }[] = [
+  { id: 'all', ar: 'الكل', en: 'All' },
+  { id: 'free', ar: 'مجاني', en: 'Free' },
+  { id: 'earned', ar: 'بالإنجازات', en: 'Earned' },
+  { id: 'premium', ar: 'Premium', en: 'Premium' },
+];
+
+export function getFrameClipPath(shape: FrameShape): string | undefined {
+  switch (shape) {
+    case 'chamfer':
+      return 'polygon(14% 0%, 86% 0%, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0% 86%, 0% 14%)';
+    case 'hex':
+      return 'polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%)';
+    case 'shield':
+      return 'polygon(10% 4%, 90% 4%, 96% 18%, 92% 62%, 50% 98%, 8% 62%, 4% 18%)';
+    case 'circle':
+      return 'circle(47% at 50% 50%)';
+    default:
+      return undefined;
+  }
 }
 
 export interface ProfileAchievementDef {
@@ -518,33 +571,118 @@ export const PROFILE_AVATARS: readonly ProfileAvatarItem[] = [
 ];
 
 export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
+  // ================= 10 FREE BOSS TITLES =================
   {
     id: 'street_dealer',
     tier: 'free',
     labelAr: 'تاجر الشارع',
     labelEn: 'Street Dealer',
-    colorClass: 'text-zinc-300 border-zinc-700 bg-zinc-900/90',
+    colorClass: 'text-zinc-200 border-zinc-600/80 bg-zinc-900/95',
+    emblem: 'deco_dash',
+    emblemHex: '#a1a1aa',
+    plateStyle: 'standard',
   },
   {
     id: 'shadow_broker',
     tier: 'free',
     labelAr: 'سمسار الظل',
     labelEn: 'Shadow Broker',
-    colorClass: 'text-sky-300 border-sky-500/40 bg-sky-950/40',
+    colorClass: 'text-sky-200 border-sky-500/45 bg-sky-950/60',
+    emblem: 'diamond',
+    emblemHex: '#38bdf8',
+    plateStyle: 'beveled',
   },
   {
     id: 'night_runner',
     tier: 'free',
     labelAr: 'عدّاء الليل',
     labelEn: 'Night Runner',
-    colorClass: 'text-emerald-300 border-emerald-500/40 bg-emerald-950/40',
+    colorClass: 'text-emerald-200 border-emerald-500/45 bg-emerald-950/55',
+    emblem: 'chevron',
+    emblemHex: '#34d399',
+    plateStyle: 'beveled',
   },
+  {
+    id: 'midnight_fixer',
+    tier: 'free',
+    labelAr: 'مُصلّح منتصف الليل',
+    labelEn: 'Midnight Fixer',
+    colorClass: 'text-amber-200 border-amber-500/45 bg-zinc-900/95',
+    emblem: 'key',
+    emblemHex: '#f5b942',
+    plateStyle: 'beveled',
+  },
+  {
+    id: 'harbor_smuggler',
+    tier: 'free',
+    labelAr: 'مهرّب الميناء',
+    labelEn: 'Harbor Smuggler',
+    colorClass: 'text-cyan-200 border-cyan-500/45 bg-slate-950/85',
+    emblem: 'anchor',
+    emblemHex: '#22d3ee',
+    plateStyle: 'standard',
+  },
+  {
+    id: 'velvet_accountant',
+    tier: 'free',
+    labelAr: 'محاسب السجل',
+    labelEn: 'Night Accountant',
+    colorClass: 'text-stone-200 border-amber-500/40 bg-stone-950/90',
+    emblem: 'scales',
+    emblemHex: '#d6a46c',
+    plateStyle: 'beveled',
+  },
+  {
+    id: 'high_roller',
+    tier: 'free',
+    labelAr: 'لاعب الرهانات الكبرى',
+    labelEn: 'High Roller',
+    colorClass: 'text-rose-200 border-rose-500/45 bg-rose-950/45',
+    emblem: 'spade',
+    emblemHex: '#fb7185',
+    plateStyle: 'beveled',
+  },
+  {
+    id: 'iron_enforcer',
+    tier: 'free',
+    labelAr: 'منفّذ النقابة',
+    labelEn: 'Syndicate Enforcer',
+    colorClass: 'text-red-200 border-red-500/45 bg-zinc-950/90',
+    emblem: 'crosshair',
+    emblemHex: '#ef4444',
+    plateStyle: 'standard',
+  },
+  {
+    id: 'neon_operator',
+    tier: 'free',
+    labelAr: 'عميل النيون',
+    labelEn: 'Neon Operator',
+    colorClass: 'text-teal-200 border-teal-400/50 bg-teal-950/50',
+    emblem: 'prism',
+    emblemHex: '#2dd4bf',
+    plateStyle: 'beveled',
+  },
+  {
+    id: 'made_man',
+    tier: 'free',
+    labelAr: 'عضو العائلة',
+    labelEn: 'Made Man',
+    colorClass: 'text-amber-100 border-amber-400/45 bg-zinc-900/95',
+    emblem: 'laurel',
+    emblemHex: '#eab308',
+    plateStyle: 'beveled',
+  },
+
+  // ================= 8 EARNED PRESTIGE TITLES =================
   {
     id: 'the_ghost',
     tier: 'earned',
     labelAr: 'الشبح غير المرئي',
     labelEn: 'The Ghost',
-    colorClass: 'text-teal-200 border-teal-400/50 bg-teal-950/50',
+    colorClass: 'text-teal-100 border-teal-400/60 bg-gradient-to-r from-slate-950 via-teal-950/80 to-slate-950',
+    emblem: 'dagger',
+    emblemHex: '#5eead4',
+    plateStyle: 'ornate',
     requiredAchievementId: 'ghost_operator',
   },
   {
@@ -552,7 +690,10 @@ export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
     tier: 'earned',
     labelAr: 'زعيم الكارتيل',
     labelEn: 'Cartel Boss',
-    colorClass: 'text-amber-200 border-amber-400/55 bg-amber-950/50',
+    colorClass: 'text-amber-100 border-amber-400/65 bg-gradient-to-r from-zinc-950 via-amber-950/70 to-zinc-950',
+    emblem: 'crown',
+    emblemHex: '#fbbf24',
+    plateStyle: 'ornate',
     requiredAchievementId: 'cartel_boss_rank',
   },
   {
@@ -560,7 +701,10 @@ export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
     tier: 'earned',
     labelAr: 'عرّاب المجلس',
     labelEn: 'Commission Godfather',
-    colorClass: 'text-amber-300 border-amber-400/65 bg-amber-900/40',
+    colorClass: 'text-amber-200 border-amber-300/80 bg-gradient-to-r from-amber-950/90 via-zinc-950 to-amber-950/90',
+    emblem: 'laurel',
+    emblemHex: '#fcd34d',
+    plateStyle: 'mythic',
     requiredAchievementId: 'godfather_chair',
   },
   {
@@ -568,15 +712,67 @@ export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
     tier: 'earned',
     labelAr: 'أيرون مان صافي',
     labelEn: 'Pure Ironman',
-    colorClass: 'text-emerald-200 border-emerald-400/60 bg-emerald-950/60',
+    colorClass: 'text-emerald-100 border-emerald-400/75 bg-gradient-to-r from-emerald-950/90 via-zinc-950 to-emerald-950/90',
+    emblem: 'shield',
+    emblemHex: '#34d399',
+    plateStyle: 'ornate',
     requiredAchievementId: 'pure_ironman_seal',
   },
+  {
+    id: 'last_don_standing',
+    tier: 'earned',
+    labelAr: 'سيد حرب الكارتيلات',
+    labelEn: 'Last Don Standing',
+    colorClass: 'text-rose-100 border-rose-500/70 bg-gradient-to-r from-rose-950/90 via-zinc-950 to-rose-950/90',
+    emblem: 'skull',
+    emblemHex: '#fb7185',
+    plateStyle: 'ornate',
+    requiredAchievementId: 'cartel_war_victor',
+  },
+  {
+    id: 'market_monopolist',
+    tier: 'earned',
+    labelAr: 'محتكر الأسواق',
+    labelEn: 'Market Monopolist',
+    colorClass: 'text-yellow-100 border-yellow-400/65 bg-gradient-to-r from-zinc-950 via-yellow-950/65 to-zinc-950',
+    emblem: 'scales',
+    emblemHex: '#facc15',
+    plateStyle: 'ornate',
+    requiredAchievementId: 'city_monopolist',
+  },
+  {
+    id: 'shadow_mole',
+    tier: 'earned',
+    labelAr: 'شبح الفيدرالي',
+    labelEn: 'Bureau Phantom',
+    colorClass: 'text-indigo-100 border-indigo-400/65 bg-gradient-to-r from-slate-950 via-indigo-950/80 to-slate-950',
+    emblem: 'key',
+    emblemHex: '#818cf8',
+    plateStyle: 'ornate',
+    requiredAchievementId: 'fbi_mole_master',
+  },
+  {
+    id: 'shadow_sovereign',
+    tier: 'earned',
+    labelAr: 'سيّد الظل (R10)',
+    labelEn: 'Shadow Sovereign',
+    colorClass: 'text-amber-200 border-amber-300/85 bg-gradient-to-r from-zinc-950 via-amber-950/80 to-zinc-950',
+    emblem: 'crown',
+    emblemHex: '#f5b942',
+    plateStyle: 'mythic',
+    requiredAchievementId: 'shadow_sovereign_r10',
+  },
+
+  // ================= 6 PREMIUM LUXURY NAMEPLATES =================
   {
     id: 'untouchable_don',
     tier: 'premium',
     labelAr: 'العرّاب الذي لا يُمس',
     labelEn: 'Untouchable Don',
-    colorClass: 'text-amber-200 border-amber-300/75 bg-gradient-to-r from-amber-950/80 to-rose-950/70',
+    colorClass: 'text-amber-100 border-amber-300/85 bg-gradient-to-r from-amber-950/90 via-stone-950 to-rose-950/80',
+    emblem: 'spade',
+    emblemHex: '#fcd34d',
+    plateStyle: 'mythic',
     skuId: 'bl_title_untouchable_don',
     priceLabel: '$0.99',
   },
@@ -585,7 +781,10 @@ export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
     tier: 'premium',
     labelAr: 'مهندس السجل الأسود',
     labelEn: 'The Architect',
-    colorClass: 'text-sky-200 border-sky-400/75 bg-gradient-to-r from-sky-950/80 to-indigo-950/70',
+    colorClass: 'text-sky-100 border-sky-400/80 bg-gradient-to-r from-sky-950/90 via-slate-950 to-indigo-950/85',
+    emblem: 'prism',
+    emblemHex: '#38bdf8',
+    plateStyle: 'mythic',
     skuId: 'bl_title_architect',
     priceLabel: '$0.99',
   },
@@ -594,60 +793,343 @@ export const PROFILE_TITLES: readonly ProfileTitleItem[] = [
     tier: 'premium',
     labelAr: 'السيّد القرمزي',
     labelEn: 'Crimson Sovereign',
-    colorClass: 'text-rose-200 border-rose-400/75 bg-gradient-to-r from-rose-950/85 to-amber-950/60',
+    colorClass: 'text-rose-100 border-rose-400/85 bg-gradient-to-r from-rose-950/95 via-zinc-950 to-amber-950/75',
+    emblem: 'dagger',
+    emblemHex: '#f43f5e',
+    plateStyle: 'mythic',
     skuId: 'bl_title_crimson_sovereign',
     priceLabel: '$1.49',
+  },
+  {
+    id: 'zurich_magnate',
+    tier: 'premium',
+    labelAr: 'إمبراطور زيورخ',
+    labelEn: 'Zurich Magnate',
+    colorClass: 'text-emerald-100 border-amber-400/75 bg-gradient-to-r from-emerald-950/90 via-zinc-950 to-amber-950/80',
+    emblem: 'vault',
+    emblemHex: '#fbbf24',
+    plateStyle: 'mythic',
+    skuId: 'bl_title_zurich_magnate',
+    priceLabel: '$1.29',
+  },
+  {
+    id: 'ember_overlord',
+    tier: 'premium',
+    labelAr: 'حاكم الجمر',
+    labelEn: 'Ember Overlord',
+    colorClass: 'text-orange-100 border-orange-400/85 bg-gradient-to-r from-red-950/95 via-zinc-950 to-orange-950/85',
+    emblem: 'flame',
+    emblemHex: '#fb923c',
+    plateStyle: 'mythic',
+    skuId: 'bl_title_ember_overlord',
+    priceLabel: '$1.49',
+  },
+  {
+    id: 'black_diamond_king',
+    tier: 'premium',
+    labelAr: 'الألماس الأسود',
+    labelEn: 'Black Diamond',
+    colorClass: 'text-fuchsia-100 border-fuchsia-300/80 bg-gradient-to-r from-zinc-950 via-purple-950/85 to-zinc-950',
+    emblem: 'diamond',
+    emblemHex: '#e879f9',
+    plateStyle: 'mythic',
+    skuId: 'bl_title_black_diamond',
+    priceLabel: '$1.99',
   },
 ];
 
 export const PROFILE_FRAMES: readonly ProfileFrameItem[] = [
+  // ================= 10 FREE SCULPTED FRAMES =================
   {
     id: 'obsidian_matte',
     tier: 'free',
-    nameAr: 'أوبسيديان مطفي',
+    nameAr: 'أوبسيديان آرت ديكو',
     nameEn: 'Matte Obsidian',
-    ringClass: 'border-zinc-700 ring-1 ring-white/10',
+    shape: 'chamfer',
+    primaryHex: '#71717a',
+    secondaryHex: '#27272a',
+    ringClass: 'border-zinc-600/80',
   },
   {
     id: 'noir_brass',
     tier: 'free',
-    nameAr: 'نحاس نوير',
+    nameAr: 'نحاس التروس والبستوني',
     nameEn: 'Noir Brass',
-    ringClass: 'border-amber-500/55 ring-1 ring-amber-400/25',
+    shape: 'square',
+    primaryHex: '#d4a24c',
+    secondaryHex: '#6b4c1e',
+    ringClass: 'border-amber-500/70',
   },
+  {
+    id: 'velvet_ledger',
+    tier: 'free',
+    nameAr: 'السجل المخملي',
+    nameEn: 'Velvet Ledger',
+    shape: 'square',
+    primaryHex: '#be123c',
+    secondaryHex: '#d4a24c',
+    ringClass: 'border-rose-700/70',
+  },
+  {
+    id: 'steel_vault',
+    tier: 'free',
+    nameAr: 'فولاذ خزنة زيورخ',
+    nameEn: 'Zurich Vault Steel',
+    shape: 'chamfer',
+    primaryHex: '#94a3b8',
+    secondaryHex: '#f5b942',
+    ringClass: 'border-slate-500/80',
+  },
+  {
+    id: 'art_deco_gilt',
+    tier: 'free',
+    nameAr: 'آرت ديكو ذهبي',
+    nameEn: 'Art Deco Gilt',
+    shape: 'square',
+    primaryHex: '#f5b942',
+    secondaryHex: '#92400e',
+    ringClass: 'border-amber-400/70',
+  },
+  {
+    id: 'smuggler_compass',
+    tier: 'free',
+    nameAr: 'بوصلة الميناء',
+    nameEn: 'Harbor Compass',
+    shape: 'circle',
+    primaryHex: '#38bdf8',
+    secondaryHex: '#d4a24c',
+    ringClass: 'border-sky-500/70',
+  },
+  {
+    id: 'casino_spade',
+    tier: 'free',
+    nameAr: 'طاولة الرهانات',
+    nameEn: 'High-Roller Spade',
+    shape: 'square',
+    primaryHex: '#e11d48',
+    secondaryHex: '#f5b942',
+    ringClass: 'border-rose-600/70',
+  },
+  {
+    id: 'midnight_neon',
+    tier: 'free',
+    nameAr: 'نيون منتصف الليل',
+    nameEn: 'Midnight Neon',
+    shape: 'chamfer',
+    primaryHex: '#2dd4bf',
+    secondaryHex: '#0284c7',
+    ringClass: 'border-teal-400/75',
+  },
+  {
+    id: 'silver_pinstripe',
+    tier: 'free',
+    nameAr: 'فضة الكونسيليري',
+    nameEn: 'Silver Pinstripe',
+    shape: 'square',
+    primaryHex: '#e4e4e7',
+    secondaryHex: '#52525b',
+    ringClass: 'border-zinc-400/75',
+  },
+  {
+    id: 'mahogany_club',
+    tier: 'free',
+    nameAr: 'نادي الماهوجني',
+    nameEn: 'Mahogany Club',
+    shape: 'square',
+    primaryHex: '#b45309',
+    secondaryHex: '#451a03',
+    ringClass: 'border-amber-700/80',
+  },
+
+  // ================= 6 EARNED PRESTIGE FRAMES =================
   {
     id: 'ironman_emerald',
     tier: 'earned',
-    nameAr: 'درع زمردي',
-    nameEn: 'Ironman Shield',
-    ringClass: 'border-emerald-400/75 ring-2 ring-emerald-500/30 shadow-[0_0_16px_rgba(16,185,129,0.28)]',
+    nameAr: 'درع الأيرون مان السداسي',
+    nameEn: 'Ironman Emerald',
+    shape: 'hex',
+    primaryHex: '#10b981',
+    secondaryHex: '#6ee7b7',
+    glowHex: 'rgba(16,185,129,0.45)',
+    animation: 'pulse',
+    ringClass: 'border-emerald-400/80',
     requiredAchievementId: 'pure_ironman_seal',
   },
   {
     id: 'godfather_gold',
     tier: 'earned',
-    nameAr: 'ذهب المجلس',
+    nameAr: 'تاج وذهب المجلس',
     nameEn: 'Commission Gold',
-    ringClass: 'border-amber-300/85 ring-2 ring-amber-400/35 shadow-[0_0_18px_rgba(245,185,66,0.32)]',
+    shape: 'square',
+    primaryHex: '#fcd34d',
+    secondaryHex: '#b45309',
+    glowHex: 'rgba(245,185,66,0.45)',
+    animation: 'shimmer',
+    ringClass: 'border-amber-300/85',
     requiredAchievementId: 'godfather_chair',
   },
+  {
+    id: 'ghost_silver',
+    tier: 'earned',
+    nameAr: 'نصل الشبح الفضي',
+    nameEn: 'Ghost Blade',
+    shape: 'chamfer',
+    primaryHex: '#99f6e4',
+    secondaryHex: '#475569',
+    glowHex: 'rgba(45,212,191,0.38)',
+    ringClass: 'border-teal-300/80',
+    requiredAchievementId: 'ghost_operator',
+  },
+  {
+    id: 'cartel_chains',
+    tier: 'earned',
+    nameAr: 'سلاسل حرب الكارتيلات',
+    nameEn: 'Cartel Warlord',
+    shape: 'chamfer',
+    primaryHex: '#f43f5e',
+    secondaryHex: '#52525b',
+    glowHex: 'rgba(244,63,94,0.42)',
+    ringClass: 'border-rose-500/80',
+    requiredAchievementId: 'cartel_war_victor',
+  },
+  {
+    id: 'monopoly_crest',
+    tier: 'earned',
+    nameAr: 'ختم الاحتكار الذهبي',
+    nameEn: 'Monopoly Medallion',
+    shape: 'circle',
+    primaryHex: '#facc15',
+    secondaryHex: '#713f12',
+    glowHex: 'rgba(250,204,21,0.4)',
+    ringClass: 'border-yellow-400/80',
+    requiredAchievementId: 'city_monopolist',
+  },
+  {
+    id: 'sovereign_obsidian',
+    tier: 'earned',
+    nameAr: 'عرش سيّد الظل (R10)',
+    nameEn: 'Shadow Sovereign',
+    shape: 'hex',
+    primaryHex: '#f5b942',
+    secondaryHex: '#18181b',
+    glowHex: 'rgba(245,185,66,0.5)',
+    animation: 'shimmer',
+    ringClass: 'border-amber-400/90',
+    requiredAchievementId: 'shadow_sovereign_r10',
+  },
+
+  // ================= 8 PREMIUM ANIMATED LUXURY FRAMES =================
   {
     id: 'crimson_ember',
     tier: 'premium',
     nameAr: 'هالة الجمر القرمزي',
-    nameEn: 'Crimson Ember Halo',
-    ringClass: 'border-rose-500/85 ring-2 ring-rose-500/35 shadow-[0_0_20px_rgba(230,57,70,0.42)]',
+    nameEn: 'Crimson Ember',
+    shape: 'square',
+    primaryHex: '#f43f5e',
+    secondaryHex: '#fb923c',
+    glowHex: 'rgba(239,68,68,0.55)',
+    animation: 'ember',
+    ringClass: 'border-rose-500/90',
     skuId: 'bl_frame_crimson_ember',
     priceLabel: '$1.49',
   },
   {
     id: 'holo_prism',
     tier: 'premium',
-    nameAr: 'منشور هولوجرامي',
+    nameAr: 'منشور الهولوجرام',
     nameEn: 'Holographic Prism',
-    ringClass: 'border-sky-400/85 ring-2 ring-sky-400/35 shadow-[0_0_20px_rgba(41,182,246,0.4)]',
+    shape: 'chamfer',
+    primaryHex: '#38bdf8',
+    secondaryHex: '#c084fc',
+    glowHex: 'rgba(56,189,248,0.52)',
+    animation: 'prism',
+    ringClass: 'border-sky-400/90',
     skuId: 'bl_frame_holo_prism',
     priceLabel: '$1.49',
+  },
+  {
+    id: 'liquid_gold_24k',
+    tier: 'premium',
+    nameAr: 'ذهب سائل 24K',
+    nameEn: 'Liquid 24K Gold',
+    shape: 'square',
+    primaryHex: '#fde047',
+    secondaryHex: '#b45309',
+    glowHex: 'rgba(250,204,21,0.55)',
+    animation: 'shimmer',
+    ringClass: 'border-yellow-300/90',
+    skuId: 'bl_frame_liquid_gold_24k',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'blood_ruby_crown',
+    tier: 'premium',
+    nameAr: 'درع وتاج الياقوت',
+    nameEn: 'Crimson Emperor Shield',
+    shape: 'shield',
+    primaryHex: '#e11d48',
+    secondaryHex: '#fbbf24',
+    glowHex: 'rgba(225,29,72,0.55)',
+    animation: 'ember',
+    ringClass: 'border-rose-500/90',
+    skuId: 'bl_frame_blood_ruby_crown',
+    priceLabel: '$2.49',
+  },
+  {
+    id: 'emerald_viper',
+    tier: 'premium',
+    nameAr: 'أفعى الزمرد الملكية',
+    nameEn: 'Emerald Viper',
+    shape: 'circle',
+    primaryHex: '#34d399',
+    secondaryHex: '#f5b942',
+    glowHex: 'rgba(16,185,129,0.5)',
+    animation: 'pulse',
+    ringClass: 'border-emerald-400/90',
+    skuId: 'bl_frame_emerald_viper',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'cyber_circuit',
+    tier: 'premium',
+    nameAr: 'الدائرة العصبية',
+    nameEn: 'Neural Overdrive',
+    shape: 'hex',
+    primaryHex: '#22d3ee',
+    secondaryHex: '#818cf8',
+    glowHex: 'rgba(34,211,238,0.52)',
+    animation: 'prism',
+    ringClass: 'border-cyan-400/90',
+    skuId: 'bl_frame_cyber_circuit',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'venetian_baroque',
+    tier: 'premium',
+    nameAr: 'باروك البندقية',
+    nameEn: 'Venetian Baroque',
+    shape: 'square',
+    primaryHex: '#f5b942',
+    secondaryHex: '#9f1239',
+    glowHex: 'rgba(245,185,66,0.48)',
+    animation: 'shimmer',
+    ringClass: 'border-amber-400/90',
+    skuId: 'bl_frame_venetian_baroque',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'eclipse_diamond',
+    tier: 'premium',
+    nameAr: 'كسوف الألماس الأسود',
+    nameEn: 'Black Diamond Eclipse',
+    shape: 'circle',
+    primaryHex: '#e879f9',
+    secondaryHex: '#fde047',
+    glowHex: 'rgba(232,121,249,0.55)',
+    animation: 'prism',
+    ringClass: 'border-fuchsia-400/90',
+    skuId: 'bl_frame_eclipse_diamond',
+    priceLabel: '$2.99',
   },
 ];
 
