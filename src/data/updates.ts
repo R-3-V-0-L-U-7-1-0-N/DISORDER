@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.3',
+    version: 'v3.7.4',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'توسيع شريط الموبايل العلوي ومنع اقتطاع القيم التكتيكية',
+    titleEn: 'Roomier Mobile TopBar & Unclipped Tactical Badges',
+    summaryAr:
+      'تحسين توزيع أزرار وشارات الموبايل العلوية بحيث تظهر قيم الحرارة والمطلوبية والسمعة والشحنة بوضوح دون قصّ مربك (`...`) أو تزاحم على الشاشات الضيقة.',
+    summaryEn:
+      'Refined mobile TopBar tactical badge sizing and wrapping so Heat, Wanted, Underworld standing, Cargo, and city labels stay legible without cramped truncation.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'إزالة الاقتطاع المربك عن شارات الصف التكتيكي في الموبايل: إظهار أرقام الحرارة والمطلوبية والسمعة والشحنة كاملة مع التفاف مرن عند ضيق العرض.',
+        en: 'Unclipped Mobile Tactical Badges: Removed tight ellipsis truncation on Heat, Wanted, Underworld, and Cargo pills with clean wrapping on narrow screens.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تحسين عرض اسم المدينة في الصف العلوي للموبايل مع إبقاء العنوان الكامل عند التمرير.',
+        en: 'Improved Mobile City Label Readability: Preserved city name visibility with full title attribute.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.3',
+    date: '2026-12-14',
+    badgeAr: 'حزمة مجمّعة',
+    badgeEn: 'CUMULATIVE',
     titleAr: 'حزمة تراكمية متكاملة (v3.3.0 – v3.7.3): 36 صورة، 24 إطارًا 3D، 24 لقبًا مضيئًا، 100 إنجاز وهيكلة Supabase',
     titleEn: 'Cumulative Release Bundle (v3.3.0 – v3.7.3): 36 Avatars, 24 3D Frames, 24 Titles, 100 Achievements & Supabase Schema',
     summaryAr:

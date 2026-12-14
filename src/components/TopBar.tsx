@@ -390,7 +390,10 @@ export const TopBar: React.FC<Props> = React.memo(({
                   {state.difficulty === 'legendary' ? 'LEG' : 'HRD'}
                 </span>
               )}
-              <span className="text-xs font-bold text-zinc-100 truncate">
+              <span
+                title={isAr ? city.nameAr : city.nameEn}
+                className="text-[11px] sm:text-xs font-bold text-zinc-100 truncate min-w-[54px]"
+              >
                 {isAr ? city.nameAr : city.nameEn}
               </span>
             </div>
@@ -502,7 +505,7 @@ export const TopBar: React.FC<Props> = React.memo(({
           </div>
 
           {/* Row 2: Dedicated Tactical Security, Rewind & Cargo Strip (Zero Overlap even at 320px) */}
-          <div className="flex items-center gap-1 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {!isOnline && !tutorialActive && onRewindDay && rewindTargetDay !== null && (
               <button
                 type="button"
@@ -518,7 +521,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     ? `العودة بالزمن إلى اليوم ${rewindTargetDay}`
                     : `Rewind to Day ${rewindTargetDay}`
                 }
-                className="inline-flex items-center gap-1 min-h-[32px] text-[10px] font-mono font-black px-1.5 py-0.5 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
+                className="inline-flex items-center gap-1 min-h-[32px] text-[10px] font-mono font-black px-2 py-1 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
               >
                 <RotateCcw className="w-3 h-3 text-amber-300 shrink-0" />
                 <span>{isAr ? `ي${rewindTargetDay}` : `D${rewindTargetDay}`}</span>
@@ -530,7 +533,7 @@ export const TopBar: React.FC<Props> = React.memo(({
               data-heat-tier={heatTier}
               onClick={onOpenHeat}
               title={isAr ? 'التبريد الميداني السريع (Heat)' : 'Quick Tactical Heat Ops'}
-              className={`flex-1 min-w-0 min-h-[34px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold cursor-pointer transition active:scale-95 ${
+              className={`min-w-[66px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-95 ${
                 layLowDays > 0
                   ? 'bg-sky-950/75 border-sky-500/70 text-sky-200'
                   : heatBadgeClass
@@ -541,7 +544,7 @@ export const TopBar: React.FC<Props> = React.memo(({
               ) : (
                 <Flame className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="truncate">{Math.round(state.heat)}%</span>
+              <span>{Math.round(state.heat)}%</span>
               {layLowDays > 0 && <span className="text-[9px] shrink-0">{layLowDays}d</span>}
             </button>
 
@@ -555,7 +558,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     ? `المطلوبية: ${wantedStars}★ (${wantedState.points} WP) — فتح قسم القانون`
                     : `Wanted: ${wantedStars}★ (${wantedState.points} WP) — Open Law Enforcement`
                 }
-                className={`flex-1 min-w-0 flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold cursor-pointer transition ${
+                className={`min-w-[54px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
                   wantedStars >= 3
                     ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
                     : wantedStars > 0
@@ -568,7 +571,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     wantedStars > 0 ? 'fill-amber-400 text-amber-400' : 'text-zinc-500'
                   }`}
                 />
-                <span className="truncate">{wantedStars}★</span>
+                <span>{wantedStars}★</span>
               </button>
             )}
 
@@ -582,7 +585,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     ? `سمعة المافيا: ${uwAlign.nameAr} (${uwState.score} UP)`
                     : `Underworld Standing: ${uwAlign.nameEn} (${uwState.score} UP)`
                 }
-                className={`flex-1 min-w-0 flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold cursor-pointer transition ${
+                className={`min-w-[64px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
                   uwAlign.side === 'infamy'
                     ? 'bg-rose-950/75 border-rose-500/55 text-rose-300'
                     : uwAlign.side === 'honor'
@@ -597,14 +600,14 @@ export const TopBar: React.FC<Props> = React.memo(({
                 ) : (
                   <Scale className="w-3.5 h-3.5 shrink-0 text-amber-400" />
                 )}
-                <span className="truncate">
+                <span>
                   {uwState.score > 0 ? `+${uwState.score}` : uwState.score}
                 </span>
               </button>
             )}
 
             {state.suspicion > 0 && (
-              <div className="flex items-center justify-center gap-0.5 bg-purple-950/60 border border-purple-600/60 text-purple-300 rounded-lg px-2 py-1 text-[11px] font-mono font-bold shrink-0">
+              <div className="flex items-center justify-center gap-0.5 min-h-[32px] bg-purple-950/60 border border-purple-600/60 text-purple-300 rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0">
                 <ShieldAlert className="w-3 h-3 shrink-0" />
                 <span>{Math.round(state.suspicion)}%</span>
               </div>
@@ -615,7 +618,7 @@ export const TopBar: React.FC<Props> = React.memo(({
               data-tour="topbar-cargo"
               onClick={onOpenCargo}
               title={isAr ? 'عرض بيان الشحنة والمخزون' : 'Open Cargo Manifest'}
-              className="flex items-center justify-center gap-1 bg-zinc-900 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[11px] font-mono font-bold cursor-pointer shrink-0"
+              className="min-w-[66px] flex-1 min-h-[32px] flex items-center justify-center gap-1 bg-zinc-900 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Package className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span>
