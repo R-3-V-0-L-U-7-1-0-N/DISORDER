@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Check, Copy, Crown, Lock } from 'lucide-react';
 import {
   ACHIEVEMENT_MAP,
+  AVATAR_CATEGORIES,
+  AvatarCategory,
   PROFILE_AVATARS,
   PROFILE_FRAMES,
   PROFILE_TITLES,
@@ -39,6 +41,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewAvatarId, setPreviewAvatarId] = useState<string | null>(null);
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
+  const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
 
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const displayedAvatarId = previewAvatarId || profile.avatarId;
@@ -47,6 +50,10 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
 
   const isPreviewingAny = Boolean(previewAvatarId || previewFrameId || previewTitleId);
+  const filteredAvatars =
+    avatarCategory === 'all'
+      ? PROFILE_AVATARS
+      : PROFILE_AVATARS.filter((av) => av.category === avatarCategory);
 
   const handleSaveCharacterName = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -182,18 +189,37 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
       </div>
 
-      {/* Boss Portraits */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+      {/* Boss Portraits Gallery (36 Illustrated Portraits with Category Filters) */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-            {isAr ? 'صور الزعيم (Free • Earned • Premium)' : 'Boss Portraits (Free • Earned • Premium)'}
+            {isAr ? 'معرض صور الزعيم (30 مجانية • 2 إنجاز • 4 Premium)' : 'Boss Portraits Gallery (30 Free • 2 Earned • 4 Premium)'}
           </h3>
           <span className="text-[10px] font-mono text-zinc-400">
-            {PROFILE_AVATARS.length} {isAr ? 'صورة' : 'portraits'}
+            {filteredAvatars.length} / {PROFILE_AVATARS.length} {isAr ? 'صورة' : 'portraits'}
           </span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-          {PROFILE_AVATARS.map((av) => {
+
+        <div className="flex flex-wrap gap-1.5" data-avatar-category-filters="true">
+          {AVATAR_CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              data-avatar-cat={cat.id}
+              onClick={() => setAvatarCategory(cat.id)}
+              className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition ${
+                avatarCategory === cat.id
+                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {isAr ? cat.ar : cat.en}
+            </button>
+          ))}
+        </div>
+
+        <div className="max-h-[360px] sm:max-h-[420px] overflow-y-auto overscroll-contain pe-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+          {filteredAvatars.map((av) => {
             const unlocked = isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements);
             const selected = profile.avatarId === av.id;
             const isPreviewing = previewAvatarId === av.id;
@@ -216,7 +242,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     setPreviewAvatarId((p) => (p === av.id ? null : av.id));
                   }
                 }}
-                className={`rounded-xl border p-2.5 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
+                className={`group rounded-xl border p-2 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
                   selected
                     ? 'bg-amber-500/15 border-amber-400/75'
                     : isPreviewing
@@ -224,7 +250,12 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-900/70 border-white/[0.07] hover:border-white/25'
                 }`}
               >
-                <ProfileAvatar avatarId={av.id} frameId={displayedFrameId} size="md" />
+                <ProfileAvatar
+                  avatarId={av.id}
+                  frameId={displayedFrameId}
+                  size="md"
+                  className="transition-transform duration-300 group-hover:scale-105"
+                />
                 <div className="font-bold text-[11px] text-zinc-100 leading-tight">
                   {isAr ? av.nameAr : av.nameEn}
                 </div>

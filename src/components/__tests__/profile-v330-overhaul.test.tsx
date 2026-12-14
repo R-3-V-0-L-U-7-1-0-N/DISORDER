@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  AVATAR_MAP,
   PROFILE_ACHIEVEMENTS,
+  PROFILE_AVATARS,
   getAchievementCosmeticRewards,
 } from '../../data/profileCatalog';
 import { GAME_UPDATES, LATEST_GAME_UPDATE } from '../../data/updates';
@@ -117,22 +119,22 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(formatBossCardText(evaluated, 'en')).toContain('BLACK LEDGER');
   });
 
-  it('3. Renders unique handcrafted SVG art for all 4 Premium portraits (zero duplicated SVG bodies)', () => {
-    const ids = [
-      'noir_fedora',
-      'shadow_syndicate',
-      'godfather_crown',
-      'obsidian_kingpin',
-      'velvet_don',
-      'hologram_architect',
-      'blood_emperor',
-    ];
-    const svgs = ids.map((id) => {
-      const html = renderToStaticMarkup(<ProfileAvatar avatarId={id} frameId="obsidian_matte" size="md" />);
-      const m = html.match(/<svg[\s\S]*<\/svg>/);
-      return m ? m[0] : '';
-    });
-    expect(new Set(svgs).size).toBe(ids.length);
+  it('3. Provides 36 unique illustrated WebP portraits (30 Free, 2 Earned, 4 Premium) with distinct imageSrc URLs', () => {
+    expect(PROFILE_AVATARS.length).toBe(36);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'free').length).toBe(30);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'earned').length).toBe(2);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'premium').length).toBe(4);
+
+    const uniqueSrcs = new Set(PROFILE_AVATARS.map((a) => a.imageSrc));
+    expect(uniqueSrcs.size).toBe(36);
+    expect(AVATAR_MAP.velvet_don.imageSrc).toBe('/avatars/velvet_don.webp');
+    expect(AVATAR_MAP.syndicate_raven.imageSrc).toBe('/avatars/syndicate_raven.webp');
+
+    const html = renderToStaticMarkup(
+      <ProfileAvatar avatarId="blood_emperor" frameId="crimson_ember" size="lg" />
+    );
+    expect(html).toContain('src="/avatars/blood_emperor.webp"');
+    expect(html).toContain('data-profile-avatar="blood_emperor"');
   });
 
   it('4. Renders modular Profile tabs (XP bar, Copy Card, HoF filters, Achievement Progress & Toast, Forgot Password, Sync Pill) and v3.3.0 sole LATEST badge', () => {
@@ -158,6 +160,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(idHtml).toContain('data-career-xp-bar="true"');
     expect(idHtml).toContain('data-copy-boss-card-btn="true"');
+    expect(idHtml).toContain('data-avatar-category-filters="true"');
 
     const careerHtml = renderToStaticMarkup(
       <ProfileModal
@@ -211,7 +214,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.4.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

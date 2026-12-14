@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.3.0',
+    version: 'v3.4.0',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'معرض صور الزعيم الفني (36 بورتريه Mafia Noir مرسوم) وفلاتر الهوية',
+    titleEn: 'Boss Portraits Art Collection (36 Illustrated Mafia Noir Avatars) & Gallery Filters',
+    summaryAr:
+      'إطلاق مكتبة فنية متكاملة تضم 36 صورة رمزية مرسومة بدقة عالية بصيغة WebP خفيفة (30 صورة مجانية مقسّمة على 5 فئات نوير + 2 بالإنجازات + 4 صور Premium فاخرة للمتجر)، مع شريط فلاتر سريع ودعم الكاش الأوفلاين في الـ PWA.',
+    summaryEn:
+      'Launched a cohesive 36-portrait illustrated Mafia Noir avatar collection in lightweight WebP (30 free across 5 noir categories + 2 achievement-earned + 4 flagship Premium store portraits) with category filters and offline PWA caching.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: '30 صورة رمزية مجانية مرسومة بأسلوب Mafia Noir: 5 مجموعات متكاملة (أيقونات السجل، مفترسات الظل، الثروة والاستراتيجية، وجوه النوير، وآثار ورهانات) متاحة فورًا للاختيار.',
+        en: '30 Free Illustrated Mafia Noir Portraits: 5 cohesive themes (Noir Icons, Predators, Wealth & Strategy, Underworld Personas, and Relics & Stakes) unlocked out of the box.',
+      },
+      {
+        kind: 'feature',
+        ar: '6 بورتريهات حصرية للخزنة (Vault): درع الأيرون مان وتاج العرّاب كمكافآت إنجاز، بالإضافة إلى 4 بورتريهات Premium مخصّصة (قناع الأوبسيديان، العرّاب المخملي، مهندس الهولوجرام، والإمبراطور القرمزي).',
+        en: '6 Exclusive Vault Portraits: Ironman Shield & Commission Crown earned via achievements, plus 4 bespoke Premium store portraits (Obsidian Kingpin, Velvet Don, Hologram Architect & Crimson Emperor).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'معرض فلاتر سريع وخفيف على الأداء: ضغط الصور بصيغة WebP (~21KB لكل صورة)، تصفية فورية حسب الفئة، معاينة حية، وتخزين أوفلاين عبر Service Worker v6 مع fallback تلقائي.',
+        en: 'Fast Filtered Gallery & Offline Cache: Lightweight WebP compression (~21KB each), instant category filters, live preview, automatic fallback, and Service Worker v6 offline caching.',
+      },
+    ],
+  },
+  {
+    version: 'v3.3.0',
+    date: '2026-12-14',
+    badgeAr: 'البروفايل والأمان',
+    badgeEn: 'PROFILE & SECURITY',
     titleAr: 'تطوير ملف الزعيم الشامل، إغلاق ثغرات الأمان، 18 إنجازًا وتصاميم Premium فريدة',
     titleEn: 'Boss Profile Overhaul, Cloud Security Seal, 18 Achievements & Unique Premium Art',
     summaryAr:
