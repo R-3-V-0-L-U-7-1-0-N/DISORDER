@@ -337,296 +337,329 @@ export const TopBar: React.FC<Props> = React.memo(({
                     ? `ملف الزعيم: ${characterName || 'الزعيم'}`
                     : `Boss Profile: ${characterName || 'The Boss'}`
                 }
-                className="w-[56px] shrink-0 flex flex-col items-center justify-center gap-0.5 p-1 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/95 active:scale-95 border border-amber-500/35 hover:border-amber-400/70 cursor-pointer transition"
+                className="w-[62px] shrink-0 flex flex-col items-center justify-center gap-1 p-1.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/95 active:scale-95 border border-amber-500/35 hover:border-amber-400/70 cursor-pointer transition"
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="xs" />
-                <span className="text-[9px] font-bold text-zinc-100 max-w-[48px] truncate leading-tight">
+                <span className="text-[9px] font-bold text-zinc-100 max-w-[54px] truncate leading-tight">
                   {characterName || (isAr ? 'الزعيم' : 'The Boss')}
                 </span>
               </button>
             )}
+
             <div className="flex-1 min-w-0 space-y-1.5">
-          {/* Row 1: Rank, Day, Full City Name, Live Badges & Menu (QA-02/BL-07 zero overlap) */}
-          <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto no-scrollbar">
-              {!onOpenProfile && (
-                <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
-                  BL
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={onOpenReputation}
-                title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
-                className={`inline-flex items-center gap-1 text-[10px] font-mono font-black border rounded-md px-1.5 py-0.5 shrink-0 cursor-pointer transition ${
-                  repFx.isSnitch
-                    ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
-                    : repFx.rankConfig.badgeColor
-                }`}
-              >
-                <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
-                <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
-              </button>
-              <span
-                data-mobile-day-pill="true"
-                className="text-[10px] sm:text-[11px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 shrink-0 whitespace-nowrap"
-              >
-                {isAr ? `ي${state.day}` : `D${state.day}`}
-                {state.maxDays ? `/${state.maxDays}` : ''}
-              </span>
-              {!isOnline && (state.difficulty === 'hard' || state.difficulty === 'legendary') && (
-                <span
-                  title={
-                    isAr
-                      ? DIFFICULTY_CONFIGS[state.difficulty].descAr
-                      : DIFFICULTY_CONFIGS[state.difficulty].descEn
-                  }
-                  className={`text-[9px] font-mono font-black px-1.5 py-0.5 rounded-md border shrink-0 ${
-                    state.difficulty === 'legendary'
-                      ? 'bg-rose-950/80 text-rose-300 border-rose-500/60'
-                      : 'bg-amber-950/75 text-amber-300 border-amber-500/50'
-                  }`}
-                >
-                  {state.difficulty === 'legendary' ? 'LEG' : 'HRD'}
-                </span>
-              )}
-              <span
-                title={isAr ? city.nameAr : city.nameEn}
-                className="text-[11px] sm:text-xs font-bold text-zinc-100 whitespace-nowrap shrink-0"
-              >
-                {isAr ? city.nameAr : city.nameEn}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              {isOnline && (
-                <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                  {roomCode || 'MP'}
-                </span>
-              )}
-              {onToggleTheme && (
-                <button
-                  type="button"
-                  data-topbar-theme="mobile-pill"
-                  onClick={onToggleTheme}
-                  title={
-                    uiTheme === 'neon'
-                      ? isAr
-                        ? 'التبديل للثيم الكلاسيكي (Classic Mafia Noir)'
-                        : 'Switch to Classic Mafia Noir'
-                      : isAr
-                      ? 'تفعيل ثيم النيون (Synthwave Neon)'
-                      : 'Switch to Synthwave Neon Theme'
-                  }
-                  aria-label={
-                    uiTheme === 'neon'
-                      ? isAr
-                        ? 'الثيم: نيون — اضغط للتبديل للكلاسيكي'
-                        : 'Theme: Neon — tap for Classic'
-                      : isAr
-                      ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
-                      : 'Theme: Classic — tap for Neon'
-                  }
-                  className={`inline-flex items-center justify-center min-h-[36px] min-w-[34px] px-1.5 py-1 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
-                    uiTheme === 'neon'
-                      ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
-                      : 'bg-zinc-900 border-zinc-700 text-zinc-300'
-                  }`}
-                >
-                  <Zap
-                    className={`w-3.5 h-3.5 ${
-                      uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+              {/* Row 1: Rank, Day, Difficulty + Quick Utility Buttons (No horizontal scrollbar) */}
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 min-w-0">
+                  {!onOpenProfile && (
+                    <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
+                      BL
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onOpenReputation}
+                    title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
+                    className={`inline-flex items-center gap-1 text-[10px] font-mono font-black border rounded-md px-1.5 py-0.5 shrink-0 cursor-pointer transition ${
+                      repFx.isSnitch
+                        ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
+                        : repFx.rankConfig.badgeColor
                     }`}
-                  />
-                </button>
-              )}
-              {!isOnline && onOpenVictoryModal && (
-                <button
-                  type="button"
-                  onClick={onOpenVictoryModal}
-                  title={isAr ? 'أهداف الفوز وتخصيص الشروط' : 'Victory Goals & Custom Targets'}
-                  className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-1.5 py-1 rounded-md border shrink-0 cursor-pointer transition ${
-                    state.gameMode === 'domination'
-                      ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
-                      : goalStatus.active
-                      ? 'bg-amber-950/75 text-amber-200 border-amber-500/55'
-                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
-                  }`}
-                >
-                  <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
-                  {goalStatus.active && <span>{goalStatus.progressPct}%</span>}
-                </button>
-              )}
-              {sandboxEnabled && (
-                <button
-                  type="button"
-                  onClick={() => onOpenSandbox?.()}
-                  title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
-                  className="inline-flex items-center gap-0.5 text-[9px] font-mono font-bold px-1.5 py-1 rounded-md bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 cursor-pointer"
-                >
-                  <FlaskConical className="w-2.5 h-2.5 shrink-0" />
-                  LAB
-                </button>
-              )}
-              <button
-                type="button"
-                data-mobile-bell="true"
-                aria-expanded={alertsOpen}
-                onClick={() => setAlertsOpen((v) => !v)}
-                aria-label={isAr ? `مركز الإشعارات (${alerts.length})` : `Alert Center (${alerts.length})`}
-                className={`relative min-h-[36px] min-w-[36px] px-2 flex items-center justify-center gap-1 rounded-lg border cursor-pointer transition active:scale-95 ${
-                  criticalAlertsCount > 0
-                    ? 'bg-rose-950/90 border-rose-400 text-rose-100 ring-1 ring-rose-500/40'
-                    : dangerAlertsCount > 0
-                    ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
-                    : alerts.length > 0
-                    ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
-                    : alertsOpen
-                    ? 'bg-zinc-800 border-amber-400/60 text-amber-200 ring-1 ring-amber-400/40'
-                    : 'bg-zinc-900 border-zinc-700 text-zinc-300'
-                }`}
-              >
-                <Bell className={`w-3.5 h-3.5 ${criticalAlertsCount > 0 || dangerAlertsCount > 0 ? 'animate-pulse' : ''}`} />
-                {alerts.length > 0 && (
-                  <span className="font-mono font-bold text-[11px]">{alerts.length}</span>
-                )}
-              </button>
-              <button
-                type="button"
-                data-topbar-menu="mobile"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+                  >
+                    <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
+                    <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
+                  </button>
+                  <span
+                    data-mobile-day-pill="true"
+                    className="text-[10px] sm:text-[11px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 shrink-0 whitespace-nowrap"
+                  >
+                    {isAr ? `ي${state.day}` : `D${state.day}`}
+                    {state.maxDays ? `/${state.maxDays}` : ''}
+                  </span>
+                  {!isOnline && (state.difficulty === 'hard' || state.difficulty === 'legendary') && (
+                    <span
+                      title={
+                        isAr
+                          ? DIFFICULTY_CONFIGS[state.difficulty].descAr
+                          : DIFFICULTY_CONFIGS[state.difficulty].descEn
+                      }
+                      className={`text-[9px] font-mono font-black px-1.5 py-0.5 rounded-md border shrink-0 ${
+                        state.difficulty === 'legendary'
+                          ? 'bg-rose-950/80 text-rose-300 border-rose-500/60'
+                          : 'bg-amber-950/75 text-amber-300 border-amber-500/50'
+                      }`}
+                    >
+                      {state.difficulty === 'legendary' ? 'LEG' : 'HRD'}
+                    </span>
+                  )}
+                </div>
 
-          {/* Row 2: Dedicated Tactical Security, Rewind & Cargo Strip (Zero Overlap even at 320px) */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {!isOnline && !tutorialActive && onRewindDay && rewindTargetDay !== null && (
-              <button
-                type="button"
-                data-topbar-rewind="mobile"
-                onClick={onRewindDay}
-                title={
-                  isAr
-                    ? `العودة بالزمن إلى اليوم ${rewindTargetDay} (محفوظ ${rewindDepth} أيام)`
-                    : `Rewind time to Day ${rewindTargetDay} (${rewindDepth}d saved)`
-                }
-                aria-label={
-                  isAr
-                    ? `العودة بالزمن إلى اليوم ${rewindTargetDay}`
-                    : `Rewind to Day ${rewindTargetDay}`
-                }
-                className="inline-flex items-center gap-1 min-h-[32px] text-[10px] font-mono font-black px-2 py-1 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
-              >
-                <RotateCcw className="w-3 h-3 text-amber-300 shrink-0" />
-                <span>{isAr ? `ي${rewindTargetDay}` : `D${rewindTargetDay}`}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              data-tour="topbar-heat"
-              data-heat-tier={heatTier}
-              onClick={onOpenHeat}
-              title={isAr ? 'التبريد الميداني السريع (Heat)' : 'Quick Tactical Heat Ops'}
-              className={`min-w-[66px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition active:scale-95 ${
-                layLowDays > 0
-                  ? 'bg-sky-950/75 border-sky-500/70 text-sky-200'
-                  : heatBadgeClass
-              }`}
-            >
-              {layLowDays > 0 ? (
-                <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <Flame className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span>{Math.round(state.heat)}%</span>
-              {layLowDays > 0 && <span className="text-[9px] shrink-0">{layLowDays}d</span>}
-            </button>
-
-            {onOpenLaw && (
-              <button
-                type="button"
-                data-tour="topbar-wanted"
-                onClick={onOpenLaw}
-                title={
-                  isAr
-                    ? `المطلوبية: ${wantedStars}★ (${wantedState.points} WP) — فتح قسم القانون`
-                    : `Wanted: ${wantedStars}★ (${wantedState.points} WP) — Open Law Enforcement`
-                }
-                className={`min-w-[54px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
-                  wantedStars >= 3
-                    ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
-                    : wantedStars > 0
-                    ? 'bg-amber-950/75 border-amber-500/55 text-amber-300'
-                    : 'bg-zinc-900 border-zinc-700/80 text-zinc-300'
-                }`}
-              >
-                <Star
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    wantedStars > 0 ? 'fill-amber-400 text-amber-400' : 'text-zinc-500'
-                  }`}
-                />
-                <span>{wantedStars}★</span>
-              </button>
-            )}
-
-            {onOpenMafia && (
-              <button
-                type="button"
-                data-tour="topbar-underworld"
-                onClick={onOpenMafia}
-                title={
-                  isAr
-                    ? `سمعة المافيا: ${uwAlign.nameAr} (${uwState.score} UP)`
-                    : `Underworld Standing: ${uwAlign.nameEn} (${uwState.score} UP)`
-                }
-                className={`min-w-[64px] flex-1 min-h-[32px] flex items-center justify-center gap-1 border rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
-                  uwAlign.side === 'infamy'
-                    ? 'bg-rose-950/75 border-rose-500/55 text-rose-300'
-                    : uwAlign.side === 'honor'
-                    ? 'bg-emerald-950/75 border-emerald-500/55 text-emerald-300'
-                    : 'bg-zinc-900 border-zinc-700/80 text-zinc-300'
-                }`}
-              >
-                {uwAlign.side === 'infamy' ? (
-                  <Skull className="w-3.5 h-3.5 shrink-0" />
-                ) : uwAlign.side === 'honor' ? (
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <Scale className="w-3.5 h-3.5 shrink-0 text-amber-400" />
-                )}
-                <span>
-                  {uwState.score > 0 ? `+${uwState.score}` : uwState.score}
-                </span>
-              </button>
-            )}
-
-            {state.suspicion > 0 && (
-              <div className="flex items-center justify-center gap-0.5 min-h-[32px] bg-purple-950/60 border border-purple-600/60 text-purple-300 rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0">
-                <ShieldAlert className="w-3 h-3 shrink-0" />
-                <span>{Math.round(state.suspicion)}%</span>
+                <div className="flex items-center gap-1 shrink-0">
+                  {isOnline && (
+                    <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                      {roomCode || 'MP'}
+                    </span>
+                  )}
+                  {onToggleTheme && (
+                    <button
+                      type="button"
+                      data-topbar-theme="mobile-pill"
+                      onClick={onToggleTheme}
+                      title={
+                        uiTheme === 'neon'
+                          ? isAr
+                            ? 'التبديل للثيم الكلاسيكي (Classic Mafia Noir)'
+                            : 'Switch to Classic Mafia Noir'
+                          : isAr
+                          ? 'تفعيل ثيم النيون (Synthwave Neon)'
+                          : 'Switch to Synthwave Neon Theme'
+                      }
+                      aria-label={
+                        uiTheme === 'neon'
+                          ? isAr
+                            ? 'الثيم: نيون — اضغط للتبديل للكلاسيكي'
+                            : 'Theme: Neon — tap for Classic'
+                          : isAr
+                          ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
+                          : 'Theme: Classic — tap for Neon'
+                      }
+                      className={`inline-flex items-center justify-center min-h-[32px] min-w-[32px] px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
+                        uiTheme === 'neon'
+                          ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
+                          : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+                      }`}
+                    >
+                      <Zap
+                        className={`w-3.5 h-3.5 ${
+                          uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+                        }`}
+                      />
+                    </button>
+                  )}
+                  {!isOnline && onOpenVictoryModal && (
+                    <button
+                      type="button"
+                      onClick={onOpenVictoryModal}
+                      title={isAr ? 'أهداف الفوز وتخصيص الشروط' : 'Victory Goals & Custom Targets'}
+                      className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-1.5 py-0.5 min-h-[32px] rounded-md border shrink-0 cursor-pointer transition ${
+                        state.gameMode === 'domination'
+                          ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
+                          : goalStatus.active
+                          ? 'bg-amber-950/75 text-amber-200 border-amber-500/55'
+                          : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                      }`}
+                    >
+                      <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
+                      {goalStatus.active && <span>{goalStatus.progressPct}%</span>}
+                    </button>
+                  )}
+                  {sandboxEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSandbox?.()}
+                      title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
+                      className="inline-flex items-center gap-0.5 text-[9px] font-mono font-bold px-1.5 py-0.5 min-h-[32px] rounded-md bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 cursor-pointer"
+                    >
+                      <FlaskConical className="w-2.5 h-2.5 shrink-0" />
+                      LAB
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-mobile-bell="true"
+                    aria-expanded={alertsOpen}
+                    onClick={() => setAlertsOpen((v) => !v)}
+                    aria-label={isAr ? `مركز الإشعارات (${alerts.length})` : `Alert Center (${alerts.length})`}
+                    className={`relative min-h-[32px] min-w-[32px] px-1.5 flex items-center justify-center gap-1 rounded-lg border cursor-pointer transition active:scale-95 ${
+                      criticalAlertsCount > 0
+                        ? 'bg-rose-950/90 border-rose-400 text-rose-100 ring-1 ring-rose-500/40'
+                        : dangerAlertsCount > 0
+                        ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                        : alerts.length > 0
+                        ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
+                        : alertsOpen
+                        ? 'bg-zinc-800 border-amber-400/60 text-amber-200 ring-1 ring-amber-400/40'
+                        : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+                    }`}
+                  >
+                    <Bell className={`w-3.5 h-3.5 ${criticalAlertsCount > 0 || dangerAlertsCount > 0 ? 'animate-pulse' : ''}`} />
+                    {alerts.length > 0 && (
+                      <span className="font-mono font-bold text-[11px]">{alerts.length}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-topbar-menu="mobile"
+                    onClick={() => setMobileMenuOpen(true)}
+                    aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
+                    className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
+                  >
+                    <Menu className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            )}
 
-            <button
-              type="button"
-              data-tour="topbar-cargo"
-              onClick={onOpenCargo}
-              title={isAr ? 'عرض بيان الشحنة والمخزون' : 'Open Cargo Manifest'}
-              className="min-w-[66px] flex-1 min-h-[32px] flex items-center justify-center gap-1 bg-zinc-900 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Package className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>
-                {Math.round(cargoUsed * 10) / 10}/{cargoCap}
-              </span>
-            </button>
-          </div>
+              {/* Row 2: Full Unclipped City Banner + Rewind / Heat / Wanted / Underworld */}
+              <div className="flex items-center gap-1 flex-wrap">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-900/95 border border-amber-500/25 text-[11px] font-bold text-amber-100 whitespace-nowrap">
+                  <Globe className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>{isAr ? city.nameAr : city.nameEn}</span>
+                </span>
 
+                {!isOnline && !tutorialActive && onRewindDay && rewindTargetDay !== null && (
+                  <button
+                    type="button"
+                    data-topbar-rewind="mobile"
+                    onClick={onRewindDay}
+                    title={
+                      isAr
+                        ? `العودة بالزمن إلى اليوم ${rewindTargetDay} (محفوظ ${rewindDepth} أيام)`
+                        : `Rewind time to Day ${rewindTargetDay} (${rewindDepth}d saved)`
+                    }
+                    aria-label={
+                      isAr
+                        ? `العودة بالزمن إلى اليوم ${rewindTargetDay}`
+                        : `Rewind to Day ${rewindTargetDay}`
+                    }
+                    className="inline-flex items-center gap-1 min-h-[28px] text-[10px] font-mono font-black px-1.5 py-0.5 rounded-lg bg-amber-500/20 active:bg-amber-500/40 text-amber-200 border border-amber-400/60 shrink-0 cursor-pointer transition active:scale-95"
+                  >
+                    <RotateCcw className="w-3 h-3 text-amber-300 shrink-0" />
+                    <span>{isAr ? `ي${rewindTargetDay}` : `D${rewindTargetDay}`}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-tour="topbar-heat"
+                  data-heat-tier={heatTier}
+                  onClick={onOpenHeat}
+                  title={isAr ? 'التبريد الميداني السريع (Heat)' : 'Quick Tactical Heat Ops'}
+                  className={`min-h-[28px] flex-1 min-w-[56px] flex items-center justify-center gap-1 border rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold whitespace-nowrap cursor-pointer transition active:scale-95 ${
+                    layLowDays > 0
+                      ? 'bg-sky-950/75 border-sky-500/70 text-sky-200'
+                      : heatBadgeClass
+                  }`}
+                >
+                  {layLowDays > 0 ? (
+                    <EyeOff className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <Flame className="w-3 h-3 shrink-0" />
+                  )}
+                  <span>{Math.round(state.heat)}%</span>
+                  {layLowDays > 0 && <span className="text-[9px] shrink-0">{layLowDays}d</span>}
+                </button>
+
+                {onOpenLaw && (
+                  <button
+                    type="button"
+                    data-tour="topbar-wanted"
+                    onClick={onOpenLaw}
+                    title={
+                      isAr
+                        ? `المطلوبية: ${wantedStars}★ (${wantedState.points} WP) — فتح قسم القانون`
+                        : `Wanted: ${wantedStars}★ (${wantedState.points} WP) — Open Law Enforcement`
+                    }
+                    className={`min-h-[28px] flex-1 min-w-[46px] flex items-center justify-center gap-0.5 border rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold whitespace-nowrap cursor-pointer transition ${
+                      wantedStars >= 3
+                        ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                        : wantedStars > 0
+                        ? 'bg-amber-950/75 border-amber-500/55 text-amber-300'
+                        : 'bg-zinc-900 border-zinc-700/80 text-zinc-300'
+                    }`}
+                  >
+                    <Star
+                      className={`w-3 h-3 shrink-0 ${
+                        wantedStars > 0 ? 'fill-amber-400 text-amber-400' : 'text-zinc-500'
+                      }`}
+                    />
+                    <span>{wantedStars}★</span>
+                  </button>
+                )}
+
+                {onOpenMafia && (
+                  <button
+                    type="button"
+                    data-tour="topbar-underworld"
+                    onClick={onOpenMafia}
+                    title={
+                      isAr
+                        ? `سمعة المافيا: ${uwAlign.nameAr} (${uwState.score} UP)`
+                        : `Underworld Standing: ${uwAlign.nameEn} (${uwState.score} UP)`
+                    }
+                    className={`min-h-[28px] flex-1 min-w-[54px] flex items-center justify-center gap-1 border rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold whitespace-nowrap cursor-pointer transition ${
+                      uwAlign.side === 'infamy'
+                        ? 'bg-rose-950/75 border-rose-500/55 text-rose-300'
+                        : uwAlign.side === 'honor'
+                        ? 'bg-emerald-950/75 border-emerald-500/55 text-emerald-300'
+                        : 'bg-zinc-900 border-zinc-700/80 text-zinc-300'
+                    }`}
+                  >
+                    {uwAlign.side === 'infamy' ? (
+                      <Skull className="w-3 h-3 shrink-0" />
+                    ) : uwAlign.side === 'honor' ? (
+                      <ShieldCheck className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <Scale className="w-3 h-3 shrink-0 text-amber-400" />
+                    )}
+                    <span>
+                      {uwState.score > 0 ? `+${uwState.score}` : uwState.score}
+                    </span>
+                  </button>
+                )}
+
+                {state.suspicion > 0 && (
+                  <div className="flex items-center justify-center gap-0.5 min-h-[28px] bg-purple-950/60 border border-purple-600/60 text-purple-300 rounded-lg px-1.5 py-0.5 text-[11px] font-mono font-bold whitespace-nowrap">
+                    <ShieldAlert className="w-3 h-3 shrink-0" />
+                    <span>{Math.round(state.suspicion)}%</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3: Compact Cargo + Fast Shortcuts (Ledger, Saves, Codex) using reclaimed space */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-tour="topbar-cargo"
+                  onClick={onOpenCargo}
+                  title={isAr ? 'عرض بيان الشحنة والمخزون' : 'Open Cargo Manifest'}
+                  className="min-h-[30px] flex-1 flex items-center justify-center gap-1.5 bg-zinc-900/95 active:bg-zinc-800 border border-amber-500/30 text-zinc-100 rounded-lg px-2 py-1 text-[11px] font-mono font-bold whitespace-nowrap cursor-pointer transition"
+                >
+                  <Package className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>
+                    {Math.round(cargoUsed * 10) / 10}/{cargoCap}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenLedger}
+                  title={isAr ? 'دفتر العمليات والصفقات' : 'Operations Ledger'}
+                  className="min-h-[30px] flex items-center justify-center gap-1 bg-zinc-900/90 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap cursor-pointer transition"
+                >
+                  <ScrollText className="w-3 h-3 text-emerald-400 shrink-0" />
+                  <span>{isAr ? 'السجل' : 'Ledger'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenSaves}
+                  title={isAr ? 'حفظ وتحميل الجولات' : 'Save & Load Runs'}
+                  className="min-h-[30px] flex items-center justify-center gap-1 bg-zinc-900/90 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap cursor-pointer transition"
+                >
+                  <Save className="w-3 h-3 text-sky-400 shrink-0" />
+                  <span>{isAr ? 'الحفظ' : 'Saves'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenCodex}
+                  title={isAr ? 'دليل الجريمة والقواعد' : 'Crime Codex & Rules'}
+                  className="min-h-[30px] flex items-center justify-center gap-1 bg-zinc-900/90 active:bg-zinc-800 border border-zinc-700/80 text-zinc-200 rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap cursor-pointer transition"
+                >
+                  <BookOpen className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>{isAr ? 'الدليل' : 'Codex'}</span>
+                </button>
+              </div>
             </div>
           </div>
 

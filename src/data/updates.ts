@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.5',
+    version: 'v3.7.6',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إظهار اسم المدينة بالكامل بدون Scroll واستثمار مساحة Cargo بأزرار سريعة',
+    titleEn: 'Full City Name Without Scroll & Reclaimed Cargo Space With Quick Actions',
+    summaryAr:
+      'إزالة شريط التمرير الأفقي عن اسم المدينة في الموبايل مع إظهاره كاملًا بوضوح، وتصغير عرض شريط الشحنة Cargo لاستثمار المساحة الفائضة بأزرار وصول سريع (السجل، الحفظ، الدليل).',
+    summaryEn:
+      'Removed horizontal scrolling on the mobile city name so it renders in full without scrollbars, while trimming oversized Cargo width to add fast Ledger, Saves, and Codex shortcuts.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'اسم المدينة بالكامل بدون Scroll: عرض اسم المدينة بوضوح كامل دون شريط تمرير أفقي يقصّ النص أو يرهق اللاعب.',
+        en: 'Full City Readability Without Scroll: Displays the city name in full without horizontal scrollbars or mid-word clipping.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'استثمار مساحة Cargo بأزرار سريعة: موازنة حجم شريط الشحنة وإضافة أزرار وصول سريع للسجل والحفظ والدليل بجانبه.',
+        en: 'Reclaimed Cargo Space With Quick Buttons: Compacted Cargo sizing and added quick-access buttons for Ledger, Saves, and Codex alongside it.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.5',
+    date: '2026-12-14',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إظهار اسم المدينة بالكامل في شريط TopBar (موبايل وديسكتوب)',
     titleEn: 'Full City Name in TopBar (Mobile & Desktop)',
     summaryAr:
