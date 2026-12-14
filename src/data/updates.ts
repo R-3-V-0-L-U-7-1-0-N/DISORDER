@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.2',
+    version: 'v3.7.3',
     date: '2026-12-14',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'حزمة تراكمية متكاملة (v3.3.0 – v3.7.3): 36 صورة، 24 إطارًا 3D، 24 لقبًا مضيئًا، 100 إنجاز وهيكلة Supabase',
+    titleEn: 'Cumulative Release Bundle (v3.3.0 – v3.7.3): 36 Avatars, 24 3D Frames, 24 Titles, 100 Achievements & Supabase Schema',
+    summaryAr:
+      'تجميع وتوحيد كافة التحديثات والتصحيحات من v3.3.0 حتى v3.7.3 في حزمة واحدة متكاملة وجاهزة للفك المباشر داخل جذر المشروع، مع إصلاحات TypeScript/oxlint وتحديث سجل الإصدارات والاختبارات.',
+    summaryEn:
+      'Cumulative release packaging all profile overhaul, 36 Mafia Noir WebP avatars, 24 sculpted 3D frames, 24 flanked titles, localization polish, 100 achievements across 8 axes, and Supabase schema/reserved-handles work into one clean drop-in bundle.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'حزمة تراكمية موحّدة: تضم كل الملفات والأصول الجديدة (public/avatars وpublic/frames) وتعديلات الواجهة والمحرك وسجل الإصدارات والاختبارات في أرشيف واحد جاهز للفك المباشر.',
+        en: 'Single Drop-In Cumulative Bundle: Combines all art assets (public/avatars & public/frames), UI/engine modules, Supabase migration, changelog, and test suites into one archive.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تثبيت كافة إصلاحات البناء والاختبارات: استيفاء حقول WeaponStock وProductionAsset، مطابقة أنواع مراسيم المجلس، وتصفية تجميع الإنجازات في ProfileAchievementsTab.',
+        en: 'All Build & Lint Fixes Included: Completed WeaponStock/ProductionAsset test fixtures, aligned decree kinds in achievementEvaluator, and ensured pure rendering in ProfileAchievementsTab.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.2',
+    date: '2026-12-14',
+    badgeAr: 'قاعدة البيانات',
+    badgeEn: 'SUPABASE & HANDLES',
     titleAr: 'هيكلة قاعدة بيانات Supabase الموحّدة ودعم المعرّفات المحجوزة للإدارة',
     titleEn: 'Unified Supabase Database Schema & Admin Reserved Handle Support',
     summaryAr:
