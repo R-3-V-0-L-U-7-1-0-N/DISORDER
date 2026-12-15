@@ -108,12 +108,12 @@ export function GameOverModal({
                     maxFontPx={computeUnifiedNameFontPx(
                       profile.characterName,
                       PROFILE_NAME_STYLES,
-                      13,
-                      9.5,
-                      175
+                      12.5,
+                      9,
+                      170
                     )}
-                    minFontPx={9.5}
-                    autoFitWidthPx={175}
+                    minFontPx={9}
+                    autoFitWidthPx={170}
                   />
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />
                 </div>

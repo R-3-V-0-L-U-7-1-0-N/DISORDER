@@ -63,16 +63,23 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
 
     const fitNow = () => {
       if (cancelled || !boxRef.current || !contentRef.current) return;
-      const availW = boxRef.current.clientWidth;
-      if (availW <= 4) return;
+      const boxEl = boxRef.current;
+      const isFullWidth = compact || boxEl.classList.contains('w-full');
+      const parentW = boxEl.parentElement?.clientWidth ?? 0;
+      const rawAvailW = isFullWidth
+        ? boxEl.clientWidth
+        : Math.min(resolvedHintW, parentW > 12 ? parentW : resolvedHintW);
+      if (rawAvailW <= 8) return;
+      const safetyPad = compact ? 4 : 8;
+      const usableW = Math.max(16, rawAvailW - safetyPad);
       contentRef.current.style.fontSize = `${resolvedMaxPx}px`;
       const naturalW = contentRef.current.scrollWidth;
       if (naturalW <= 0) return;
       const targetPx =
-        naturalW > availW
+        naturalW > usableW
           ? Math.max(
               resolvedMinPx,
-              Math.floor((resolvedMaxPx * ((availW - 2) / naturalW)) * 10) / 10
+              Math.floor((resolvedMaxPx * (usableW / naturalW)) * 10) / 10
             )
           : resolvedMaxPx;
       contentRef.current.style.fontSize = `${targetPx}px`;
@@ -98,7 +105,7 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
       cancelled = true;
       ro?.disconnect();
     };
-  }, [autoFit, name, st.id, resolvedMaxPx, resolvedMinPx, compact]);
+  }, [autoFit, name, st.id, resolvedMaxPx, resolvedMinPx, resolvedHintW, compact]);
 
   // Preserve connected Arabic calligraphy by never forcing positive letter-spacing on Arabic glyphs
   const resolvedTracking = isArabicText
@@ -223,14 +230,15 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
       <span
         ref={boxRef}
         data-autofit-font="true"
-        className={`inline-flex items-center overflow-hidden max-w-full ${
+        data-unboxed-name="true"
+        className={`inline-flex items-center overflow-visible max-w-full bg-transparent border-0 ${
           compact ? 'w-full justify-center' : ''
         } ${className}`.trim()}
       >
         <span
           ref={contentRef}
           data-autofit-px={initialFitPx}
-          className="inline-flex items-center whitespace-nowrap leading-tight py-0.5"
+          className="inline-flex items-center whitespace-nowrap leading-tight py-1 overflow-visible"
           style={{ fontSize: `${initialFitPx}px` }}
         >
           {renderOrnamented()}
@@ -240,7 +248,10 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
   }
 
   return (
-    <span className={`inline-flex items-center max-w-full ${className}`.trim()}>
+    <span
+      data-unboxed-name="true"
+      className={`inline-flex items-center overflow-visible max-w-full bg-transparent border-0 ${className}`.trim()}
+    >
       {renderOrnamented()}
     </span>
   );

@@ -156,11 +156,18 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     expect(revPx).toBeLessThan(shortPx);
     expect(hugePx).toBe(6.5);
 
-    // v4.0.1: All 24 Character Name Styles define strict optical scaleEm (<= 1.0) & unified baseline
+    // v4.0.2: All 24 Character Name Styles define strict optical scaleEm (<= 1.0) & zero boxed ornaments
+    const bannedBoxOrnaments = new Set([
+      'stencil_reticle',
+      'deco_brackets',
+      'imperial_rules',
+      'hud_chevrons',
+    ]);
     for (const ns of PROFILE_NAME_STYLES) {
       expect(ns.scaleEm).toBeDefined();
       expect(ns.scaleEm!).toBeGreaterThanOrEqual(0.75);
       expect(ns.scaleEm!).toBeLessThanOrEqual(1.0);
+      expect(bannedBoxOrnaments.has(ns.ornament || 'none')).toBe(false);
     }
     const unifiedGalleryPx = computeUnifiedNameFontPx('Revolution', PROFILE_NAME_STYLES, 13, 9, 192);
     expect(unifiedGalleryPx).toBeGreaterThanOrEqual(9);
@@ -261,6 +268,7 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     );
     expect(idHtmlAdmin).toContain('data-character-name-texture="bl-tx-shattered-glass"');
     expect(idHtmlAdmin).toContain('data-unified-scale=');
+    expect(idHtmlAdmin).toContain('data-unboxed-name="true"');
     // ProfileModal header uses live framed ProfileAvatar instead of generic yellow stickman
     expect(idHtmlAdmin).toContain('data-profile-avatar="blood_emperor"');
     expect(idHtmlAdmin).toContain('bl-tx-base bl-tx-shattered-glass');
@@ -327,7 +335,7 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     expect(goHtml).not.toContain('data-character-nameplate=');
     expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.0.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.0.2');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

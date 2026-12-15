@@ -104,16 +104,16 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const unifiedBossCardMaxPx = computeUnifiedNameFontPx(
     cleanPreviewName,
     PROFILE_NAME_STYLES,
-    14,
-    9.5,
-    240
+    13.5,
+    9,
+    210
   );
   const unifiedGalleryMaxPx = computeUnifiedNameFontPx(
     cleanPreviewName,
     PROFILE_NAME_STYLES,
-    13,
-    9,
-    192
+    12,
+    8.5,
+    176
   );
   const filteredBadges =
     badgeFilter === 'all'
@@ -178,14 +178,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="font-display font-black min-w-0 max-w-full">
+                <div className="font-display font-black min-w-0 max-w-full overflow-visible py-0.5">
                   <StyledCharacterName
                     name={cleanPreviewName}
                     styleId={displayedNameStyleId}
                     autoFit={true}
                     maxFontPx={unifiedBossCardMaxPx}
-                    minFontPx={9.5}
-                    autoFitWidthPx={240}
+                    minFontPx={9}
+                    autoFitWidthPx={210}
                   />
                 </div>
                 {isAdmin && (
@@ -640,14 +640,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="w-full min-h-[38px] flex items-center justify-center px-1 py-1 overflow-hidden">
+                <div className="w-full min-h-[44px] flex items-center justify-center px-2 py-2 overflow-visible">
                   <StyledCharacterName
                     name={cleanPreviewName}
                     styleId={st.id}
                     autoFit={true}
                     maxFontPx={unifiedGalleryMaxPx}
-                    minFontPx={9}
-                    autoFitWidthPx={192}
+                    minFontPx={8.5}
+                    autoFitWidthPx={176}
                     className="w-full justify-center"
                   />
                 </div>

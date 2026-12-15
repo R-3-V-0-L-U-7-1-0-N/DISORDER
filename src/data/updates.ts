@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.0.1',
+    version: 'v4.0.2',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إلغاء قصّ التوهّج المستطيل نهائيًا وتوحيد حجم اسم الزعيم على PC والموبايل',
+    titleEn: '100% Unboxed Glows (Zero Rectangular Clipping) & Unified PC/Mobile Character Name Sizing',
+    summaryAr:
+      'إزالة سبب ظهور المستطيل المضيء حول بعض تصاميم اسم الزعيم عبر إلغاء overflow-hidden عن حاويات النص والبطاقات وإزالة الأقواس والخطوط الصندوقية وتقليص انتشار التوهّج ليلتصق بالحروف، مع تطبيق computeUnifiedNameFontPx الموحّد على شريط الموبايل والديسكتوب ومعرض الهوية والقائمة الرئيسية.',
+    summaryEn:
+      'Eliminates rectangular neon-glow clipping boxes by switching StyledCharacterName and gallery preview cells to overflow-visible, removing bracket/bar ornaments and wide shadow fog, and applying computeUnifiedNameFontPx across Desktop TopBar, Mobile TopBar, Identity Gallery, Boss Card, Main Menu, and Game Over.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إلغاء المستطيل الوهمي بالكامل: تغيير overflow-hidden إلى overflow-visible في StyledCharacterName ومعرض الهوية وMainMenu، وحذف زخارف الأقواس والخطوط الصندوقية وتقليل نصف قطر التوهّج ليبقى الاسم حرًا بدون أي حواف مقصوصة.',
+        en: 'Zero Rectangular Glow Artifacts: Switched name wrappers to overflow-visible, removed bracket/bar ornaments (stencil_reticle, deco_brackets, imperial_rules, hud_chevrons), and tightened neon halos to hug the letterforms cleanly.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'توحيد حقيقي على PC والموبايل: ربط شريط TopBar (نسختي الديسكتوب والموبايل) ومعرض الـ 24 تصميمًا وبطاقة الزعيم بحساب computeUnifiedNameFontPx وقياس عرض ذكي يمنع تقليص نمط واحد أو قصّ أطراف الحروف.',
+        en: 'True PC & Mobile Size Parity: Wired computeUnifiedNameFontPx into both Mobile and Desktop TopBar portrait cards, Profile Identity gallery/boss card, and Game Over with smart parent-width auto-fit.',
+      },
+    ],
+  },
+  {
+    version: 'v4.0.1',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'توحيد حجم جميع تصاميم اسم الزعيم الـ 24 بصريًا على أصغر مقاس متوازن',
     titleEn: 'Unified Optical Sizing Across All 24 Character Name Designs',
     summaryAr:

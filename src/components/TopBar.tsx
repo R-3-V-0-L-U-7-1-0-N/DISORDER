@@ -49,6 +49,10 @@ import {
   getPlayerUnderworldAlignment,
   normalizeUnderworldRepState,
 } from '../engine/underworld';
+import {
+  PROFILE_NAME_STYLES,
+  computeUnifiedNameFontPx,
+} from '../data/profileCatalog';
 import { ProfileAvatar } from './ProfileAvatar';
 import { StyledCharacterName } from './StyledCharacterName';
 import { RankEmblem } from './RankEmblem';
@@ -167,6 +171,23 @@ export const TopBar: React.FC<Props> = React.memo(({
 }) => {
   const isAr = lang === 'ar';
   const city = CITY_MAP[state.cityId] || CITY_MAP.bronx;
+  const resolvedHudCharName = characterName || (isAr ? 'الزعيم' : 'The Boss');
+  const mobileUnifiedNamePx = computeUnifiedNameFontPx(
+    resolvedHudCharName,
+    PROFILE_NAME_STYLES,
+    8.5,
+    5.5,
+    54,
+    true
+  );
+  const desktopUnifiedNamePx = computeUnifiedNameFontPx(
+    resolvedHudCharName,
+    PROFILE_NAME_STYLES,
+    9.5,
+    6,
+    68,
+    true
+  );
   const netWorth = getNetWorth(state, myActorId);
   const isCrisis = Boolean(
     state.gameOver ||
@@ -359,13 +380,13 @@ export const TopBar: React.FC<Props> = React.memo(({
                   className="!w-10 !h-10"
                 />
                 <StyledCharacterName
-                  name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
+                  name={resolvedHudCharName}
                   styleId={profileNameStyleId}
                   compact={true}
                   autoFit={true}
-                  maxFontPx={8.5}
-                  minFontPx={6}
-                  autoFitWidthPx={58}
+                  maxFontPx={mobileUnifiedNamePx}
+                  minFontPx={5.5}
+                  autoFitWidthPx={54}
                   className="font-bold leading-tight"
                 />
               </button>
@@ -793,13 +814,13 @@ export const TopBar: React.FC<Props> = React.memo(({
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" />
                 <StyledCharacterName
-                  name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
+                  name={resolvedHudCharName}
                   styleId={profileNameStyleId}
                   compact={true}
                   autoFit={true}
-                  maxFontPx={9.5}
-                  minFontPx={6.5}
-                  autoFitWidthPx={72}
+                  maxFontPx={desktopUnifiedNamePx}
+                  minFontPx={6}
+                  autoFitWidthPx={68}
                   className="font-bold leading-none"
                 />
               </button>

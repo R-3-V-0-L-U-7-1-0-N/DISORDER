@@ -490,14 +490,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   </span>
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" maxVisible={3} showOverflowCount={true} />
                 </div>
-                <div className="text-[11px] text-zinc-400 truncate">
+                <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 min-w-0">
                   <StyledCharacterName
                     name={profile.characterName}
                     styleId={profile.nameStyleId}
-                    className="font-bold"
-                  />{' '}
-                  • {getDisplayHandle(profile)} • {unlockedCount}/{totalAch}{' '}
-                  {isAr ? 'إنجاز' : 'achievements'}
+                    compact={true}
+                    className="font-bold shrink-0"
+                  />
+                  <span className="truncate">
+                    • {getDisplayHandle(profile)} • {unlockedCount}/{totalAch}{' '}
+                    {isAr ? 'إنجاز' : 'achievements'}
+                  </span>
                 </div>
               </div>
             </div>
