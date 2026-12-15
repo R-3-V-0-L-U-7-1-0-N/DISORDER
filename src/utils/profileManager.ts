@@ -3,6 +3,7 @@ import {
   AVATAR_MAP,
   BADGE_MAP,
   FRAME_MAP,
+  LEGACY_NAME_STYLE_ALIASES,
   MAX_EQUIPPED_BADGES,
   NAME_STYLE_MAP,
   PROFILE_ACHIEVEMENTS,
@@ -315,7 +316,8 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       : typeof src.preferences?.nameStyleId === 'string'
       ? src.preferences.nameStyleId
       : 'classic_noir';
-  const nameStyleCand = NAME_STYLE_MAP[rawNameStyleId] || NAME_STYLE_MAP.classic_noir;
+  const normalizedStyleId = LEGACY_NAME_STYLE_ALIASES[rawNameStyleId] || rawNameStyleId;
+  const nameStyleCand = NAME_STYLE_MAP[normalizedStyleId] || NAME_STYLE_MAP.classic_noir;
   const nameStyleId = isNameStyleUnlocked(nameStyleCand, entitlements)
     ? nameStyleCand.id
     : 'classic_noir';

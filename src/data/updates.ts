@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.8.1',
+    version: 'v3.8.2',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إعادة إضاءة الـ LED Neon الخارجية الحقيقية للإطارات و12 خطًا وتصميمًا فنيًا فريدًا لاسم الزعيم',
+    titleEn: 'True Outer-Only LED Neon Frame Halos & 12 Bespoke Premium Character Name Fonts',
+    summaryAr:
+      'إصلاح إضاءة الـ LED Neon للإطارات الـ 3D بحيث تسطع بوضوح من الخارج فقط خلف الآفاتار دون تغطية الصورة وبتخفيف طفيف عن السابق، وإعادة بناء تصاميم اسم الزعيم الـ 12 باستخدام خطوط فنية وعربية/إنجليزية حقيقية فريدة (قوطي، روماني، توقيع حبر، آرت ديكو، ستنسل، 3D مجسم، سايبر كروم، وغيرها) بدل مجرد تغيير الألوان.',
+    summaryEn:
+      'Restores true silhouette-accurate LED neon glow strictly behind the opaque portrait layer (zero inward face bleed, subtly softer output) and rebuilds all 12 Premium Character Name styles with genuinely distinct EN/AR display & calligraphy typefaces, 3D extrusions, strokes, and bespoke ornaments.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إضاءة LED Neon خارجية حقيقية للإطارات: استخدام طبقة ظِلّ خارجية مطابقة لهندسة كل إطار خلف صورة الآفاتار المصمتة، لإظهار إضاءة النيون الخارجية بوضوح مع حجب 100% من أي تسرّب داخلي على الصورة وتخفيف طفيف لشدة الوهج.',
+        en: 'True Outer-Only LED Neon Frames: Renders a rear contour neon silhouette behind the solid opaque portrait layer so every spike, crown, and hex edge glows crisply outward with zero inward bleed.',
+      },
+      {
+        kind: 'feature',
+        ar: '12 خطًا وتصميمًا فنيًا حقيقيًا لاسم الزعيم (EN + AR): قوطي العرّاب (Blackletter)، نقش إمبراطوري (Cinzel Decorative)، توقيع الدون (Calligraphy / رقعة)، آرت ديكو 1920، ستنسل عسكري مقطوع، مجسّم 3D ذهبي، كروم سايبر بانزياح لوني، حبر الدم المتقطر، ماركر الشارع، نخبة زيورخ المائل، هندسة مفرّغة بإطار ذهبي، وشفرة القيادة التكتيكية.',
+        en: '12 Bespoke Premium Font Designs (EN + AR): Godfather Gothic, Imperial Crest, Don’s Fountain Signature, Art Deco 1920, Cartel Stencil, 3D Bullion Block, Cyber Chrome Chromatic Split, Crimson Infamy Drip, Street Kingpin Tag, Zurich Editorial Italic, Syndicate Hollow Outline & Command Cipher HUD.',
+      },
+    ],
+  },
+  {
+    version: 'v3.8.1',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إضاءة خارجية أنقى للصور، 12 تصميمًا فنيًا لاسم الزعيم، و24 شارة مرتبطة بإنجازات اللعبة',
     titleEn: 'Outer-Only Avatar Glow, 12 Artistic Premium Name Styles & 24 Lore-Accurate Badges',
     summaryAr:

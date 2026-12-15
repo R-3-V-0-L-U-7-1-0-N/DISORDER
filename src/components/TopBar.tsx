@@ -357,6 +357,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 <StyledCharacterName
                   name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
                   styleId={profileNameStyleId}
+                  compact={true}
                   className="text-[9px] font-bold max-w-[52px] truncate leading-tight"
                 />
               </button>
@@ -782,6 +783,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 <StyledCharacterName
                   name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
                   styleId={profileNameStyleId}
+                  compact={true}
                   className="text-[10px] font-bold max-w-[60px] truncate leading-none"
                 />
               </button>

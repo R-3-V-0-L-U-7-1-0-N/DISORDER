@@ -548,7 +548,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
         <div
           data-name-styles-gallery="true"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
         >
           {PROFILE_NAME_STYLES.map((st) => {
             const unlocked = isNameStyleUnlocked(st, profile.entitlements);
@@ -559,6 +559,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 key={st.id}
                 type="button"
                 data-name-style-option={st.id}
+                title={isAr ? st.descAr : st.descEn}
                 onClick={() => {
                   if (unlocked) {
                     setPreviewNameStyleId(null);
@@ -576,34 +577,39 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     setPreviewNameStyleId((p) => (p === st.id ? null : st.id));
                   }
                 }}
-                className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-1.5 cursor-pointer transition ${
+                className={`rounded-xl border p-3 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
                   selected
                     ? 'bg-amber-500/15 border-amber-400/70'
                     : isPreviewing
                     ? 'bg-sky-500/15 border-sky-400/70'
                     : unlocked
-                    ? 'bg-zinc-900/75 border-white/[0.08] hover:border-white/25'
-                    : 'bg-zinc-950/75 border-white/[0.05] opacity-85 hover:opacity-100'
+                    ? 'bg-zinc-900/80 border-white/[0.08] hover:border-white/25'
+                    : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="font-display font-black text-sm truncate">
+                <div className="min-h-[34px] flex items-center text-base sm:text-lg overflow-hidden">
                   <StyledCharacterName
                     name={sanitizeCharacterName(charNameInput)}
                     styleId={st.id}
                   />
                 </div>
-                <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono">
-                  <span className="text-zinc-400 truncate">
-                    {isAr ? st.nameAr : st.nameEn}
-                  </span>
-                  <span className="shrink-0 flex items-center gap-0.5">
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06] text-[10px]">
+                  <div className="min-w-0">
+                    <div className="font-bold text-zinc-200 truncate">
+                      {isAr ? st.nameAr : st.nameEn}
+                    </div>
+                    <div className="text-[9px] font-mono text-zinc-400 truncate">
+                      {isAr ? st.fontTagAr : st.fontTagEn}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono flex items-center gap-0.5">
                     {selected ? (
                       <span className="text-emerald-300 font-bold inline-flex items-center gap-0.5">
                         <Check className="w-3 h-3" />
                         {isAr ? 'مُفعّل' : 'ON'}
                       </span>
                     ) : unlocked ? (
-                      <span className="text-zinc-300">{isAr ? 'اختيار' : 'Use'}</span>
+                      <span className="text-zinc-300">{isAr ? 'اختيار' : 'Equip'}</span>
                     ) : (
                       <span className="text-amber-300 inline-flex items-center gap-0.5">
                         <Crown className="w-2.5 h-2.5" />

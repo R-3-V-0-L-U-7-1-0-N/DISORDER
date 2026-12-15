@@ -239,47 +239,51 @@
 }
 
 /* ==================== PRESTIGE FRAMES & BOSS TITLE NAMEPLATES (v3.5.0) ==================== */
+/* Outer-only LED Neon frame animations: applied exclusively to z-0 rear silhouette layer */
 @keyframes bl-frame-shimmer {
   0%, 100% {
-    opacity: 0.58;
-    filter: blur(5px) brightness(1);
+    filter: drop-shadow(0 0 3px var(--bl-frame-glow, rgba(245, 185, 66, 0.5)))
+      drop-shadow(0 0 6px var(--bl-frame-glow, rgba(245, 185, 66, 0.45)));
   }
   50% {
-    opacity: 0.85;
-    filter: blur(7px) brightness(1.1);
+    filter: drop-shadow(0 0 5px var(--bl-frame-glow, rgba(253, 224, 71, 0.62)))
+      drop-shadow(0 0 10px var(--bl-frame-glow, rgba(253, 224, 71, 0.58)));
   }
 }
 
 @keyframes bl-frame-ember {
   0%, 100% {
-    opacity: 0.6;
-    filter: blur(5px) brightness(1);
+    filter: drop-shadow(0 0 3px var(--bl-frame-glow, rgba(225, 29, 72, 0.52)))
+      drop-shadow(0 0 6px var(--bl-frame-glow, rgba(225, 29, 72, 0.46)));
   }
   50% {
-    opacity: 0.88;
-    filter: blur(8px) brightness(1.1);
+    filter: drop-shadow(0 0 5px var(--bl-frame-glow, rgba(251, 146, 60, 0.64)))
+      drop-shadow(0 0 10px var(--bl-frame-glow, rgba(239, 68, 68, 0.58)))
+      hue-rotate(-8deg);
   }
 }
 
 @keyframes bl-frame-prism {
   0%, 100% {
-    opacity: 0.6;
-    filter: blur(5px) hue-rotate(0deg);
+    filter: drop-shadow(0 0 3px var(--bl-frame-glow, rgba(56, 189, 248, 0.52)))
+      drop-shadow(0 0 6px var(--bl-frame-glow, rgba(56, 189, 248, 0.45)))
+      hue-rotate(0deg);
   }
   50% {
-    opacity: 0.86;
-    filter: blur(7px) hue-rotate(26deg);
+    filter: drop-shadow(0 0 5px var(--bl-frame-glow, rgba(192, 132, 252, 0.62)))
+      drop-shadow(0 0 10px var(--bl-frame-glow, rgba(192, 132, 252, 0.56)))
+      hue-rotate(28deg);
   }
 }
 
 @keyframes bl-frame-pulse {
   0%, 100% {
-    opacity: 0.55;
-    filter: blur(5px);
+    filter: drop-shadow(0 0 3px var(--bl-frame-glow, rgba(16, 185, 129, 0.48)))
+      drop-shadow(0 0 6px var(--bl-frame-glow, rgba(16, 185, 129, 0.42)));
   }
   50% {
-    opacity: 0.84;
-    filter: blur(7px);
+    filter: drop-shadow(0 0 5px var(--bl-frame-glow, rgba(52, 211, 153, 0.62)))
+      drop-shadow(0 0 9px var(--bl-frame-glow, rgba(52, 211, 153, 0.55)));
   }
 }
 
@@ -296,8 +300,21 @@
 }
 
 .bl-name-flow {
-  background-size: 220% 220%;
-  animation: bl-name-flow 4.5s ease-in-out infinite;
+  background-size: 200% 200%;
+  animation: bl-name-flow 5s ease-in-out infinite;
+}
+
+.bl-name-stroke-cyber {
+  -webkit-text-stroke: 0.6px rgba(103, 232, 249, 0.7);
+}
+
+.bl-name-stroke-brutalist {
+  -webkit-text-stroke: 0.9px rgba(251, 191, 36, 0.88);
+  color: rgba(15, 15, 22, 0.82);
+}
+
+.bl-name-stroke-crimson {
+  -webkit-text-stroke: 0.45px rgba(254, 205, 211, 0.55);
 }
 
 @keyframes bl-title-sheen {

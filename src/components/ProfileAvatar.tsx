@@ -53,7 +53,8 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       ? 'bl-frame-pulse'
       : '';
 
-  const outerGlowColor = frame.glowHex || (frame.tier === 'premium' ? frame.primaryHex : undefined);
+  const hasOuterNeon = Boolean(frame.glowHex || animClass);
+  const resolvedGlow = frame.glowHex || frame.primaryHex;
 
   return (
     <div
@@ -63,23 +64,33 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       data-profile-avatar={avatar.id}
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${SIZE_MAP[size]} ${className}`}
     >
-      {/* Layer 0 (z-0): Soft Outer-Only Ambient Halo strictly BEHIND the portrait (zero inward bleed!) */}
-      {use3DFrame && outerGlowColor && (
-        <div
+      {/* Layer 0 (z-0): True Outer-Only LED Neon Silhouette BEHIND the opaque portrait.
+          Because Layer 1 (z-10) is solid opaque, 100% of inward glow is occluded—only the
+          crisp outer LED neon halo following the exact 3D frame perimeter shines outward! */}
+      {use3DFrame && hasOuterNeon && (
+        <img
+          src={frame.imageSrc}
+          alt=""
           aria-hidden="true"
-          data-frame-outer-glow="true"
-          className={`pointer-events-none absolute -inset-0.5 z-0 ${
-            clipPath ? '' : COMPACT_RADIUS_MAP[size]
-          } ${animClass}`}
-          style={{
-            clipPath,
-            boxShadow: `0 0 11px 1px ${outerGlowColor}66`,
-            background: `radial-gradient(circle, transparent 58%, ${outerGlowColor}44 100%)`,
-          }}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          data-frame-outer-neon={frame.id}
+          className={`pointer-events-none absolute inset-0 w-full h-full object-contain z-0 select-none ${animClass}`}
+          style={
+            {
+              '--bl-frame-glow': resolvedGlow,
+              ...(animClass
+                ? {}
+                : {
+                    filter: `drop-shadow(0 0 3px ${resolvedGlow}) drop-shadow(0 0 7px ${resolvedGlow})`,
+                  }),
+            } as React.CSSProperties
+          }
         />
       )}
 
-      {/* Layer 1 (z-10): Crisp Portrait Interior on solid dark backing so outer glow NEVER touches the face */}
+      {/* Layer 1 (z-10): Solid opaque portrait interior — completely blocks any inward LED bleed */}
       <div
         className={`absolute z-10 overflow-hidden bg-zinc-950 ${
           clipPath ? '' : use3DFrame ? 'rounded-md' : COMPACT_RADIUS_MAP[size]
@@ -115,7 +126,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
         )}
       </div>
 
-      {/* Layer 2 (z-20): Crisp 3D RGBA WebP frame with zero inward drop-shadow bleed */}
+      {/* Layer 2 (z-20): Crisp 3D sculpted RGBA WebP bezel on top with ZERO inward neon spill */}
       {use3DFrame ? (
         <img
           src={frame.imageSrc}
