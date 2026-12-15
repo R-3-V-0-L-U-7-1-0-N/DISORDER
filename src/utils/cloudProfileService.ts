@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js';
+import { ADMIN_PASS_SKU, hasAdminAccess } from '../data/profileCatalog';
 import {
   AchievementUnlockRecord,
   HallOfFameEntry,
@@ -73,12 +74,13 @@ export interface CloudProfileRow {
   unlocked_achievements?: Record<string, AchievementUnlockRecord> | null;
   hall_of_fame?: HallOfFameEntry[] | null;
   recorded_run_signatures?: string[] | null;
-  preferences?: { autoResumeLastRun?: boolean } | null;
+  preferences?: { autoResumeLastRun?: boolean; equippedBadges?: string[] } | null;
   sync_version?: number | null;
   updated_at?: string | null;
 }
 
 export const PREMIUM_RENAME_SKUS = [
+  ADMIN_PASS_SKU,
   'bl_premium_pass',
   'bl_username_change',
   'bl_rename_token',
@@ -155,10 +157,13 @@ export function mergeCloudWithLocalProfile(
     : Array.from(new Set([...local.entitlements, ...cloudEntitlements]));
 
   if (!cloudRow) {
-    return {
+    const autoAdminBadges =
+      hasAdminAccess(mergedEntitlements) && local.badgeIds.length === 0 ? ['admin'] : local.badgeIds;
+    return hydrateProfile({
       ...local,
+      badgeIds: autoAdminBadges,
       entitlements: mergedEntitlements,
-    };
+    });
   }
 
   const cloudAchievements =
@@ -242,6 +247,21 @@ export function mergeCloudWithLocalProfile(
     avatarId: preferCloudCosmetics && cloudRow.avatar_id ? cloudRow.avatar_id : local.avatarId,
     titleId: preferCloudCosmetics && cloudRow.title_id ? cloudRow.title_id : local.titleId,
     frameId: preferCloudCosmetics && cloudRow.frame_id ? cloudRow.frame_id : local.frameId,
+    badgeIds: (() => {
+      const cloudBadges = Array.isArray(cloudRow.preferences?.equippedBadges)
+        ? cloudRow.preferences.equippedBadges
+        : null;
+      const chosen =
+        preferCloudCosmetics && cloudBadges
+          ? cloudBadges
+          : local.badgeIds.length > 0
+          ? local.badgeIds
+          : cloudBadges ?? [];
+      if (chosen.length === 0 && hasAdminAccess(mergedEntitlements) && cloudBadges === null) {
+        return ['admin'];
+      }
+      return chosen;
+    })(),
     entitlements: mergedEntitlements,
     unlockedAchievements: mergedAchievements,
     career: mergedCareer,
@@ -252,6 +272,9 @@ export function mergeCloudWithLocalProfile(
         preferCloudCosmetics && typeof cloudRow.preferences?.autoResumeLastRun === 'boolean'
           ? cloudRow.preferences.autoResumeLastRun
           : local.preferences.autoResumeLastRun,
+      equippedBadges: Array.isArray(cloudRow.preferences?.equippedBadges) && preferCloudCosmetics
+        ? cloudRow.preferences.equippedBadges
+        : local.badgeIds,
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),
     updatedAt: Date.now(),

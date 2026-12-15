@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Lang } from '../../engine/types';
 import type { CloudProfileController } from '../../hooks/useCloudProfile';
+import { hasAdminAccess } from '../../data/profileCatalog';
 import { CloudUsernameCheckResult } from '../../utils/cloudProfileService';
 import {
   PlayerProfileState,
@@ -88,7 +89,8 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
   const isOAuthAccount = cloudAuth?.provider === 'google' || cloudAuth?.provider === 'discord';
   const currentHandle = cloudAuth?.cloudUsername || profile.username || null;
   const hasExistingUsername = Boolean(currentHandle);
-  const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename);
+  const isAdmin = hasAdminAccess(profile.entitlements);
+  const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename || isAdmin);
   const emailInput = emailDraft ?? cloudAuth?.accountEmail ?? '';
 
   const usernameCheck = validateUsername(usernameInput);
@@ -100,7 +102,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
   );
 
   const cooldownDaysLeft = (() => {
-    if (!hasExistingUsername || !profile.usernameChangedAt) return 0;
+    if (isAdmin || !hasExistingUsername || !profile.usernameChangedAt) return 0;
     const nextAllowed = profile.usernameChangedAt + USERNAME_CHANGE_COOLDOWN_MS;
     const remMs = nextAllowed - profile.updatedAt;
     if (remMs <= 0) return 0;
@@ -178,15 +180,26 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
         );
         return;
       }
-      onUpdateProfile((prev) => ({
-        ...imported,
-        entitlements: isLinkedAccount ? prev.entitlements : [],
-        accountMode: isLinkedAccount ? prev.accountMode : 'guest',
-        authProvider: isLinkedAccount ? prev.authProvider : 'none',
-        username: isLinkedAccount ? prev.username : null,
-        updatedAt: Date.now(),
-        syncVersion: prev.syncVersion + 1,
-      }));
+      onUpdateProfile((prev) => {
+        const preservedBadges =
+          isLinkedAccount && prev.badgeIds.length > 0 && imported.badgeIds.length === 0
+            ? prev.badgeIds
+            : imported.badgeIds;
+        return {
+          ...imported,
+          badgeIds: preservedBadges,
+          preferences: {
+            ...imported.preferences,
+            equippedBadges: preservedBadges,
+          },
+          entitlements: isLinkedAccount ? prev.entitlements : [],
+          accountMode: isLinkedAccount ? prev.accountMode : 'guest',
+          authProvider: isLinkedAccount ? prev.authProvider : 'none',
+          username: isLinkedAccount ? prev.username : null,
+          updatedAt: Date.now(),
+          syncVersion: prev.syncVersion + 1,
+        };
+      });
       onSyncCharNameAfterImport(imported.characterName);
       onSetAccountNotice(
         isAr
@@ -990,7 +1003,9 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
               )}
               <span
                 className={`inline-flex items-center gap-1 text-[10px] font-mono font-black px-2 py-0.5 rounded-full border ${
-                  hasExistingUsername
+                  isAdmin
+                    ? 'bg-rose-500/20 border-rose-400/65 text-rose-100'
+                    : hasExistingUsername
                     ? hasPremiumRename
                       ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                       : 'bg-amber-500/20 border-amber-400/55 text-amber-200'
@@ -998,7 +1013,11 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
                 }`}
               >
                 {hasExistingUsername && !hasPremiumRename && <Lock className="w-2.5 h-2.5" />}
-                {hasExistingUsername
+                {isAdmin
+                  ? isAr
+                    ? 'ADMIN • بلا قيود'
+                    : 'ADMIN • UNLIMITED'
+                  : hasExistingUsername
                   ? hasPremiumRename
                     ? isAr
                       ? 'PREMIUM مفعّل'

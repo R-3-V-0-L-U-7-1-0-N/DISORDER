@@ -19,7 +19,40 @@ export {
 };
 
 export type CosmeticTier = 'free' | 'earned' | 'premium';
+export type BadgeTier = 'official' | 'earned' | 'premium';
+export type BadgeIconId =
+  | 'shield_check'
+  | 'crown'
+  | 'badge_check'
+  | 'bug'
+  | 'flame'
+  | 'shield'
+  | 'gem'
+  | 'swords'
+  | 'graduation_cap'
+  | 'sparkles'
+  | 'spade'
+  | 'star';
 export type AvatarCategory = 'noir' | 'predators' | 'wealth' | 'personas' | 'relics' | 'vault';
+
+/** Server-authoritative entitlement SKU granting full Admin status & unlocking all cosmetics/badges. */
+export const ADMIN_PASS_SKU = 'bl_admin_pass' as const;
+export const MAX_EQUIPPED_BADGES = 3 as const;
+
+export interface ProfileBadgeItem {
+  id: string;
+  tier: BadgeTier;
+  icon: BadgeIconId;
+  labelAr: string;
+  labelEn: string;
+  descAr: string;
+  descEn: string;
+  pillClass: string;
+  iconClass: string;
+  requiredAchievementId?: string;
+  skuId?: string;
+  priceLabel?: string;
+}
 
 export interface ProfileAvatarItem {
   id: string;
@@ -95,6 +128,13 @@ export interface ProfileFrameItem {
 export const COSMETIC_TIER_FILTERS: readonly { id: 'all' | CosmeticTier; ar: string; en: string }[] = [
   { id: 'all', ar: 'الكل', en: 'All' },
   { id: 'free', ar: 'مجاني', en: 'Free' },
+  { id: 'earned', ar: 'بالإنجازات', en: 'Earned' },
+  { id: 'premium', ar: 'Premium', en: 'Premium' },
+];
+
+export const BADGE_TIER_FILTERS: readonly { id: 'all' | BadgeTier; ar: string; en: string }[] = [
+  { id: 'all', ar: 'الكل', en: 'All' },
+  { id: 'official', ar: 'رسمي', en: 'Official' },
   { id: 'earned', ar: 'بالإنجازات', en: 'Earned' },
   { id: 'premium', ar: 'Premium', en: 'Premium' },
 ];
@@ -1199,14 +1239,179 @@ export const TITLE_MAP: Record<string, ProfileTitleItem> = Object.fromEntries(
   PROFILE_TITLES.map((t) => [t.id, t])
 );
 
+export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
+  // ---- Official / Server-Granted Badges (5) ----
+  {
+    id: 'admin',
+    tier: 'official',
+    icon: 'shield_check',
+    labelAr: 'إدارة',
+    labelEn: 'ADMIN',
+    descAr: 'شارة الإدارة الرسمية لـ Black Ledger — تُمنح حصريًا من السيرفر وتفتح جميع العناصر.',
+    descEn: 'Official Black Ledger Administration badge — server-verified with full cosmetic access.',
+    pillClass:
+      'bg-gradient-to-r from-rose-950/95 via-red-950/90 to-amber-950/90 border-rose-400/75 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.28)]',
+    iconClass: 'text-amber-300',
+    skuId: 'bl_badge_admin',
+  },
+  {
+    id: 'founder',
+    tier: 'official',
+    icon: 'star',
+    labelAr: 'مؤسس',
+    labelEn: 'FOUNDER',
+    descAr: 'شارة المؤسس الحصرية لمن ساهموا في إطلاق Black Ledger.',
+    descEn: 'Exclusive Founder crest recognizing the creators and launch architects of Black Ledger.',
+    pillClass:
+      'bg-gradient-to-r from-amber-950/95 to-yellow-950/85 border-amber-400/75 text-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.26)]',
+    iconClass: 'text-amber-300',
+    skuId: 'bl_badge_founder',
+  },
+  {
+    id: 'verified',
+    tier: 'official',
+    icon: 'badge_check',
+    labelAr: 'موثّق',
+    labelEn: 'VERIFIED',
+    descAr: 'حساب رسمي موثّق ومعتمد من إدارة Black Ledger.',
+    descEn: 'Officially verified identity authenticated by Black Ledger staff.',
+    pillClass: 'bg-sky-950/85 border-sky-400/70 text-sky-100',
+    iconClass: 'text-sky-300',
+    skuId: 'bl_badge_verified',
+  },
+  {
+    id: 'bug_hunter',
+    tier: 'official',
+    icon: 'bug',
+    labelAr: 'صائد ثغرات',
+    labelEn: 'BUG HUNTER',
+    descAr: 'تُمنح لمختبري الجودة وصائدي الثغرات الذين ساعدوا في تأمين اللعبة.',
+    descEn: 'Awarded to QA testers and security researchers who helped harden Black Ledger.',
+    pillClass: 'bg-fuchsia-950/85 border-fuchsia-400/65 text-fuchsia-100',
+    iconClass: 'text-fuchsia-300',
+    skuId: 'bl_badge_bug_hunter',
+  },
+  {
+    id: 'early_syndicate',
+    tier: 'official',
+    icon: 'flame',
+    labelAr: 'روّاد البداية',
+    labelEn: 'OG SYNDICATE',
+    descAr: 'شارة تقدير لأوائل لاعبي النسخ التجريبية لـ Black Ledger.',
+    descEn: 'Commemorative badge for early adopters from the launch era of Black Ledger.',
+    pillClass: 'bg-orange-950/85 border-orange-400/65 text-orange-100',
+    iconClass: 'text-orange-300',
+    skuId: 'bl_badge_early_syndicate',
+  },
+
+  // ---- Earned Prestige Badges (5) ----
+  {
+    id: 'pure_ironman',
+    tier: 'earned',
+    icon: 'shield',
+    labelAr: 'أيرون مان',
+    labelEn: 'IRONMAN',
+    descAr: 'تُفتح بإكمال جولة نظيفة بختم Pure Ironman بدون Sandbox أو Rewind.',
+    descEn: 'Unlocked by earning Pure Ironman Certification (zero Sandbox & zero Rewind).',
+    pillClass: 'bg-emerald-950/85 border-emerald-400/65 text-emerald-100',
+    iconClass: 'text-emerald-300',
+    requiredAchievementId: 'pure_ironman_seal',
+  },
+  {
+    id: 'godfather_seal',
+    tier: 'earned',
+    icon: 'crown',
+    labelAr: 'العرّاب',
+    labelEn: 'GODFATHER',
+    descAr: 'تُفتح بالفوز بمقعد العرّاب في انتخابات مجلس العائلات.',
+    descEn: 'Unlocked by winning the Godfather seat in Commission Council elections.',
+    pillClass: 'bg-amber-950/85 border-amber-400/65 text-amber-100',
+    iconClass: 'text-amber-300',
+    requiredAchievementId: 'godfather_chair',
+  },
+  {
+    id: 'billionaire_club',
+    tier: 'earned',
+    icon: 'gem',
+    labelAr: 'نادي المليار',
+    labelEn: '$1B CLUB',
+    descAr: 'تُفتح بالوصول إلى ثروة صافية $1,000,000,000 في حملة حية.',
+    descEn: 'Unlocked by reaching $1,000,000,000 Net Worth in a live campaign.',
+    pillClass: 'bg-cyan-950/85 border-cyan-400/65 text-cyan-100',
+    iconClass: 'text-cyan-300',
+    requiredAchievementId: 'billionaire_don',
+  },
+  {
+    id: 'cartel_warlord',
+    tier: 'earned',
+    icon: 'swords',
+    labelAr: 'سيد الحرب',
+    labelEn: 'WARLORD',
+    descAr: 'تُفتح بتحقيق النصر الكامل في نمط حروب الكارتيلات (Last Don Standing).',
+    descEn: 'Unlocked by winning Cartel War — Last Don Standing.',
+    pillClass: 'bg-rose-950/85 border-rose-400/65 text-rose-100',
+    iconClass: 'text-rose-300',
+    requiredAchievementId: 'cartel_war_victor',
+  },
+  {
+    id: 'academy_grad',
+    tier: 'earned',
+    icon: 'graduation_cap',
+    labelAr: 'خريج الأكاديمية',
+    labelEn: 'GRADUATE',
+    descAr: 'تُفتح بإتمام جميع الفصول الخمسة في أكاديمية القيادة التفاعلية.',
+    descEn: 'Unlocked by completing all 5 chapters of the Command Academy.',
+    pillClass: 'bg-teal-950/85 border-teal-400/65 text-teal-100',
+    iconClass: 'text-teal-300',
+    requiredAchievementId: 'academy_graduate',
+  },
+
+  // ---- Premium Store Badges (2) ----
+  {
+    id: 'vip_patron',
+    tier: 'premium',
+    icon: 'sparkles',
+    labelAr: 'VIP',
+    labelEn: 'VIP',
+    descAr: 'شارة الداعمين المميزين في متجر Black Ledger.',
+    descEn: 'Flagship supporter emblem from the Black Ledger Premium Vault.',
+    pillClass:
+      'bg-gradient-to-r from-purple-950/90 to-fuchsia-950/85 border-purple-400/70 text-purple-100',
+    iconClass: 'text-amber-300',
+    skuId: 'bl_badge_vip',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'high_roller',
+    tier: 'premium',
+    icon: 'spade',
+    labelAr: 'نخبة السجل',
+    labelEn: 'HIGH ROLLER',
+    descAr: 'شارة بستوني سوداء مذهّبة لكبار الشخصيات في السجل الأسود.',
+    descEn: 'Obsidian-and-gold spade insignia for Black Ledger High Rollers.',
+    pillClass: 'bg-zinc-900/95 border-amber-400/65 text-amber-100',
+    iconClass: 'text-amber-400',
+    skuId: 'bl_badge_high_roller',
+    priceLabel: '$1.99',
+  },
+];
+
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(
   PROFILE_FRAMES.map((f) => [f.id, f])
 );
 
+export const BADGE_MAP: Record<string, ProfileBadgeItem> = Object.fromEntries(
+  PROFILE_BADGES.map((b) => [b.id, b])
+);
+
+export function hasAdminAccess(entitlements: readonly string[] | undefined): boolean {
+  return Boolean(Array.isArray(entitlements) && entitlements.includes(ADMIN_PASS_SKU));
+}
+
 export function getAchievementCosmeticRewards(
   achId: string
-): Array<{ kind: 'avatar' | 'title' | 'frame'; labelAr: string; labelEn: string }> {
-  const rewards: Array<{ kind: 'avatar' | 'title' | 'frame'; labelAr: string; labelEn: string }> = [];
+): Array<{ kind: 'avatar' | 'title' | 'frame' | 'badge'; labelAr: string; labelEn: string }> {
+  const rewards: Array<{ kind: 'avatar' | 'title' | 'frame' | 'badge'; labelAr: string; labelEn: string }> = [];
   for (const av of PROFILE_AVATARS) {
     if (av.requiredAchievementId === achId) {
       rewards.push({ kind: 'avatar', labelAr: `صورة: ${av.nameAr}`, labelEn: `Portrait: ${av.nameEn}` });
@@ -1222,7 +1427,24 @@ export function getAchievementCosmeticRewards(
       rewards.push({ kind: 'frame', labelAr: `إطار: ${fr.nameAr}`, labelEn: `Frame: ${fr.nameEn}` });
     }
   }
+  for (const bd of PROFILE_BADGES) {
+    if (bd.requiredAchievementId === achId) {
+      rewards.push({ kind: 'badge', labelAr: `شارة: ${bd.labelAr}`, labelEn: `Badge: ${bd.labelEn}` });
+    }
+  }
   return rewards;
+}
+
+export function isBadgeUnlocked(
+  badge: ProfileBadgeItem,
+  unlockedAchievementIds: Record<string, unknown>,
+  entitlements: readonly string[]
+): boolean {
+  if (hasAdminAccess(entitlements)) return true;
+  if (badge.tier === 'earned') {
+    return Boolean(badge.requiredAchievementId && unlockedAchievementIds[badge.requiredAchievementId]);
+  }
+  return Boolean(badge.skuId && entitlements.includes(badge.skuId));
 }
 
 export function isCosmeticUnlocked(
@@ -1231,6 +1453,7 @@ export function isCosmeticUnlocked(
   entitlements: readonly string[]
 ): boolean {
   if (item.tier === 'free') return true;
+  if (hasAdminAccess(entitlements)) return true;
   if (item.tier === 'earned') {
     return Boolean(item.requiredAchievementId && unlockedAchievementIds[item.requiredAchievementId]);
   }

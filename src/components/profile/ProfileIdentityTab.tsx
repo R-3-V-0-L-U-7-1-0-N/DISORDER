@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
-import { Check, Copy, Crown, Lock } from 'lucide-react';
+import { Check, Copy, Crown, Lock, ShieldCheck } from 'lucide-react';
 import {
   ACHIEVEMENT_MAP,
   AVATAR_CATEGORIES,
   AvatarCategory,
+  BADGE_TIER_FILTERS,
+  BadgeTier,
   COSMETIC_TIER_FILTERS,
   CosmeticTier,
+  MAX_EQUIPPED_BADGES,
   PROFILE_AVATARS,
+  PROFILE_BADGES,
   PROFILE_FRAMES,
   PROFILE_TITLES,
   TITLE_MAP,
+  hasAdminAccess,
+  isBadgeUnlocked,
   isCosmeticUnlocked,
 } from '../../data/profileCatalog';
 import { Lang } from '../../engine/types';
@@ -22,6 +28,7 @@ import {
 } from '../../utils/profileManager';
 import { BossTitleBadge } from '../BossTitleBadge';
 import { ProfileAvatar } from '../ProfileAvatar';
+import { ProfileBadgesRow } from '../ProfileBadgesRow';
 
 interface ProfileIdentityTabProps {
   lang: Lang;
@@ -44,17 +51,26 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewAvatarId, setPreviewAvatarId] = useState<string | null>(null);
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
+  const [previewBadgeId, setPreviewBadgeId] = useState<string | null>(null);
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
   const [titleFilter, setTitleFilter] = useState<'all' | CosmeticTier>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | CosmeticTier>('all');
+  const [badgeFilter, setBadgeFilter] = useState<'all' | BadgeTier>('all');
 
+  const isAdmin = hasAdminAccess(profile.entitlements);
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const displayedAvatarId = previewAvatarId || profile.avatarId;
   const displayedFrameId = previewFrameId || profile.frameId;
   const displayedTitle =
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
+  const equippedBadgeIds = profile.badgeIds || [];
+  const displayedBadgeIds = previewBadgeId
+    ? Array.from(new Set([previewBadgeId, ...equippedBadgeIds])).slice(0, MAX_EQUIPPED_BADGES)
+    : equippedBadgeIds;
 
-  const isPreviewingAny = Boolean(previewAvatarId || previewFrameId || previewTitleId);
+  const isPreviewingAny = Boolean(
+    previewAvatarId || previewFrameId || previewTitleId || previewBadgeId
+  );
   const filteredAvatars =
     avatarCategory === 'all'
       ? PROFILE_AVATARS
@@ -67,6 +83,32 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     frameFilter === 'all'
       ? PROFILE_FRAMES
       : PROFILE_FRAMES.filter((f) => f.tier === frameFilter);
+  const filteredBadges =
+    badgeFilter === 'all'
+      ? PROFILE_BADGES
+      : PROFILE_BADGES.filter((b) => b.tier === badgeFilter);
+
+  const handleToggleBadge = (badgeId: string) => {
+    setPreviewBadgeId(null);
+    onUpdateProfile((prev) => {
+      const cur = prev.badgeIds || [];
+      const nextBadges = cur.includes(badgeId)
+        ? cur.filter((id) => id !== badgeId)
+        : cur.length >= MAX_EQUIPPED_BADGES
+        ? [...cur.slice(1), badgeId]
+        : [...cur, badgeId];
+      return {
+        ...prev,
+        badgeIds: nextBadges,
+        preferences: {
+          ...prev.preferences,
+          equippedBadges: nextBadges,
+        },
+        updatedAt: Date.now(),
+        syncVersion: prev.syncVersion + 1,
+      };
+    });
+  };
 
   const handleSaveCharacterName = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -103,8 +145,19 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           <div className="flex items-center gap-3.5 min-w-0">
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
             <div className="min-w-0 space-y-1">
-              <div className="font-display font-black text-lg text-zinc-50 truncate">
-                {sanitizeCharacterName(charNameInput)}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="font-display font-black text-lg text-zinc-50 truncate">
+                  {sanitizeCharacterName(charNameInput)}
+                </div>
+                {isAdmin && (
+                  <span
+                    data-admin-access-pill="true"
+                    className="inline-flex items-center gap-1 text-[9.5px] font-mono font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r from-rose-950 via-red-950 to-amber-950 border border-rose-400/75 text-rose-100 shadow-[0_0_12px_rgba(244,63,94,0.3)]"
+                  >
+                    <ShieldCheck className="w-3 h-3 text-amber-300 shrink-0" />
+                    <span>{isAr ? 'ADMIN • صلاحية كاملة' : 'ADMIN • FULL ACCESS'}</span>
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <BossTitleBadge title={displayedTitle} lang={lang} size="md" />
@@ -112,6 +165,9 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                   {getDisplayHandle(profile)}
                 </span>
               </div>
+              {displayedBadgeIds.length > 0 && (
+                <ProfileBadgesRow badgeIds={displayedBadgeIds} lang={lang} size="sm" className="pt-0.5" />
+              )}
               {isPreviewingAny && (
                 <div className="text-[10px] font-mono text-amber-300">
                   {isAr
@@ -464,6 +520,104 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* Profile Badges Gallery (12 Official, Earned & Premium Badges — Equip up to 3) */}
+      <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+              {isAr
+                ? `شارات البروفايل (${PROFILE_BADGES.length} شارة)`
+                : `Profile Badges (${PROFILE_BADGES.length})`}
+            </h3>
+            <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              {isAr
+                ? `مُفعّل ${equippedBadgeIds.length}/${MAX_EQUIPPED_BADGES}`
+                : `Equipped ${equippedBadgeIds.length}/${MAX_EQUIPPED_BADGES}`}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1" data-badge-tier-filters="true">
+            {BADGE_TIER_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setBadgeFilter(f.id)}
+                className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                  badgeFilter === f.id
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {isAr ? f.ar : f.en}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {filteredBadges.map((badge) => {
+            const unlocked = isBadgeUnlocked(badge, profile.unlockedAchievements, profile.entitlements);
+            const equipped = equippedBadgeIds.includes(badge.id);
+            const isPreviewing = previewBadgeId === badge.id;
+            const reqAch = badge.requiredAchievementId ? ACHIEVEMENT_MAP[badge.requiredAchievementId] : null;
+            return (
+              <button
+                key={badge.id}
+                type="button"
+                data-badge-option={badge.id}
+                onClick={() => {
+                  if (unlocked) {
+                    handleToggleBadge(badge.id);
+                  } else {
+                    setPreviewBadgeId((p) => (p === badge.id ? null : badge.id));
+                  }
+                }}
+                className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
+                  equipped
+                    ? 'bg-amber-500/15 border-amber-400/70'
+                    : isPreviewing
+                    ? 'bg-sky-500/15 border-sky-400/70'
+                    : unlocked
+                    ? 'bg-zinc-900/75 border-white/[0.08] hover:border-white/25'
+                    : 'bg-zinc-950/75 border-white/[0.05] opacity-80 hover:opacity-100'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <ProfileBadgesRow badgeIds={[badge.id]} lang={lang} size="sm" maxVisible={1} />
+                  <span className="text-[9.5px] font-mono shrink-0 flex items-center gap-1">
+                    {equipped ? (
+                      <span className="inline-flex items-center gap-0.5 text-emerald-300 font-bold">
+                        <Check className="w-3 h-3" />
+                        {isAr ? 'مُفعّل' : 'EQUIPPED'}
+                      </span>
+                    ) : unlocked ? (
+                      <span className="text-zinc-300">{isAr ? 'تثبيت' : 'Equip'}</span>
+                    ) : badge.tier === 'official' ? (
+                      <span className="inline-flex items-center gap-0.5 text-rose-300">
+                        <Lock className="w-2.5 h-2.5" />
+                        {isAr ? 'رسمي' : 'STAFF'}
+                      </span>
+                    ) : badge.tier === 'premium' ? (
+                      <span className="inline-flex items-center gap-0.5 text-amber-300">
+                        <Crown className="w-2.5 h-2.5" />
+                        {badge.priceLabel || 'PREMIUM'}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 text-zinc-400">
+                        <Lock className="w-2.5 h-2.5" />
+                        {reqAch ? (isAr ? reqAch.titleAr : reqAch.titleEn) : isAr ? 'إنجاز' : 'EARNED'}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <p className="text-[10.5px] text-zinc-400 leading-snug line-clamp-2">
+                  {isAr ? badge.descAr : badge.descEn}
+                </p>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

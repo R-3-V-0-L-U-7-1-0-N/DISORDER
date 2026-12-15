@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Loader2, User, X } from 'lucide-react';
-import { PROFILE_ACHIEVEMENTS } from '../data/profileCatalog';
+import { PROFILE_ACHIEVEMENTS, hasAdminAccess } from '../data/profileCatalog';
 import { GameState, Lang } from '../engine/types';
 import type { CloudProfileController } from '../hooks/useCloudProfile';
 import { isDeleteConfirmationValid } from '../utils/cloudProfileService';
@@ -13,6 +13,7 @@ import { ProfileAccountTab } from './profile/ProfileAccountTab';
 import { ProfileAchievementsTab } from './profile/ProfileAchievementsTab';
 import { ProfileCareerTab } from './profile/ProfileCareerTab';
 import { ProfileIdentityTab } from './profile/ProfileIdentityTab';
+import { ProfileBadgesRow } from './ProfileBadgesRow';
 import { ModalShell } from './ui';
 
 export type ProfileModalTab = 'identity' | 'career' | 'achievements' | 'account';
@@ -55,6 +56,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   if (!open) return null;
 
   const isCloudConfigured = Boolean(cloudAuth?.configured);
+  const isAdmin = hasAdminAccess(profile.entitlements);
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const unlockedCount = Object.keys(profile.unlockedAchievements).length;
   const deleteConfirmMatched = isDeleteConfirmationValid(deleteConfirmText);
@@ -106,11 +108,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       title={isAr ? `ملف الزعيم: ${profile.characterName}` : `Boss Profile: ${profile.characterName}`}
       subtitle={
         isAr
-          ? `${getDisplayHandle(profile)} • المستوى ${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} إنجاز`
-          : `${getDisplayHandle(profile)} • Career Lv.${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} Achievements`
+          ? `${getDisplayHandle(profile)}${isAdmin ? ' • ADMIN' : ''} • المستوى ${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} إنجاز`
+          : `${getDisplayHandle(profile)}${isAdmin ? ' • ADMIN' : ''} • Career Lv.${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} Achievements`
       }
       icon={<User className="w-5 h-5" />}
       headerExtra={
+        <div className="space-y-1">
+          {(profile.badgeIds?.length ?? 0) > 0 && (
+            <div className="px-4 pt-2 flex items-center gap-1.5">
+              <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />
+            </div>
+          )}
         <div
           data-profile-tabs="true"
           className="grid grid-cols-2 sm:grid-cols-4 gap-1 px-4 py-2 text-[11px] font-bold"
@@ -140,6 +148,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {isAr ? t.ar : t.en}
             </button>
           ))}
+        </div>
         </div>
       }
       bodyClassName="p-4 sm:p-5 space-y-5 text-xs"

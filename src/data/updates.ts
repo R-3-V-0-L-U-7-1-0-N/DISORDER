@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.7',
+    version: 'v3.8.0',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'نظام شارات البروفايل (Profile Badges) وصلاحية الإدارة الموثّقة (ADMIN Pass)',
+    titleEn: 'Profile Badges System (12 Luxury Badges) & Server-Authoritative ADMIN Pass',
+    summaryAr:
+      'إطلاق نظام شارات متكامل يضم 12 شارة مميزة (رسمية، بالإنجازات، وPremium) قابلة للتثبيت حتى 3 شارات في وقت واحد على بطاقة الزعيم والقائمة الرئيسية ونهاية الجولة، مع صلاحية الإدارة الموثّقة من السيرفر (bl_admin_pass) التي تفتح كافة العناصر التجميلية وتظهر شارة ADMIN بأمان تام.',
+    summaryEn:
+      'Introduces a 12-badge Profile Showcase system across Official, Earned, and Premium tiers (equip up to 3 badges on Boss Profile, Main Menu, Run Summary & shareable Boss Card), backed by a server-authoritative ADMIN pass (bl_admin_pass) unlocking all cosmetics and badges with zero client-side forgery risk.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'نظام شارات البروفايل (12 شارة • حتى 3 مُفعّلة): 5 شارات رسمية (ADMIN، FOUNDER، VERIFIED، BUG HUNTER، OG SYNDICATE) + 5 شارات إنجازات (IRONMAN، GODFATHER، $1B CLUB، WARLORD، GRADUATE) + شارتا Premium (VIP، HIGH ROLLER) مع فلاتر عرض ومعاينة حية.',
+        en: '12-Badge Profile System (Equip up to 3): 5 Official badges (ADMIN, FOUNDER, VERIFIED, BUG HUNTER, OG SYNDICATE), 5 Achievement-earned prestige badges (IRONMAN, GODFATHER, $1B CLUB, WARLORD, GRADUATE), and 2 Premium badges (VIP, HIGH ROLLER) with instant filters and live preview.',
+      },
+      {
+        kind: 'feature',
+        ar: 'صلاحية الإدارة الموثّقة من السيرفر (ADMIN Pass — bl_admin_pass): تُقرأ حصريًا من جدول user_entitlements المحمي بـ RLS على Supabase لتفتح جميع الصور الـ 36 والألقاب الـ 24 والإطارات الـ 24 والشارات الـ 12 وتغيير @Username بلا قيود، مع منع تزويرها محليًا أو عبر JSON.',
+        en: 'Server-Authoritative ADMIN Pass (bl_admin_pass): Verified strictly via RLS-protected Supabase user_entitlements to unlock all 36 portraits, 24 titles, 24 frames, 12 badges, and unlimited @Username renames—strictly stripped from unsigned JSON imports.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'عرض الشارات في كامل الواجهة ومزامنتها سحابيًا: ظهور الشارات المثبتة على بطاقة الزعيم والقائمة الرئيسية وشاشة نهاية الجولة وبطاقة النسخ النصي، مع حفظها تلقائيًا عبر Supabase بدون كسر الجداول الحالية.',
+        en: 'Full Showcase & Seamless Cloud Sync: Displays equipped badges across Boss Profile, Main Menu, Game Over summary, and copied Boss Cards while syncing cleanly through Supabase profile preferences.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.7',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم تدقيق QA الشامل وإعادة بناء شريط الموبايل بنظام Grid وتعطيل الأونلاين مؤقتًا',
     titleEn: 'QA Discovery Seal, Symmetric CSS Grid Mobile TopBar & Complete Online Lock',
     summaryAr:

@@ -8,6 +8,7 @@ import { TITLE_MAP } from '../data/profileCatalog';
 import { PlayerProfileState } from '../utils/profileManager';
 import { BossTitleBadge } from './BossTitleBadge';
 import { ProfileAvatar } from './ProfileAvatar';
+import { ProfileBadgesRow } from './ProfileBadgesRow';
 import { RankEmblem } from './RankEmblem';
 import { OverlayPortal } from './ui/OverlayPortal';
 
@@ -87,8 +88,11 @@ export function GameOverModal({
             <div className="flex items-center justify-center gap-3 rounded-xl bg-zinc-900/80 border border-amber-500/25 px-3 py-2.5">
               <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="md" />
               <div className="text-start min-w-0 space-y-1">
-                <div className="font-display font-bold text-sm text-zinc-100 truncate">
-                  {profile.characterName}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-display font-bold text-sm text-zinc-100 truncate">
+                    {profile.characterName}
+                  </span>
+                  <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                   <BossTitleBadge

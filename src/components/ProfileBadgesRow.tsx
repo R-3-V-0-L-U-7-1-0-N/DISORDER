@@ -1,0 +1,102 @@
+import React from 'react';
+import {
+  BadgeCheck,
+  Bug,
+  Crown,
+  Flame,
+  Gem,
+  GraduationCap,
+  Shield,
+  ShieldCheck,
+  Spade,
+  Sparkles,
+  Star,
+  Swords,
+} from 'lucide-react';
+import {
+  BADGE_MAP,
+  BadgeIconId,
+  MAX_EQUIPPED_BADGES,
+  ProfileBadgeItem,
+} from '../data/profileCatalog';
+import { Lang } from '../engine/types';
+
+interface ProfileBadgesRowProps {
+  badgeIds?: readonly string[];
+  lang: Lang;
+  size?: 'xs' | 'sm' | 'md';
+  maxVisible?: number;
+  className?: string;
+}
+
+function renderBadgeIcon(icon: BadgeIconId, sizeCls: string, colorCls: string) {
+  const cls = `${sizeCls} ${colorCls} shrink-0`;
+  switch (icon) {
+    case 'shield_check':
+      return <ShieldCheck className={cls} />;
+    case 'crown':
+      return <Crown className={cls} />;
+    case 'badge_check':
+      return <BadgeCheck className={cls} />;
+    case 'bug':
+      return <Bug className={cls} />;
+    case 'flame':
+      return <Flame className={cls} />;
+    case 'shield':
+      return <Shield className={cls} />;
+    case 'gem':
+      return <Gem className={cls} />;
+    case 'swords':
+      return <Swords className={cls} />;
+    case 'graduation_cap':
+      return <GraduationCap className={cls} />;
+    case 'sparkles':
+      return <Sparkles className={cls} />;
+    case 'spade':
+      return <Spade className={cls} />;
+    case 'star':
+      return <Star className={cls} />;
+  }
+}
+
+export const ProfileBadgesRow: React.FC<ProfileBadgesRowProps> = ({
+  badgeIds,
+  lang,
+  size = 'sm',
+  maxVisible = MAX_EQUIPPED_BADGES,
+  className = '',
+}) => {
+  const isAr = lang === 'ar';
+  const items: ProfileBadgeItem[] = (badgeIds || [])
+    .map((id) => BADGE_MAP[id])
+    .filter((b): b is ProfileBadgeItem => Boolean(b))
+    .slice(0, maxVisible);
+
+  if (items.length === 0) return null;
+
+  const sizeStyles =
+    size === 'xs'
+      ? { pill: 'text-[9px] px-1.5 py-0.5 gap-1 rounded-md', icon: 'w-2.5 h-2.5' }
+      : size === 'md'
+      ? { pill: 'text-[10.5px] px-2 py-0.5 gap-1.5 rounded-lg', icon: 'w-3.5 h-3.5' }
+      : { pill: 'text-[9.5px] px-1.5 py-0.5 gap-1 rounded-md', icon: 'w-3 h-3' };
+
+  return (
+    <div
+      data-profile-badges="true"
+      className={`inline-flex flex-wrap items-center gap-1 ${className}`.trim()}
+    >
+      {items.map((badge) => (
+        <span
+          key={badge.id}
+          data-profile-badge={badge.id}
+          title={isAr ? badge.descAr : badge.descEn}
+          className={`inline-flex items-center font-mono font-black tracking-wider uppercase leading-none border whitespace-nowrap ${sizeStyles.pill} ${badge.pillClass}`}
+        >
+          {renderBadgeIcon(badge.icon, sizeStyles.icon, badge.iconClass)}
+          <span>{isAr ? badge.labelAr : badge.labelEn}</span>
+        </span>
+      ))}
+    </div>
+  );
+};

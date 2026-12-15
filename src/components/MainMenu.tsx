@@ -35,6 +35,7 @@ import {
 } from '../utils/profileManager';
 import { UiTheme } from '../utils/themeManager';
 import { ProfileAvatar } from './ProfileAvatar';
+import { ProfileBadgesRow } from './ProfileBadgesRow';
 import { RankEmblem } from './RankEmblem';
 
 export interface MainMenuProps {
@@ -477,6 +478,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded">
                     Lv.{careerLvl.level}
                   </span>
+                  <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" maxVisible={2} />
                 </div>
                 <div className="text-[11px] text-zinc-400 truncate">
                   {profile.characterName} • {getDisplayHandle(profile)} • {unlockedCount}/{totalAch}{' '}

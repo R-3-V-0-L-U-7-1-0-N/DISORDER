@@ -1,9 +1,13 @@
 import { CITY_MAP } from '../data/cities';
 import {
   AVATAR_MAP,
+  BADGE_MAP,
   FRAME_MAP,
+  MAX_EQUIPPED_BADGES,
   PROFILE_ACHIEVEMENTS,
   TITLE_MAP,
+  hasAdminAccess,
+  isBadgeUnlocked,
   isCosmeticUnlocked,
 } from '../data/profileCatalog';
 import { getNetWorth } from '../engine/market';
@@ -62,6 +66,7 @@ export interface HallOfFameEntry {
 
 export interface ProfilePreferences {
   autoResumeLastRun: boolean;
+  equippedBadges?: string[];
 }
 
 export interface PlayerProfileState {
@@ -78,7 +83,9 @@ export interface PlayerProfileState {
   avatarId: string;
   titleId: string;
   frameId: string;
-  /** Server-authoritative IAP SKUs cached locally for offline play. */
+  /** Up to 3 equipped profile badges (Official, Earned, or Premium). */
+  badgeIds: string[];
+  /** Server-authoritative IAP / Admin SKUs cached locally for offline play. */
   entitlements: string[];
   unlockedAchievements: Record<string, AchievementUnlockRecord>;
   career: LifetimeCareerStats;
@@ -143,6 +150,7 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
     avatarId: 'noir_fedora',
     titleId: 'street_dealer',
     frameId: 'obsidian_matte',
+    badgeIds: [],
     entitlements: [],
     unlockedAchievements: {},
     career: {
@@ -296,6 +304,27 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
   const titleId = isCosmeticUnlocked(titleCand, unlockedAchievements, entitlements) ? titleCand.id : 'street_dealer';
   const frameId = isCosmeticUnlocked(frameCand, unlockedAchievements, entitlements) ? frameCand.id : 'obsidian_matte';
 
+  const hasExplicitBadges =
+    Array.isArray(src.badgeIds) || Array.isArray(src.preferences?.equippedBadges);
+  const rawBadgeCandidates = Array.isArray(src.badgeIds)
+    ? src.badgeIds
+    : Array.isArray(src.preferences?.equippedBadges)
+    ? src.preferences.equippedBadges
+    : [];
+  const validBadges = Array.from(
+    new Set(
+      rawBadgeCandidates.filter((id): id is string => {
+        if (typeof id !== 'string') return false;
+        const def = BADGE_MAP[id];
+        return Boolean(def && isBadgeUnlocked(def, unlockedAchievements, entitlements));
+      })
+    )
+  ).slice(0, MAX_EQUIPPED_BADGES);
+  const badgeIds =
+    !hasExplicitBadges && validBadges.length === 0 && hasAdminAccess(entitlements)
+      ? ['admin']
+      : validBadges;
+
   const rawCareer = (src.career && typeof src.career === 'object' ? src.career : {}) as Partial<LifetimeCareerStats>;
   const safeNum = (n: unknown, fallback = 0) =>
     typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : fallback;
@@ -330,6 +359,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     avatarId,
     titleId,
     frameId,
+    badgeIds,
     entitlements,
     unlockedAchievements,
     career: {
@@ -353,6 +383,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       : [],
     preferences: {
       autoResumeLastRun: Boolean(src.preferences?.autoResumeLastRun),
+      equippedBadges: badgeIds,
     },
     createdAt: typeof src.createdAt === 'number' && Number.isFinite(src.createdAt) ? src.createdAt : base.createdAt,
     updatedAt: typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) ? src.updatedAt : base.updatedAt,
@@ -437,6 +468,9 @@ export function getAchievementProgress(
 
 export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en'): string {
   const title = TITLE_MAP[profile.titleId] || TITLE_MAP.street_dealer;
+  const equippedBadges = (profile.badgeIds || [])
+    .map((id) => BADGE_MAP[id])
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
   const lvl = computeCareerLevel(profile.career.careerXp);
   const unlocked = Object.keys(profile.unlockedAchievements).length;
   const winRate =
@@ -448,6 +482,9 @@ export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en
       `♠️ BLACK LEDGER — بطاقة الزعيم`,
       `الاسم: ${profile.characterName} (${getDisplayHandle(profile)})`,
       `اللقب: ${title.labelAr} • مستوى المسيرة: Lv.${lvl.level}`,
+      ...(equippedBadges.length > 0
+        ? [`الشارات: ${equippedBadges.map((b) => b.labelAr).join(' • ')}`]
+        : []),
       `أعلى ثروة: ${formatMoney(profile.career.peakNetWorth)} • أعلى رتبة: R${profile.career.highestRank}`,
       `الانتصارات: ${profile.career.runsWon}/${profile.career.runsPlayed} (${winRate}%) • Ironman: ${profile.career.pureIronmanRuns}`,
       `الإنجازات: ${unlocked}/${PROFILE_ACHIEVEMENTS.length}`,
@@ -457,6 +494,9 @@ export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en
     `♠️ BLACK LEDGER — BOSS CARD`,
     `Boss: ${profile.characterName} (${getDisplayHandle(profile)})`,
     `Title: ${title.labelEn} • Career Lv.${lvl.level}`,
+    ...(equippedBadges.length > 0
+      ? [`Badges: ${equippedBadges.map((b) => b.labelEn).join(' • ')}`]
+      : []),
     `Peak NW: ${formatMoney(profile.career.peakNetWorth)} • Highest Rank: R${profile.career.highestRank}`,
     `Victories: ${profile.career.runsWon}/${profile.career.runsPlayed} (${winRate}%) • Pure Ironman: ${profile.career.pureIronmanRuns}`,
     `Achievements: ${unlocked}/${PROFILE_ACHIEVEMENTS.length}`,
