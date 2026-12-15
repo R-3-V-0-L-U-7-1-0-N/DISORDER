@@ -58,8 +58,8 @@ export const UpdatesModal: React.FC<Props> = ({ open, lang, onClose }) => {
       eyebrow={isAr ? 'سجل التطوير والإصدارات // RELEASE NOTES' : 'CHANGELOG & RELEASE NOTES'}
       title={
         isAr
-          ? `تحديثات Black Ledger (${LATEST_GAME_UPDATE.version})`
-          : `Black Ledger Updates (${LATEST_GAME_UPDATE.version})`
+          ? `تحديثات DISORDER (${LATEST_GAME_UPDATE.version})`
+          : `DISORDER Updates (${LATEST_GAME_UPDATE.version})`
       }
       subtitle={
         <div className="flex items-center gap-2 flex-wrap">

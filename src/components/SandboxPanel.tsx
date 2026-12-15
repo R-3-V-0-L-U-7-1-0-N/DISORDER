@@ -1297,7 +1297,7 @@ export const SandboxPanel: React.FC<Props> = ({
                   {/* Black Ledger 2.0 Quick Lab Controls */}
                   <div className="bg-zinc-900 border border-rose-500/35 rounded-xl p-3 space-y-2.5">
                     <div className="font-bold text-rose-300 flex items-center justify-between">
-                      <span>{isAr ? 'أدوات اختبار Black Ledger 2.0' : 'Black Ledger 2.0 Lab Controls'}</span>
+                      <span>{isAr ? 'أدوات اختبار DISORDER المتقدمة' : 'DISORDER Advanced Lab Controls'}</span>
                       <span className="font-mono text-[10px] text-zinc-400">
                         {state.gameMode === 'domination' ? 'CARTEL WAR' : 'TYCOON'} • Legit {state.council.legitimacy ?? 75}%
                       </span>

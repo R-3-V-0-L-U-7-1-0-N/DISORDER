@@ -81,8 +81,8 @@ async function triggerSmartExport(envelope: SaveEnvelope, isAr: boolean) {
   const filename = buildExportFilename(envelope.meta);
   const content = serializeSaveFile(envelope);
   const title = isAr
-    ? `ملف حفظ Black Ledger (${envelope.meta.label})`
-    : `Black Ledger Save (${envelope.meta.label})`;
+    ? `ملف حفظ DISORDER (${envelope.meta.label})`
+    : `DISORDER Save (${envelope.meta.label})`;
   return exportSaveFileSmart(filename, content, title);
 }
 
@@ -203,8 +203,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       setFeedback({
         type: 'ok',
         text: isAr
-          ? `تم حفظ ملف النسخة الاحتياطية على الجهاز: ${res.savedPath || 'Documents/BlackLedger'}`
-          : `Saved backup file on device: ${res.savedPath || 'Documents/BlackLedger'}`,
+          ? `تم حفظ ملف النسخة الاحتياطية على الجهاز: ${res.savedPath || 'Documents/DISORDER'}`
+          : `Saved backup file on device: ${res.savedPath || 'Documents/DISORDER'}`,
       });
     } else if (res.method === 'clipboard') {
       setFeedback({

@@ -210,6 +210,12 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
         onOpenVictoryModal={noop}
       />
     );
+    expect(topHtml).toContain('data-game-logo="desktop-hud"');
+    expect(topHtml).toContain('DISORDER');
+    expect(topHtml).not.toContain('BLACK LEDGER');
+    // Mobile portrait card now renders 3D frame + outer LED neon (size="sm" instead of flat xs!)
+    expect(topHtml).toContain('data-hud-profile-card="mobile"');
+    expect(topHtml).toContain('data-frame-outer-neon="crimson_ember"');
     expect(topHtml).toContain('data-desktop-identity-strip="true"');
     expect(topHtml).toContain('data-desktop-difficulty-pill="true"');
     expect(topHtml).toContain('LEGENDARY');
@@ -235,6 +241,8 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
       />
     );
     expect(idHtmlAdmin).toContain('data-character-name-texture="bl-tx-shattered-glass"');
+    // ProfileModal header uses live framed ProfileAvatar instead of generic yellow stickman
+    expect(idHtmlAdmin).toContain('data-profile-avatar="blood_emperor"');
     expect(idHtmlAdmin).toContain('bl-tx-base bl-tx-shattered-glass');
     expect(idHtmlAdmin).not.toContain('data-character-nameplate=');
     expect(idHtmlAdmin).toContain('data-name-style-tier-filters="true"');
@@ -277,6 +285,8 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
         onToggleAutoResume={noop}
       />
     );
+    expect(menuHtml).toContain('data-game-logo="main-menu"');
+    expect(menuHtml).toContain('DISORDER');
     expect(menuHtml).toContain('+1');
 
     const goHtml = renderToStaticMarkup(
@@ -292,11 +302,12 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
         onReturnToMainMenu={noop}
       />
     );
+    expect(goHtml).toContain('data-game-logo="gameover"');
     expect(goHtml).toContain('data-character-name-texture="bl-tx-shattered-glass"');
     expect(goHtml).not.toContain('data-character-nameplate=');
     expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.9.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.0.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

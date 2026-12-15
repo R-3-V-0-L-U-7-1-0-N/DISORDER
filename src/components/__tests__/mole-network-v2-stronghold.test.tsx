@@ -304,7 +304,7 @@ describe('Mole Network 2.0 (Living Espionage) + Stronghold Strike Transparency S
         onSurrender={noop}
       />
     );
-    expect(topHtmlEn).toContain('BLACK LEDGER');
+    expect(topHtmlEn).toContain('DISORDER');
     expect(topHtmlEn).not.toContain('data-updates-modal="true"');
 
     // UpdatesModal renders latest version, highlights & bilingual content cleanly

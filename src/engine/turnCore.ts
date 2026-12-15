@@ -232,9 +232,9 @@ export function createInitialState(
         day: 1,
         type: 'info',
         textAr:
-          'أهلاً بك في Black Ledger. ابنِ إمبراطورية أصولك الإنتاجية، وسّع ترسانتك وذخيرتك، ونافس على كرسي العرّاب!',
+          'أهلاً بك في DISORDER. ابنِ إمبراطورية أصولك الإنتاجية، وسّع ترسانتك وذخيرتك، ونافس على كرسي العرّاب!',
         textEn:
-          'Welcome to Black Ledger. Build your cartel empire, expand your Armory & Ammo Depot, and claim the Godfather seat!',
+          'Welcome to DISORDER. Build your cartel empire, expand your Armory & Ammo Depot, and claim the Godfather seat!',
       },
     ],
   };

@@ -68,6 +68,13 @@ export function GameOverModal({
           <span>{isAr ? 'اسحب للتحريك' : 'Drag to move'}</span>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-6 text-center space-y-4">
+          <img
+            src="/logo-disorder-sm.webp"
+            alt="DISORDER"
+            data-game-logo="gameover"
+            draggable={false}
+            className="w-12 h-12 mx-auto object-contain select-none drop-shadow-[0_4px_14px_rgba(220,38,38,0.28)]"
+          />
           <h2
             id="gameover-modal-title"
             className={`text-2xl font-black ${

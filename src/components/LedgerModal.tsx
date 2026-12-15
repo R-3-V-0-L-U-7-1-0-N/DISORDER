@@ -541,7 +541,7 @@ export const LedgerModal: React.FC<Props> = ({
 
   const handleExportCsv = () => {
     const csv = buildLedgerCsv(filteredEntries.length > 0 ? filteredEntries : ledger.entries, lang);
-    triggerFileDownload(csv, `BlackLedger_D${state.day}_Statement.csv`, 'text/csv;charset=utf-8');
+    triggerFileDownload(csv, `DISORDER_D${state.day}_Statement.csv`, 'text/csv;charset=utf-8');
     setExportNotice(
       isAr ? 'تم تنزيل كشف الحساب بصيغة CSV (جاهز لـ Excel).' : 'Downloaded CSV financial statement (Excel-ready).'
     );
@@ -549,7 +549,7 @@ export const LedgerModal: React.FC<Props> = ({
 
   const handleExportJson = () => {
     const json = buildLedgerJsonReport(state, analytics, strategyReport);
-    triggerFileDownload(json, `BlackLedger_D${state.day}_CFO_Report.json`, 'application/json;charset=utf-8');
+    triggerFileDownload(json, `DISORDER_D${state.day}_CFO_Report.json`, 'application/json;charset=utf-8');
     setExportNotice(
       isAr ? 'تم تنزيل التقرير الاستراتيجي الكامل بصيغة JSON.' : 'Downloaded complete CFO Strategy Report (.json).'
     );
@@ -1008,7 +1008,7 @@ export const LedgerModal: React.FC<Props> = ({
         style={dragStyle}
         role="dialog"
         aria-modal="true"
-        aria-label={isAr ? 'السجل الأسود — المستشار المالي والتحليل الاستراتيجي' : 'Black Ledger — CFO & Strategy Dossier'}
+        aria-label={isAr ? 'الدفتر المالي — المستشار المالي والتحليل الاستراتيجي' : 'Syndicate Ledger — CFO & Strategy Dossier'}
         className="w-full max-w-5xl h-[93dvh] sm:h-[90dvh] bg-zinc-950 border border-zinc-800 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs pb-safe"
         onClick={(e) => e.stopPropagation()}
       >
@@ -1022,8 +1022,8 @@ export const LedgerModal: React.FC<Props> = ({
             <div className="min-w-0">
               <h2 className="font-black text-sm sm:text-base text-zinc-100 truncate">
                 {isAr
-                  ? 'السجل الأسود v3 — المستشار المالي وتحليل الاستراتيجية'
-                  : 'Black Ledger v3 — Forensic CFO & Strategy Dossier'}
+                  ? 'الدفتر المالي v3 — المستشار المالي وتحليل الاستراتيجية'
+                  : 'Syndicate Ledger v3 — Forensic CFO & Strategy Dossier'}
               </h2>
               <div className="text-[11px] font-mono text-zinc-400 truncate">
                 {isAr

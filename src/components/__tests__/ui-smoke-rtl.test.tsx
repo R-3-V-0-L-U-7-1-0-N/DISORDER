@@ -151,7 +151,7 @@ describe('Wave 6 — UI Component, RTL, ARIA & Bilingual Render Verification (T5
         onSurrender={noop}
       />
     );
-    expect(html).toContain('BLACK LEDGER');
+    expect(html).toContain('DISORDER');
     expect(html).toContain('LEGENDARY');
     expect(html).toContain('data-tour="topbar-ledger"');
     expect(html).toContain('data-tour="topbar-heat"');

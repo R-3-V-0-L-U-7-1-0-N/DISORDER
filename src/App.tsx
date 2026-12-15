@@ -316,7 +316,7 @@ export default function App() {
     if (typeof document !== 'undefined') {
       document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
       document.documentElement.lang = lang;
-      document.title = lang === 'ar' ? 'السجل الأسود — Black Ledger' : 'Black Ledger';
+      document.title = lang === 'ar' ? 'DISORDER — محاكي المافيا' : 'DISORDER';
     }
   }, [lang]);
 
@@ -1946,8 +1946,8 @@ export default function App() {
         >
           <div className="bg-zinc-900/95 border border-zinc-700 text-zinc-100 text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl backdrop-blur-md">
             {isAr
-              ? 'اضغط رجوع مرة أخرى للخروج من التطبيق'
-              : 'Press Back again to exit Black Ledger'}
+              ? 'اضغط رجوع مرة أخرى للخروج من DISORDER'
+              : 'Press Back again to exit DISORDER'}
           </div>
         </div>
       )}

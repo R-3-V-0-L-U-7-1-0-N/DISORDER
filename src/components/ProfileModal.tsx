@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2, User, X } from 'lucide-react';
+import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { PROFILE_ACHIEVEMENTS, hasAdminAccess } from '../data/profileCatalog';
 import { GameState, Lang } from '../engine/types';
 import type { CloudProfileController } from '../hooks/useCloudProfile';
@@ -13,6 +13,7 @@ import { ProfileAccountTab } from './profile/ProfileAccountTab';
 import { ProfileAchievementsTab } from './profile/ProfileAchievementsTab';
 import { ProfileCareerTab } from './profile/ProfileCareerTab';
 import { ProfileIdentityTab } from './profile/ProfileIdentityTab';
+import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
 import { ModalShell } from './ui';
 
@@ -111,7 +112,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           ? `${getDisplayHandle(profile)}${isAdmin ? ' • ADMIN' : ''} • المستوى ${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} إنجاز`
           : `${getDisplayHandle(profile)}${isAdmin ? ' • ADMIN' : ''} • Career Lv.${careerLvl.level} • ${unlockedCount}/${PROFILE_ACHIEVEMENTS.length} Achievements`
       }
-      icon={<User className="w-5 h-5" />}
+      icon={
+        <ProfileAvatar
+          avatarId={profile.avatarId}
+          frameId={profile.frameId}
+          size="sm"
+          className="!w-10 !h-10"
+        />
+      }
       headerExtra={
         <div className="space-y-1">
           {(profile.badgeIds?.length ?? 0) > 0 && (

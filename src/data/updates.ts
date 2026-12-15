@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.9.1',
+    version: 'v4.0.0',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إطلاق الهوية الرسمية الجديدة: DISORDER — اللوجو المعتمد وترقية صورة البروفايل على الموبايل والنافذة',
+    titleEn: 'Official Rebrand to DISORDER — New Emblem Everywhere & Upgraded Mobile/Modal Boss Portraits',
+    summaryAr:
+      'بداية حقبة جديدة رسميًا باسم DISORDER (و DISORDER: Mafia Simulator على المتاجر وPWA) مع اعتماد اللوجو الرسمي في القائمة الرئيسية وشريط التحكم وقائمة الموبايل وشاشة نهاية الجولة والموسوعة وأيقونات التطبيق، وترقية صورة البروفايل المصغرة على الموبايل لإظهار الإطارات ثلاثية الأبعاد وإضاءة الـ LED Neon، واستبدال أيقونة الـ Stickman الصفراء في نافذة البروفايل بصورة الزعيم الحية.',
+    summaryEn:
+      'Officially transitions the franchise to DISORDER (DISORDER: Mafia Simulator on PWA/stores) with the enhanced iron-shield emblem across Main Menu, Desktop & Mobile HUDs, Game Over, Codex, Favicon & App Icons, upgrades the Mobile TopBar portrait thumbnail to full 3D frames + outer LED Neon glow, and replaces the generic yellow user stickman icon in Profile Modal & Run menus with the player’s live framed Boss Avatar.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'الهوية واللوجو الرسمي لـ DISORDER: دمج الشعار المعتمد بدقة عالية وخلفية شفافة في القائمة الرئيسية (MainMenu)، وشريط الديسكتوب (TopBar)، ودرج الموبايل، وشاشة نهاية الجولة، والموسوعة (Codex)، وأيقونة المتصفح (Favicon)، وأيقونات PWA/Android (192px & 512px).',
+        en: 'Official DISORDER Emblem & Rebrand: Integrated transparent high-res emblem across Main Menu, Desktop/Mobile TopBar, Game Over, Codex, browser favicon, and PWA/Android manifest icons (192×192 & 512×512).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'ترقية صورة البروفايل المصغّرة على الموبايل: تفعيل الإطارات ثلاثية الأبعاد وإضاءة الـ LED Neon الخارجية داخل كارت الزعيم في شريط الموبايل العلوي لتطابق نسخة الديسكتوب تمامًا.',
+        en: 'Mobile HUD Portrait Upgrade: Upgraded the Mobile TopBar boss thumbnail to full sculpted 3D frames with outer-only LED Neon glow matching Desktop.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'إزالة أيقونة الـ Stickman الصفراء بالكامل: استبدال الأيقونة الافتراضية في ترويسة نافذة ملف الزعيم وقوائم الجولة بصورة وإطار الزعيم الحية فورًا.',
+        en: 'Live Framed Boss Avatar in Headers: Replaced the generic yellow stickman icon in Profile Modal header and Run menus with the player’s live equipped Boss Avatar & 3D Frame.',
+      },
+    ],
+  },
+  {
+    version: 'v3.9.1',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: '24 خامة فنية مباشرة داخل حروف اسم الزعيم (بدون مستطيلات) + شريط ديسكتوب كامل النصوص',
     titleEn: '24 Pure In-Glyph Textured Character Name Styles (Zero Boxes) & Full-Label Desktop TopBar',
     summaryAr:

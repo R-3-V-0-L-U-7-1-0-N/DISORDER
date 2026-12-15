@@ -119,7 +119,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(prog?.pct).toBe(60);
     expect(getAchievementCosmeticRewards('godfather_chair').length).toBeGreaterThanOrEqual(3);
-    expect(formatBossCardText(evaluated, 'en')).toContain('BLACK LEDGER');
+    expect(formatBossCardText(evaluated, 'en')).toContain('DISORDER');
   });
 
   it('3. Provides 36 unique illustrated WebP portraits (30 Free, 2 Earned, 4 Premium) with distinct imageSrc URLs', () => {
@@ -262,7 +262,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.9.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.0.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

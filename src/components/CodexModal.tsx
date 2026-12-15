@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  BookOpen,
   Calculator,
   ChevronLeft,
   ChevronRight,
@@ -1659,12 +1658,16 @@ export const CodexModal: React.FC<Props> = ({ open, lang, onClose }) => {
         <div {...dragHandleProps} title={isAr ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)' : 'Drag header to move (double-click to recenter)'} className="flex flex-wrap items-center justify-between gap-2.5 md:gap-3 px-3.5 md:px-5 py-3 md:py-3.5 border-b border-zinc-800 bg-zinc-900/90 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
           <div className="flex items-center gap-2.5">
             <GripHorizontal className="hidden md:block w-4 h-4 text-zinc-500 shrink-0" aria-hidden="true" />
-            <div className="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
-              <BookOpen className="w-5 h-5 text-emerald-400" />
-            </div>
+            <img
+              src="/logo-disorder-sm.webp"
+              alt="DISORDER"
+              data-game-logo="codex"
+              draggable={false}
+              className="w-8 h-8 object-contain shrink-0 select-none"
+            />
             <div>
               <div className="text-sm md:text-base font-black text-emerald-400 leading-tight">
-                {isAr ? 'موسوعة Black Ledger الشاملة' : 'The Black Ledger Codex'}
+                {isAr ? 'موسوعة DISORDER الشاملة' : 'The DISORDER Codex'}
               </div>
               <div className="text-[11px] text-zinc-400">
                 {isAr

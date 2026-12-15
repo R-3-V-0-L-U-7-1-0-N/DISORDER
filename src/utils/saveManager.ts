@@ -929,7 +929,7 @@ export function serializeSaveFile(envelope: SaveEnvelope): string {
 
 export function buildExportFilename(meta: SaveMetadata): string {
   const rankName = getRankConfig(meta.rank).nameEn.replace(/[^a-zA-Z0-9]+/g, '');
-  return `BlackLedger_D${meta.day}_R${meta.rank}_${rankName}.blsave`;
+  return `DISORDER_D${meta.day}_R${meta.rank}_${rankName}.blsave`;
 }
 
 export function parseAndValidateSaveFile(rawText: string): SaveOpResult {
@@ -969,8 +969,8 @@ export function parseAndValidateSaveFile(rawText: string): SaveOpResult {
     ) {
       return {
         ok: false,
-        errorAr: 'هذا الملف ليس ملف حفظ صالحًا للعبة Black Ledger.',
-        errorEn: 'This file is not a valid Black Ledger save file.',
+        errorAr: 'هذا الملف ليس ملف حفظ صالحًا للعبة DISORDER.',
+        errorEn: 'This file is not a valid DISORDER save file.',
       };
     }
 

@@ -148,7 +148,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `BlackLedger_Profile_${profile.profileId}.blprofile.json`;
+      a.download = `DISORDER_Profile_${profile.profileId}.blprofile.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

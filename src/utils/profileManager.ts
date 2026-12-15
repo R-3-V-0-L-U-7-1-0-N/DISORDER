@@ -499,7 +499,7 @@ export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en
       : 0;
   if (lang === 'ar') {
     return [
-      `♠️ BLACK LEDGER — بطاقة الزعيم`,
+      `♠️ DISORDER — بطاقة الزعيم`,
       `الاسم: ${profile.characterName} (${getDisplayHandle(profile)})`,
       `اللقب: ${title.labelAr} • مستوى المسيرة: Lv.${lvl.level}`,
       ...(equippedBadges.length > 0
@@ -511,7 +511,7 @@ export function formatBossCardText(profile: PlayerProfileState, lang: 'ar' | 'en
     ].join('\n');
   }
   return [
-    `♠️ BLACK LEDGER — BOSS CARD`,
+    `♠️ DISORDER — BOSS CARD`,
     `Boss: ${profile.characterName} (${getDisplayHandle(profile)})`,
     `Title: ${title.labelEn} • Career Lv.${lvl.level}`,
     ...(equippedBadges.length > 0

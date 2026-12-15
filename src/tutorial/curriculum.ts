@@ -31,22 +31,22 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     badgeEn: 'Lv.1 • Beginner',
     titleAr: 'أساسيات الشارع والربح الأول',
     titleEn: 'Street Basics & First Profit',
-    subtitleAr: 'اقرأ الأرقام، اشترِ رخيصًا، سافر، بِع بربح، وافهم السجل الأسود.',
+    subtitleAr: 'اقرأ الأرقام، اشترِ رخيصًا، سافر، بِع بربح، وافهم الدفتر المالي.',
     subtitleEn: 'Read telemetry, buy low, travel, sell high, and audit your first day in the Ledger.',
     briefingAr:
-      'مرحبًا بك في أكاديمية Black Ledger! في هذا الفصل ستتعلّم الدورة الأساسية لبناء ثروتك الأولى داخل المدينة بدون أي مخاطرة على حفظك الحقيقي.',
+      'مرحبًا بك في أكاديمية DISORDER! في هذا الفصل ستتعلّم الدورة الأساسية لبناء ثروتك الأولى داخل المدينة بدون أي مخاطرة على حفظك الحقيقي.',
     briefingEn:
-      'Welcome to the Black Ledger Command Academy! In this chapter you will master the core buy-travel-sell-audit loop safely without touching your real campaign save.',
+      'Welcome to the DISORDER Command Academy! In this chapter you will master the core buy-travel-sell-audit loop safely without touching your real campaign save.',
     masteryTakeawaysAr: [
       'اشترِ دائمًا من الأحياء الرخيصة (البرونكس) وبِع في الأحياء الفاخرة (مانهاتن)، لكن راقب ارتفاع الـ Heat في مانهاتن.',
       'راقب وزن الشنطة (Cargo) والتشبّع (Saturation)؛ بيع كميات ضخمة من نفس السلعة يكسر سعرها مؤقتًا.',
-      'افتح السجل الأسود (Ledger) بانتظام لتعرف بالضبط لماذا تغيّر رصيدك وحرارتك في كل يوم.',
+      'افتح الدفتر المالي (Ledger) بانتظام لتعرف بالضبط لماذا تغيّر رصيدك وحرارتك في كل يوم.',
       'يمكنك العودة للقائمة الرئيسية أو تخصيص اسم شخصيتك وصورتك ولقبك وإنجازاتك الدائمة في أي وقت من «ملف الزعيم (Boss Profile)» (كما يُمنح وسام خريج الأكاديمية عند إتمام 5/5 فصول).',
     ],
     masteryTakeawaysEn: [
       'Buy cheap in The Bronx and flip in Manhattan—but watch Manhattan’s aggressive police Heat multiplier.',
       'Watch Cargo weight and market Saturation; dumping huge volumes crashes local prices temporarily.',
-      'Open the Black Ledger regularly to see the exact Opening → Closing bridge for both Cash and Heat.',
+      'Open the Syndicate Ledger regularly to see the exact Opening → Closing bridge for both Cash and Heat.',
       'Return to the Main Menu or customize your Dealer Name, Portrait, Title & Achievements anytime inside Boss Profile (completing all 5 Academy chapters unlocks the Academy Graduate achievement).',
     ],
     accentColor: 'emerald',
@@ -174,14 +174,14 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         chapterId: 'beginner',
         mode: 'action',
         target: 'topbar-ledger',
-        titleAr: '8. افتح السجل الأسود (Audit Ledger v3)',
-        titleEn: '8. Audit Your Day in the Black Ledger',
+        titleAr: '8. افتح الدفتر المالي (Audit Ledger v3)',
+        titleEn: '8. Audit Your Day in the Syndicate Ledger',
         bodyAr:
-          'آخر خطوة للمبتدئ: افتح «السجل (Ledger)» من الشريط العلوي على الكمبيوتر (أو من القائمة ☰ ← السجل الأسود على الهاتف). هنا ترى «التقرير اليومي» وجسر الرصيد (البداية ← النهاية) وأسباب تغيّر كل دولار وكل درجة Heat!',
+          'آخر خطوة للمبتدئ: افتح «السجل (Ledger)» من الشريط العلوي على الكمبيوتر (أو من القائمة ☰ ← الدفتر المالي على الهاتف). هنا ترى «التقرير اليومي» وجسر الرصيد (البداية ← النهاية) وأسباب تغيّر كل دولار وكل درجة Heat!',
         bodyEn:
           'Final Beginner step: open Ledger in the Top Bar on desktop (or Menu ☰ → Audit Ledger on phones). Inspect your Daily Dossier to see the exact Opening → Closing bridge for every dollar and every point of Heat!',
         actionPromptAr: 'افتح نافذة السجل (Ledger).',
-        actionPromptEn: 'Open the Black Ledger modal.',
+        actionPromptEn: 'Open the Syndicate Ledger modal.',
         isCompleted: (_state, _baseline, ui) => ui.openModal === 'ledger',
       },
     ],
@@ -355,9 +355,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. ممتاز! أتقنت إدارة الخطر والمال النظيف',
         titleEn: '8. Well Done! Risk & Clean Money Mastered',
         bodyAr:
-          'كل خطوة نفّذتها (الترقية، الغسيل، خط الائتمان البنكي، وحل المداهمة) سُجّلت فورًا في السجل الأسود. وتذكّر: لإدارة نجوم المطلوبية (0★–5★)، وجمع ملفات Kompromat وتجنيد جواسيس أحياء لمدة 18 يومًا (Mole Network 2.0 بأوامر ميدانية نشطة وإنقاذات حقيقية وإدارة انكشاف الشؤون الداخلية)، افتح قسم «القانون (Law)» في التبويب السابع!',
+          'كل خطوة نفّذتها (الترقية، الغسيل، خط الائتمان البنكي، وحل المداهمة) سُجّلت فورًا في الدفتر المالي. وتذكّر: لإدارة نجوم المطلوبية (0★–5★)، وجمع ملفات Kompromat وتجنيد جواسيس أحياء لمدة 18 يومًا (Mole Network 2.0 بأوامر ميدانية نشطة وإنقاذات حقيقية وإدارة انكشاف الشؤون الداخلية)، افتح قسم «القانون (Law)» في التبويب السابع!',
         bodyEn:
-          'Every move you just made—Front upgrade, laundering, Bank Credit Line, and raid outcome—is audited in your Black Ledger. Remember: to manage Wanted Stars (0★–5★), gather Kompromat, and recruit 18-day living Moles (Mole Network 2.0 with active field favors, verified intercept saves & Internal Affairs exposure control), open the 7th tab: Law Enforcement!',
+          'Every move you just made—Front upgrade, laundering, Bank Credit Line, and raid outcome—is audited in your Syndicate Ledger. Remember: to manage Wanted Stars (0★–5★), gather Kompromat, and recruit 18-day living Moles (Mole Network 2.0 with active field favors, verified intercept saves & Internal Affairs exposure control), open the 7th tab: Law Enforcement!',
       },
     ],
   },
@@ -550,7 +550,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     masteryTakeawaysAr: [
       'الـ Heat اللحظي يبرد حتى 0% بلا أرضية ثروة أبدية؛ لكن القبض الفعلي يفتح سجل الـ Wanted Stars الذي يرفع حساسية الملاحقة ويحظر الطيران عند 3★+ بدون جواز مزوّر.',
       'حساب الأوفشور (Offshore) هو شبكة الأمان الوحيدة ضد تجميد الـ FBI ($10k+ ينقذك من Game Over)، مع مراعاة سقف السحب الآمن لعدم إثارة الشك المالي.',
-      'راقب «رادار النزيف اليومي (Burn Rate)» في تحليلات السجل الأسود وتابع منافسيك في مجلس المافيا بالتخريب وشراء الأصوات.',
+      'راقب «رادار النزيف اليومي (Burn Rate)» في تحليلات الدفتر المالي وتابع منافسيك في مجلس المافيا بالتخريب وشراء الأصوات.',
     ],
     masteryTakeawaysEn: [
       'Tactical Heat cools all the way to 0% with no eternal wealth floor—only actual arrests unlock high Wanted Stars (amplifying sensitivity & triggering 3★+ No-Fly watchlists).',
@@ -668,14 +668,14 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         chapterId: 'master',
         mode: 'action',
         target: 'topbar-ledger',
-        titleAr: '7. افتح السجل الأسود وراجع تحليلات الإمبراطورية',
+        titleAr: '7. افتح الدفتر المالي وراجع تحليلات الإمبراطورية',
         titleEn: '7. Inspect Empire Analytics in Audit Ledger v3',
         bodyAr:
           'اللاعب المحترف يراقب أرقامه قبل أن يتوسع: افتح «السجل (Ledger)» وانتقل لتبويب «تحليلات الإمبراطورية (Analytics)» لترى رادار النزيف اليومي (Burn Rate)، كفاية السيولة (Runway)، وأربح السلع والمدن.',
         bodyEn:
-          'Masters audit before scaling: open the Black Ledger and check the "Analytics" tab to inspect your Daily Burn Rate, Pocket & Total Runway, Trajectory Chart, and Commodity/City P&L.',
+          'Masters audit before scaling: open the Syndicate Ledger and check the "Analytics" tab to inspect your Daily Burn Rate, Pocket & Total Runway, Trajectory Chart, and Commodity/City P&L.',
         actionPromptAr: 'افتح نافذة السجل (Ledger) لمراجعة التحليلات.',
-        actionPromptEn: 'Open the Black Ledger modal to inspect Analytics.',
+        actionPromptEn: 'Open the Syndicate Ledger modal to inspect Analytics.',
         isCompleted: (_state, _baseline, ui) => ui.openModal === 'ledger',
       },
       {
@@ -703,13 +703,13 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     badgeAr: 'المستوى 5 • سيادة 2.0',
     badgeEn: 'LEVEL 5 • SOVEREIGN 2.0',
     titleAr: 'الاحتكار، حروب الكارتيلات، ومجلس العرّاب 2.0',
-    titleEn: 'Black Ledger 2.0: Monopoly, Cartel War & Council 2.0',
+    titleEn: 'DISORDER Mastery: Monopoly, Cartel War & Council 2.0',
     subtitleAr: 'التمويه الجمركي، قفل البدائل، العصابات الصاعدة، غارات Loot & Burn ومراسيم العرّاب العليا',
     subtitleEn: 'Cargo Masking, Monopoly & Category Lock, Rising Crews, Loot & Burn Raids, and Council 2.0 Decrees',
     briefingAr:
-      'في هذا التدريب المتقدم على أنظمة Black Ledger 2.0: تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا سياسات المدن والاحتكار، التصويت على العصابات الصاعدة، شن غارة مسلحة، وإصدار مراسيم السوق والحرب.',
+      'في هذا التدريب المتقدم على أنظمة DISORDER المتقدمة: تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا سياسات المدن والاحتكار، التصويت على العصابات الصاعدة، شن غارة مسلحة، وإصدار مراسيم السوق والحرب.',
     briefingEn:
-      'Welcome to Black Ledger 2.0 Mastery! You enter as a seated Godfather in Cartel War mode. You will hands-on test Per-City Policies, Commission admission votes, kinetic facility raids, and Council 2.0 Decrees.',
+      'Welcome to DISORDER Advanced Mastery! You enter as a seated Godfather in Cartel War mode. You will hands-on test Per-City Policies, Commission admission votes, kinetic facility raids, and Council 2.0 Decrees.',
     masteryTakeawaysAr: [
       'فهم نمطي اللعب (Tycoon بأهداف فوز اختيارية vs Cartel War الناجي الأخير) ومركز التنبيهات',
       'التآزر الصناعي (Pharma & Cannabis) والتكرار المرن والتمويه الجمركي الصريح',
@@ -864,9 +864,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت كل منظومة Black Ledger 2.0 من التجارة والاحتكار إلى حروب الكارتيلات وإدارة مجلس العرّاب! أغلق التوتوريال الآن للعودة لحفظك الحقيقي واختيار نمطك وهدف الفوز الخاص بك.',
+          'أتقنت كل منظومة DISORDER المتقدمة من التجارة والاحتكار إلى حروب الكارتيلات وإدارة مجلس العرّاب! أغلق التوتوريال الآن للعودة لحفظك الحقيقي واختيار نمطك وهدف الفوز الخاص بك.',
         bodyEn:
-          'You have mastered the entire Black Ledger 2.0 simulation—from monopolies and industrial synergies to cartel warfare and Council 2.0 governance! Exit Tutorial Mode to return straight to your real save.',
+          'You have mastered the entire DISORDER simulation—from monopolies and industrial synergies to cartel warfare and Council 2.0 governance! Exit Tutorial Mode to return straight to your real save.',
       },
     ],
   },

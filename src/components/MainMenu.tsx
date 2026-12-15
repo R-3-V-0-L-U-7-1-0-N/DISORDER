@@ -174,19 +174,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
       {/* Centered Clean AAA Title Menu */}
       <main className="max-w-2xl w-full mx-auto my-auto py-6 sm:py-8 space-y-5">
-        {/* Game Title Header */}
-        <div className="space-y-2 text-center sm:text-start">
-          <div className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.26em] text-amber-400/90">
-            {isAr ? 'استراتيجية العالم السفلي والاقتصاد المظلم' : 'UNDERWORLD CARTEL & FINANCIAL STRATEGY'}
+        {/* Official DISORDER Hero Emblem & Title */}
+        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 text-center sm:text-start">
+          <img
+            src="/logo-disorder.webp"
+            alt="DISORDER"
+            data-game-logo="main-menu"
+            draggable={false}
+            className="w-24 h-24 sm:w-28 sm:h-28 object-contain shrink-0 select-none drop-shadow-[0_10px_28px_rgba(220,38,38,0.28)]"
+          />
+          <div className="space-y-1.5 min-w-0">
+            <div className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.26em] text-rose-400/90">
+              {isAr ? 'محاكي المافيا والعالم السفلي' : 'MAFIA SIMULATOR • UNDERWORLD STRATEGY'}
+            </div>
+            <h1 className="font-display text-3xl sm:text-5xl font-black tracking-[0.16em] bg-gradient-to-r from-rose-400 via-zinc-100 to-amber-300 bg-clip-text text-transparent">
+              DISORDER
+            </h1>
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto sm:mx-0">
+              {isAr
+                ? 'ابنِ إمبراطوريتك الإجرامية من الصفر، غسّل أموالك بذكاء، ناور الشرطة والـ FBI، وتصدّر مجلس العرّاب.'
+                : 'Build a dark underworld empire from scratch, launder clean capital, outmaneuver Police & FBI, and claim the Godfather Chair.'}
+            </p>
           </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-black tracking-[0.14em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent">
-            BLACK LEDGER
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-xl mx-auto sm:mx-0">
-            {isAr
-              ? 'ابنِ إمبراطوريتك المالية من الصفر، غسّل أموالك بذكاء، ناور الشرطة والـ FBI، وتصدّر مجلس العرّاب.'
-              : 'Build a dark financial empire from scratch, launder clean capital, outmaneuver Police & FBI, and claim the Godfather Chair.'}
-          </p>
         </div>
 
         {/* Primary Hero CTA: 1-Tap Continue / Play */}

@@ -27,7 +27,6 @@ import {
   Sparkles,
   Star,
   Trophy,
-  User,
   Wallet,
   Wifi,
   X,
@@ -353,7 +352,12 @@ export const TopBar: React.FC<Props> = React.memo(({
                 }
                 className="w-[66px] shrink-0 flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/95 active:scale-95 border border-amber-500/35 hover:border-amber-400/70 cursor-pointer transition"
               >
-                <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="xs" />
+                <ProfileAvatar
+                  avatarId={profileAvatarId}
+                  frameId={profileFrameId}
+                  size="sm"
+                  className="!w-10 !h-10"
+                />
                 <StyledCharacterName
                   name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
                   styleId={profileNameStyleId}
@@ -371,9 +375,13 @@ export const TopBar: React.FC<Props> = React.memo(({
               {/* Row 1: Unified Full-Width Identity, Full Difficulty & Utility Bar (Zero Dead Void!) */}
               <div data-mobile-row1-unified="true" className="flex items-center gap-0.5 min-[385px]:gap-1">
                 {!onOpenProfile && (
-                  <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
-                    BL
-                  </span>
+                  <img
+                    src="/logo-disorder-sm.webp"
+                    alt="DISORDER"
+                    data-game-logo="mobile-hud"
+                    draggable={false}
+                    className="w-7 h-7 object-contain shrink-0 select-none"
+                  />
                 )}
                 <button
                   type="button"
@@ -804,9 +812,18 @@ export const TopBar: React.FC<Props> = React.memo(({
               data-desktop-identity-strip="true"
               className="flex items-center gap-1 xl:gap-1.5 min-w-0 shrink-0"
             >
-              <h1 className="font-display text-[11px] xl:text-[13px] font-extrabold tracking-[0.04em] xl:tracking-[0.08em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0 whitespace-nowrap">
-                BLACK LEDGER
-              </h1>
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <img
+                  src="/logo-disorder-sm.webp"
+                  alt="DISORDER"
+                  data-game-logo="desktop-hud"
+                  draggable={false}
+                  className="w-6 h-6 xl:w-7 xl:h-7 object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(220,38,38,0.3)]"
+                />
+                <h1 className="font-display text-xs xl:text-sm font-black tracking-[0.1em] xl:tracking-[0.14em] bg-gradient-to-r from-rose-400 via-zinc-100 to-amber-300 bg-clip-text text-transparent shrink-0 whitespace-nowrap">
+                  DISORDER
+                </h1>
+              </div>
 
               <button
                 type="button"
@@ -934,7 +951,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   type="button"
                   data-tour="topbar-ledger"
                   onClick={onOpenLedger}
-                  title={isAr ? 'السجل الأسود v3 — المستشار المالي والتحليل الاستراتيجي' : 'Black Ledger v3 — CFO & Strategy Dossier'}
+                  title={isAr ? 'الدفتر المالي v3 — المستشار المالي والتحليل الاستراتيجي' : 'Syndicate Ledger v3 — CFO & Strategy Dossier'}
                   className="flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 cursor-pointer transition whitespace-nowrap"
                 >
                   <ScrollText className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-amber-400 shrink-0" />
@@ -1210,7 +1227,12 @@ export const TopBar: React.FC<Props> = React.memo(({
                         }}
                         className="min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold cursor-pointer transition"
                       >
-                        <User className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <ProfileAvatar
+                          avatarId={profileAvatarId}
+                          frameId={profileFrameId}
+                          size="sm"
+                          className="!w-5 !h-5"
+                        />
                         <span className="truncate">{isAr ? 'ملف الزعيم' : 'Boss Profile'}</span>
                       </button>
                     )}
@@ -1847,15 +1869,24 @@ export const TopBar: React.FC<Props> = React.memo(({
               <span className="w-10 h-1 rounded-full bg-white/20" />
             </div>
             <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800 shrink-0">
-              <div>
-                <h2 className="font-black text-sm tracking-wider text-emerald-400">
-                  BLACK LEDGER
-                </h2>
-                <p className="text-[11px] text-zinc-400">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src="/logo-disorder-sm.webp"
+                  alt="DISORDER"
+                  data-game-logo="mobile-drawer"
+                  draggable={false}
+                  className="w-8 h-8 object-contain shrink-0 select-none"
+                />
+                <div className="min-w-0">
+                  <h2 className="font-display font-black text-sm tracking-[0.14em] bg-gradient-to-r from-rose-400 via-zinc-100 to-amber-300 bg-clip-text text-transparent">
+                    DISORDER
+                  </h2>
+                  <p className="text-[11px] text-zinc-400">
                   {isAr ? `اليوم ${state.day}` : `Day ${state.day}`}
                   {state.maxDays ? ` / ${state.maxDays}` : ' / ∞'} •{' '}
                   {isAr ? city.nameAr : city.nameEn}
-                </p>
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -2010,7 +2041,12 @@ export const TopBar: React.FC<Props> = React.memo(({
                     }}
                     className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 font-bold cursor-pointer"
                   >
-                    <User className="w-4 h-4 text-amber-300" />
+                    <ProfileAvatar
+                      avatarId={profileAvatarId}
+                      frameId={profileFrameId}
+                      size="sm"
+                      className="!w-6 !h-6"
+                    />
                     <span className="truncate">
                       {characterName
                         ? isAr

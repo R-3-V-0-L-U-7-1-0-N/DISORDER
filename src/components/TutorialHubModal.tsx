@@ -89,8 +89,8 @@ export const TutorialHubModal: React.FC<Props> = ({
       eyebrow={isAr ? 'الأكاديمية التفاعلية // COMMAND ACADEMY' : 'INTERACTIVE TRAINING // COMMAND ACADEMY'}
       title={
         isAr
-          ? 'أكاديمية Black Ledger (5 فصول)'
-          : 'Black Ledger Academy (5 Chapters)'
+          ? 'أكاديمية DISORDER (5 فصول)'
+          : 'DISORDER Academy (5 Chapters)'
       }
       subtitle={
         <div className="flex items-center gap-2 flex-wrap">

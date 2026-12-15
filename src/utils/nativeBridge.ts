@@ -80,7 +80,7 @@ export function registerNativeBackHandler(_handler: () => boolean): () => void {
 export async function exportSaveFileSmart(
   filename: string,
   content: string,
-  shareTitle: string = 'Black Ledger Save Backup'
+  shareTitle: string = 'DISORDER Save Backup'
 ): Promise<SaveExportResult> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return { ok: false, method: 'error', detail: 'DOM unavailable' };

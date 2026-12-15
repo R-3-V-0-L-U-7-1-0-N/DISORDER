@@ -72,9 +72,9 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '1. نظام المحافظ الأربع (The 4 Financial Layers)',
         headingEn: '1. The Four Financial Layers',
         bodyAr:
-          'في Black Ledger ليس كل دولار متساويًا. إدارة التحويل بين المال القذر والمال النظيف هي العمود الفقري للبقاء والنمو:',
+          'في DISORDER ليس كل دولار متساويًا. إدارة التحويل بين المال القذر والمال النظيف هي العمود الفقري للبقاء والنمو:',
         bodyEn:
-          'Not every dollar in Black Ledger behaves the same. Managing the pipeline from street cash to protected offshore reserves is the core of survival:',
+          'Not every dollar in DISORDER behaves the same. Managing the pipeline from street cash to protected offshore reserves is the core of survival:',
         bulletsAr: [
           'الكاش القذر (Dirty Cash): ناتج مبيعات السوق مباشرةً وتصفية المصانع. يُستخدم أولاً في الشراء والسفر والمصاريف اليومية، لكنه مرفوض في البنك ويُصادر عند المداهمات (35% لدى الشرطة، 100% لدى الـ FBI).',
           'الكاش النظيف (Clean Cash): ينتج من غسيل الكاش القذر عبر واجهتك الشرعية ومن الدخل السلبي اليومي. يُقبل في الحساب الجاري والأوفشور وخط الائتمان البنكي، ويُستخدم تلقائيًا لتغطية أي عجز في الكاش القذر.',
@@ -154,9 +154,9 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '5. القائمة الرئيسية (Main Menu) وملف الزعيم الدائم (Boss Profile)',
         headingEn: '5. Main Menu & Persistent Boss Profile (PC & Android Ready)',
         bodyAr:
-          'تفصل Black Ledger الآن بين «الجولة الواحدة» و«ملف الزعيم الدائم»؛ فتظل هويتك وإنجازاتك وقاعة المشاهير محفوظة عبر جميع جولاتك:',
+          'تفصل DISORDER الآن بين «الجولة الواحدة» و«ملف الزعيم الدائم»؛ فتظل هويتك وإنجازاتك وقاعة المشاهير محفوظة عبر جميع جولاتك:',
         bodyEn:
-          'Black Ledger separates individual campaigns from your permanent Boss Profile so your identity, career records, and Hall of Fame endure across every run:',
+          'DISORDER separates individual campaigns from your permanent Boss Profile so your identity, career records, and Hall of Fame endure across every run:',
         bulletsAr: [
           'القائمة الرئيسية (Main Menu): تمنحك عودة فورية لجولتك بضغطة واحدة (Continue Run أو زر Enter)، معالج «إمبراطورية جديدة» لضبط النمط والصعوبة والمدة، خزنة الحفظ، نقابة الأونلاين (قريبًا — قيد التجهيز)، وأكاديمية التدريب.',
           'اسم الشخصية الحر مقابل @Username الفريد: يمكنك تخصيص «اسم شخصيتك (Dealer / Drug Lord)» بالعربية أو الإنجليزية بحرية في أي وقت ليظهر في القائمة والأونلاين وبطاقة نهاية الجولة، بينما يُحجز المعرّف الفريد (@Username) للحسابات المربوطة سحابيًا بـ Google أو Email (مع بقاء وضع الضيف Guest متاحًا بالكامل).',
@@ -983,8 +983,8 @@ export const CODEX_PAGES: CodexPage[] = [
         ],
         callout: {
           kind: 'tip',
-          titleAr: 'القاعدة الذهبية في Black Ledger',
-          titleEn: 'The Golden Rule of Black Ledger',
+          titleAr: 'القاعدة الذهبية في DISORDER',
+          titleEn: 'The Golden Rule of DISORDER',
           textAr:
             'السيولة الميتة تخسرك والجشع يقتلك: حافظ على Heat تحت 55% قبل إنهاء اليوم ما لم تكن مسلّحًا بالكامل، وحافظ على Suspicion تحت 65%، ولا تترك شنطتك فارغة في رحلة العودة من مدن المنبع!',
           textEn:

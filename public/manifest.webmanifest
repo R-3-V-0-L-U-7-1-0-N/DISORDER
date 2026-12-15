@@ -1,12 +1,11 @@
 {
-  "id": "com.revolution.blackledger",
-  "name": "Black Ledger — Underground Strategy",
-  "short_name": "Black Ledger",
-  "description": "Deep offline & online cartel economy strategy game across 24 global cities, 20 commodities, laundering fronts, production assets, and the Godfather Council.",
+  "name": "DISORDER: Mafia Simulator",
+  "short_name": "DISORDER",
+  "description": "Deep offline & online underground mafia & cartel economy strategy simulator by Revolution Games.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "background_color": "#09090b",
   "theme_color": "#09090b",
   "categories": [
@@ -19,19 +18,13 @@
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }

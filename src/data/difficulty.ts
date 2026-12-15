@@ -77,7 +77,7 @@ export const DIFFICULTY_CONFIGS: Record<DifficultyLevel, DifficultyConfig> = {
     nameAr: 'متوسط (متوازن)',
     nameEn: 'Medium',
     descAr: 'التجربة القياسية المتوازنة للعبة.',
-    descEn: 'The standard balanced Black Ledger experience.',
+    descEn: 'The standard balanced DISORDER experience.',
     startDirtyCash: 3500,
     startCleanCash: 500,
     startDebt: 5000,

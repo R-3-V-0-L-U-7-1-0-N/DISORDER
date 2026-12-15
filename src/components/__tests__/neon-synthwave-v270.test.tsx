@@ -107,7 +107,7 @@ describe('v2.7.1 — Refined Obsidian Neon Theme (Crimson/Brick Red + Holographi
   it('4. NeonPrimitives render cleanly and Updates shows v2.7.1 as latest', () => {
     const html = renderToStaticMarkup(
       <CyberPanel tone="crimson">
-        <CyberHeading eyebrow="OBSIDIAN NEON">BLACK LEDGER</CyberHeading>
+        <CyberHeading eyebrow="OBSIDIAN NEON">DISORDER</CyberHeading>
         <CyberStat label="NET WORTH" value="$2.4M" tone="cyan" />
         <CyberButton variant="danger">Execute</CyberButton>
       </CyberPanel>
@@ -115,7 +115,7 @@ describe('v2.7.1 — Refined Obsidian Neon Theme (Crimson/Brick Red + Holographi
     expect(html).toContain('data-cyber-panel="crimson"');
     expect(html).toContain('data-cyber-stat="cyan"');
     expect(html).toContain('data-cyber-btn="danger"');
-    expect(html).toContain('BLACK LEDGER');
+    expect(html).toContain('DISORDER');
     expect(GAME_UPDATES.some((u) => u.version === 'v2.7.1')).toBe(true);
   });
 });

@@ -261,7 +261,7 @@ describe('v3.0.0 — Main Menu & Persistent Boss Profile (PC & Android Foundatio
         onSurrender={noop}
       />
     );
-    expect(topHtml).toContain('BLACK LEDGER');
+    expect(topHtml).toContain('DISORDER');
     expect(topHtml).toContain('data-hud-profile-card="desktop"');
     expect(topHtml).toContain('data-hud-profile-card="mobile"');
     expect(topHtml).toContain('Scarface');
@@ -295,6 +295,6 @@ describe('v3.0.0 — Main Menu & Persistent Boss Profile (PC & Android Foundatio
     expect(goHtml).toContain('Scarface');
     expect(goHtml).toContain('PURE IRONMAN');
     expect(goHtml).toContain('Return to Main Menu');
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.9.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.0.0');
   });
 });

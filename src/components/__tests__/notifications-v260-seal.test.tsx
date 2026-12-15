@@ -222,7 +222,7 @@ describe('v2.6.0 — Ironclad Notifications 2.0 (4-Color Priorities, Precision D
         onSurrender={noop}
       />
     );
-    expect(topHtml).toContain('BLACK LEDGER');
+    expect(topHtml).toContain('DISORDER');
     expect(GAME_UPDATES.some((u) => u.version === 'v2.6.0')).toBe(true);
   });
 });

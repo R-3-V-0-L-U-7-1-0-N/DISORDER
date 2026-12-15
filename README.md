@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ BLACK LEDGER (`v3.9.1`)
+# ♠️ DISORDER (`v4.0.0`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 
@@ -19,7 +19,7 @@
 
 ## Overview
 
-**Black Ledger** puts you in command of an underground syndicate spanning **24 global cities** (across 6 strategic tiers) and **20 dynamic commodities** across **7 unified Luxury Noir command tabs** (`Market`, `Map`, `Assets`, `Bank`, `Gang`, `Mafia`, and `Law`). Scale from street-level arbitrage and compounding debt into a multi-city cartel with 3-physics production facilities, container bulk contracts, hierarchical paramilitary forces, institutional blackmail, and monthly **Godfather Council** elections — solo against 7 AI Market Makers or in real-time synchronized **Online Multiplayer rooms**.
+**DISORDER** (*DISORDER: Mafia Simulator*) puts you in command of an underground syndicate spanning **24 global cities** (across 6 strategic tiers) and **20 dynamic commodities** across **7 unified Luxury Noir command tabs** (`Market`, `Map`, `Assets`, `Bank`, `Gang`, `Mafia`, and `Law`). Scale from street-level arbitrage and compounding debt into a multi-city cartel with 3-physics production facilities, container bulk contracts, hierarchical paramilitary forces, institutional blackmail, and monthly **Godfather Council** elections — solo against 7 AI Market Makers or in real-time synchronized **Online Multiplayer rooms**.
 
 Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, live tactical milestone toasts, a responsive **Phone-First PWA Shell**, and a full desktop command console.
 

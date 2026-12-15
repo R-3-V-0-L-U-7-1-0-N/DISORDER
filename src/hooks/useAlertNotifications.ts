@@ -257,8 +257,8 @@ export function useAlertNotifications(state: GameState, myActorId: string) {
         icon: 'zap',
         titleAr: `تم تنفيذ عقد حاويات الكارتيل (#${liveBulkDone})`,
         titleEn: `Cartel Bulk Contract Completed (#${liveBulkDone})`,
-        subAr: 'سُجّلت العملية في السجل الأسود',
-        subEn: 'Logged in Black Ledger Analytics',
+        subAr: 'سُجّلت العملية في الدفتر المالي',
+        subEn: 'Logged in DISORDER Syndicate Analytics',
       });
     }
 

@@ -70,7 +70,7 @@ const TAB_LABELS: Record<TutorialTabId, { ar: string; en: string }> = {
 };
 
 const MODAL_LABELS: Record<Exclude<TutorialModalId, null>, { ar: string; en: string }> = {
-  ledger: { ar: 'السجل الأسود (Ledger)', en: 'Black Ledger' },
+  ledger: { ar: 'الدفتر المالي (Ledger)', en: 'Syndicate Ledger' },
   heat: { ar: 'غرفة التمويه (Heat Ops)', en: 'Heat Ops' },
   cargo: { ar: 'بيان الشحنة (Cargo)', en: 'Cargo Manifest' },
   raid: { ar: 'نافذة المداهمة (Raid)', en: 'Raid Modal' },
