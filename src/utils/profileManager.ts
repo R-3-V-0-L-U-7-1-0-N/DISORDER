@@ -4,11 +4,13 @@ import {
   BADGE_MAP,
   FRAME_MAP,
   MAX_EQUIPPED_BADGES,
+  NAME_STYLE_MAP,
   PROFILE_ACHIEVEMENTS,
   TITLE_MAP,
   hasAdminAccess,
   isBadgeUnlocked,
   isCosmeticUnlocked,
+  isNameStyleUnlocked,
 } from '../data/profileCatalog';
 import { getNetWorth } from '../engine/market';
 import { MAX_RANK } from '../data/reputation';
@@ -67,6 +69,7 @@ export interface HallOfFameEntry {
 export interface ProfilePreferences {
   autoResumeLastRun: boolean;
   equippedBadges?: string[];
+  nameStyleId?: string;
 }
 
 export interface PlayerProfileState {
@@ -83,6 +86,8 @@ export interface PlayerProfileState {
   avatarId: string;
   titleId: string;
   frameId: string;
+  /** Premium artistic typography style for the Boss Character Name. */
+  nameStyleId: string;
   /** Up to 3 equipped profile badges (Official, Earned, or Premium). */
   badgeIds: string[];
   /** Server-authoritative IAP / Admin SKUs cached locally for offline play. */
@@ -150,6 +155,7 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
     avatarId: 'noir_fedora',
     titleId: 'street_dealer',
     frameId: 'obsidian_matte',
+    nameStyleId: 'classic_noir',
     badgeIds: [],
     entitlements: [],
     unlockedAchievements: {},
@@ -303,6 +309,16 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
   const avatarId = isCosmeticUnlocked(avatarCand, unlockedAchievements, entitlements) ? avatarCand.id : 'noir_fedora';
   const titleId = isCosmeticUnlocked(titleCand, unlockedAchievements, entitlements) ? titleCand.id : 'street_dealer';
   const frameId = isCosmeticUnlocked(frameCand, unlockedAchievements, entitlements) ? frameCand.id : 'obsidian_matte';
+  const rawNameStyleId =
+    typeof src.nameStyleId === 'string'
+      ? src.nameStyleId
+      : typeof src.preferences?.nameStyleId === 'string'
+      ? src.preferences.nameStyleId
+      : 'classic_noir';
+  const nameStyleCand = NAME_STYLE_MAP[rawNameStyleId] || NAME_STYLE_MAP.classic_noir;
+  const nameStyleId = isNameStyleUnlocked(nameStyleCand, entitlements)
+    ? nameStyleCand.id
+    : 'classic_noir';
 
   const hasExplicitBadges =
     Array.isArray(src.badgeIds) || Array.isArray(src.preferences?.equippedBadges);
@@ -359,6 +375,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     avatarId,
     titleId,
     frameId,
+    nameStyleId,
     badgeIds,
     entitlements,
     unlockedAchievements,
@@ -384,6 +401,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     preferences: {
       autoResumeLastRun: Boolean(src.preferences?.autoResumeLastRun),
       equippedBadges: badgeIds,
+      nameStyleId,
     },
     createdAt: typeof src.createdAt === 'number' && Number.isFinite(src.createdAt) ? src.createdAt : base.createdAt,
     updatedAt: typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) ? src.updatedAt : base.updatedAt,

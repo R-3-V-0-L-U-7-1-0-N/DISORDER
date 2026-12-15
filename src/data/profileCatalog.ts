@@ -23,8 +23,8 @@ export type BadgeTier = 'official' | 'earned' | 'premium';
 export type BadgeIconId =
   | 'shield_check'
   | 'crown'
-  | 'badge_check'
-  | 'bug'
+  | 'banknote'
+  | 'landmark'
   | 'flame'
   | 'shield'
   | 'gem'
@@ -32,7 +32,31 @@ export type BadgeIconId =
   | 'graduation_cap'
   | 'sparkles'
   | 'spade'
-  | 'star';
+  | 'star'
+  | 'factory'
+  | 'flask'
+  | 'eye_off'
+  | 'scale'
+  | 'globe'
+  | 'trophy'
+  | 'skull'
+  | 'target'
+  | 'briefcase'
+  | 'diamond';
+
+export interface ProfileNameStyleItem {
+  id: string;
+  tier: 'free' | 'premium';
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  textClass: string;
+  glowShadow?: string;
+  animated?: boolean;
+  skuId?: string;
+  priceLabel?: string;
+}
 export type AvatarCategory = 'noir' | 'predators' | 'wealth' | 'personas' | 'relics' | 'vault';
 
 /** Server-authoritative entitlement SKU granting full Admin status & unlocking all cosmetics/badges. */
@@ -1240,94 +1264,45 @@ export const TITLE_MAP: Record<string, ProfileTitleItem> = Object.fromEntries(
 );
 
 export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
-  // ---- Official / Server-Granted Badges (5) ----
+  // ---- Official Administration Badge (1) ----
   {
     id: 'admin',
     tier: 'official',
     icon: 'shield_check',
     labelAr: 'إدارة',
     labelEn: 'ADMIN',
-    descAr: 'شارة الإدارة الرسمية لـ Black Ledger — تُمنح حصريًا من السيرفر وتفتح جميع العناصر.',
-    descEn: 'Official Black Ledger Administration badge — server-verified with full cosmetic access.',
+    descAr: 'شارة الإدارة الرسمية لـ Black Ledger — موثّقة من السيرفر وتفتح كافة العناصر.',
+    descEn: 'Official Black Ledger Administration crest — server-verified with full access.',
     pillClass:
-      'bg-gradient-to-r from-rose-950/95 via-red-950/90 to-amber-950/90 border-rose-400/75 text-rose-100 shadow-[0_0_10px_rgba(244,63,94,0.28)]',
+      'bg-gradient-to-r from-rose-950/95 via-red-950/90 to-amber-950/90 border-rose-400/75 text-rose-100 shadow-[0_0_8px_rgba(244,63,94,0.22)]',
     iconClass: 'text-amber-300',
     skuId: 'bl_badge_admin',
   },
-  {
-    id: 'founder',
-    tier: 'official',
-    icon: 'star',
-    labelAr: 'مؤسس',
-    labelEn: 'FOUNDER',
-    descAr: 'شارة المؤسس الحصرية لمن ساهموا في إطلاق Black Ledger.',
-    descEn: 'Exclusive Founder crest recognizing the creators and launch architects of Black Ledger.',
-    pillClass:
-      'bg-gradient-to-r from-amber-950/95 to-yellow-950/85 border-amber-400/75 text-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.26)]',
-    iconClass: 'text-amber-300',
-    skuId: 'bl_badge_founder',
-  },
-  {
-    id: 'verified',
-    tier: 'official',
-    icon: 'badge_check',
-    labelAr: 'موثّق',
-    labelEn: 'VERIFIED',
-    descAr: 'حساب رسمي موثّق ومعتمد من إدارة Black Ledger.',
-    descEn: 'Officially verified identity authenticated by Black Ledger staff.',
-    pillClass: 'bg-sky-950/85 border-sky-400/70 text-sky-100',
-    iconClass: 'text-sky-300',
-    skuId: 'bl_badge_verified',
-  },
-  {
-    id: 'bug_hunter',
-    tier: 'official',
-    icon: 'bug',
-    labelAr: 'صائد ثغرات',
-    labelEn: 'BUG HUNTER',
-    descAr: 'تُمنح لمختبري الجودة وصائدي الثغرات الذين ساعدوا في تأمين اللعبة.',
-    descEn: 'Awarded to QA testers and security researchers who helped harden Black Ledger.',
-    pillClass: 'bg-fuchsia-950/85 border-fuchsia-400/65 text-fuchsia-100',
-    iconClass: 'text-fuchsia-300',
-    skuId: 'bl_badge_bug_hunter',
-  },
-  {
-    id: 'early_syndicate',
-    tier: 'official',
-    icon: 'flame',
-    labelAr: 'روّاد البداية',
-    labelEn: 'OG SYNDICATE',
-    descAr: 'شارة تقدير لأوائل لاعبي النسخ التجريبية لـ Black Ledger.',
-    descEn: 'Commemorative badge for early adopters from the launch era of Black Ledger.',
-    pillClass: 'bg-orange-950/85 border-orange-400/65 text-orange-100',
-    iconClass: 'text-orange-300',
-    skuId: 'bl_badge_early_syndicate',
-  },
 
-  // ---- Earned Prestige Badges (5) ----
+  // ---- Earned: Economy & Shadow Banking (4) ----
   {
-    id: 'pure_ironman',
+    id: 'debt_breaker',
     tier: 'earned',
-    icon: 'shield',
-    labelAr: 'أيرون مان',
-    labelEn: 'IRONMAN',
-    descAr: 'تُفتح بإكمال جولة نظيفة بختم Pure Ironman بدون Sandbox أو Rewind.',
-    descEn: 'Unlocked by earning Pure Ironman Certification (zero Sandbox & zero Rewind).',
-    pillClass: 'bg-emerald-950/85 border-emerald-400/65 text-emerald-100',
+    icon: 'banknote',
+    labelAr: 'بلا ديون',
+    labelEn: 'DEBT-FREE',
+    descAr: 'تُفتح بسداد كامل دين البداية ($0 دين) في حملة حية.',
+    descEn: 'Unlocked by clearing your starting debt completely ($0) in a live run.',
+    pillClass: 'bg-emerald-950/85 border-emerald-500/60 text-emerald-100',
     iconClass: 'text-emerald-300',
-    requiredAchievementId: 'pure_ironman_seal',
+    requiredAchievementId: 'debt_free',
   },
   {
-    id: 'godfather_seal',
+    id: 'first_million',
     tier: 'earned',
-    icon: 'crown',
-    labelAr: 'العرّاب',
-    labelEn: 'GODFATHER',
-    descAr: 'تُفتح بالفوز بمقعد العرّاب في انتخابات مجلس العائلات.',
-    descEn: 'Unlocked by winning the Godfather seat in Commission Council elections.',
-    pillClass: 'bg-amber-950/85 border-amber-400/65 text-amber-100',
+    icon: 'briefcase',
+    labelAr: 'مليونير',
+    labelEn: 'MILLIONAIRE',
+    descAr: 'تُفتح ببلوغ صافي ثروة $1,000,000 في حملة نظيفة.',
+    descEn: 'Unlocked by reaching $1,000,000 Net Worth in a clean campaign.',
+    pillClass: 'bg-amber-950/80 border-amber-500/60 text-amber-100',
     iconClass: 'text-amber-300',
-    requiredAchievementId: 'godfather_chair',
+    requiredAchievementId: 'first_million',
   },
   {
     id: 'billionaire_club',
@@ -1342,6 +1317,94 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     requiredAchievementId: 'billionaire_don',
   },
   {
+    id: 'shadow_banker',
+    tier: 'earned',
+    icon: 'landmark',
+    labelAr: 'مصرفي الظل',
+    labelEn: 'SHADOW BANKER',
+    descAr: 'تُفتح بترقية الواجهة القانونية للمستوى 5 وفتح خزنة زيورخ.',
+    descEn: 'Unlocked by maxing your Legal Front to Lv.5 and unlocking Zurich Offshore.',
+    pillClass: 'bg-indigo-950/85 border-indigo-400/60 text-indigo-100',
+    iconClass: 'text-indigo-300',
+    requiredAchievementId: 'shadow_banker',
+  },
+
+  // ---- Earned: Market, Cartel & Industry (4) ----
+  {
+    id: 'city_monopolist',
+    tier: 'earned',
+    icon: 'globe',
+    labelAr: 'المحتكر',
+    labelEn: 'MONOPOLIST',
+    descAr: 'تُفتح بالسيطرة على احتكار محلي (75%+) في أي سوق مدينة.',
+    descEn: 'Unlocked by capturing a Local Monopoly (75%+ share) in any city market.',
+    pillClass: 'bg-amber-950/85 border-yellow-400/65 text-yellow-100',
+    iconClass: 'text-yellow-300',
+    requiredAchievementId: 'city_monopolist',
+  },
+  {
+    id: 'cartel_magnate',
+    tier: 'earned',
+    icon: 'flame',
+    labelAr: 'قطب الكارتيل',
+    labelEn: 'BULK MAGNATE',
+    descAr: 'تُفتح بإتمام صفقات كبرى في بورصة Cartel Bulk.',
+    descEn: 'Unlocked by completing major wholesale contracts on Cartel Bulk.',
+    pillClass: 'bg-orange-950/85 border-orange-400/65 text-orange-100',
+    iconClass: 'text-orange-300',
+    requiredAchievementId: 'bulk_magnate',
+  },
+  {
+    id: 'industrial_baron',
+    tier: 'earned',
+    icon: 'factory',
+    labelAr: 'بارون الصناعة',
+    labelEn: 'BARON',
+    descAr: 'تُفتح ببناء وتشغيل شبكة منشآت إنتاجية مربحة.',
+    descEn: 'Unlocked by establishing a thriving underground production empire.',
+    pillClass: 'bg-zinc-900/95 border-amber-500/55 text-amber-100',
+    iconClass: 'text-amber-400',
+    requiredAchievementId: 'industrial_baron',
+  },
+  {
+    id: 'pure_chemist',
+    tier: 'earned',
+    icon: 'flask',
+    labelAr: 'كيميائي نقي',
+    labelEn: 'APEX CHEMIST',
+    descAr: 'تُفتح بإنتاج دفعة بنقاء فائق من مختبر متطور.',
+    descEn: 'Unlocked by producing ultra-pure batches from an upgraded lab.',
+    pillClass: 'bg-teal-950/85 border-cyan-400/60 text-cyan-100',
+    iconClass: 'text-cyan-300',
+    requiredAchievementId: 'pure_chemist',
+  },
+
+  // ---- Earned: Gang, Mafia & Cartel Warfare (4) ----
+  {
+    id: 'flawless_commander',
+    tier: 'earned',
+    icon: 'target',
+    labelAr: 'قائد لا يُهزم',
+    labelEn: 'WAR GENERAL',
+    descAr: 'تُفتح بالانتصار المتتالي في الاشتباكات دون هزيمة.',
+    descEn: 'Unlocked by winning consecutive syndicate firefights without a single loss.',
+    pillClass: 'bg-red-950/85 border-red-400/60 text-red-100',
+    iconClass: 'text-red-300',
+    requiredAchievementId: 'flawless_commander',
+  },
+  {
+    id: 'godfather_seal',
+    tier: 'earned',
+    icon: 'crown',
+    labelAr: 'العرّاب',
+    labelEn: 'GODFATHER',
+    descAr: 'تُفتح بالفوز بمقعد العرّاب في انتخابات مجلس العائلات.',
+    descEn: 'Unlocked by winning the Godfather seat in Commission Council elections.',
+    pillClass: 'bg-amber-950/85 border-amber-400/65 text-amber-100',
+    iconClass: 'text-amber-300',
+    requiredAchievementId: 'godfather_chair',
+  },
+  {
     id: 'cartel_warlord',
     tier: 'earned',
     icon: 'swords',
@@ -1354,6 +1417,70 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     requiredAchievementId: 'cartel_war_victor',
   },
   {
+    id: 'apex_alignment',
+    tier: 'earned',
+    icon: 'scale',
+    labelAr: 'قمة السمعة',
+    labelEn: 'APEX LEGEND',
+    descAr: 'تُفتح ببلوغ ذروة الشرف (The Untouchable) أو ذروة الرعب (The Infamous).',
+    descEn: 'Unlocked by reaching maximum Honor (+1,500 UP) or Infamy (-1,500 UP).',
+    pillClass: 'bg-purple-950/85 border-purple-400/60 text-purple-100',
+    iconClass: 'text-purple-300',
+    requiredAchievementId: 'apex_alignment',
+  },
+
+  // ---- Earned: Law, Stealth & Intelligence (4) ----
+  {
+    id: 'zurich_shield',
+    tier: 'earned',
+    icon: 'shield',
+    labelAr: 'درع زيورخ',
+    labelEn: 'OFFSHORE',
+    descAr: 'تُفتح بتأمين ثروة ضخمة داخل حساب الأوفشور المحصّن ضد الـ FBI.',
+    descEn: 'Unlocked by securing major reserves inside your FBI-proof Zurich Vault.',
+    pillClass: 'bg-sky-950/85 border-sky-400/65 text-sky-100',
+    iconClass: 'text-sky-300',
+    requiredAchievementId: 'offshore_shield',
+  },
+  {
+    id: 'unidentified_ghost',
+    tier: 'earned',
+    icon: 'eye_off',
+    labelAr: 'الشبح',
+    labelEn: 'GHOST',
+    descAr: 'تُفتح ببلوغ رتبة متقدمة دون أي سجل اعتقال.',
+    descEn: 'Unlocked by reaching high Syndicate Rank with zero arrests on record.',
+    pillClass: 'bg-slate-900/95 border-slate-400/60 text-slate-100',
+    iconClass: 'text-slate-300',
+    requiredAchievementId: 'ghost_operator',
+  },
+  {
+    id: 'inside_bureau',
+    tier: 'earned',
+    icon: 'skull',
+    labelAr: 'عميل الفيدرالي',
+    labelEn: 'BUREAU MOLE',
+    descAr: 'تُفتح بزرع عميل مزدوج داخل الـ FBI أو الإنتربول.',
+    descEn: 'Unlocked by recruiting an active Compromised Mole inside the FBI or Interpol.',
+    pillClass: 'bg-fuchsia-950/85 border-fuchsia-400/60 text-fuchsia-100',
+    iconClass: 'text-fuchsia-300',
+    requiredAchievementId: 'fbi_mole_master',
+  },
+  {
+    id: 'intel_trinity',
+    tier: 'earned',
+    icon: 'star',
+    labelAr: 'سيّد الاستخبارات',
+    labelEn: 'INTEL MASTER',
+    descAr: 'تُفتح بامتلاك منظومة الاستخبارات الثلاثية (التنصت + الإعلام + الأعصاب الفولاذية).',
+    descEn: 'Unlocked by activating all three Law Perks simultaneously.',
+    pillClass: 'bg-blue-950/85 border-blue-400/65 text-blue-100',
+    iconClass: 'text-blue-300',
+    requiredAchievementId: 'intel_trinity',
+  },
+
+  // ---- Earned: Mastery & Legends (4) ----
+  {
     id: 'academy_grad',
     tier: 'earned',
     icon: 'graduation_cap',
@@ -1365,8 +1492,44 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     iconClass: 'text-teal-300',
     requiredAchievementId: 'academy_graduate',
   },
+  {
+    id: 'pure_ironman',
+    tier: 'earned',
+    icon: 'shield',
+    labelAr: 'أيرون مان',
+    labelEn: 'IRONMAN',
+    descAr: 'تُفتح بإكمال جولة نظيفة بختم Pure Ironman بدون Sandbox أو Rewind.',
+    descEn: 'Unlocked by earning Pure Ironman Certification (zero Sandbox & zero Rewind).',
+    pillClass: 'bg-emerald-950/85 border-emerald-400/65 text-emerald-100',
+    iconClass: 'text-emerald-300',
+    requiredAchievementId: 'pure_ironman_seal',
+  },
+  {
+    id: 'legendary_don',
+    tier: 'earned',
+    icon: 'trophy',
+    labelAr: 'الأسطوري',
+    labelEn: 'LEGENDARY',
+    descAr: 'تُفتح بالانتصار في حملة كاملة على أصعب مستوى (Legendary).',
+    descEn: 'Unlocked by conquering a full campaign on Legendary difficulty.',
+    pillClass: 'bg-gradient-to-r from-rose-950/90 to-amber-950/90 border-amber-400/70 text-amber-100',
+    iconClass: 'text-amber-300',
+    requiredAchievementId: 'legendary_victor',
+  },
+  {
+    id: 'shadow_sovereign',
+    tier: 'earned',
+    icon: 'crown',
+    labelAr: 'سيّد الظل R10',
+    labelEn: 'R10 SOVEREIGN',
+    descAr: 'تُفتح ببلوغ الرتبة القصوى (R10) كأعلى زعيم في السجل الأسود.',
+    descEn: 'Unlocked by ascending to the apex Syndicate Rank R10.',
+    pillClass: 'bg-gradient-to-r from-zinc-900 to-amber-950/90 border-amber-300/75 text-amber-100',
+    iconClass: 'text-amber-300',
+    requiredAchievementId: 'shadow_sovereign_r10',
+  },
 
-  // ---- Premium Store Badges (2) ----
+  // ---- Premium Store Badges (3) ----
   {
     id: 'vip_patron',
     tier: 'premium',
@@ -1394,7 +1557,213 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     skuId: 'bl_badge_high_roller',
     priceLabel: '$1.99',
   },
+  {
+    id: 'black_diamond',
+    tier: 'premium',
+    icon: 'diamond',
+    labelAr: 'الألماس الأسود',
+    labelEn: 'BLACK DIAMOND',
+    descAr: 'أندر شارة فاخرة مخصصة لأصحاب النفوذ المطلق في السجل الأسود.',
+    descEn: 'Ultra-rare obsidian diamond crest reserved for the Syndicate elite.',
+    pillClass:
+      'bg-gradient-to-r from-zinc-950 via-slate-900 to-cyan-950/85 border-cyan-300/70 text-cyan-100',
+    iconClass: 'text-cyan-300',
+    skuId: 'bl_badge_black_diamond',
+    priceLabel: '$2.99',
+  },
 ];
+
+export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
+  {
+    id: 'classic_noir',
+    tier: 'free',
+    nameAr: 'نوير كلاسيكي',
+    nameEn: 'Classic Noir',
+    descAr: 'الخط الافتراضي الأنيق للزعيم.',
+    descEn: 'Default crisp Mafia Noir ivory typography.',
+    textClass: 'text-zinc-50',
+  },
+  {
+    id: 'liquid_gold',
+    tier: 'premium',
+    nameAr: 'ذهب سائل 24K',
+    nameEn: 'Liquid Gold 24K',
+    descAr: 'انسياب ذهبي معدني لامع بحركة ناعمة.',
+    descEn: 'Animated molten 24K gold metallic sweep.',
+    textClass:
+      'bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(245, 158, 11, 0.35)',
+    animated: true,
+    skuId: 'bl_name_liquid_gold',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'crimson_bloodline',
+    tier: 'premium',
+    nameAr: 'سلالة قرمزية',
+    nameEn: 'Crimson Bloodline',
+    descAr: 'تدرج قرمزي دموي فخم بهالة خفيفة.',
+    descEn: 'Deep ruby-to-scarlet bloodline gradient.',
+    textClass:
+      'bg-gradient-to-r from-rose-200 via-rose-500 to-red-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(225, 29, 72, 0.38)',
+    animated: true,
+    skuId: 'bl_name_crimson_bloodline',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'synthwave_neon',
+    tier: 'premium',
+    nameAr: 'نيون سايبر',
+    nameEn: 'Synthwave Neon',
+    descAr: 'تدرج وردي وبنفسجي وسيان بروح السايبر.',
+    descEn: 'Electric magenta-to-cyan Synthwave laser ink.',
+    textClass:
+      'bg-gradient-to-r from-fuchsia-300 via-pink-400 to-cyan-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(232, 121, 249, 0.35)',
+    animated: true,
+    skuId: 'bl_name_synthwave_neon',
+    priceLabel: '$2.49',
+  },
+  {
+    id: 'hologram_prism',
+    tier: 'premium',
+    nameAr: 'منشور هولوجرام',
+    nameEn: 'Hologram Prism',
+    descAr: 'ألوان منشورية متحركة عالية التباين.',
+    descEn: 'Iridescent holographic cyan-violet-gold spectrum.',
+    textClass:
+      'bg-gradient-to-r from-cyan-300 via-purple-300 to-amber-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(56, 189, 248, 0.34)',
+    animated: true,
+    skuId: 'bl_name_hologram_prism',
+    priceLabel: '$2.49',
+  },
+  {
+    id: 'emerald_cartel',
+    tier: 'premium',
+    nameAr: 'زمرد الكارتيل',
+    nameEn: 'Emerald Cartel',
+    descAr: 'تدرج زمردي فاخر بلمعة ذهبية.',
+    descEn: 'Cartel emerald-to-mint luxury bullion finish.',
+    textClass:
+      'bg-gradient-to-r from-emerald-200 via-emerald-400 to-teal-200 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(16, 185, 129, 0.35)',
+    animated: true,
+    skuId: 'bl_name_emerald_cartel',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'molten_ember',
+    tier: 'premium',
+    nameAr: 'جمر مصهور',
+    nameEn: 'Molten Ember',
+    descAr: 'وهج بركاني متدرج من العنبر إلى القرمزي.',
+    descEn: 'Volcanic amber-to-orange-to-crimson ember script.',
+    textClass:
+      'bg-gradient-to-r from-amber-300 via-orange-500 to-rose-400 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(249, 115, 22, 0.36)',
+    animated: true,
+    skuId: 'bl_name_molten_ember',
+    priceLabel: '$2.49',
+  },
+  {
+    id: 'diamond_ice',
+    tier: 'premium',
+    nameAr: 'ألماس متجمد',
+    nameEn: 'Diamond Ice',
+    descAr: 'بريق بلاتيني ثلجي فائق النقاء.',
+    descEn: 'Crystalline platinum-and-glacier-blue shimmer.',
+    textClass:
+      'bg-gradient-to-r from-white via-sky-200 to-cyan-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 9px rgba(125, 211, 252, 0.34)',
+    animated: true,
+    skuId: 'bl_name_diamond_ice',
+    priceLabel: '$2.49',
+  },
+  {
+    id: 'royal_velvet',
+    tier: 'premium',
+    nameAr: 'مخمل ملكي',
+    nameEn: 'Royal Velvet',
+    descAr: 'أرجواني ملكي ممزوج بالذهب الوردي.',
+    descEn: 'Imperial amethyst blended with rose-gold ink.',
+    textClass:
+      'bg-gradient-to-r from-purple-200 via-violet-400 to-rose-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(167, 139, 250, 0.34)',
+    animated: true,
+    skuId: 'bl_name_royal_velvet',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'obsidian_chrome',
+    tier: 'premium',
+    nameAr: 'كروم أوبسيديان',
+    nameEn: 'Obsidian Chrome',
+    descAr: 'تدرج فضي مصقول بلمسة معدنية داكنة.',
+    descEn: 'Brushed liquid-silver and gunmetal chrome sheen.',
+    textClass:
+      'bg-gradient-to-r from-zinc-100 via-slate-400 to-zinc-100 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 8px rgba(226, 232, 240, 0.25)',
+    animated: true,
+    skuId: 'bl_name_obsidian_chrome',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'godfather_engraving',
+    tier: 'premium',
+    nameAr: 'نقش العرّاب',
+    nameEn: 'Godfather Engraving',
+    descAr: 'حروف محفورة بمسافات كلاسيكية وبريق شمبانيا.',
+    descEn: 'Wide-tracked sovereign champagne gold engraving.',
+    textClass:
+      'tracking-[0.08em] bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600 bg-clip-text text-transparent',
+    glowShadow: '0 1px 8px rgba(217, 119, 6, 0.35)',
+    skuId: 'bl_name_godfather_engraving',
+    priceLabel: '$2.99',
+  },
+  {
+    id: 'venom_viper',
+    tier: 'premium',
+    nameAr: 'سم الأفعى',
+    nameEn: 'Venom Viper',
+    descAr: 'تدرج أخضر ليموني حاد بروح العالم السفلي.',
+    descEn: 'Sharp toxic-lime to emerald underworld ink.',
+    textClass:
+      'bg-gradient-to-r from-lime-200 via-emerald-400 to-lime-300 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(132, 204, 22, 0.34)',
+    animated: true,
+    skuId: 'bl_name_venom_viper',
+    priceLabel: '$1.99',
+  },
+  {
+    id: 'midnight_eclipse',
+    tier: 'premium',
+    nameAr: 'كسوف منتصف الليل',
+    nameEn: 'Midnight Eclipse',
+    descAr: 'تباين درامي بين النيلي والفضي والقرمزي.',
+    descEn: 'Dramatic indigo, silver, and crimson eclipse aura.',
+    textClass:
+      'bg-gradient-to-r from-indigo-300 via-zinc-100 to-rose-400 bg-clip-text text-transparent bl-name-flow',
+    glowShadow: '0 0 10px rgba(129, 140, 248, 0.35)',
+    animated: true,
+    skuId: 'bl_name_midnight_eclipse',
+    priceLabel: '$2.99',
+  },
+];
+
+export const NAME_STYLE_MAP: Record<string, ProfileNameStyleItem> = Object.fromEntries(
+  PROFILE_NAME_STYLES.map((n) => [n.id, n])
+);
+
+export function isNameStyleUnlocked(
+  style: ProfileNameStyleItem,
+  entitlements: readonly string[]
+): boolean {
+  if (style.tier === 'free') return true;
+  if (hasAdminAccess(entitlements)) return true;
+  return Boolean(style.skuId && entitlements.includes(style.skuId));
+}
 
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(
   PROFILE_FRAMES.map((f) => [f.id, f])

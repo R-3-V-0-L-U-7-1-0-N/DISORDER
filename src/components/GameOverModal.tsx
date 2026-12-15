@@ -9,6 +9,7 @@ import { PlayerProfileState } from '../utils/profileManager';
 import { BossTitleBadge } from './BossTitleBadge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
+import { StyledCharacterName } from './StyledCharacterName';
 import { RankEmblem } from './RankEmblem';
 import { OverlayPortal } from './ui/OverlayPortal';
 
@@ -89,9 +90,11 @@ export function GameOverModal({
               <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="md" />
               <div className="text-start min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display font-bold text-sm text-zinc-100 truncate">
-                    {profile.characterName}
-                  </span>
+                  <StyledCharacterName
+                    name={profile.characterName}
+                    styleId={profile.nameStyleId}
+                    className="font-display font-bold text-sm truncate"
+                  />
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px]">

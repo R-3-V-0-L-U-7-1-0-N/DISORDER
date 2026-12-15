@@ -36,6 +36,7 @@ import {
 import { UiTheme } from '../utils/themeManager';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
+import { StyledCharacterName } from './StyledCharacterName';
 import { RankEmblem } from './RankEmblem';
 
 export interface MainMenuProps {
@@ -481,7 +482,12 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" maxVisible={2} />
                 </div>
                 <div className="text-[11px] text-zinc-400 truncate">
-                  {profile.characterName} • {getDisplayHandle(profile)} • {unlockedCount}/{totalAch}{' '}
+                  <StyledCharacterName
+                    name={profile.characterName}
+                    styleId={profile.nameStyleId}
+                    className="font-bold"
+                  />{' '}
+                  • {getDisplayHandle(profile)} • {unlockedCount}/{totalAch}{' '}
                   {isAr ? 'إنجاز' : 'achievements'}
                 </div>
               </div>

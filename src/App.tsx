@@ -1242,6 +1242,7 @@ export default function App() {
         characterName={effectiveProfile.characterName}
         profileAvatarId={effectiveProfile.avatarId}
         profileFrameId={effectiveProfile.frameId}
+        profileNameStyleId={effectiveProfile.nameStyleId}
         onOpenProfile={() => handleOpenProfile('identity')}
         onOpenMainMenu={() => setInMainMenu(true)}
         sandboxEnabled={sandboxEnabled}

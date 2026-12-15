@@ -51,6 +51,7 @@ import {
   normalizeUnderworldRepState,
 } from '../engine/underworld';
 import { ProfileAvatar } from './ProfileAvatar';
+import { StyledCharacterName } from './StyledCharacterName';
 import { RankEmblem } from './RankEmblem';
 import { ModalShell } from './ui/ModalShell';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -86,6 +87,7 @@ interface Props {
   characterName?: string;
   profileAvatarId?: string;
   profileFrameId?: string;
+  profileNameStyleId?: string;
   onOpenReputation: () => void;
   onOpenSaves: () => void;
   onOpenCargo: () => void;
@@ -143,6 +145,7 @@ export const TopBar: React.FC<Props> = React.memo(({
   characterName,
   profileAvatarId = 'noir_fedora',
   profileFrameId = 'obsidian_matte',
+  profileNameStyleId = 'classic_noir',
   onOpenReputation,
   onOpenSaves,
   onOpenCargo,
@@ -351,9 +354,11 @@ export const TopBar: React.FC<Props> = React.memo(({
                 className="w-[60px] shrink-0 flex flex-col items-center justify-center gap-1 p-1.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/95 active:scale-95 border border-amber-500/35 hover:border-amber-400/70 cursor-pointer transition"
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="xs" />
-                <span className="text-[9px] font-bold text-zinc-100 max-w-[52px] truncate leading-tight">
-                  {characterName || (isAr ? 'الزعيم' : 'The Boss')}
-                </span>
+                <StyledCharacterName
+                  name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
+                  styleId={profileNameStyleId}
+                  className="text-[9px] font-bold max-w-[52px] truncate leading-tight"
+                />
               </button>
             )}
 
@@ -774,9 +779,11 @@ export const TopBar: React.FC<Props> = React.memo(({
                 className="my-1.5 w-[70px] shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl bg-zinc-900/95 hover:bg-zinc-800/90 active:scale-95 border border-amber-500/35 hover:border-amber-400/75 shadow-sm cursor-pointer transition"
               >
                 <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" />
-                <span className="text-[10px] font-bold text-zinc-100 max-w-[60px] truncate leading-none">
-                  {characterName || (isAr ? 'الزعيم' : 'The Boss')}
-                </span>
+                <StyledCharacterName
+                  name={characterName || (isAr ? 'الزعيم' : 'The Boss')}
+                  styleId={profileNameStyleId}
+                  className="text-[10px] font-bold max-w-[60px] truncate leading-none"
+                />
               </button>
             )}
             <div className="flex-1 min-w-0">

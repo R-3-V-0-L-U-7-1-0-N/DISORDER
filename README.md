@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ BLACK LEDGER (`v3.8.0`)
+# ♠️ BLACK LEDGER (`v3.8.1`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 

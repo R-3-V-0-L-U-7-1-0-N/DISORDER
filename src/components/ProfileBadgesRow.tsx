@@ -1,17 +1,27 @@
 import React from 'react';
 import {
-  BadgeCheck,
-  Bug,
+  Banknote,
+  Briefcase,
   Crown,
+  Diamond,
+  EyeOff,
+  Factory,
   Flame,
+  FlaskConical,
   Gem,
+  Globe,
   GraduationCap,
+  Landmark,
+  Scale,
   Shield,
   ShieldCheck,
+  Skull,
   Spade,
   Sparkles,
   Star,
   Swords,
+  Target,
+  Trophy,
 } from 'lucide-react';
 import {
   BADGE_MAP,
@@ -36,10 +46,10 @@ function renderBadgeIcon(icon: BadgeIconId, sizeCls: string, colorCls: string) {
       return <ShieldCheck className={cls} />;
     case 'crown':
       return <Crown className={cls} />;
-    case 'badge_check':
-      return <BadgeCheck className={cls} />;
-    case 'bug':
-      return <Bug className={cls} />;
+    case 'banknote':
+      return <Banknote className={cls} />;
+    case 'landmark':
+      return <Landmark className={cls} />;
     case 'flame':
       return <Flame className={cls} />;
     case 'shield':
@@ -56,6 +66,26 @@ function renderBadgeIcon(icon: BadgeIconId, sizeCls: string, colorCls: string) {
       return <Spade className={cls} />;
     case 'star':
       return <Star className={cls} />;
+    case 'factory':
+      return <Factory className={cls} />;
+    case 'flask':
+      return <FlaskConical className={cls} />;
+    case 'eye_off':
+      return <EyeOff className={cls} />;
+    case 'scale':
+      return <Scale className={cls} />;
+    case 'globe':
+      return <Globe className={cls} />;
+    case 'trophy':
+      return <Trophy className={cls} />;
+    case 'skull':
+      return <Skull className={cls} />;
+    case 'target':
+      return <Target className={cls} />;
+    case 'briefcase':
+      return <Briefcase className={cls} />;
+    case 'diamond':
+      return <Diamond className={cls} />;
   }
 }
 

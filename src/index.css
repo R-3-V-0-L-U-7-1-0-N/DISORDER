@@ -241,38 +241,63 @@
 /* ==================== PRESTIGE FRAMES & BOSS TITLE NAMEPLATES (v3.5.0) ==================== */
 @keyframes bl-frame-shimmer {
   0%, 100% {
-    filter: drop-shadow(0 0 4px rgba(245, 185, 66, 0.35)) brightness(1);
+    opacity: 0.58;
+    filter: blur(5px) brightness(1);
   }
   50% {
-    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.72)) brightness(1.16);
+    opacity: 0.85;
+    filter: blur(7px) brightness(1.1);
   }
 }
 
 @keyframes bl-frame-ember {
   0%, 100% {
-    filter: drop-shadow(0 0 5px rgba(225, 29, 72, 0.45)) brightness(1);
+    opacity: 0.6;
+    filter: blur(5px) brightness(1);
   }
   50% {
-    filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.78)) brightness(1.15);
+    opacity: 0.88;
+    filter: blur(8px) brightness(1.1);
   }
 }
 
 @keyframes bl-frame-prism {
   0%, 100% {
-    filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.48)) hue-rotate(0deg);
+    opacity: 0.6;
+    filter: blur(5px) hue-rotate(0deg);
   }
   50% {
-    filter: drop-shadow(0 0 11px rgba(192, 132, 252, 0.72)) hue-rotate(24deg);
+    opacity: 0.86;
+    filter: blur(7px) hue-rotate(26deg);
   }
 }
 
 @keyframes bl-frame-pulse {
   0%, 100% {
-    filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.38));
+    opacity: 0.55;
+    filter: blur(5px);
   }
   50% {
-    filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.75));
+    opacity: 0.84;
+    filter: blur(7px);
   }
+}
+
+@keyframes bl-name-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bl-name-flow {
+  background-size: 220% 220%;
+  animation: bl-name-flow 4.5s ease-in-out infinite;
 }
 
 @keyframes bl-title-sheen {
@@ -340,6 +365,7 @@
   .bl-frame-ember,
   .bl-frame-prism,
   .bl-frame-pulse,
+  .bl-name-flow,
   .bl-title-glow,
   .bl-title-sheen::after {
     animation: none;

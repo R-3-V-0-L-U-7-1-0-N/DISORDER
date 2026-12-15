@@ -53,6 +53,8 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       ? 'bl-frame-pulse'
       : '';
 
+  const outerGlowColor = frame.glowHex || (frame.tier === 'premium' ? frame.primaryHex : undefined);
+
   return (
     <div
       data-profile-frame={frame.id}
@@ -61,15 +63,31 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       data-profile-avatar={avatar.id}
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${SIZE_MAP[size]} ${className}`}
     >
-      {/* Portrait interior masked and inset to sit cleanly inside the 3D sculpted bezel */}
+      {/* Layer 0 (z-0): Soft Outer-Only Ambient Halo strictly BEHIND the portrait (zero inward bleed!) */}
+      {use3DFrame && outerGlowColor && (
+        <div
+          aria-hidden="true"
+          data-frame-outer-glow="true"
+          className={`pointer-events-none absolute -inset-0.5 z-0 ${
+            clipPath ? '' : COMPACT_RADIUS_MAP[size]
+          } ${animClass}`}
+          style={{
+            clipPath,
+            boxShadow: `0 0 11px 1px ${outerGlowColor}66`,
+            background: `radial-gradient(circle, transparent 58%, ${outerGlowColor}44 100%)`,
+          }}
+        />
+      )}
+
+      {/* Layer 1 (z-10): Crisp Portrait Interior on solid dark backing so outer glow NEVER touches the face */}
       <div
-        className={`absolute overflow-hidden bg-zinc-950 ${
+        className={`absolute z-10 overflow-hidden bg-zinc-950 ${
           clipPath ? '' : use3DFrame ? 'rounded-md' : COMPACT_RADIUS_MAP[size]
         }`}
         style={{
           inset: `${insetPct}%`,
           clipPath,
-          backgroundImage: `radial-gradient(circle at 30% 20%, ${c1}26 0%, ${c2}55 58%, #09090f 100%)`,
+          backgroundImage: `radial-gradient(circle at 30% 20%, ${c1}22 0%, ${c2}44 58%, #09090f 100%)`,
         }}
       >
         {showAvatarImg ? (
@@ -97,7 +115,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
         )}
       </div>
 
-      {/* Hybrid Layer: Sculpted 3D RGBA WebP frame for sm/md/lg + luminous glow; compact SVG for xs HUD */}
+      {/* Layer 2 (z-20): Crisp 3D RGBA WebP frame with zero inward drop-shadow bleed */}
       {use3DFrame ? (
         <img
           src={frame.imageSrc}
@@ -108,15 +126,12 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
           draggable={false}
           data-frame-art-3d={frame.id}
           onError={() => setFailedFrameSrc(frame.imageSrc)}
-          className={`pointer-events-none absolute inset-0 w-full h-full object-contain z-10 select-none ${animClass}`}
-          style={
-            frame.glowHex
-              ? { filter: `drop-shadow(0 0 6px ${frame.glowHex})` }
-              : { filter: 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7))' }
-          }
+          className="pointer-events-none absolute inset-0 w-full h-full object-contain z-20 select-none"
         />
       ) : (
-        <PrestigeFrameOverlay frame={frame} compact={size === 'xs'} />
+        <div className="pointer-events-none absolute inset-0 z-20">
+          <PrestigeFrameOverlay frame={frame} compact={size === 'xs'} />
+        </div>
       )}
     </div>
   );

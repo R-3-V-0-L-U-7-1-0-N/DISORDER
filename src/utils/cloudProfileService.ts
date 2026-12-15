@@ -74,7 +74,11 @@ export interface CloudProfileRow {
   unlocked_achievements?: Record<string, AchievementUnlockRecord> | null;
   hall_of_fame?: HallOfFameEntry[] | null;
   recorded_run_signatures?: string[] | null;
-  preferences?: { autoResumeLastRun?: boolean; equippedBadges?: string[] } | null;
+  preferences?: {
+    autoResumeLastRun?: boolean;
+    equippedBadges?: string[];
+    nameStyleId?: string;
+  } | null;
   sync_version?: number | null;
   updated_at?: string | null;
 }
@@ -247,6 +251,10 @@ export function mergeCloudWithLocalProfile(
     avatarId: preferCloudCosmetics && cloudRow.avatar_id ? cloudRow.avatar_id : local.avatarId,
     titleId: preferCloudCosmetics && cloudRow.title_id ? cloudRow.title_id : local.titleId,
     frameId: preferCloudCosmetics && cloudRow.frame_id ? cloudRow.frame_id : local.frameId,
+    nameStyleId:
+      preferCloudCosmetics && typeof cloudRow.preferences?.nameStyleId === 'string'
+        ? cloudRow.preferences.nameStyleId
+        : local.nameStyleId,
     badgeIds: (() => {
       const cloudBadges = Array.isArray(cloudRow.preferences?.equippedBadges)
         ? cloudRow.preferences.equippedBadges
@@ -275,6 +283,10 @@ export function mergeCloudWithLocalProfile(
       equippedBadges: Array.isArray(cloudRow.preferences?.equippedBadges) && preferCloudCosmetics
         ? cloudRow.preferences.equippedBadges
         : local.badgeIds,
+      nameStyleId:
+        preferCloudCosmetics && typeof cloudRow.preferences?.nameStyleId === 'string'
+          ? cloudRow.preferences.nameStyleId
+          : local.nameStyleId,
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),
     updatedAt: Date.now(),

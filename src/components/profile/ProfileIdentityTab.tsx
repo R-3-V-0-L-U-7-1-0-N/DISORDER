@@ -12,11 +12,13 @@ import {
   PROFILE_AVATARS,
   PROFILE_BADGES,
   PROFILE_FRAMES,
+  PROFILE_NAME_STYLES,
   PROFILE_TITLES,
   TITLE_MAP,
   hasAdminAccess,
   isBadgeUnlocked,
   isCosmeticUnlocked,
+  isNameStyleUnlocked,
 } from '../../data/profileCatalog';
 import { Lang } from '../../engine/types';
 import {
@@ -29,6 +31,7 @@ import {
 import { BossTitleBadge } from '../BossTitleBadge';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { ProfileBadgesRow } from '../ProfileBadgesRow';
+import { StyledCharacterName } from '../StyledCharacterName';
 
 interface ProfileIdentityTabProps {
   lang: Lang;
@@ -52,6 +55,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewFrameId, setPreviewFrameId] = useState<string | null>(null);
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [previewBadgeId, setPreviewBadgeId] = useState<string | null>(null);
+  const [previewNameStyleId, setPreviewNameStyleId] = useState<string | null>(null);
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
   const [titleFilter, setTitleFilter] = useState<'all' | CosmeticTier>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | CosmeticTier>('all');
@@ -61,6 +65,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const displayedAvatarId = previewAvatarId || profile.avatarId;
   const displayedFrameId = previewFrameId || profile.frameId;
+  const displayedNameStyleId = previewNameStyleId || profile.nameStyleId || 'classic_noir';
   const displayedTitle =
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
   const equippedBadgeIds = profile.badgeIds || [];
@@ -69,7 +74,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     : equippedBadgeIds;
 
   const isPreviewingAny = Boolean(
-    previewAvatarId || previewFrameId || previewTitleId || previewBadgeId
+    previewAvatarId || previewFrameId || previewTitleId || previewBadgeId || previewNameStyleId
   );
   const filteredAvatars =
     avatarCategory === 'all'
@@ -146,8 +151,11 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="font-display font-black text-lg text-zinc-50 truncate">
-                  {sanitizeCharacterName(charNameInput)}
+                <div className="font-display font-black text-lg truncate">
+                  <StyledCharacterName
+                    name={sanitizeCharacterName(charNameInput)}
+                    styleId={displayedNameStyleId}
+                  />
                 </div>
                 {isAdmin && (
                   <span
@@ -523,7 +531,94 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
       </div>
 
-      {/* Profile Badges Gallery (12 Official, Earned & Premium Badges — Equip up to 3) */}
+      {/* Premium Character Name Artistic Styles (12 Premium Designs + Default) */}
+      <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+              {isAr
+                ? `تصاميم اسم الزعيم (${PROFILE_NAME_STYLES.length - 1} تصميم Premium)`
+                : `Character Name Styles (${PROFILE_NAME_STYLES.length - 1} Premium)`}
+            </h3>
+            <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              {isAr ? 'تصاميم فنية حصرية' : 'ARTISTIC PREMIUM'}
+            </span>
+          </div>
+        </div>
+
+        <div
+          data-name-styles-gallery="true"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"
+        >
+          {PROFILE_NAME_STYLES.map((st) => {
+            const unlocked = isNameStyleUnlocked(st, profile.entitlements);
+            const selected = (profile.nameStyleId || 'classic_noir') === st.id;
+            const isPreviewing = previewNameStyleId === st.id;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                data-name-style-option={st.id}
+                onClick={() => {
+                  if (unlocked) {
+                    setPreviewNameStyleId(null);
+                    onUpdateProfile((prev) => ({
+                      ...prev,
+                      nameStyleId: st.id,
+                      preferences: {
+                        ...prev.preferences,
+                        nameStyleId: st.id,
+                      },
+                      updatedAt: Date.now(),
+                      syncVersion: prev.syncVersion + 1,
+                    }));
+                  } else {
+                    setPreviewNameStyleId((p) => (p === st.id ? null : st.id));
+                  }
+                }}
+                className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-1.5 cursor-pointer transition ${
+                  selected
+                    ? 'bg-amber-500/15 border-amber-400/70'
+                    : isPreviewing
+                    ? 'bg-sky-500/15 border-sky-400/70'
+                    : unlocked
+                    ? 'bg-zinc-900/75 border-white/[0.08] hover:border-white/25'
+                    : 'bg-zinc-950/75 border-white/[0.05] opacity-85 hover:opacity-100'
+                }`}
+              >
+                <div className="font-display font-black text-sm truncate">
+                  <StyledCharacterName
+                    name={sanitizeCharacterName(charNameInput)}
+                    styleId={st.id}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono">
+                  <span className="text-zinc-400 truncate">
+                    {isAr ? st.nameAr : st.nameEn}
+                  </span>
+                  <span className="shrink-0 flex items-center gap-0.5">
+                    {selected ? (
+                      <span className="text-emerald-300 font-bold inline-flex items-center gap-0.5">
+                        <Check className="w-3 h-3" />
+                        {isAr ? 'مُفعّل' : 'ON'}
+                      </span>
+                    ) : unlocked ? (
+                      <span className="text-zinc-300">{isAr ? 'اختيار' : 'Use'}</span>
+                    ) : (
+                      <span className="text-amber-300 inline-flex items-center gap-0.5">
+                        <Crown className="w-2.5 h-2.5" />
+                        {st.priceLabel || 'PRO'}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Profile Badges Gallery (24 Lore-Accurate Official, Earned & Premium Badges — Equip up to 3) */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">

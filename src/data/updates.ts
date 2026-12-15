@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.8.0',
+    version: 'v3.8.1',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إضاءة خارجية أنقى للصور، 12 تصميمًا فنيًا لاسم الزعيم، و24 شارة مرتبطة بإنجازات اللعبة',
+    titleEn: 'Outer-Only Avatar Glow, 12 Artistic Premium Name Styles & 24 Lore-Accurate Badges',
+    summaryAr:
+      'صقل إضاءة إطارات الصور لتسطع من الخارج فقط دون تغطية صورة الآفاتار مع تخفيف طفيف لشدتها، وإضافة 12 تصميمًا فنيًا Premium لتخصيص اسم الشخصية، وتوسيع الشارات إلى 24 شارة مستوحاة بالكامل من عالم اللعبة ومرتبطة بإنجازاتها.',
+    summaryEn:
+      'Refined 3D avatar frame halos to radiate strictly outward behind the portrait with softer intensity, launched 12 artistic Premium Character Name typography styles, and expanded Profile Badges to 24 game-lore badges tied directly to achievements.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'إضاءة خارجية فقط للآفاتار (Outer-Only Glow): نقل هالة الإطارات الـ 3D لطبقة خلفية مستقلة مع تخفيف طفيف للوهج حتى تبقى صورة الآفاتار صافية تمامًا دون أي تسرّب ضوئي داخلي.',
+        en: 'Outer-Only Portrait Halo: Moved 3D frame glows to a dedicated rear layer with slightly dialed-back intensity so avatar portraits remain 100% crisp and unobstructed.',
+      },
+      {
+        kind: 'feature',
+        ar: '12 تصميمًا فنيًا Premium لاسم الزعيم (Character Name Styles): ذهب سائل 24K، سلالة قرمزية، نيون سايبر، منشور هولوجرام، زمرد الكارتيل، جمر مصهور، ألماس متجمد، مخمل ملكي، كروم أوبسيديان، نقش العرّاب، سم الأفعى، وكسوف منتصف الليل.',
+        en: '12 Artistic Premium Character Name Styles: Liquid Gold 24K, Crimson Bloodline, Synthwave Neon, Hologram Prism, Emerald Cartel, Molten Ember, Diamond Ice, Royal Velvet, Obsidian Chrome, Godfather Engraving, Venom Viper & Midnight Eclipse.',
+      },
+      {
+        kind: 'feature',
+        ar: '24 شارة مستوحاة من عالم اللعبة ومرتبطة بالإنجازات: إزالة الشارات التقنية بالكامل وإضافة 20 شارة إنجاز تغطي كل محاور اللعبة (الاقتصاد، السوق، الصناعة، العصابة، المافيا، القانون، والإتقان) + شارة ADMIN الرسمية + 3 شارات Premium.',
+        en: '24 Game-Lore Profile Badges: Replaced technical badges with 20 achievement-linked game badges across every gameplay pillar plus the official ADMIN crest and 3 Premium badges.',
+      },
+    ],
+  },
+  {
+    version: 'v3.8.0',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'نظام شارات البروفايل (Profile Badges) وصلاحية الإدارة الموثّقة (ADMIN Pass)',
     titleEn: 'Profile Badges System (12 Luxury Badges) & Server-Authoritative ADMIN Pass',
     summaryAr:
