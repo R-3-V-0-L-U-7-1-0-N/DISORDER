@@ -154,6 +154,7 @@ function removeStoredToken(code: string | null | undefined): void {
 }
 
 interface UseMultiplayerOptions {
+  enabled?: boolean;
   autoEndDay: boolean;
   autoEndDayRef: MutableRefObject<boolean>;
   autoDaysRemainingRef: MutableRefObject<number | null>;
@@ -163,6 +164,7 @@ interface UseMultiplayerOptions {
 }
 
 export function useMultiplayer({
+  enabled = true,
   autoEndDay,
   autoEndDayRef,
   autoDaysRemainingRef,
@@ -412,6 +414,10 @@ export function useMultiplayer({
   }, [autoDaysRemainingRef, autoEndDayRef]);
 
   useEffect(() => {
+    if (!enabled) {
+      setStoredActiveRoom(null);
+      return;
+    }
     const savedCode = getStoredActiveRoom();
     if (savedCode) {
       const savedToken = getStoredToken(savedCode);
@@ -439,7 +445,7 @@ export function useMultiplayer({
         socketRef.current = null;
       }
     };
-  }, [ensureSocket]);
+  }, [enabled, ensureSocket]);
 
   const mpCode = mpRoom?.code;
   const mpPlayerId = mpRoom?.myPlayerId;

@@ -153,7 +153,12 @@ export const MarketTab: React.FC<Props> = React.memo(({
   onOpenHeat,
 }) => {
   const isAr = lang === 'ar';
-  const [subView, setSubView] = useState<SubView>('street');
+  const [subView, setSubView] = useState<SubView>(() => {
+    const raw = navIntent?.subView;
+    if (raw === 'bulk' || raw === 'wholesale') return 'bulk';
+    if (raw === 'stash') return 'stash';
+    return 'street';
+  });
   const [streetLayout, setStreetLayout] = useState<StreetLayout>(readInitialLayout);
   const [filter, setFilter] = useState<'all' | CommodityCategory>('all');
   const [qtyMode, setQtyMode] = useState<number>(10);
@@ -1632,6 +1637,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                     const liveNetPayout = estimateStashUnitPrice(state, state.cityId, cid, st.purity, myActorId, {
                       marketPrice: liveMarketPrice,
                     });
+                    const manualDumpQty = Math.min(st.qty, Math.max(0, state.prices[cid]?.demand ?? 0));
+                    const manualDumpTotal = manualDumpQty * liveNetPayout;
                     const autoDumpArmed = Boolean(st.autoPeakDumpPrice && st.autoPeakDumpPrice > 0);
                     const autoDumpReady = Boolean(autoDumpArmed && liveMarketPrice >= (st.autoPeakDumpPrice ?? 0));
                     const dripFloorSet = Boolean(st.dripMinPrice && st.dripMinPrice > 0);
@@ -1801,11 +1808,13 @@ export const MarketTab: React.FC<Props> = React.memo(({
                                     ? isAr
                                       ? 'مغلق أثناء الاختفاء'
                                       : 'Locked while Laying Low'
-                                    : (state.prices[cid]?.demand ?? 0) <= 0
+                                    : manualDumpQty <= 0
                                     ? isAr
                                       ? 'نفد الطلب اليومي في السوق — انتظر لليوم التالي'
                                       : 'Daily street demand exhausted — wait until tomorrow'
-                                    : undefined
+                                    : isAr
+                                    ? `بيع ${manualDumpQty} وحدة فورًا بسعر $${liveNetPayout.toLocaleString('en-US')} للوحدة (الإجمالي $${manualDumpTotal.toLocaleString('en-US')})`
+                                    : `Sell ${manualDumpQty}u now at $${liveNetPayout.toLocaleString('en-US')}/u (Total $${manualDumpTotal.toLocaleString('en-US')})`
                                 }
                                 className={`min-h-[38px] sm:min-h-0 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg disabled:opacity-35 disabled:cursor-not-allowed font-bold cursor-pointer text-[11px] sm:text-xs transition ${
                                   confirmKey === `peak_dump_${cid}`
@@ -1825,8 +1834,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                                       : 'Locked'
                                     : confirmKey === `peak_dump_${cid}`
                                     ? isAr
-                                      ? 'تأكيد التفريغ؟'
-                                      : 'Confirm Dump?'
+                                      ? `تأكيد (${manualDumpQty} × $${liveNetPayout.toLocaleString('en-US')})؟`
+                                      : `Dump ${manualDumpQty}u @ $${liveNetPayout.toLocaleString('en-US')}?`
                                     : isAr
                                     ? 'تفريغ الذروة'
                                     : 'Peak Dump'}

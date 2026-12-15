@@ -431,7 +431,9 @@ function tickSingleRival(params: {
   if (safeNonNegInt(rival.disruptedDaysLeft) > 0) {
     const nextDis = safeNonNegInt(rival.disruptedDaysLeft, 1) - 1;
     const burn = Math.round(Math.max(c.disruptedUpkeepMin, rivalNw * c.disruptedUpkeepRate));
-    const burnedNw = Math.max(floorNw, rivalNw - burn);
+    // v3.7.7 Fix: Sabotage upkeep genuinely drains rival wealth (never frozen at minIntactRivalNwFloor!)
+    const burnedNw = Math.max(0, rivalNw - burn);
+    const actualBurn = Math.max(0, rivalNw - burnedNw);
     for (const cid of rival.specialtyCommodities || []) {
       nextThirst = adjustCityThirst(nextThirst, rival.cityId, cid, c.disruptedThirstAdd);
     }
@@ -442,11 +444,15 @@ function tickSingleRival(params: {
         disruptedDaysLeft: nextDis,
         lastActionAr:
           nextDis > 0
-            ? `قوافله معطّلة (${nextDis} يوم متبقي) وينزف -$${formatUsd(burn)} مصاريف تشغيل.`
+            ? actualBurn > 0
+              ? `قوافله معطّلة (${nextDis} يوم متبقي) وينزف -$${formatUsd(actualBurn)} مصاريف تشغيل.`
+              : `قوافله معطّلة (${nextDis} يوم متبقي) ورصيده مستنزف بالكامل ($0).`
             : 'أعاد تشغيل خطوط إمداده للتو.',
         lastActionEn:
           nextDis > 0
-            ? `Supply convoys disrupted (${nextDis}d left) — bleeding -$${formatUsd(burn)} upkeep.`
+            ? actualBurn > 0
+              ? `Supply convoys disrupted (${nextDis}d left) — bleeding -$${formatUsd(actualBurn)} upkeep.`
+              : `Supply convoys disrupted (${nextDis}d left) — treasury depleted ($0).`
             : 'Just restored supply convoys.',
       },
       saturation: nextSaturation,

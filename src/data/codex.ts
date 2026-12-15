@@ -158,12 +158,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Black Ledger separates individual campaigns from your permanent Boss Profile so your identity, career records, and Hall of Fame endure across every run:',
         bulletsAr: [
-          'القائمة الرئيسية (Main Menu): تمنحك عودة فورية لجولتك بضغطة واحدة (Continue Run أو زر Enter)، معالج «إمبراطورية جديدة» لضبط النمط والصعوبة والمدة، خزنة الحفظ، نقابة الأونلاين، وأكاديمية التدريب.',
+          'القائمة الرئيسية (Main Menu): تمنحك عودة فورية لجولتك بضغطة واحدة (Continue Run أو زر Enter)، معالج «إمبراطورية جديدة» لضبط النمط والصعوبة والمدة، خزنة الحفظ، نقابة الأونلاين (قريبًا — قيد التجهيز)، وأكاديمية التدريب.',
           'اسم الشخصية الحر مقابل @Username الفريد: يمكنك تخصيص «اسم شخصيتك (Dealer / Drug Lord)» بالعربية أو الإنجليزية بحرية في أي وقت ليظهر في القائمة والأونلاين وبطاقة نهاية الجولة، بينما يُحجز المعرّف الفريد (@Username) للحسابات المربوطة سحابيًا بـ Google أو Email (مع بقاء وضع الضيف Guest متاحًا بالكامل).',
           'الإنجازات، قاعة المشاهير، وختم Pure Ironman: جولات Sandbox معزولة تمامًا ولا تفتح إنجازات؛ بينما تمنحك الجولات النظيفة بدون Sandbox وبدون Rewind ختم «أيرون مان صافي (Pure Ironman Certified)» مع 12 وسام إنجاز وصور وألقاب وإطارات قابلة للتصدير (.blprofile.json).',
         ],
         bulletsEn: [
-          'Main Menu Hub: One-tap Continue Run (or Enter on PC), inline New Empire setup wizard (Mode, Difficulty, Duration & Character Name), Save Vault, Online Syndicate, and Command Academy with optional Auto-Resume.',
+          'Main Menu Hub: One-tap Continue Run (or Enter on PC), inline New Empire setup wizard (Mode, Difficulty, Duration & Character Name), Save Vault, Online Syndicate (Coming Soon — temporarily locked while being finalized), and Command Academy with optional Auto-Resume.',
           'Free Character Name vs. Unique @Username: Customize your Dealer / Drug Lord display name anytime (Arabic or English) across Menu, Multiplayer, and Run Summary, while globally unique @Username handles are reserved for linked Google/Email accounts alongside instant zero-wall Guest play.',
           'Achievements, Hall of Fame & Pure Ironman: Sandbox runs are strictly isolated; clean campaigns unlock 12 platform-ready Achievements, Career XP levels, Top-10 Hall of Fame records, and Pure Ironman Certification (zero Sandbox & zero Rewind), plus portable .blprofile backups.',
         ],
@@ -332,7 +332,7 @@ export const CODEX_PAGES: CodexPage[] = [
           'مغناطيس المهربين (Arbitrage Magnet): عندما يرتفع العطش في أي مدينة إلى 55+ يرصد المنافسون النشطون الفرصة ويضخّون شحنة لكسر الاحتكار (−24 عطش فوري). في غرف الأونلاين يعمل المغناطيس بمعامل محايد (1.0×) للعدالة وتصل تنبيهاته لجميع لاعبي الغرفة.',
           'بورصة الكارتيل الموحّدة (Cartel Bulk 2.0 — تفتح من Rank 3+، حد أدنى 25 وحدة): تم دمج الجملة في دفتر أوامر واحد يدعم «عروض البيع» و«عروض الشراء» بسعر حر مفتوح بالدولار ($) وصفر ضريبة وسطاء! عروض الشراء تحجز الضمان (Escrow) وتسترده 100% فورًا عند الإلغاء أو انتهاء المدة (5 أيام)، بينما عروض البيع تعود للمخزن/الشنطة عند الإلغاء، ويمكن للاعبين الأونلاين الشراء من عروضك أو التوريد مباشرةً داخل عروض شرائك.',
           'الإمداد المادي المرتبط بالمصانع (Asset-Backed Supply): يعتمد معروض السوق على طبقتين — 25% ورش شعبية ثابتة + 75% مصانع العائلات واللاعب الفعلية؛ تعطيل مصانع منافس أو تشميعها يضغط المعروض فعليًا ويرفع الأسعار عالميًا.',
-          'الحصة السوقية، الاحتكار، وقفل البدائل (Monopoly & Category Lock): البيع وحرب الأسعار المستقلة لكل مدينة (Undercut بـ 1.75× سرعة) وتخريب المنافسين (−22% للمنافس / +14% لك) تبني حصتك. عند 50%+ تصبح المورّد المهيمن (−20% مخزون منافس)، وعند 75%+ تنال احتكارًا محليًا (👑) يتيح عصر السعر بـ Squeeze (+22%) حتى عند 0% عطش مع إتاوة شارع يومية — واحتكار صنفين من نفس الفئة يفعّل «قفل البدائل (Category Lock)» فيمنع هروب الزبائن للبدائل الأرخص ويرفع العصر إلى +30%! كما يرفع احتكار صنف في مدينة المنبع (Source Bottleneck) سعره +10% عالميًا في الأسواق الفاخرة والمواني.',
+          'الحصة السوقية، الاحتكار، وقفل البدائل (Monopoly & Category Lock): البيع المنتظم وتخريب المنافسين (−22% للمنافس / +14% لك) يبنيان حصتك المحلية. عند 50%+ تصبح المورّد المهيمن (−20% مخزون منافس)، وعند 75%+ تنال احتكارًا محليًا (👑) مع إتاوة شارع يومية — واحتكار صنفين من نفس الفئة يفعّل «قفل البدائل (Category Lock)» لمنع هروب الطلب للبدائل الأرخص، كما يرفع احتكار صنف في مدينة المنبع (Source Bottleneck) سعره +10% عالميًا. (ملاحظة: أُدمج التسعير اليدوي للمخزن داخل أوامر Stash 2.0 الذكية وبورصة Cartel Bulk 2.0 بالتسعير الحر بالدولار).',
         ],
         bulletsEn: [
           'City Stash Houses (Lv.1–3): Add local off-pocket storage (350w / 750w / 1,400w) at $160 / $380 / $820 daily upkeep, contributing 55% CapEx equity to Net Worth (and 55% refund when closing empty). Hoard street stock to drive Drought Thirst up to a 2.60× price multiplier, then monetize via Auto-Drip or Peak Dump—now upgraded with Market-Driven Stash 2.0 Smart Orders (triggers directly on live Market Price for Drip Min Price & Auto Peak Dump, plus Reserve Floor, Agricultural Spoilage Guard, Heat Circuit Breaker, and daily fluctuating remote stash market quotes).',
@@ -340,7 +340,7 @@ export const CODEX_PAGES: CodexPage[] = [
           'Arbitrage Magnet: Once any city’s commodity Thirst hits 55+, active AI rivals can flood supply to break the squeeze (−24 Thirst). In Online MP rooms, the Magnet uses a neutral 1.0× multiplier and mirrors alerts to every player.',
           'Unified Cartel Bulk 2.0 Exchange (Unlocks Rank 3+, min 25u): Replaces Local Wholesale with a unified Sell & Buy Order Book featuring open custom dollar ($) pricing and 0% broker tax! Buy Orders lock Escrow cash that refunds 100% on instant Cancel or 5d expiry; Sell Orders return cargo to Stash/Pocket on Cancel, and online players can buy your Sell orders or sell directly into your Buy orders.',
           'Asset-Backed Physical Supply: Market stock blends a 25% Artisanal Baseline floor with 75% real facilities owned by Dons, Rising Crews, and you; disrupting or sealing rival facilities genuinely tightens supply and lifts global prices.',
-          'Market Share, Monopoly & Category Lock: Selling, running per-city Undercut Price Wars (1.75× faster share capture), and sabotaging rivals (−22% victim / +14% attacker) build city Market Share. At 50%+ you become Dominant Supplier (−20% rival stock); at 75%+ you hold a Local Monopoly (👑) enabling +22% Squeeze pricing even at 0% Thirst plus daily Street Skim—and monopolizing 2+ items in the same category activates Category Lock, blocking substitute escape and raising Squeeze to +30%! Monopolizing a commodity in a Source city (Source Bottleneck) lifts its global Luxury/Hub price by +10%.',
+          'Market Share, Monopoly & Category Lock: Selling consistently and sabotaging rivals (−22% victim / +14% attacker) build city Market Share. At 50%+ you become Dominant Supplier (−20% rival stock); at 75%+ you hold a Local Monopoly (👑) with daily Street Skim—and monopolizing 2+ items in the same category activates Category Lock, curbing substitute escape. Monopolizing a commodity in a Source city (Source Bottleneck) lifts its global Luxury/Hub price by +10%. (Manual per-city Cartel Policy sliders were streamlined into Market-Driven Stash 2.0 Smart Orders & open-dollar Cartel Bulk 2.0).',
         ],
       },
     ],
@@ -948,9 +948,9 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '1. نظام الغرف المتزامنة (Simultaneous WeGo)',
         headingEn: '1. Simultaneous WeGo Online Rooms',
         bodyAr:
-          'في الوضع الجماعي يتنافس اللاعبون داخل اقتصاد حي واحد بتشبّع سوق مشترك ومجلس عرّاب مشترك:',
+          'ملاحظة: طور الأونلاين الجماعي مُعطّل مؤقتًا بوسم «قريبًا (Soon)» لحين استكمال تجهيزه النهائي. عند إطلاقه سيتنافس اللاعبون داخل اقتصاد حي واحد بتشبّع سوق مشترك ومجلس عرّاب مشترك:',
         bodyEn:
-          'In Online Multiplayer, players compete inside one shared living economy with shared market saturation and a unified Godfather Council:',
+          'Note: Online Multiplayer is temporarily locked ("Coming Soon") while being finalized for full launch. Once enabled, players compete inside one shared living economy with shared market saturation and a unified Godfather Council:',
         bulletsAr: [
           'الاسم المستعار والصعوبة: إدخال Nickname إجباري عند الإنشاء أو الانضمام. يختار الهوست مدة الجولة ومستوى الصعوبة (Easy–Legendary) وتُطبّق نفس القواعد والأرصدة على جميع المنضمين.',
           'إنهاء الدور، السفر المتزامن والاحتجاز: ينتقل الدور فور جاهزية جميع اللاعبين النشطين (ويُخصم سعر التذكرة مقدمًا، ثم تُحسب الرحلات متعددة الأيام وأيام السجن يومًا بيوم بالتوازي ليبقى الجميع على نفس اليوم). اللاعبون الذين أنهوا جولتهم لا يعطّلون الغرفة، ويمكنك تفعيل Auto-Ready بعدّاد أيام محدد (0 = ∞).',

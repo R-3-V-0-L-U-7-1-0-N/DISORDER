@@ -143,7 +143,7 @@ export function getStashMarketPrice(
 
   if (cityId === state.cityId) {
     const liveEntry = state.prices?.[commodityId];
-    if (liveEntry && Number.isFinite(liveEntry.price) && liveEntry.price >= localRef * 0.45) {
+    if (liveEntry && Number.isFinite(liveEntry.price) && liveEntry.price > 0) {
       return Math.max(tk.dripMinUnitPrice, Math.round(liveEntry.price));
     }
   }

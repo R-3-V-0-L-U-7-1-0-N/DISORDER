@@ -477,6 +477,7 @@ export function evaluateLiveProfileProgress(
     rewindUsed: boolean;
     academyCompletedCount: number;
     isOnline?: boolean;
+    tutorialActive?: boolean;
   }
 ): PlayerProfileState {
   const actorId = opts.myActorId ?? 'player';
@@ -499,7 +500,7 @@ export function evaluateLiveProfileProgress(
     grantAchievement('academy_graduate', 1);
   }
 
-  if (!opts.sandboxUsed && !opts.isOnline) {
+  if (!opts.sandboxUsed && !opts.isOnline && !opts.tutorialActive) {
     const nw = Math.round(getNetWorth(state, actorId));
     const rep = getReputationEffects(state, actorId);
     const isGodfather = state.council?.godfatherId === actorId;

@@ -1372,8 +1372,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
           </table>
           <div className="px-3 py-2 bg-zinc-950/60 border-t border-zinc-800 text-[11px] text-zinc-400">
             {isAr
-              ? `شرائح بورصة الجملة: Undercut (${WHOLESALE_TIER_MULT.undercut}×) • Market (${WHOLESALE_TIER_MULT.market}×) • Premium (${WHOLESALE_TIER_MULT.premium}×) — رسوم يومية $20 + 0.5%، ويُعاد العرض المنتهي للمخزن السري بالمدينة أو يُصفّى الفائض تلقائيًا بـ 65%.`
-              : `Wholesale Tiers: Undercut (${WHOLESALE_TIER_MULT.undercut}×) • Market (${WHOLESALE_TIER_MULT.market}×) • Premium (${WHOLESALE_TIER_MULT.premium}×) — $20 + 0.5%/d carry fee; expired lots return to that city's Stash House or auto-liquidate overflow at 65%.`}
+              ? `ملاحظة المحرك (v2.2–v3.7): أصبحت أوامر Stash 2.0 الذكية وبورصة Cartel Bulk 2.0 تعتمد التسعير الحر بالدولار ($) على سعر السوق الحي مباشرةً بدل الشرائح الثابتة القديمة (${WHOLESALE_TIER_MULT.undercut}× / ${WHOLESALE_TIER_MULT.market}× / ${WHOLESALE_TIER_MULT.premium}×).`
+              : `Engine Note (v2.2–v3.7): Market-Driven Stash 2.0 Smart Orders and Cartel Bulk 2.0 now use open custom dollar ($) pricing anchored to live Street Market prices, replacing legacy preset tiers (${WHOLESALE_TIER_MULT.undercut}× / ${WHOLESALE_TIER_MULT.market}× / ${WHOLESALE_TIER_MULT.premium}×).`}
           </div>
         </TableCard>
       </div>

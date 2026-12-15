@@ -1,6 +1,7 @@
 import { Dispatch, SetStateAction, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUp,
+  Lock,
   RotateCcw,
   ShieldAlert,
   Wifi,
@@ -139,6 +140,8 @@ const TutorialOverlay = lazy(() =>
 const ProfileModal = lazy(() =>
   import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal }))
 );
+
+export const ONLINE_MULTIPLAYER_ENABLED = false;
 
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfileState>(() => readSavedProfile());
@@ -287,6 +290,7 @@ export default function App() {
     handleSendChat,
     handleLeaveRoom,
   } = useMultiplayer({
+    enabled: ONLINE_MULTIPLAYER_ENABLED,
     autoEndDay,
     autoEndDayRef,
     autoDaysRemainingRef,
@@ -453,6 +457,7 @@ export default function App() {
         rewindUsed: rewindUsedInRun || Boolean(localState.rewindEverUsed),
         academyCompletedCount: tutorialProgress.completedChapterIds.length,
         isOnline,
+        tutorialActive: tutorialChapterId !== null,
       }),
     [
       isOnline,
@@ -460,6 +465,7 @@ export default function App() {
       profile,
       rewindUsedInRun,
       sandboxEverUsed,
+      tutorialChapterId,
       tutorialProgress.completedChapterIds.length,
     ]
   );
@@ -510,6 +516,7 @@ export default function App() {
           rewindUsed: rewindUsedInRun || Boolean(localState.rewindEverUsed),
           academyCompletedCount: tutorialProgress.completedChapterIds.length,
           isOnline,
+          tutorialActive: tutorialChapterId !== null,
         });
         const next = updater(synced);
         writeSavedProfile(next);
@@ -521,6 +528,7 @@ export default function App() {
       localState,
       rewindUsedInRun,
       sandboxEverUsed,
+      tutorialChapterId,
       tutorialProgress.completedChapterIds.length,
     ]
   );
@@ -1206,7 +1214,7 @@ export default function App() {
             handleNewGame(mode, diff, gm);
           }}
           onOpenSaves={() => setSavesModalOpen(true)}
-          onOpenMultiplayer={() => setMpModalOpen(true)}
+          onOpenMultiplayer={() => { if (ONLINE_MULTIPLAYER_ENABLED) setMpModalOpen(true); }}
           onOpenAcademy={() => setTutorialHubOpen(true)}
           onOpenProfile={handleOpenProfile}
           onOpenCodex={() => setCodexOpen(true)}
@@ -1247,7 +1255,7 @@ export default function App() {
           else setSandboxEverUsed(true);
         }}
         onOpenSandbox={openSandboxPanel}
-        onOpenMultiplayer={() => setMpModalOpen(true)}
+        onOpenMultiplayer={() => { if (ONLINE_MULTIPLAYER_ENABLED) setMpModalOpen(true); }}
         onChangeDifficulty={handleChangeDifficulty}
         onChangeGameMode={handleChangeGameMode}
         onOpenVictoryModal={() => setVictoryModalOpen(true)}
@@ -1396,11 +1404,21 @@ export default function App() {
               {!mpRoom && (
                 <button
                   type="button"
-                  onClick={() => setMpModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 cursor-pointer"
+                  disabled={!ONLINE_MULTIPLAYER_ENABLED}
+                  aria-disabled={!ONLINE_MULTIPLAYER_ENABLED}
+                  data-campaign-online={ONLINE_MULTIPLAYER_ENABLED ? 'enabled' : 'disabled'}
+                  title={isAr ? 'طور الأونلاين قادم قريبًا' : 'Online Multiplayer — Coming Soon'}
+                  onClick={() => {
+                    if (ONLINE_MULTIPLAYER_ENABLED) setMpModalOpen(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-zinc-900/80 text-zinc-400 border border-zinc-800 opacity-60 cursor-not-allowed"
                 >
-                  <Wifi className="w-4 h-4" />
-                  {isAr ? 'أونلاين' : 'Online'}
+                  <Wifi className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                  <span>{isAr ? 'أونلاين' : 'Online'}</span>
+                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-purple-500/15 border border-purple-400/35 text-purple-300">
+                    {isAr ? 'قريبًا' : 'Soon'}
+                  </span>
+                  <Lock className="w-3 h-3 text-zinc-500 shrink-0" />
                 </button>
               )}
             </div>
@@ -1764,7 +1782,7 @@ export default function App() {
             profile={effectiveProfile}
             initialTab={profileModalTab}
             cloudAuth={cloudAuth}
-            liveState={localState}
+            liveState={tutorialChapterId !== null ? undefined : localState}
             academyCompletedCount={tutorialProgress.completedChapterIds.length}
             onClose={() => setProfileModalOpen(false)}
             onUpdateProfile={handleUpdateProfile}
@@ -1830,7 +1848,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {mpModalOpen && (
+      {ONLINE_MULTIPLAYER_ENABLED && mpModalOpen && (
         <Suspense fallback={null}>
           <MultiplayerModal
             open={mpModalOpen}

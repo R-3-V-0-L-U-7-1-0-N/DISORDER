@@ -111,6 +111,7 @@ export const TutorialOverlay: React.FC<Props> = ({
   const isAr = lang === 'ar';
   const step: TutorialStep | undefined = chapter.steps[stepIndex];
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const [petitionVisible, setPetitionVisible] = useState(false);
   const [viewport, setViewport] = useState<{ w: number; h: number }>({
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
     h: typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -159,7 +160,14 @@ export const TutorialOverlay: React.FC<Props> = ({
 
     const measure = () => {
       setViewport({ w: window.innerWidth, h: window.innerHeight });
-      const el = findVisibleTourElement(effectiveTarget);
+      // v3.7.7 Fix: When Rising Crews petition is visible during Sovereign step 5,
+      // spotlight the petition box directly so the floating card NEVER covers Approve Seat / Reject!
+      const petitionEl =
+        effectiveTarget === 'council-subtab-rising'
+          ? findVisibleTourElement('council-petition')
+          : null;
+      setPetitionVisible(Boolean(petitionEl));
+      const el = petitionEl ?? findVisibleTourElement(effectiveTarget);
       if (!el) {
         setRect(null);
         return;
@@ -353,10 +361,14 @@ export const TutorialOverlay: React.FC<Props> = ({
 
   // --- PHASE 2: LIVE INTERACTIVE SPOTLIGHT + FLOATING COACHMARK POPOVER ---
   const isCompactViewport = viewport.w < 768 || (viewport.w < 1024 && viewport.h < 540);
+  const resolvedTarget =
+    effectiveTarget === 'council-subtab-rising' && petitionVisible
+      ? 'council-petition'
+      : effectiveTarget;
   const targetIsLowerBand = Boolean(
-    effectiveTarget.startsWith('nav-') ||
-      effectiveTarget === 'pager-advance-day' ||
-      effectiveTarget === 'council-petition' ||
+    resolvedTarget.startsWith('nav-') ||
+      resolvedTarget === 'pager-advance-day' ||
+      resolvedTarget === 'council-petition' ||
       (activeRect && activeRect.top + activeRect.height / 2 > viewport.h * 0.45)
   );
   // BL-01 / BL-02 Fix: Dock Academy toolbar at bottom on desktop (or when compact target is in TopBar),
@@ -369,10 +381,20 @@ export const TutorialOverlay: React.FC<Props> = ({
   let cardDockPos: 'top' | 'bottom' | 'floating' = 'floating';
   let cardStyle: React.CSSProperties = {};
   if (isCompactViewport || !activeRect) {
-    if (isCompactViewport && targetIsLowerBand) {
+    const compactSpaceAbove = activeRect ? activeRect.top - (dockToolbarAtBottom ? 16 : 52) : 0;
+    const compactSpaceBelow = activeRect
+      ? viewport.h - (activeRect.top + activeRect.height) - (dockToolbarAtBottom ? 60 : 18)
+      : viewport.h;
+    const preferTopCompact =
+      isCompactViewport &&
+      (resolvedTarget === 'council-petition'
+        ? compactSpaceAbove >= compactSpaceBelow
+        : targetIsLowerBand);
+
+    if (preferTopCompact) {
       cardDockPos = 'top';
       const bottomClearance = activeRect
-        ? Math.max(96, viewport.h - activeRect.top + 12)
+        ? Math.max(96, viewport.h - activeRect.top + 14)
         : 108;
       cardStyle = {
         position: 'fixed',
@@ -380,19 +402,24 @@ export const TutorialOverlay: React.FC<Props> = ({
         right: '12px',
         top: dockToolbarAtBottom ? '10px' : '46px',
         maxWidth: '460px',
-        maxHeight: `calc(100dvh - ${bottomClearance + (dockToolbarAtBottom ? 20 : 56)}px)`,
+        maxHeight: `max(150px, calc(100dvh - ${bottomClearance + (dockToolbarAtBottom ? 20 : 56)}px))`,
         overflowY: 'auto',
         marginInline: 'auto',
       };
     } else {
       cardDockPos = 'bottom';
+      const topClearance = activeRect ? Math.max(0, activeRect.top + activeRect.height + 14) : 0;
+      const safeMaxH =
+        activeRect && topClearance > 0 && viewport.h - topClearance - 68 >= 150
+          ? `${Math.min(Math.round(viewport.h * 0.54), Math.round(viewport.h - topClearance - 64))}px`
+          : '54dvh';
       cardStyle = {
         position: 'fixed',
         left: '12px',
         right: '12px',
         bottom: dockToolbarAtBottom ? '52px' : '12px',
         maxWidth: '460px',
-        maxHeight: '54dvh',
+        maxHeight: safeMaxH,
         overflowY: 'auto',
         marginInline: 'auto',
       };

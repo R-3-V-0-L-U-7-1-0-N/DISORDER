@@ -1855,6 +1855,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
           {pendingPetition && (
             <div
+              data-tour="council-petition"
               data-alert-focus="council-petition"
               className="rounded-xl border border-amber-500/50 bg-amber-950/30 p-3.5 space-y-2.5"
             >

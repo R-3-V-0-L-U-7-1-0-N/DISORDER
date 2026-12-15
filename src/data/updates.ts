@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.7.6',
-    date: '2026-12-14',
+    version: 'v3.7.7',
+    date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم تدقيق QA الشامل وإعادة بناء شريط الموبايل بنظام Grid وتعطيل الأونلاين مؤقتًا',
+    titleEn: 'QA Discovery Seal, Symmetric CSS Grid Mobile TopBar & Complete Online Lock',
+    summaryAr:
+      'إغلاق كافة ملاحظات تقارير الفحص الاستكشافي: عزل كامل لمكافآت وسجل المسيرة داخل الأكاديمية، مطابقة سعر Peak Dump في المخزن مع سعر الشارع الفعلي، تفعيل خصم مصاريف التخريب من ثروة الدونات، منع تغطية بطاقة الأكاديمية لزر التصويت، تعطيل الأونلاين مؤقتًا في كل الشاشات، وإعادة بناء شريط الموبايل بتوزيع Grid متوازن.',
+    summaryEn:
+      'Closes every validated QA finding: strict Boss Profile & achievement isolation during Academy lessons, exact Street-price parity on manual Stash Peak Dump quotes, real Sabotage upkeep drain on rival net worth, non-overlapping Sovereign petition coachmarks, unified Online Multiplayer lock (Coming Soon), and a balanced CSS Grid mobile TopBar with zero orphan buttons.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'شريط موبايل شبكي متوازن (CSS Grid): إزالة التمدّد العشوائي للأزرار المنفردة وتوزيع صفوف الهوية والمدينة والمخاطر (grid-cols-3/4) والاختصارات السريعة بتناسق تام.',
+        en: 'Balanced CSS Grid Mobile TopBar: Eliminated orphan full-width button wrapping with locked grid rows for tactical risks, compact City/Rewind/Cargo bar, and symmetric Quick Actions.',
+      },
+      {
+        kind: 'fix',
+        ar: 'عزل تام لمكافآت الأكاديمية (Ch.1–5): منع فصول التدريب المجهّزة من فتح إنجازات اللعب الحي أو تعديل أعلى ثروة ورتبة في ملف الزعيم مع بقاء إنجاز إتمام الأكاديمية (5/5) فعالًا.',
+        en: 'Strict Academy Career Isolation: Training scenarios no longer unlock live-run achievements, fire false toasts, or alter Career Peak NW / Rank while keeping Academy Graduate (5/5) intact.',
+      },
+      {
+        kind: 'fix',
+        ar: 'دقة سعر Peak Dump ونزيف التخريب (Sabotage) وبطاقة التصويت: توحيد سعر المعاينة والتنفيذ في المخزن مع سعر الشارع الفعلي، خصم مصاريف التعطيل فعليًا من ثروة الدون، وإزاحة بطاقة الأكاديمية تلقائيًا عن زر Approve Seat.',
+        en: 'Accurate Stash Peak Dump, Real Sabotage Drain & Clear Vote Button: Synced local Stash quotes 1:1 with live Street prices, allowed Sabotage upkeep to drain rival wealth below $12K, and docked Academy cards clear of Approve Seat.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تعطيل طور الأونلاين مؤقتًا بالكامل: قفل جميع نقاط الدخول للأونلاين بوسم «قريبًا (Soon)» وتعطيل الاتصال التلقائي لحين جاهزيته الكاملة، مع تحديث الدليل (Codex).',
+        en: 'Unified Online Multiplayer Lock: Locked all Online entry points (Main Menu, Mobile Drawer & In-Campaign bar) as Coming Soon and disabled auto-reconnect until launch readiness.',
+      },
+    ],
+  },
+  {
+    version: 'v3.7.6',
+    date: '2026-12-14',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إظهار اسم المدينة بالكامل بدون Scroll واستثمار مساحة Cargo بأزرار سريعة',
     titleEn: 'Full City Name Without Scroll & Reclaimed Cargo Space With Quick Actions',
     summaryAr:

@@ -544,11 +544,15 @@ export function raidRivalFacility(
       ? `نجحت عملية ${opAr} على ${bp?.nameAr || targetAsset.typeId} (${targetDon.nameAr})! نهبت ${lootedUnits} وحدة${
           fencedCash > 0 ? ` + $${formatUsd(fencedCash)} تصريف فوري` : ''
         }${burnedSite ? ' وتم تدمير/تشميع المنشأة!' : '.'} ${resp.responseAr}`
+      : resp.concedeCash > 0
+      ? `صُدّت عملية ${opAr} على منشأة ${targetDon.nameAr} (خسرت ${playerCasualties} مقاتلين)، لكن تفوقك الناري أجبره على التهدئة: ${resp.responseAr}`
       : `فشلت عملية ${opAr} ضد ${targetDon.nameAr}! خسرت ${playerCasualties} مقاتلين. ${resp.responseAr}`,
     victory
       ? `${opEn} succeeded on ${targetDon.nameEn}'s ${bp?.nameEn || targetAsset.typeId}! Looted ${lootedUnits}u${
           fencedCash > 0 ? ` + $${formatUsd(fencedCash)} fenced overflow` : ''
         }${burnedSite ? ' and burned the facility!' : '.'} ${resp.responseEn}`
+      : resp.concedeCash > 0
+      ? `Site guards repelled ${opEn} at ${targetDon.nameEn}'s facility (lost ${playerCasualties} enforcer(s)), yet your firepower forced a truce payout: ${resp.responseEn}`
       : `${opEn} repelled by ${targetDon.nameEn}! Lost ${playerCasualties} enforcer(s). ${resp.responseEn}`
   );
 
@@ -562,9 +566,13 @@ export function raidRivalFacility(
     titleEn: `${opEn}: ${targetDon.nameEn}`,
     detailAr: victory
       ? `نهب ${lootedUnits} وحدة${burnedSite ? ' وتدمير المنشأة' : ''} • ${resp.responseAr}`
+      : resp.concedeCash > 0
+      ? `صُدّ اقتحام المنشأة (خسارة ${playerCasualties} مقاتلين) • تنازل الدون ودفع +$${formatUsd(resp.concedeCash)} لتفادي حرب شاملة`
       : `فشل الهجوم • خسارة ${playerCasualties} مقاتلين`,
     detailEn: victory
       ? `Looted ${lootedUnits}u${burnedSite ? ' & burned site' : ''} • ${resp.responseEn}`
+      : resp.concedeCash > 0
+      ? `Site raid repelled (lost ${playerCasualties} enforcer(s)) • Rival paid +$${formatUsd(resp.concedeCash)} to de-escalate`
       : `Raid repelled • Lost ${playerCasualties} enforcer(s)`,
     severity: victory ? 'warn' : 'danger',
   });
