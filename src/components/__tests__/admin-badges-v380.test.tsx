@@ -234,7 +234,9 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
         onDeleteLocalProfile={noop}
       />
     );
-    expect(idHtmlAdmin).toContain('data-character-nameplate="shattered_glass_chrome"');
+    expect(idHtmlAdmin).toContain('data-character-name-texture="bl-tx-shattered-glass"');
+    expect(idHtmlAdmin).toContain('bl-tx-base bl-tx-shattered-glass');
+    expect(idHtmlAdmin).not.toContain('data-character-nameplate=');
     expect(idHtmlAdmin).toContain('data-name-style-tier-filters="true"');
     expect(idHtmlAdmin).toContain('data-name-style-option="sniper_thermal"');
     expect(idHtmlAdmin).toContain('data-name-style-option="zurich_banknote"');
@@ -290,10 +292,11 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
         onReturnToMainMenu={noop}
       />
     );
-    expect(goHtml).toContain('data-character-nameplate="shattered_glass_chrome"');
+    expect(goHtml).toContain('data-character-name-texture="bl-tx-shattered-glass"');
+    expect(goHtml).not.toContain('data-character-nameplate=');
     expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.9.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.9.1');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

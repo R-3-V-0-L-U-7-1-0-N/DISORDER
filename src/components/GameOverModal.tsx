@@ -93,12 +93,10 @@ export function GameOverModal({
                   <StyledCharacterName
                     name={profile.characterName}
                     styleId={profile.nameStyleId}
-                    showPlate={true}
                     autoFit={true}
-                    maxFontPx={14}
-                    minFontPx={9.5}
-                    autoFitWidthPx={160}
-                    className="min-h-[32px] px-2.5 py-1"
+                    maxFontPx={17}
+                    minFontPx={10}
+                    autoFitWidthPx={175}
                   />
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />
                 </div>

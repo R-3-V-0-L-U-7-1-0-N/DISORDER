@@ -165,12 +165,10 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                   <StyledCharacterName
                     name={sanitizeCharacterName(charNameInput)}
                     styleId={displayedNameStyleId}
-                    showPlate={true}
                     autoFit={true}
-                    maxFontPx={19}
-                    minFontPx={11}
-                    autoFitWidthPx={210}
-                    className="min-w-[168px] max-w-[260px] min-h-[44px]"
+                    maxFontPx={22}
+                    minFontPx={12}
+                    autoFitWidthPx={250}
                   />
                 </div>
                 {isAdmin && (
@@ -553,8 +551,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
               {isAr
-                ? `لوحات وتصاميم اسم الزعيم (${PROFILE_NAME_STYLES.length} تصميم)`
-                : `Character Nameplates (${PROFILE_NAME_STYLES.length})`}
+                ? `تصاميم وخامات اسم الزعيم (${PROFILE_NAME_STYLES.length} تصميم)`
+                : `Character Name Styles (${PROFILE_NAME_STYLES.length})`}
             </h3>
             <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
               {isAr ? 'مجاني • بالإنجازات • Premium' : 'FREE • EARNED • PREMIUM'}
@@ -625,16 +623,17 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <StyledCharacterName
-                  name={sanitizeCharacterName(charNameInput)}
-                  styleId={st.id}
-                  showPlate={true}
-                  autoFit={true}
-                  maxFontPx={16.5}
-                  minFontPx={10}
-                  autoFitWidthPx={188}
-                  className="w-full min-h-[54px]"
-                />
+                <div className="w-full min-h-[44px] flex items-center justify-center px-1 py-1 overflow-hidden">
+                  <StyledCharacterName
+                    name={sanitizeCharacterName(charNameInput)}
+                    styleId={st.id}
+                    autoFit={true}
+                    maxFontPx={20}
+                    minFontPx={11}
+                    autoFitWidthPx={196}
+                    className="w-full justify-center"
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
                   <div className="min-w-0">
                     <div className="font-bold text-zinc-100 truncate">

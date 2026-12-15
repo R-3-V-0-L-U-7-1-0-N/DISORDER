@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.9.0',
+    version: 'v3.9.1',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: '24 خامة فنية مباشرة داخل حروف اسم الزعيم (بدون مستطيلات) + شريط ديسكتوب كامل النصوص',
+    titleEn: '24 Pure In-Glyph Textured Character Name Styles (Zero Boxes) & Full-Label Desktop TopBar',
+    summaryAr:
+      'إزالة المستطيلات تمامًا حول اسم الزعيم ونقل الـ 24 خامة فنية مباشرةً إلى داخل جسم الحروف نفسها عبر تقنية Dual-Layer Glyph Texturing (الذهب المطروق، زجاج الرصاص وشعاع الليزر، الحمم البركانية النابضة، نيون الزقاق، كروم سارينة المطاردة المتحرك، ظلال ستائر النوار، الألماس الأسود، دوائر السايبر، نقش بنك زيورخ، حراشف الأفعى، وأكثر) موزعة على Free وEarned وPremium.',
+    summaryEn:
+      'Removes all rectangular nameplate boxes and clips all 24 AAA material textures directly inside the letterforms themselves via Dual-Layer Glyph Texturing (zero shadow bleed, Arabic ligature preservation, Free / Earned / Premium tiers) alongside the full-label balanced Desktop TopBar.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'خامات فنية داخل الحروف نفسها بدون أي مستطيل (24 تصميمًا): تطبيق background-clip: text مع طبقة ظل وتجسيم خلفية منفصلة (Dual-Layer Glyph) لدمج خامة الحمم والليزر والكروم والستائر والماس والدوائر الإلكترونية داخل الحروف نفسها بوضوح تام في العربية والإنجليزية.',
+        en: 'Pure In-Glyph Material Textures (Zero Boxes, 24 Styles): Dual-layer rendering clips volcanic magma, laser-cut shattered glass, animated police-siren chrome, Venetian blind shadows, black diamond facets, micro-circuits, and Swiss banknote hatching directly inside the text glyphs.',
+      },
+      {
+        kind: 'feature',
+        ar: 'توزيع متوازن على 3 أقسام: 4 خامات مجانية + 10 خامات تُكتسب بالإنجازات الفعلية + 10 خامات Premium (مفتوحة تلقائيًا للـ ADMIN) مع فلاتر عرض فورية وتحجيم Auto-Fit ذكي.',
+        en: 'Balanced Tiered Catalog: 4 Free, 10 Achievement-Earned, and 10 Premium textured typography styles (auto-unlocked for ADMIN) with instant tier filters and Auto-Fit sizing.',
+      },
+    ],
+  },
+  {
+    version: 'v3.9.0',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: '24 لوحة اسم شخصية فنية (AAA Nameplates) بالأقسام + إعادة كل نصوص شريط الديسكتوب بتوازن كامل',
     titleEn: '24 AAA Character Nameplates (Free / Earned / Premium) & Full-Label Balanced Desktop TopBar',
     summaryAr:
