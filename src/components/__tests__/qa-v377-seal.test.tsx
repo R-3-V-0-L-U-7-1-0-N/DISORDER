@@ -154,6 +154,9 @@ describe('v3.7.7 — Exploratory QA Seal, Symmetric Mobile Grid HUD & Unified On
     );
     expect(topHtml).toContain('data-mobile-tactical-grid="true"');
     expect(topHtml).toContain('data-mobile-quick-grid="true"');
+    expect(topHtml).toContain('data-mobile-difficulty-pill="true"');
+    expect(topHtml).toContain('>Legendary<');
+    expect(topHtml).not.toContain('>LEG<');
     expect(topHtml).toContain('grid grid-cols-3');
 
     const sov = createSovereignV2Preset();

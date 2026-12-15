@@ -358,9 +358,9 @@ export const TopBar: React.FC<Props> = React.memo(({
             )}
 
             <div className="flex-1 min-w-0 space-y-1.5">
-              {/* Row 1: Rank, Day, Difficulty + Compact Utility Icons */}
+              {/* Row 1: Rank, Day, Full Difficulty Label + Compact Utility Icons */}
               <div className="flex items-center justify-between gap-1">
-                <div className="flex items-center gap-1 min-w-0">
+                <div className="flex items-center gap-1 min-w-0 flex-1">
                   {!onOpenProfile && (
                     <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
                       BL
@@ -370,41 +370,52 @@ export const TopBar: React.FC<Props> = React.memo(({
                     type="button"
                     onClick={onOpenReputation}
                     title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
-                    className={`inline-flex items-center gap-1 text-[10px] font-mono font-black border rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 cursor-pointer transition ${
+                    className={`inline-flex items-center gap-0.5 text-[9.5px] min-[390px]:text-[10px] font-mono font-black border rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 cursor-pointer transition ${
                       repFx.isSnitch
                         ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
                         : repFx.rankConfig.badgeColor
                     }`}
                   >
-                    <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
+                    <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={12} />
                     <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
                   </button>
                   <span
                     data-mobile-day-pill="true"
-                    className="inline-flex items-center text-[10px] sm:text-[11px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 whitespace-nowrap"
+                    className="inline-flex items-center text-[9.5px] min-[390px]:text-[10px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 whitespace-nowrap"
                   >
                     {isAr ? `ي${state.day}` : `D${state.day}`}
                     {state.maxDays ? `/${state.maxDays}` : ''}
                   </span>
-                  {!isOnline && (state.difficulty === 'hard' || state.difficulty === 'legendary') && (
+                  {!isOnline && (
                     <span
+                      data-mobile-difficulty-pill="true"
                       title={
                         isAr
-                          ? DIFFICULTY_CONFIGS[state.difficulty].descAr
-                          : DIFFICULTY_CONFIGS[state.difficulty].descEn
+                          ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descAr
+                          : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descEn
                       }
-                      className={`inline-flex items-center text-[9px] font-mono font-black px-1.5 py-0.5 min-h-[28px] rounded-md border shrink-0 ${
+                      className={`inline-flex items-center justify-center text-[9px] min-[390px]:text-[9.5px] sm:text-[10px] font-extrabold tracking-tight leading-none px-1.5 py-0.5 min-h-[28px] rounded-md border whitespace-nowrap truncate max-w-full ${
                         state.difficulty === 'legendary'
-                          ? 'bg-rose-950/80 text-rose-300 border-rose-500/60'
-                          : 'bg-amber-950/75 text-amber-300 border-amber-500/50'
+                          ? 'bg-rose-950/80 text-rose-200 border-rose-500/60'
+                          : state.difficulty === 'hard'
+                          ? 'bg-amber-950/75 text-amber-200 border-amber-500/50'
+                          : state.difficulty === 'easy'
+                          ? 'bg-emerald-950/65 text-emerald-300 border-emerald-500/45'
+                          : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                       }`}
                     >
-                      {state.difficulty === 'legendary' ? 'LEG' : 'HRD'}
+                      {state.difficulty === 'legendary'
+                        ? isAr
+                          ? 'أسطوري'
+                          : 'Legendary'
+                        : isAr
+                        ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameAr.split(' ')[0]
+                        : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameEn}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-0.5 min-[385px]:gap-1 shrink-0">
                   {isOnline && (
                     <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
@@ -434,7 +445,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                           ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
                           : 'Theme: Classic — tap for Neon'
                       }
-                      className={`inline-flex items-center justify-center min-h-[30px] min-w-[30px] px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
+                      className={`inline-flex items-center justify-center min-h-[28px] min-w-[28px] min-[390px]:min-h-[30px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
                         uiTheme === 'neon'
                           ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
                           : 'bg-zinc-900 border-zinc-700 text-zinc-300'
@@ -452,7 +463,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                       type="button"
                       onClick={onOpenVictoryModal}
                       title={isAr ? 'أهداف الفوز وتخصيص الشروط' : 'Victory Goals & Custom Targets'}
-                      className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-1.5 py-0.5 min-h-[30px] rounded-lg border shrink-0 cursor-pointer transition ${
+                      className={`inline-flex items-center gap-0.5 min-[390px]:gap-1 text-[9.5px] min-[390px]:text-[10px] font-mono font-bold px-1.5 py-0.5 min-h-[28px] min-[390px]:min-h-[30px] rounded-lg border shrink-0 cursor-pointer transition ${
                         state.gameMode === 'domination'
                           ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
                           : goalStatus.active
@@ -469,7 +480,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                       type="button"
                       onClick={() => onOpenSandbox?.()}
                       title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
-                      className="inline-flex items-center gap-0.5 text-[9px] font-mono font-bold px-1.5 py-0.5 min-h-[30px] rounded-lg bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 cursor-pointer"
+                      className="inline-flex items-center gap-0.5 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold px-1 min-[390px]:px-1.5 py-0.5 min-h-[28px] min-[390px]:min-h-[30px] rounded-lg bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 cursor-pointer"
                     >
                       <FlaskConical className="w-2.5 h-2.5 shrink-0" />
                       LAB
@@ -481,7 +492,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     aria-expanded={alertsOpen}
                     onClick={() => setAlertsOpen((v) => !v)}
                     aria-label={isAr ? `مركز الإشعارات (${alerts.length})` : `Alert Center (${alerts.length})`}
-                    className={`relative min-h-[30px] min-w-[30px] px-1.5 flex items-center justify-center gap-1 rounded-lg border cursor-pointer transition active:scale-95 ${
+                    className={`relative min-h-[28px] min-w-[28px] min-[390px]:min-h-[30px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 flex items-center justify-center gap-0.5 min-[390px]:gap-1 rounded-lg border cursor-pointer transition active:scale-95 ${
                       criticalAlertsCount > 0
                         ? 'bg-rose-950/90 border-rose-400 text-rose-100 ring-1 ring-rose-500/40'
                         : dangerAlertsCount > 0
@@ -495,7 +506,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   >
                     <Bell className={`w-3.5 h-3.5 ${criticalAlertsCount > 0 || dangerAlertsCount > 0 ? 'animate-pulse' : ''}`} />
                     {alerts.length > 0 && (
-                      <span className="font-mono font-bold text-[11px]">{alerts.length}</span>
+                      <span className="font-mono font-bold text-[10px] min-[390px]:text-[11px]">{alerts.length}</span>
                     )}
                   </button>
                   <button
@@ -503,7 +514,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     data-topbar-menu="mobile"
                     onClick={() => setMobileMenuOpen(true)}
                     aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
-                    className="min-w-[30px] min-h-[30px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
+                    className="min-w-[28px] min-h-[28px] min-[390px]:min-w-[30px] min-[390px]:min-h-[30px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
                   >
                     <Menu className="w-4 h-4" />
                   </button>
