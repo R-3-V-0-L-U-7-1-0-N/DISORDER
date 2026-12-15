@@ -358,167 +358,162 @@ export const TopBar: React.FC<Props> = React.memo(({
             )}
 
             <div className="flex-1 min-w-0 space-y-1.5">
-              {/* Row 1: Rank, Day, Full Difficulty Label + Compact Utility Icons */}
-              <div className="flex items-center justify-between gap-1">
-                <div className="flex items-center gap-1 min-w-0 flex-1">
-                  {!onOpenProfile && (
-                    <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
-                      BL
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onOpenReputation}
-                    title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
-                    className={`inline-flex items-center gap-0.5 text-[9.5px] min-[390px]:text-[10px] font-mono font-black border rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 cursor-pointer transition ${
-                      repFx.isSnitch
-                        ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
-                        : repFx.rankConfig.badgeColor
+              {/* Row 1: Unified Full-Width Identity, Full Difficulty & Utility Bar (Zero Dead Void!) */}
+              <div data-mobile-row1-unified="true" className="flex items-center gap-0.5 min-[385px]:gap-1">
+                {!onOpenProfile && (
+                  <span className="font-display font-extrabold text-xs tracking-[0.16em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0">
+                    BL
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenReputation}
+                  title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
+                  className={`flex-1 min-w-fit inline-flex items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[10.5px] font-mono font-black border rounded-lg px-1.5 py-0.5 min-h-[30px] whitespace-nowrap cursor-pointer transition active:scale-95 ${
+                    repFx.isSnitch
+                      ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
+                      : repFx.rankConfig.badgeColor
+                  }`}
+                >
+                  <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
+                  <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
+                </button>
+                <span
+                  data-mobile-day-pill="true"
+                  className="flex-1 min-w-fit inline-flex items-center justify-center text-[10px] min-[390px]:text-[10.5px] font-mono font-bold text-zinc-200 bg-zinc-900 border border-zinc-800 rounded-lg px-1.5 py-0.5 min-h-[30px] whitespace-nowrap"
+                >
+                  {isAr ? `ي${state.day}` : `D${state.day}`}
+                  {state.maxDays ? `/${state.maxDays}` : ''}
+                </span>
+                {!isOnline && (
+                  <span
+                    data-mobile-difficulty-pill="true"
+                    title={
+                      isAr
+                        ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descAr
+                        : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descEn
+                    }
+                    className={`flex-[1.6] min-w-0 inline-flex items-center justify-center text-[9.5px] min-[390px]:text-[10.5px] sm:text-[11px] font-extrabold tracking-tight leading-none px-1.5 py-0.5 min-h-[30px] rounded-lg border whitespace-nowrap truncate ${
+                      state.difficulty === 'legendary'
+                        ? 'bg-rose-950/80 text-rose-200 border-rose-500/60'
+                        : state.difficulty === 'hard'
+                        ? 'bg-amber-950/75 text-amber-200 border-amber-500/50'
+                        : state.difficulty === 'easy'
+                        ? 'bg-emerald-950/65 text-emerald-300 border-emerald-500/45'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                     }`}
                   >
-                    <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={12} />
-                    <span>{isAr ? `ر${repFx.rank}` : `R${repFx.rank}`}</span>
-                  </button>
-                  <span
-                    data-mobile-day-pill="true"
-                    className="inline-flex items-center text-[9.5px] min-[390px]:text-[10px] font-mono font-bold text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 min-h-[28px] shrink-0 whitespace-nowrap"
-                  >
-                    {isAr ? `ي${state.day}` : `D${state.day}`}
-                    {state.maxDays ? `/${state.maxDays}` : ''}
+                    {state.difficulty === 'legendary'
+                      ? isAr
+                        ? 'أسطوري'
+                        : 'Legendary'
+                      : isAr
+                      ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameAr.split(' ')[0]
+                      : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameEn}
                   </span>
-                  {!isOnline && (
-                    <span
-                      data-mobile-difficulty-pill="true"
-                      title={
-                        isAr
-                          ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descAr
-                          : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descEn
-                      }
-                      className={`inline-flex items-center justify-center text-[9px] min-[390px]:text-[9.5px] sm:text-[10px] font-extrabold tracking-tight leading-none px-1.5 py-0.5 min-h-[28px] rounded-md border whitespace-nowrap truncate max-w-full ${
-                        state.difficulty === 'legendary'
-                          ? 'bg-rose-950/80 text-rose-200 border-rose-500/60'
-                          : state.difficulty === 'hard'
-                          ? 'bg-amber-950/75 text-amber-200 border-amber-500/50'
-                          : state.difficulty === 'easy'
-                          ? 'bg-emerald-950/65 text-emerald-300 border-emerald-500/45'
-                          : 'bg-zinc-900 text-zinc-300 border-zinc-700'
-                      }`}
-                    >
-                      {state.difficulty === 'legendary'
-                        ? isAr
-                          ? 'أسطوري'
-                          : 'Legendary'
-                        : isAr
-                        ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameAr.split(' ')[0]
-                        : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].nameEn}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-0.5 min-[385px]:gap-1 shrink-0">
-                  {isOnline && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 shrink-0">
-                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
-                      {roomCode || 'MP'}
-                    </span>
-                  )}
-                  {onToggleTheme && (
-                    <button
-                      type="button"
-                      data-topbar-theme="mobile-pill"
-                      onClick={onToggleTheme}
-                      title={
-                        uiTheme === 'neon'
-                          ? isAr
-                            ? 'التبديل للثيم الكلاسيكي (Classic Mafia Noir)'
-                            : 'Switch to Classic Mafia Noir'
-                          : isAr
-                          ? 'تفعيل ثيم النيون (Synthwave Neon)'
-                          : 'Switch to Synthwave Neon Theme'
-                      }
-                      aria-label={
-                        uiTheme === 'neon'
-                          ? isAr
-                            ? 'الثيم: نيون — اضغط للتبديل للكلاسيكي'
-                            : 'Theme: Neon — tap for Classic'
-                          : isAr
-                          ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
-                          : 'Theme: Classic — tap for Neon'
-                      }
-                      className={`inline-flex items-center justify-center min-h-[28px] min-w-[28px] min-[390px]:min-h-[30px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
-                        uiTheme === 'neon'
-                          ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
-                          : 'bg-zinc-900 border-zinc-700 text-zinc-300'
-                      }`}
-                    >
-                      <Zap
-                        className={`w-3.5 h-3.5 ${
-                          uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
-                        }`}
-                      />
-                    </button>
-                  )}
-                  {!isOnline && onOpenVictoryModal && (
-                    <button
-                      type="button"
-                      onClick={onOpenVictoryModal}
-                      title={isAr ? 'أهداف الفوز وتخصيص الشروط' : 'Victory Goals & Custom Targets'}
-                      className={`inline-flex items-center gap-0.5 min-[390px]:gap-1 text-[9.5px] min-[390px]:text-[10px] font-mono font-bold px-1.5 py-0.5 min-h-[28px] min-[390px]:min-h-[30px] rounded-lg border shrink-0 cursor-pointer transition ${
-                        state.gameMode === 'domination'
-                          ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
-                          : goalStatus.active
-                          ? 'bg-amber-950/75 text-amber-200 border-amber-500/55'
-                          : 'bg-zinc-900 text-zinc-300 border-zinc-700'
-                      }`}
-                    >
-                      <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
-                      {goalStatus.active && <span>{goalStatus.progressPct}%</span>}
-                    </button>
-                  )}
-                  {sandboxEnabled && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenSandbox?.()}
-                      title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
-                      className="inline-flex items-center gap-0.5 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold px-1 min-[390px]:px-1.5 py-0.5 min-h-[28px] min-[390px]:min-h-[30px] rounded-lg bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 cursor-pointer"
-                    >
-                      <FlaskConical className="w-2.5 h-2.5 shrink-0" />
-                      LAB
-                    </button>
-                  )}
+                )}
+                {isOnline && (
+                  <span className="flex-1 min-w-fit inline-flex items-center justify-center gap-1 text-[9.5px] font-mono font-bold px-1.5 py-0.5 min-h-[30px] rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 whitespace-nowrap">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
+                    {roomCode || 'MP'}
+                  </span>
+                )}
+                {onToggleTheme && (
                   <button
                     type="button"
-                    data-mobile-bell="true"
-                    aria-expanded={alertsOpen}
-                    onClick={() => setAlertsOpen((v) => !v)}
-                    aria-label={isAr ? `مركز الإشعارات (${alerts.length})` : `Alert Center (${alerts.length})`}
-                    className={`relative min-h-[28px] min-w-[28px] min-[390px]:min-h-[30px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 flex items-center justify-center gap-0.5 min-[390px]:gap-1 rounded-lg border cursor-pointer transition active:scale-95 ${
-                      criticalAlertsCount > 0
-                        ? 'bg-rose-950/90 border-rose-400 text-rose-100 ring-1 ring-rose-500/40'
-                        : dangerAlertsCount > 0
-                        ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
-                        : alerts.length > 0
-                        ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
-                        : alertsOpen
-                        ? 'bg-zinc-800 border-amber-400/60 text-amber-200 ring-1 ring-amber-400/40'
+                    data-topbar-theme="mobile-pill"
+                    onClick={onToggleTheme}
+                    title={
+                      uiTheme === 'neon'
+                        ? isAr
+                          ? 'التبديل للثيم الكلاسيكي (Classic Mafia Noir)'
+                          : 'Switch to Classic Mafia Noir'
+                        : isAr
+                        ? 'تفعيل ثيم النيون (Synthwave Neon)'
+                        : 'Switch to Synthwave Neon Theme'
+                    }
+                    aria-label={
+                      uiTheme === 'neon'
+                        ? isAr
+                          ? 'الثيم: نيون — اضغط للتبديل للكلاسيكي'
+                          : 'Theme: Neon — tap for Classic'
+                        : isAr
+                        ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
+                        : 'Theme: Classic — tap for Neon'
+                    }
+                    className={`sm:flex-1 inline-flex items-center justify-center min-h-[30px] min-w-[28px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
+                      uiTheme === 'neon'
+                        ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
                         : 'bg-zinc-900 border-zinc-700 text-zinc-300'
                     }`}
                   >
-                    <Bell className={`w-3.5 h-3.5 ${criticalAlertsCount > 0 || dangerAlertsCount > 0 ? 'animate-pulse' : ''}`} />
-                    {alerts.length > 0 && (
-                      <span className="font-mono font-bold text-[10px] min-[390px]:text-[11px]">{alerts.length}</span>
-                    )}
+                    <Zap
+                      className={`w-3.5 h-3.5 ${
+                        uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+                      }`}
+                    />
                   </button>
+                )}
+                {!isOnline && onOpenVictoryModal && (
                   <button
                     type="button"
-                    data-topbar-menu="mobile"
-                    onClick={() => setMobileMenuOpen(true)}
-                    aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
-                    className="min-w-[28px] min-h-[28px] min-[390px]:min-w-[30px] min-[390px]:min-h-[30px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 cursor-pointer transition"
+                    onClick={onOpenVictoryModal}
+                    title={isAr ? 'أهداف الفوز وتخصيص الشروط' : 'Victory Goals & Custom Targets'}
+                    className={`sm:flex-1 inline-flex items-center justify-center gap-0.5 min-[390px]:gap-1 text-[9.5px] min-[390px]:text-[10px] font-mono font-bold px-1.5 py-0.5 min-h-[30px] rounded-lg border shrink-0 whitespace-nowrap cursor-pointer transition active:scale-95 ${
+                      state.gameMode === 'domination'
+                        ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
+                        : goalStatus.active
+                        ? 'bg-amber-950/75 text-amber-200 border-amber-500/55'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                    }`}
                   >
-                    <Menu className="w-4 h-4" />
+                    <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
+                    {goalStatus.active && <span>{goalStatus.progressPct}%</span>}
                   </button>
-                </div>
+                )}
+                {sandboxEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenSandbox?.()}
+                    title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
+                    className="sm:flex-1 inline-flex items-center justify-center gap-0.5 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold px-1 min-[390px]:px-1.5 py-0.5 min-h-[30px] rounded-lg bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 whitespace-nowrap cursor-pointer"
+                  >
+                    <FlaskConical className="w-2.5 h-2.5 shrink-0" />
+                    LAB
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-mobile-bell="true"
+                  aria-expanded={alertsOpen}
+                  onClick={() => setAlertsOpen((v) => !v)}
+                  aria-label={isAr ? `مركز الإشعارات (${alerts.length})` : `Alert Center (${alerts.length})`}
+                  className={`sm:flex-1 relative min-h-[30px] min-w-[28px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 flex items-center justify-center gap-0.5 min-[390px]:gap-1 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
+                    criticalAlertsCount > 0
+                      ? 'bg-rose-950/90 border-rose-400 text-rose-100 ring-1 ring-rose-500/40'
+                      : dangerAlertsCount > 0
+                      ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
+                      : alerts.length > 0
+                      ? 'bg-amber-950/70 border-amber-500/50 text-amber-200'
+                      : alertsOpen
+                      ? 'bg-zinc-800 border-amber-400/60 text-amber-200 ring-1 ring-amber-400/40'
+                      : 'bg-zinc-900 border-zinc-700 text-zinc-300'
+                  }`}
+                >
+                  <Bell className={`w-3.5 h-3.5 ${criticalAlertsCount > 0 || dangerAlertsCount > 0 ? 'animate-pulse' : ''}`} />
+                  {alerts.length > 0 && (
+                    <span className="font-mono font-bold text-[10px] min-[390px]:text-[11px]">{alerts.length}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-topbar-menu="mobile"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label={isAr ? 'القائمة والإعدادات' : 'Menu & Settings'}
+                  className="sm:flex-1 min-w-[28px] min-h-[30px] min-[390px]:min-w-[30px] flex items-center justify-center rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 border border-zinc-700 text-zinc-200 shrink-0 cursor-pointer transition"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
               </div>
 
               {/* Row 2: Full City Name + Compact Rewind + Compact Cargo (Zero wrap, zero scrollbar) */}
