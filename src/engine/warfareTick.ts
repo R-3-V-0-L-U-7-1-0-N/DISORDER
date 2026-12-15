@@ -1,7 +1,17 @@
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { getModeConfig } from '../data/modes';
 import { getActiveFirepower } from './combat';
+import {
+  evaluateOpportunisticWeaknessScore,
+  getDonAiProfile,
+} from './donStrategyAI';
 import { isLayingLow } from './heatOps';
+import {
+  deductCombatUnitsByRank,
+  deductGarrisonCasualties,
+  resolveAssetGarrisonUnits,
+  sumGarrisonUnits,
+} from './localForce';
 import { getNetWorth } from './market';
 import {
   clamp,
@@ -70,9 +80,16 @@ function maybeIssueRivalUltimatum(
     return { nextState: state, nextPrng: rngStart };
   }
 
+  const aiProf = getDonAiProfile(state.difficulty);
+  const weakness = evaluateOpportunisticWeaknessScore(state);
+  const effectiveUltChance = Math.min(
+    c.ultimatumMaxChance + aiProf.opportunisticBonus * 0.5,
+    c.ultimatumBaseChance * warAgg + weakness * aiProf.opportunisticBonus
+  );
+
   const rInit = nextRand(rngStart);
   const rng = rInit.nextState;
-  if (rInit.value >= Math.min(c.ultimatumMaxChance, c.ultimatumBaseChance * warAgg)) {
+  if (rInit.value >= effectiveUltChance) {
     return { nextState: state, nextPrng: rng };
   }
 
@@ -81,17 +98,23 @@ function maybeIssueRivalUltimatum(
     (d) =>
       d.relation <= c.ultimatumHostileRelMax &&
       safeNonNegInt(d.disruptedDaysLeft) <= 0 &&
-      safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, playerFp * c.ultimatumPlayerFpRatio) &&
+      safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, playerFp * aiProf.ultimatumPlayerFpRatio) &&
       !isAtWar(curWf, actorId, d.id, state.day)
   );
   if (!candidate) {
     return { nextState: state, nextPrng: rng };
   }
 
+  const dynamicUltCap =
+    aiProf.tier === 'ruthless'
+      ? 250_000
+      : aiProf.tier === 'tactical'
+      ? 150_000
+      : c.ultimatumDemandMax;
   const demandCash = clamp(
-    Math.round(playerNw * c.ultimatumDemandNwRate),
+    Math.round(playerNw * c.ultimatumDemandNwRate * (aiProf.tier === 'ruthless' ? 1.2 : 1.0)),
     c.ultimatumDemandMin,
-    c.ultimatumDemandMax
+    dynamicUltCap
   );
   const ult: RivalUltimatum = {
     id: `ult-${candidate.id}-${state.day}`,
@@ -139,10 +162,17 @@ function processBloodFeudRetaliation(
   const rStrike = nextRand(rngStart);
   const rng = rStrike.nextState;
 
+  const aiProf = getDonAiProfile(state.difficulty);
+  const weakness = evaluateOpportunisticWeaknessScore(state);
+  const effectiveRetalChance = Math.min(
+    c.retaliationMaxChance + aiProf.opportunisticBonus * 0.5,
+    c.retaliationBaseChance * warAgg + weakness * aiProf.opportunisticBonus
+  );
+
   if (
     !enemyDon ||
     safeNonNegInt(enemyDon.disruptedDaysLeft) > 0 ||
-    rStrike.value >= Math.min(c.retaliationMaxChance, c.retaliationBaseChance * warAgg)
+    rStrike.value >= effectiveRetalChance
   ) {
     return { nextState: state, nextPrng: rng };
   }
@@ -154,18 +184,40 @@ function processBloodFeudRetaliation(
     return { nextState: state, nextPrng: rng };
   }
 
-  const defended =
-    safeNonNegInt(vulnerable.garrison) * c.retaliationGarrisonPowerPerGuard >=
-    safeNonNeg(enemyDon.firepower) * c.retaliationDonFpRatio;
+  const garrisonPower = safeNonNegInt(vulnerable.garrison) * c.retaliationGarrisonPowerPerGuard;
+  const attackPower = Math.round(safeNonNeg(enemyDon.firepower) * c.retaliationDonFpRatio * warAgg);
+  const defended = garrisonPower >= attackPower;
   const bp = ASSET_BLUEPRINT_MAP[vulnerable.typeId];
 
   if (defended) {
+    // v4.1.0: Heavy Hard/Legendary Blood Feud strikes can inflict real garrison attrition even when repelled
+    let nextDefState: GameState = state;
+    let repelledKia = 0;
+    if (
+      (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless') &&
+      safeNonNegInt(vulnerable.garrison) >= 2 &&
+      attackPower >= garrisonPower * 0.6
+    ) {
+      const casRes = deductGarrisonCasualties(resolveAssetGarrisonUnits(vulnerable), 1);
+      repelledKia = casRes.actualLost;
+      if (repelledKia > 0) {
+        nextDefState = {
+          ...state,
+          gang: deductCombatUnitsByRank(state.gang, casRes.lostByRank),
+          assets: state.assets.map((a) =>
+            a.id === vulnerable.id
+              ? { ...a, garrison: sumGarrisonUnits(casRes.nextUnits), garrisonUnits: casRes.nextUnits }
+              : a
+          ),
+        };
+      }
+    }
     return {
       nextState: appendWarLog(
-        state,
-        'success',
-        `صدّت حاميتك في ${bp?.nameAr || vulnerable.typeId} غارة ثأرية من ${enemyDon.nameAr}!`,
-        `Your garrison at ${bp?.nameEn || vulnerable.typeId} repelled a Blood Feud raid by ${enemyDon.nameEn}!`
+        nextDefState,
+        repelledKia > 0 ? 'warn' : 'success',
+        `صدّت حاميتك في ${bp?.nameAr || vulnerable.typeId} غارة ثأرية من ${enemyDon.nameAr}${repelledKia > 0 ? ` (خسرت ${repelledKia} حارسًا في الاشتباك)` : ''}!`,
+        `Your garrison at ${bp?.nameEn || vulnerable.typeId} repelled a Blood Feud raid by ${enemyDon.nameEn}${repelledKia > 0 ? ` (${repelledKia} guard KIA)` : ''}!`
       ),
       nextPrng: rng,
     };

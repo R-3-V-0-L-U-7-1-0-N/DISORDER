@@ -10,6 +10,7 @@ import {
 import { getGangBonusCost, normalizeGangState } from '../data/upgrades';
 import { GameState, PagerMessage, ReputationEvent, ReputationState } from './types';
 import { getNetWorth } from './market';
+import { getDifficultyConfig } from './mathGuards';
 import { recordLedger } from './ledger';
 
 function finiteOr(val: unknown, fallback: number): number {
@@ -226,11 +227,30 @@ export function getReputationEffects(
 export function getEffectiveLobbyCost(
   rivalNetWorth: number,
   state: GameState,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  rivalMeta?: { betrayedByPlayer?: boolean; relation?: number }
 ): number {
   const base = Math.max(3000, Math.round(rivalNetWorth * 0.12));
   const fx = getReputationEffects(state, actorId);
-  return Math.max(2000, Math.round(base * fx.lobbyCostMult));
+  const diff = getDifficultyConfig(state.difficulty);
+  const playerNw = getNetWorth(state, actorId);
+  const wealthSurcharge =
+    playerNw > 500_000 ? Math.min(350_000, Math.round((playerNw - 500_000) * 0.015)) : 0;
+  const betrayalMult = rivalMeta?.betrayedByPlayer
+    ? diff.id === 'legendary'
+      ? 2.25
+      : diff.id === 'hard'
+      ? 1.75
+      : 1.4
+    : 1.0;
+  const hostilePremium =
+    typeof rivalMeta?.relation === 'number' && rivalMeta.relation <= -60 && diff.id !== 'easy'
+      ? 1.25
+      : 1.0;
+  return Math.max(
+    2000,
+    Math.round((base + wealthSurcharge) * fx.lobbyCostMult * diff.bribeCostMult * betrayalMult * hostilePremium)
+  );
 }
 
 export function getEffectiveGangBonusCost(

@@ -46,7 +46,12 @@ import {
   WeaponStock,
 } from './types';
 import { evaluateVictoryGoalStatus } from './victory';
-import { addWantedPoints, getAgencySuppression, recordMoleIntercept } from './wanted';
+import {
+  addWantedPoints,
+  getAgencySuppression,
+  getPlayerWantedStars,
+  recordMoleIntercept,
+} from './wanted';
 
 /** Named combat, escape, raid, attrition & trial constants (zero inline magic numbers). */
 export const COMBAT_CONSTANTS = {
@@ -755,12 +760,43 @@ export function createRaidEncounter(
         Math.floor(Math.sqrt(safeNonNeg(netWorth) / 1000) * rd.policeWealthScaleCoeff)
       );
 
+  const deployment = computeCombatDeployment(state);
+  const wantedStars = getPlayerWantedStars(state);
+
+  // v4.1.0 Joint Federal Task Force: Late-game FBI deploys armored SWAT / Task Force units
+  // proportional to Wanted Stars and paramilitary armament so 34 SpecOps cannot farm FBI for free!
+  let federalTaskForceScale = 0;
+  if (isFBI) {
+    const wantedBonus = wantedStars * 85;
+    const armThreshold =
+      diff.id === 'legendary' ? 900 : diff.id === 'hard' ? 1200 : 1500;
+    const armRatio =
+      diff.id === 'easy'
+        ? 0
+        : diff.id === 'medium'
+        ? 0.22
+        : diff.id === 'hard'
+        ? 0.38
+        : 0.52;
+    const armCap =
+      diff.id === 'legendary' ? 18_000 : diff.id === 'hard' ? 11_000 : 6_000;
+    const counterArmament =
+      armRatio > 0 && deployment.totalFirepower > armThreshold
+        ? Math.min(armCap, Math.round((deployment.totalFirepower - armThreshold) * armRatio))
+        : 0;
+    federalTaskForceScale = wantedBonus + counterArmament;
+  }
+
+  // Opening-week broke grace on Legendary police raids (prevents Day 1-5 unwinnable softlocks when NW < $12k)
+  const earlyPoliceGrace =
+    !isFBI && diff.id === 'legendary' && state.day <= 5 && netWorth < 12_000 ? 0.85 : 1.0;
+
   const baseReq = isFBI
     ? rd.fbiBasePower + severity * rd.fbiPowerPerSeverity + wealthScale
     : rd.policeBasePower + severity * rd.policePowerPerSeverity + wealthScale;
-  const requiredFirepower = Math.round(baseReq * diff.raidPowerMult);
+  const requiredFirepower =
+    Math.round(baseReq * diff.raidPowerMult * earlyPoliceGrace) + federalTaskForceScale;
 
-  const deployment = computeCombatDeployment(state);
   const ratio = deployment.totalFirepower / Math.max(1, requiredFirepower);
 
   let firefightChance: number;
@@ -780,11 +816,16 @@ export function createRaidEncounter(
   const lawyerDiscount = state.gang.hasLawyer ? COMBAT_CONSTANTS.lawyerDiscountMult : 1.0;
   const repFx = getReputationEffects(state, actorId);
   const fbiProfileMult = isFBI ? repFx.federalScrutinyMult : 1.0;
+  const fbiUltraWealthSurtax =
+    isFBI && netWorth > 15_000_000
+      ? Math.min(2_500_000, Math.round((netWorth - 15_000_000) * 0.012))
+      : 0;
   const bribeCost = Math.round(
     (isFBI
       ? rd.fbiBribeBase +
         severity * rd.fbiBribePerSeverity +
-        Math.min(rd.fbiBribeWealthCap, netWorth * rd.fbiBribeWealthRate)
+        Math.min(rd.fbiBribeWealthCap, netWorth * rd.fbiBribeWealthRate) +
+        fbiUltraWealthSurtax
       : rd.policeBribeBase +
         severity * rd.policeBribePerSeverity +
         Math.min(rd.policeBribeWealthCap, netWorth * rd.policeBribeWealthRate)) *
@@ -1209,15 +1250,22 @@ export function initiateLegalCase(
   en: string;
 } {
   const tr = COMBAT_CONSTANTS.trial;
+  const diff = getDifficultyConfig(state.difficulty);
   const isFBI = agency === 'fbi';
   const safeDirty = safeNonNeg(state.dirtyCash);
   const safeHeat = safeNonNeg(state.heat);
   const safeSusp = safeNonNeg(state.suspicion);
+  const playerNetWorth = getNetWorth(state);
   const seizedCargoValue = getInventoryValue(state);
   const seizedDirtyCash = isFBI ? safeDirty : Math.round(safeDirty * tr.policeSeizeDirtyRatio);
   const lawyerDisc = state.gang.hasLawyer ? COMBAT_CONSTANTS.lawyerDiscountMult : 1.0;
 
-  let caseStrength: number = isFBI ? tr.baseCaseFbi : tr.baseCasePolice;
+  const diffCaseMod =
+    diff.id === 'easy' ? -8 : diff.id === 'hard' ? 8 : diff.id === 'legendary' ? 15 : 0;
+  const diffAcqMod =
+    diff.id === 'easy' ? 6 : diff.id === 'hard' ? -8 : diff.id === 'legendary' ? -14 : 0;
+
+  let caseStrength: number = (isFBI ? tr.baseCaseFbi : tr.baseCasePolice) + diffCaseMod;
   caseStrength += Math.round(safeHeat * tr.caseHeatWeight);
   caseStrength += Math.round(safeSusp * tr.caseSuspWeight);
   if (seizedCargoValue > 0) {
@@ -1249,22 +1297,40 @@ export function initiateLegalCase(
     safeNonNeg(state.cleanCash) +
     safeNonNeg(state.bank?.checking);
 
+  const dynamicBailMax =
+    playerNetWorth > 500_000
+      ? Math.max(tr.bailMax, Math.min(850_000, Math.round(playerNetWorth * 0.03)))
+      : tr.bailMax;
+  const bailWealthAdd =
+    playerNetWorth > 500_000 ? Math.round((playerNetWorth - 500_000) * 0.015) : 0;
   const bailCost = Math.round(
     clamp(
-      tr.bailBase + seizedCargoValue * tr.bailCargoRate + safeHeat * tr.bailHeatRate,
+      tr.bailBase + seizedCargoValue * tr.bailCargoRate + safeHeat * tr.bailHeatRate + bailWealthAdd,
       tr.bailMin,
-      tr.bailMax
-    ) * lawyerDisc
+      dynamicBailMax
+    ) *
+      lawyerDisc *
+      diff.bribeCostMult
   );
   const pleaFine = Math.round(
     Math.max(tr.pleaMin, liquidAndChecking * tr.pleaLiquidRate + seizedCargoValue * tr.pleaCargoRate) *
-      lawyerDisc
+      lawyerDisc *
+      diff.bribeCostMult
   );
-  const defenseLegalFee = Math.round((isFBI ? tr.defenseFeeFbi : tr.defenseFeePolice) * lawyerDisc);
+  const richDefenseSurcharge =
+    isFBI && playerNetWorth > 500_000
+      ? Math.min(180_000, Math.round((playerNetWorth - 500_000) * 0.004))
+      : 0;
+  const defenseLegalFee = Math.round(
+    ((isFBI ? tr.defenseFeeFbi : tr.defenseFeePolice) + richDefenseSurcharge) *
+      lawyerDisc *
+      diff.bribeCostMult
+  );
 
   const acquittalChance = clamp(
     Math.round(
       tr.acquittalBase +
+        diffAcqMod +
         (state.gang.hasLawyer ? tr.acquittalLawyerBonus : 0) +
         (seizedCargoValue === 0 ? tr.acquittalNoCargoBonus : tr.acquittalCargoPenalty) -
         safeSusp * tr.acquittalSuspWeight -

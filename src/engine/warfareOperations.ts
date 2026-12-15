@@ -727,14 +727,21 @@ export function getStrongholdStrikePreview(
     c.strongholdWinSpoilsMax,
     Math.round(safeNonNeg(don.cash) * c.strongholdWinSpoilsShare)
   );
+  const freeEnforcers = getAvailableEnforcers(state);
+  const failLossMax =
+    diff.id === 'legendary'
+      ? Math.max(c.strongholdFailLossMax, Math.min(freeEnforcers, Math.max(3, Math.ceil(freeEnforcers * 0.35))))
+      : diff.id === 'hard'
+      ? Math.max(c.strongholdFailLossMax, Math.min(freeEnforcers, Math.max(2, Math.ceil(freeEnforcers * 0.25))))
+      : c.strongholdFailLossMax;
   return {
     playerFp,
     guardFp,
     winOdds,
     winOddsPct: Math.round(winOdds * 100),
     minFreeEnforcers: c.strongholdMinFreeEnforcers,
-    freeEnforcers: getAvailableEnforcers(state),
-    failLossMax: c.strongholdFailLossMax,
+    freeEnforcers,
+    failLossMax,
     failHeatGain: c.strongholdFailHeatGain,
     winHeatGain: c.strongholdWinHeatGain,
     estSpoils,
@@ -803,7 +810,8 @@ export function executeStrongholdElimination(
 
   const nextRaidCd = state.day + WARFARE_CONFIG.raidCooldownDays;
   if (roll.value >= winOdds) {
-    const loss = Math.min(freeEnforcers, c.strongholdFailLossMax);
+    const lossCap = preview ? preview.failLossMax : c.strongholdFailLossMax;
+    const loss = Math.min(freeEnforcers, lossCap);
     const gangAfterLoss = deductCombatUnits(normalizeGangState(gangAfterAmmo), loss);
     const prevHeat = safeNonNeg(state.heat);
     const nextHeat = clamp(roundTo(prevHeat + c.strongholdFailHeatGain, 1), 0, 100);

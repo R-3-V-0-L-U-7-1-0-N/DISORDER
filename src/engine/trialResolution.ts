@@ -10,7 +10,7 @@ import {
 } from './combatCore';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
-import { formatUsd, safeNonNeg } from './mathGuards';
+import { formatUsd, getDifficultyConfig, safeNonNeg } from './mathGuards';
 import { nextRand } from './prng';
 import { awardReputation, penalizeReputation } from './reputation';
 import { GameState, LegalCase } from './types';
@@ -243,7 +243,14 @@ function resolveFederalPlea(
     };
   }
 
-  const days = tr.pleaPrisonDays;
+  const diffId = getDifficultyConfig(state.difficulty).id;
+  const days = deferTimeAdvance
+    ? tr.pleaPrisonDays
+    : diffId === 'legendary'
+    ? tr.pleaPrisonDays + 2
+    : diffId === 'hard'
+    ? tr.pleaPrisonDays + 1
+    : tr.pleaPrisonDays;
   const relocated = applyRelocationAndTime(state, rng, 'bronx', deferTimeAdvance ? 0 : days, true, actorId);
   const spanAr = deferTimeAdvance ? `${days} أيام سجن` : `${days} أيام سجن (يوم ${state.day} ← ${relocated.day})`;
   const spanEn = deferTimeAdvance ? `${days}d prison` : `${days}d prison (Day ${state.day} → ${relocated.day})`;
@@ -301,6 +308,13 @@ function resolveFederalFlip(
     };
   }
 
+  const diffId = getDifficultyConfig(state.difficulty).id;
+  const flipRetention =
+    diffId === 'legendary'
+      ? 0.82
+      : diffId === 'hard'
+      ? 0.78
+      : tr.flipRivalWealthRetention;
   const reducedFine = Math.round(safeNonNeg(trial.pleaFine) * tr.flipFineShare);
   const split = splitCashOrDebt(state, reducedFine);
   const days = tr.flipCustodyDays;
@@ -310,9 +324,10 @@ function resolveFederalFlip(
     rv.id === targetRivalId
       ? {
           ...rv,
-          netWorth: Math.max(tr.flipRivalMinNetWorth, Math.round(rv.netWorth * tr.flipRivalWealthRetention)),
+          netWorth: Math.max(tr.flipRivalMinNetWorth, Math.round(rv.netWorth * flipRetention)),
           relation: -100,
           bribedForElection: false,
+          betrayedByPlayer: true,
           disruptedDaysLeft: Math.max(rv.disruptedDaysLeft ?? 0, tr.flipDisruptDays),
           lastActionAr: 'تعرّض لملاحقة فيدرالية بسبب وشايتك ضده!',
           lastActionEn: 'Hit by a federal indictment after you flipped on them!',
@@ -337,10 +352,11 @@ function resolveFederalFlip(
               ...state.syndicateWorld.dons,
               [targetRivalId]: {
                 ...flipDon,
-                netWorth: Math.max(tr.flipRivalMinNetWorth, Math.round(flipDon.netWorth * tr.flipRivalWealthRetention)),
-                cash: Math.max(tr.flipRivalMinCash, Math.round(flipDon.cash * tr.flipRivalWealthRetention)),
+                netWorth: Math.max(tr.flipRivalMinNetWorth, Math.round(flipDon.netWorth * flipRetention)),
+                cash: Math.max(tr.flipRivalMinCash, Math.round(flipDon.cash * flipRetention)),
                 relation: -100,
                 bribedForElection: false,
+                betrayedByPlayer: true,
                 disruptedDaysLeft: Math.max(flipDon.disruptedDaysLeft ?? 0, tr.flipDisruptDays),
               },
             }
@@ -441,7 +457,14 @@ function applyFederalConviction(
       getTotalLiquidFunds(state) +
       (state.bank?.cds || []).reduce((s, c) => s + safeNonNeg(c.principal), 0) +
       (state.bank?.bonds || []).reduce((s, b) => s + safeNonNeg(b.principal), 0);
-    const days = tr.convictionPrisonDays;
+    const diffId = getDifficultyConfig(state.difficulty).id;
+    const days = deferTimeAdvance
+      ? tr.convictionPrisonDays
+      : diffId === 'legendary'
+      ? tr.convictionPrisonDays + 4
+      : diffId === 'hard'
+      ? tr.convictionPrisonDays + 2
+      : tr.convictionPrisonDays;
     const relocated = applyRelocationAndTime(state, rng, 'bronx', deferTimeAdvance ? 0 : days, true, actorId);
     const spanAr = deferTimeAdvance ? `${days} أيام سجن` : `${days} أيام سجن (يوم ${state.day} ← ${relocated.day})`;
     const spanEn = deferTimeAdvance ? `${days}d prison` : `${days}d prison (Day ${state.day} → ${relocated.day})`;

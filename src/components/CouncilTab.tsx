@@ -54,6 +54,7 @@ import {
   isCommissionSanctioned,
   normalizeWarfareState,
 } from '../engine/warfare';
+import { getEffectiveGodfatherDecreeCost } from '../engine/council';
 import { getEffectiveLobbyCost } from '../engine/reputation';
 import {
   checkDonRequirements,
@@ -788,12 +789,19 @@ export const CouncilTab: React.FC<Props> = React.memo(({
               </button>
 
               <button
-                disabled={isBlocked || !isGodfather || cooldownLeft > 0 || totalWithChecking < 8000}
+                disabled={
+                  isBlocked ||
+                  !isGodfather ||
+                  cooldownLeft > 0 ||
+                  totalWithChecking < getEffectiveGodfatherDecreeCost(state, 'bribe_precinct', myActorId)
+                }
                 onClick={() => onDecree('bribe_precinct')}
                 className="bg-zinc-900/70 hover:bg-zinc-900 disabled:opacity-35 border border-white/[0.07] rounded-xl p-3 text-start cursor-pointer transition space-y-1"
               >
                 <div className="font-bold text-sky-400">
-                  {isAr ? '2. رشوة قطاع الشرطة ($8,000)' : '2. Bribe Precinct ($8,000)'}
+                  {isAr
+                    ? `2. رشوة قطاع الشرطة ($${getEffectiveGodfatherDecreeCost(state, 'bribe_precinct', myActorId).toLocaleString('en-US')})`
+                    : `2. Bribe Precinct ($${getEffectiveGodfatherDecreeCost(state, 'bribe_precinct', myActorId).toLocaleString('en-US')})`}
                 </div>
                 <div className="text-[11px] text-zinc-400">
                   {isAr
@@ -821,7 +829,9 @@ export const CouncilTab: React.FC<Props> = React.memo(({
               <div className="bg-zinc-900/70 border border-white/[0.07] rounded-xl p-3 space-y-2 min-w-0 overflow-hidden">
                 <div className="font-bold text-rose-400 flex items-center gap-1">
                   <Siren className="w-3.5 h-3.5" />
-                  {isAr ? '4. بلاغ FBI ضد منافس ($10,000)' : '4. FBI Tip-Off Strike ($10,000)'}
+                  {isAr
+                    ? `4. بلاغ FBI ضد منافس ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId).toLocaleString('en-US')})`
+                    : `4. FBI Tip-Off Strike ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId).toLocaleString('en-US')})`}
                 </div>
                 <div className="flex flex-col sm:flex-row gap-1.5 min-w-0">
                   <select
@@ -837,7 +847,13 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   </select>
                   <button
                     type="button"
-                    disabled={isBlocked || !isGodfather || cooldownLeft > 0 || totalWithChecking < 10000 || !effectiveTargetId}
+                    disabled={
+                      isBlocked ||
+                      !isGodfather ||
+                      cooldownLeft > 0 ||
+                      totalWithChecking < getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId) ||
+                      !effectiveTargetId
+                    }
                     onClick={() => onDecree('fbi_tipoff', effectiveTargetId)}
                     className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold cursor-pointer"
                   >
@@ -1153,7 +1169,10 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
           <div data-tour="council-rivals" className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {state.rivals.map((r) => {
-              const lobbyCost = getEffectiveLobbyCost(r.netWorth, state, myActorId);
+              const lobbyCost = getEffectiveLobbyCost(r.netWorth, state, myActorId, {
+                betrayedByPlayer: r.betrayedByPlayer,
+                relation: r.relation,
+              });
               const sabotageCost = Math.max(
                 6000,
                 Math.min(25000, Math.round(r.netWorth * 0.08))
@@ -1234,6 +1253,33 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         <Factory className="w-3 h-3" /> {donActor.assets.length}{' '}
                         {isAr ? 'منشأة' : 'Site(s)'}
                       </span>
+                      {donActor.aiStrategyTag && (
+                        <span
+                          data-don-ai-tag={donActor.aiStrategyTag}
+                          className="px-1.5 py-0.5 rounded bg-zinc-800/90 border border-white/10 text-[9px] text-zinc-200 uppercase"
+                        >
+                          {donActor.aiStrategyTag === 'militarist'
+                            ? isAr
+                              ? 'حربي'
+                              : 'Militarist'
+                            : donActor.aiStrategyTag === 'shadow'
+                            ? isAr
+                              ? 'حرب ظل'
+                              : 'Shadow'
+                            : donActor.aiStrategyTag === 'coalition'
+                            ? isAr
+                              ? 'تكتل'
+                              : 'Coalition'
+                            : isAr
+                            ? 'توسعي'
+                            : 'Economic'}
+                        </span>
+                      )}
+                      {(r.betrayedByPlayer || donActor.betrayedByPlayer) && (
+                        <span className="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/40 text-[9px] text-rose-300 font-bold">
+                          {isAr ? 'ذاكرة غدر' : 'BETRAYED'}
+                        </span>
+                      )}
                       {isMyVassal && (
                         <span className="text-emerald-300">
                           {isAr

@@ -179,11 +179,16 @@ function resolveRaidFirefight(
     };
     winState = applyPostFirefightAftermath(winState, raid.agency);
     const winDiff = getDifficultyConfig(state.difficulty);
+    const priorFirefightsWon = state.ledger?.stats?.firefightsWon ?? 0;
+    const currentWp = safeNonNeg(state.wanted?.points);
+    const hardGhostBreak =
+      (winDiff.id === 'hard' || winDiff.id === 'legendary') &&
+      (priorFirefightsWon >= 1 || currentWp >= 200);
     winState = addWantedPoints(
       winState,
       Math.round((raid.agency === 'fbi' ? rd.fbiWinWpBase : rd.policeWinWpBase) * winDiff.wantedGainMult),
       {
-        identifyOnAdd: raid.agency === 'fbi',
+        identifyOnAdd: raid.agency === 'fbi' || hardGhostBreak,
         frontCoverApplies: true,
         godfatherApplies: true,
         actorId,

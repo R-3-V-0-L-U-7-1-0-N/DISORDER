@@ -449,6 +449,8 @@ export interface CouncilRival {
   specialtyCommodities?: string[];
   marketPower?: number; // Scales with difficulty
   disruptedDaysLeft?: number; // Halts supply convoys after FBI raid / sabotage
+  /** v4.1.0 Diplomatic memory: true if player flipped on or FBI-tipped this Don */
+  betrayedByPlayer?: boolean;
 }
 
 export interface ElectionCandidate {
@@ -536,6 +538,10 @@ export interface SyndicateActor {
   tributeRate?: number;
   /** 15-day cooldown after a rejected Commission membership petition */
   nextPetitionDay?: number;
+  /** v4.1.0 Strategic AI memory & expansion tracking */
+  betrayedByPlayer?: boolean;
+  lastExpandedDay?: number;
+  aiStrategyTag?: 'economic' | 'militarist' | 'coalition' | 'shadow';
   lastActionAr: string;
   lastActionEn: string;
 }

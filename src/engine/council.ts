@@ -22,6 +22,7 @@ export {
 } from './councilRivals';
 
 export {
+  getEffectiveGodfatherDecreeCost,
   issueExpandedCouncilDecree,
   issueGodfatherDecree,
 } from './councilActions';

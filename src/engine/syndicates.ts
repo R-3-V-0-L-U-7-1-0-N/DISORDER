@@ -1,6 +1,11 @@
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
-import { CITY_MAP } from '../data/cities';
+import { CITIES, CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
+import {
+  computeDonTargetFirepower,
+  deriveDonStrategyTag,
+  getDonAiProfile,
+} from './donStrategyAI';
 import { DIFFICULTY_MARKET_MAKER_MULT } from './economy';
 import { getModeConfig } from '../data/modes';
 import {
@@ -179,7 +184,8 @@ function buildRisingCrewFromSpec(
 ): SyndicateActor {
   const diffMult =
     difficulty === 'easy' ? 0.9 : difficulty === 'hard' ? 1.15 : difficulty === 'legendary' ? 1.25 : 1.0;
-  const cash = Math.round(spec.startCash * diffMult);
+  // v4.1.0: Start Rising Crews below seated Commission Dons so street crews climb organically
+  const cash = Math.round(spec.startCash * 0.55 * diffMult);
   return {
     id: spec.id,
     nameAr: spec.nameAr,
@@ -313,6 +319,16 @@ function sanitizeActor(raw: Partial<SyndicateActor>, fallbackTier: 'don' | 'risi
       raw.tributeRate !== undefined ? Math.max(0.05, Math.min(0.25, num(raw.tributeRate, 0.12))) : undefined,
     nextPetitionDay:
       raw.nextPetitionDay !== undefined ? Math.max(1, Math.floor(num(raw.nextPetitionDay, 1))) : undefined,
+    betrayedByPlayer: Boolean(raw.betrayedByPlayer),
+    lastExpandedDay:
+      raw.lastExpandedDay !== undefined ? Math.max(1, Math.floor(num(raw.lastExpandedDay, 1))) : undefined,
+    aiStrategyTag:
+      raw.aiStrategyTag === 'economic' ||
+      raw.aiStrategyTag === 'militarist' ||
+      raw.aiStrategyTag === 'coalition' ||
+      raw.aiStrategyTag === 'shadow'
+        ? raw.aiStrategyTag
+        : undefined,
     lastActionAr: typeof raw.lastActionAr === 'string' ? raw.lastActionAr : '',
     lastActionEn: typeof raw.lastActionEn === 'string' ? raw.lastActionEn : '',
   };
@@ -839,10 +855,93 @@ export function processDailySyndicateWorldTick(
       }),
     };
 
-    const targetFp = Math.max(80, Math.min(1800, Math.round(Math.sqrt(don.netWorth) * 0.65)));
+    const aiProf = getDonAiProfile(state.difficulty);
+    const isAtWarWithPlayer = (state.warfare?.activeWars || []).some(
+      (w) =>
+        w.expiresDay >= state.day &&
+        ((w.actorA === actorId && w.actorB === id) || (w.actorB === actorId && w.actorA === id))
+    );
+    if (rSync.betrayedByPlayer) {
+      don.betrayedByPlayer = true;
+    }
+    don.aiStrategyTag = deriveDonStrategyTag(don, playerFp, isAtWarWithPlayer);
+
+    // v4.1.0 Dynamic Arms Race: wealth scaling + Elastic Catch-Up so late-game Dons remain real threats
+    const targetFp = computeDonTargetFirepower(
+      don.netWorth,
+      playerFp,
+      state.day,
+      state.difficulty,
+      don.archetype
+    );
     if (don.firepower < targetFp && don.disruptedDaysLeft <= 0) {
-      don.firepower = Math.min(targetFp, don.firepower + 4);
-      don.enforcers = Math.max(don.enforcers, Math.round(don.firepower / 35));
+      const warBoost = isAtWarWithPlayer || don.relation <= -35 ? 1.45 : 1.0;
+      const stepFp = Math.max(4, Math.round(aiProf.fpDailyGrowth * warBoost));
+      don.firepower = Math.min(targetFp, don.firepower + stepFp);
+      don.enforcers = Math.max(don.enforcers, Math.round(don.firepower / 32));
+    }
+
+    // v4.1.0 Organic Infrastructure Expansion, Tier Upgrades & Proactive Garrisons (ONLY when >=1 active site so 0-asset bankruptcy stays pure!)
+    const activeDonAssets = don.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed);
+    const expandCooldownReady = state.day >= 14 && state.day >= (don.lastExpandedDay ?? 0) + 12;
+    if (activeDonAssets.length > 0 && don.disruptedDaysLeft <= 0) {
+      // Proactive garrison reinforcement on existing sites when wealthy or threatened
+      const desiredGarrisonBase =
+        isAtWarWithPlayer || don.relation <= -30
+          ? aiProf.tier === 'ruthless'
+            ? 4
+            : aiProf.tier === 'tactical'
+            ? 3
+            : 2
+          : 1;
+      for (const a of don.assets) {
+        if (a.sealedDaysLeft > 0) continue;
+        const maxSiteGarrison = Math.min(8, desiredGarrisonBase + a.tier);
+        if (a.garrison < maxSiteGarrison && don.enforcers >= a.garrison + 2 && don.netWorth >= 80_000 * a.tier) {
+          a.garrison += 1;
+        }
+      }
+
+      if (expandCooldownReady) {
+        // Option A: Build a new facility in another unlocked city (up to aiProf.maxFacilities)
+        const buildThreshold = 140_000 * Math.pow(2.4, Math.max(0, don.assets.length - 1));
+        if (don.assets.length < aiProf.maxFacilities && don.netWorth >= buildThreshold) {
+          const bpId = ARCHETYPE_DEFAULT_BLUEPRINT[don.archetype] || 'cannabis_estate';
+          const usedCities = new Set(don.assets.map((a) => a.cityId));
+          const candidateCity =
+            CITIES.find(
+              (ct) => !usedCities.has(ct.id) && ct.unlockMinNetWorth <= don.netWorth
+            )?.id || don.homeCityId;
+          const nextSite = makeStarterFacility(
+            don.id,
+            bpId,
+            candidateCity,
+            1,
+            state.day,
+            don.assets.length + 1
+          );
+          nextSite.garrison = Math.max(2, desiredGarrisonBase);
+          don.assets.push(nextSite);
+          don.lastExpandedDay = state.day;
+          logs.push({
+            type: 'rival',
+            ar: `توسّع مافيا! الدون ${don.nameAr} افتتح منشأة إنتاج جديدة (#${don.assets.length}) في ${CITY_MAP[nextSite.cityId]?.nameAr || nextSite.cityId}!`,
+            en: `Cartel Expansion! Don ${don.nameEn} opened facility #${don.assets.length} in ${CITY_MAP[nextSite.cityId]?.nameEn || nextSite.cityId}!`,
+          });
+        } else {
+          // Option B: Upgrade an existing facility's Tier (1 -> 4) for stronger defense & supply weight
+          const upgradable = don.assets.find((a) => a.sealedDaysLeft <= 0 && a.tier < 4);
+          if (upgradable) {
+            const upgradeThreshold = 120_000 * Math.pow(2.2, upgradable.tier);
+            if (don.netWorth >= upgradeThreshold) {
+              upgradable.tier += 1;
+              upgradable.garrison = Math.min(8, Math.max(upgradable.garrison + 1, upgradable.tier + 1));
+              upgradable.storedPurity = upgradable.tier >= 2 ? 1.12 : 1.0;
+              don.lastExpandedDay = state.day;
+            }
+          }
+        }
+      }
     }
 
     if (don.sponsorId === actorId) {
@@ -926,10 +1025,35 @@ export function processDailySyndicateWorldTick(
       assets: rawCrew.assets.map((a) => ({ ...a })),
     };
 
-    const sponsoredBoost = crew.sponsorId === actorId ? 1.35 : 1.0;
+    const aiProfCrew = getDonAiProfile(state.difficulty);
+    // v4.1.0 AI-vs-AI Patronage: wealthy free Dons sponsor unaligned Rising Crews on Med/Hard/Legendary
+    if (
+      !crew.sponsorId &&
+      state.day >= 12 &&
+      aiProfCrew.sponsorRisingChance > 0 &&
+      rRoll.value < aiProfCrew.sponsorRisingChance
+    ) {
+      const richPatron = Object.values(nextDons)
+        .filter((d) => d.disruptedDaysLeft <= 0 && d.netWorth >= 180_000)
+        .sort((a, b) => b.netWorth - a.netWorth)[0];
+      if (richPatron) {
+        crew.sponsorId = richPatron.id;
+        crew.sponsorLoyalty = 75;
+        crew.ambition = 20;
+        crew.firepower += 25;
+        logs.push({
+          type: 'rival',
+          ar: `تحالف سفلي! الدون ${richPatron.nameAr} تبنّى العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
+          en: `Underworld Alliance! Don ${richPatron.nameEn} sponsored Rising Crew "${crew.nameEn}" as a vassal arm.`,
+        });
+      }
+    }
+
+    const sponsoredBoost = crew.sponsorId ? 1.28 : 1.0;
+    // v4.1.0: Balanced gradual Rising Crew income (never outpaces Commission Dons 10x early)
     const dailyProfit = Math.round(
-      (3_800 + crew.assets.length * 4_200 + rRoll.value * 4_500) *
-        rivalGrowthMult *
+      (1_900 + crew.assets.length * 3_100 + rRoll.value * 2_400) *
+        Math.min(1.55, rivalGrowthMult) *
         sponsoredBoost
     );
     crew.cash += dailyProfit;

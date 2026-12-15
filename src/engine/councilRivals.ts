@@ -7,8 +7,17 @@ import {
   evaluateCouncilCoup,
   getActiveCouncilDecrees,
   getCouncilLegitimacy,
+  isActorCouncilSanctioned,
+  isPaxMafiosaActive,
 } from './councilDecrees';
+import {
+  evaluateAiGodfatherDecreeChoice,
+  getDonAiProfile,
+  pickStrategicMarketMove,
+  selectCoalitionChampion,
+} from './donStrategyAI';
 import { DIFFICULTY_MARKET_MAKER_MULT, adjustCityThirst } from './economy';
+import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
 import {
@@ -33,7 +42,7 @@ import {
   GameState,
   PagerMessage,
 } from './types';
-import { getPlayerUnderworldAlignment } from './underworld';
+import { getPlayerUnderworldAlignment, normalizeUnderworldRepState } from './underworld';
 
 export const ELECTION_CYCLE_DAYS = 30;
 export const ELECTION_WINDOW_SECONDS = 10;
@@ -403,15 +412,18 @@ function tickSingleRival(params: {
   saturation: GameState['saturation'];
   thirst: Record<string, Record<string, number>>;
   heatDelta: number;
+  wpDelta: number;
   nextPrng: number;
   logs: CouncilLog[];
 } {
   const c = COUNCIL_CONSTANTS;
   const { rival, state, actorId, mm } = params;
+  const aiProf = getDonAiProfile(state.difficulty);
   let rng = params.rngStart;
   let nextSaturation = params.saturation;
   let nextThirst = params.thirst;
   let heatDelta = 0;
+  let wpDelta = 0;
   const logs: CouncilLog[] = [];
 
   const r1 = nextRand(rng);
@@ -458,6 +470,7 @@ function tickSingleRival(params: {
       saturation: nextSaturation,
       thirst: nextThirst,
       heatDelta: 0,
+      wpDelta: 0,
       nextPrng: rng,
       logs,
     };
@@ -477,6 +490,7 @@ function tickSingleRival(params: {
       saturation: nextSaturation,
       thirst: nextThirst,
       heatDelta: 0,
+      wpDelta: 0,
       nextPrng: rng,
       logs,
     };
@@ -512,13 +526,14 @@ function tickSingleRival(params: {
         saturation: nextSaturation,
         thirst: nextThirst,
         heatDelta: 0,
+        wpDelta: 0,
         nextPrng: rng,
         logs,
       };
     }
 
     const grossPassive =
-      (rivalNw * c.passiveWealthRate * taper + c.passiveWealthFlat) * Math.min(c.passiveMultCap, mm);
+      (rivalNw * c.passiveWealthRate * taper + c.passiveWealthFlat) * Math.min(aiProf.passiveMultCap, mm);
     const overhead = rivalNw * c.passiveOverheadRate + c.passiveOverheadFlat;
     const netPassive = Math.round(grossPassive - overhead);
     return {
@@ -529,23 +544,27 @@ function tickSingleRival(params: {
       saturation: nextSaturation,
       thirst: nextThirst,
       heatDelta: 0,
+      wpDelta: 0,
       nextPrng: rng,
       logs,
     };
   }
 
-  const unlocked = CITIES.filter(
-    (ct) => ct.unlockMinNetWorth <= Math.max(rivalNw, c.minUnlockNetWorthFloor)
-  );
-  const targetCity = unlocked[Math.floor(r2.value * unlocked.length)] || CITIES[0];
-  const specs = rival.specialtyCommodities || [];
-  const targetCommodity =
-    specs.length > 0 && r1.value < c.specialtyPickRollMax
-      ? COMMODITIES.find((cm) => cm.id === specs[Math.floor(r3.value * specs.length)]) ||
-        COMMODITIES[Math.floor(r3.value * COMMODITIES.length)]
-      : COMMODITIES[Math.floor(r3.value * COMMODITIES.length)];
-
-  const isDumping = r3.value > c.dumpRollMin;
+  // v4.1.0 Utility AI market move: smart thirst/saturation reading + hostile Targeted Sniping!
+  const move = pickStrategicMarketMove({
+    rival,
+    state,
+    rivalNw,
+    r1: r1.value,
+    r2: r2.value,
+    r3: r3.value,
+    saturation: nextSaturation,
+    thirst: nextThirst,
+  });
+  const targetCity = CITY_MAP[move.cityId] || CITIES[0];
+  const targetCommodity = COMMODITY_MAP[move.commodityId] || COMMODITIES[0];
+  const isDumping = move.isDumping;
+  const isTargetedSnipe = move.isTargetedSnipe;
   const preTradeSat = nextSaturation[targetCity.id]?.[targetCommodity.id] ?? 0;
   const baseQty = (rival.archetype === 'whale' ? c.whaleBaseQty : c.stdBaseQty) * mm;
   const qty = Math.round(baseQty + r2.value * c.qtySpan * mm);
@@ -604,35 +623,55 @@ function tickSingleRival(params: {
         ? c.sharkGrowthRate
         : c.stdGrowthRate;
     const profit = Math.round(
-      (rivalNw * growthRate * taper + c.growthFlatBonus) * (0.75 + r1.value * 0.65)
+      (rivalNw * growthRate * taper + c.growthFlatBonus) *
+        (0.75 + r1.value * 0.65) *
+        aiProf.activeTradeGrowthMult
     );
     nextNw = Math.min(c.maxRivalNetWorth, rivalNw + profit);
-    lastActionAr = isDumping
+    lastActionAr = isTargetedSnipe
+      ? `قنص سوقك عمدًا وأغرق ${cityAr} بـ ${targetCommodity.nameAr} لضرب هامش ربحك!`
+      : isDumping
       ? `أغرق سوق ${cityAr} بـ ${targetCommodity.nameAr}`
       : `سحب كمية من ${targetCommodity.nameAr} في ${cityAr}`;
-    lastActionEn = isDumping
+    lastActionEn = isTargetedSnipe
+      ? `Targeted snipe: flooded ${cityEn} with ${targetCommodity.nameEn} to crush your margin!`
+      : isDumping
       ? `Dumped ${targetCommodity.nameEn} in ${cityEn}`
       : `Bought out ${targetCommodity.nameEn} in ${cityEn}`;
 
-    if (targetCity.id === state.cityId && r1.value < c.localLogRollMax) {
+    if (isTargetedSnipe || (targetCity.id === state.cityId && r1.value < c.localLogRollMax)) {
       logs.push({
-        type: 'rival',
-        ar: `${rival.nameAr} ${lastActionAr} في مدينتك!`,
-        en: `${rival.nameEn} ${lastActionEn} in your city!`,
+        type: isTargetedSnipe ? 'warn' : 'rival',
+        ar: `${rival.nameAr}: ${lastActionAr}`,
+        en: `${rival.nameEn}: ${lastActionEn}`,
       });
     }
   }
 
+  // v4.1.0 Asymmetric Dirty War: hostile outgunned Ghost/Snitch Dons leak intel to Police/FBI!
+  const playerNwNow = getNetWorth(state, actorId);
+  const playerFpNow = computeTotalSyndicateFirepower(state);
+  const donFpNow = safeNonNeg(donActor?.firepower, 120);
+  const isDirtyWarActor =
+    (rival.archetype === 'snitch' || rival.archetype === 'ghost') &&
+    rival.relation <= -25 &&
+    donFpNow < Math.max(200, playerFpNow * 0.9);
+  const tipProb = isDirtyWarActor ? Math.max(c.snitchTipRollMax, aiProf.dirtyWarChance) : c.snitchTipRollMax;
+
   if (
-    rival.archetype === 'snitch' &&
-    r2.value < c.snitchTipRollMax &&
-    getNetWorth(state, actorId) > c.snitchTargetMinNetWorth
+    (rival.archetype === 'snitch' || isDirtyWarActor) &&
+    r2.value < tipProb &&
+    playerNwNow > c.snitchTargetMinNetWorth
   ) {
-    heatDelta += c.snitchHeatGain;
+    const addedHeat = isDirtyWarActor && aiProf.tier === 'ruthless' ? c.snitchHeatGain + 3 : c.snitchHeatGain;
+    heatDelta += addedHeat;
+    if (isDirtyWarActor && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) {
+      wpDelta += aiProf.tier === 'ruthless' ? 45 : 25;
+    }
     logs.push({
       type: 'warn',
-      ar: `إيميليو فاسكيز (القبر المفتوح) سرّب معلومات عنك للشرطة! (+${c.snitchHeatGain}% Heat)`,
-      en: `Emilio Vasquez ("El Soplón") tipped off the police on you! (+${c.snitchHeatGain}% Heat)`,
+      ar: `حرب ظل! ${rival.nameAr} سرّب تحركاتك للسلطات! (+${addedHeat}% Heat${wpDelta > 0 ? ` و+${wpDelta} WP` : ''})`,
+      en: `Shadow Warfare! ${rival.nameEn} leaked your dossier to authorities! (+${addedHeat}% Heat${wpDelta > 0 ? ` & +${wpDelta} WP` : ''})`,
     });
   }
 
@@ -647,12 +686,13 @@ function tickSingleRival(params: {
     saturation: nextSaturation,
     thirst: nextThirst,
     heatDelta,
+    wpDelta,
     nextPrng: rng,
     logs,
   };
 }
 
-/** Phase 5 Bidirectional Politics: hostile AI Godfather may issue a Market Embargo. */
+/** Phase 5 + v4.1.0 Strategic AI Godfather: selects highest-utility hostile decree against the player. */
 function maybeIssueHostileAiEmbargo(params: {
   state: GameState;
   actorId: string;
@@ -664,11 +704,23 @@ function maybeIssueHostileAiEmbargo(params: {
 }): {
   council: CouncilState;
   thirst: Record<string, Record<string, number>>;
+  heatDelta: number;
+  wpDelta: number;
+  sanctionPlayerUntilDay: number;
   nextPrng: number;
   log: CouncilLog | null;
 } {
   const c = COUNCIL_CONSTANTS;
   const { state, actorId, nextRivals, nextCouncil, liveDecrees, thirstIn } = params;
+  const empty = {
+    council: nextCouncil,
+    thirst: thirstIn,
+    heatDelta: 0,
+    wpDelta: 0,
+    sanctionPlayerUntilDay: 0,
+    nextPrng: params.rngStart,
+    log: null,
+  };
   if (
     nextCouncil.godfatherId === actorId ||
     state.day < c.aiDecreeMinDay ||
@@ -676,25 +728,129 @@ function maybeIssueHostileAiEmbargo(params: {
     liveDecrees.length >= COUNCIL_V2_CONFIG.maxActiveDecrees ||
     nextCouncil.electionPending
   ) {
-    return { council: nextCouncil, thirst: thirstIn, nextPrng: params.rngStart, log: null };
+    return empty;
   }
 
   const gfRival = nextRivals.find((r) => r.id === nextCouncil.godfatherId);
   if (!gfRival || gfRival.relation > c.aiDecreeHostileRelMax || safeNonNegInt(gfRival.disruptedDaysLeft) > 0) {
-    return { council: nextCouncil, thirst: thirstIn, nextPrng: params.rngStart, log: null };
+    return empty;
   }
 
+  const aiProf = getDonAiProfile(state.difficulty);
   const rAiDec = nextRand(params.rngStart);
-  if (rAiDec.value >= c.aiDecreeTriggerChance) {
-    return { council: nextCouncil, thirst: thirstIn, nextPrng: rAiDec.nextState, log: null };
+  if (rAiDec.value >= aiProf.aiDecreeChance) {
+    return { ...empty, nextPrng: rAiDec.nextState };
   }
 
-  const targetCityId = CITY_MAP[state.cityId] ? state.cityId : 'bronx';
-  const targetCommId = gfRival.specialtyCommodities?.[0] || 'cocaine';
-  const cityObj = CITY_MAP[targetCityId];
-  const commObj = COMMODITY_MAP[targetCommId];
+  const gfActor = state.syndicateWorld?.dons?.[gfRival.id];
+  const playerFp = computeTotalSyndicateFirepower(state);
+  const playerUwScore = normalizeUnderworldRepState(state.underworldRep).score;
+  const isDomination = state.gameMode === 'domination';
+  const isAtWarWithGf = (state.warfare?.activeWars || []).some(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === gfRival.id) ||
+        (w.actorB === actorId && w.actorA === gfRival.id))
+  );
+  const choice = evaluateAiGodfatherDecreeChoice({
+    state,
+    gfRival,
+    gfActor,
+    playerFp,
+    playerUnderworldScore: playerUwScore,
+    isDomination,
+    isAtWarWithGf,
+    playerAlreadySanctioned: isActorCouncilSanctioned(nextCouncil, actorId, state.day),
+    paxAlreadyActive: isPaxMafiosaActive(nextCouncil, state.day),
+  });
+
+  if (choice.kind === 'pax_mafiosa') {
+    const dur = COUNCIL_V2_CONFIG.decrees.pax_mafiosa.durationDays;
+    const aiDecree: ActiveCouncilDecree = {
+      id: `dec-ai-pax-${gfRival.id}-${state.day}`,
+      kind: 'pax_mafiosa',
+      issuedBy: gfRival.id,
+      issuedDay: state.day,
+      expiresDay: state.day + dur,
+      titleAr: 'هدنة المجلس العليا (Pax Mafiosa)',
+      titleEn: 'Pax Mafiosa Ceasefire',
+    };
+    return {
+      council: {
+        ...nextCouncil,
+        activeDecrees: [...liveDecrees, aiDecree],
+        decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
+      },
+      thirst: thirstIn,
+      heatDelta: 0,
+      wpDelta: 0,
+      sanctionPlayerUntilDay: 0,
+      nextPrng: rAiDec.nextState,
+      log: {
+        type: 'rival',
+        ar: `مناورة ذكية من العرّاب ${gfRival.nameAr}! أعلن «هدنة المجلس العليا» لحماية إمبراطوريته وإيقاعك في عقوبة سمعة إن كسرتها!`,
+        en: `STRATEGIC GODFATHER DECREE! ${gfRival.nameEn} invoked Pax Mafiosa Ceasefire to shield their empire and trap you in Outlaw penalties if broken!`,
+      },
+    };
+  }
+
+  if (choice.kind === 'fbi_tipoff_player') {
+    const heatAdd = aiProf.tier === 'ruthless' ? 14 : 10;
+    const wpAdd = aiProf.tier === 'ruthless' ? 90 : 60;
+    return {
+      council: {
+        ...nextCouncil,
+        decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
+      },
+      thirst: thirstIn,
+      heatDelta: heatAdd,
+      wpDelta: wpAdd,
+      sanctionPlayerUntilDay: 0,
+      nextPrng: rAiDec.nextState,
+      log: {
+        type: 'danger',
+        ar: `ضربة غدر من العرّاب ${gfRival.nameAr}! سرّب ملفك الفيدرالي للـ FBI (+${heatAdd}% Heat و+${wpAdd} WP)!`,
+        en: `HOSTILE GODFATHER TIP-OFF! ${gfRival.nameEn} leaked your federal file to the FBI (+${heatAdd}% Heat & +${wpAdd} WP)!`,
+      },
+    };
+  }
+
+  if (choice.kind === 'council_sanction') {
+    const dur = COUNCIL_V2_CONFIG.decrees.council_sanction.durationDays;
+    const expDay = state.day + dur;
+    const aiDecree: ActiveCouncilDecree = {
+      id: `dec-ai-sanc-${gfRival.id}-${state.day}`,
+      kind: 'council_sanction',
+      issuedBy: gfRival.id,
+      issuedDay: state.day,
+      expiresDay: expDay,
+      targetRivalId: actorId,
+      titleAr: 'عقوبة المجلس ضدك (مباح الدم)',
+      titleEn: 'Commission Sanction on You',
+    };
+    return {
+      council: {
+        ...nextCouncil,
+        activeDecrees: [...liveDecrees, aiDecree],
+        decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
+      },
+      thirst: thirstIn,
+      heatDelta: 0,
+      wpDelta: 0,
+      sanctionPlayerUntilDay: expDay,
+      nextPrng: rAiDec.nextState,
+      log: {
+        type: 'danger',
+        ar: `عقوبة مجلس المافيا! أصدر العرّاب ${gfRival.nameAr} قرارًا بإهدار حمايتك لـ ${dur} أيام — كل العائلات تملك مبررًا شرعيًا لضربك!`,
+        en: `COMMISSION SANCTION! Godfather ${gfRival.nameEn} placed a ${dur}-day Commission Sanction on YOU — rival Dons now have full Casus Belli!`,
+      },
+    };
+  }
+
+  const cityObj = CITY_MAP[choice.cityId];
+  const commObj = COMMODITY_MAP[choice.commodityId];
   if (!cityObj || !commObj) {
-    return { council: nextCouncil, thirst: thirstIn, nextPrng: rAiDec.nextState, log: null };
+    return { ...empty, nextPrng: rAiDec.nextState };
   }
 
   const aiDecree: ActiveCouncilDecree = {
@@ -703,8 +859,8 @@ function maybeIssueHostileAiEmbargo(params: {
     issuedBy: gfRival.id,
     issuedDay: state.day,
     expiresDay: state.day + COUNCIL_V2_CONFIG.decrees.market_embargo.durationDays,
-    cityId: targetCityId,
-    commodityId: targetCommId,
+    cityId: choice.cityId,
+    commodityId: choice.commodityId,
     titleAr: `حظر سوق (${commObj.nameAr} في ${cityObj.nameAr})`,
     titleEn: `Market Embargo (${commObj.nameEn} in ${cityObj.nameEn})`,
   };
@@ -714,7 +870,10 @@ function maybeIssueHostileAiEmbargo(params: {
       activeDecrees: [...liveDecrees, aiDecree],
       decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
     },
-    thirst: adjustCityThirst(thirstIn, targetCityId, targetCommId, c.aiDecreeThirstSpike),
+    thirst: adjustCityThirst(thirstIn, choice.cityId, choice.commodityId, c.aiDecreeThirstSpike),
+    heatDelta: 0,
+    wpDelta: 0,
+    sanctionPlayerUntilDay: 0,
     nextPrng: rAiDec.nextState,
     log: {
       type: 'rival',
@@ -735,6 +894,8 @@ export function processRivalsAndCouncilTurn(
   nextPrng: number;
   dirtyCashDelta: number;
   heatDelta: number;
+  wpDelta: number;
+  sanctionPlayerUntilDay: number;
   logs: CouncilLog[];
 } {
   const c = COUNCIL_CONSTANTS;
@@ -743,6 +904,8 @@ export function processRivalsAndCouncilTurn(
   let nextThirst = state.thirst || {};
   let dirtyCashDelta = 0;
   let heatDelta = 0;
+  let wpDelta = 0;
+  let sanctionPlayerUntilDay = 0;
   const logs: CouncilLog[] = [];
   const mm = DIFFICULTY_MARKET_MAKER_MULT[state.difficulty || 'medium'] ?? 1.0;
 
@@ -782,6 +945,7 @@ export function processRivalsAndCouncilTurn(
     nextSaturation = step.saturation;
     nextThirst = step.thirst;
     heatDelta += step.heatDelta;
+    wpDelta += step.wpDelta;
     rng = step.nextPrng;
     logs.push(...step.logs);
   }
@@ -819,6 +983,9 @@ export function processRivalsAndCouncilTurn(
   });
   nextCouncil = aiDecRes.council;
   nextThirst = aiDecRes.thirst;
+  heatDelta += aiDecRes.heatDelta;
+  wpDelta += aiDecRes.wpDelta;
+  sanctionPlayerUntilDay = Math.max(sanctionPlayerUntilDay, aiDecRes.sanctionPlayerUntilDay);
   rng = aiDecRes.nextPrng;
   if (aiDecRes.log) logs.push(aiDecRes.log);
 
@@ -872,6 +1039,8 @@ export function processRivalsAndCouncilTurn(
     nextPrng: rng,
     dirtyCashDelta,
     heatDelta,
+    wpDelta,
+    sanctionPlayerUntilDay,
     logs,
   };
 }
@@ -879,17 +1048,30 @@ export function processRivalsAndCouncilTurn(
 function pickBotVoteTarget(
   voter: CouncilRival,
   candidates: { id: string; isHuman: boolean; score: number }[],
-  rngState: number
+  rngState: number,
+  coalition?: { championId: string | null; boost: number }
 ): { targetId: string; nextPrng: number } {
   const c = COUNCIL_CONSTANTS;
+  const isAntiPlayerCoalitionVoter =
+    Boolean(coalition?.championId) &&
+    (coalition?.boost ?? 1) > 1.0 &&
+    (voter.relation <= -20 || Boolean(voter.betrayedByPlayer));
   const weighted = candidates.map((cand) => {
     let w = Math.max(2, cand.score);
     if (cand.id === voter.id) {
-      w *= c.botSelfVoteWeightMult;
+      w *= isAntiPlayerCoalitionVoter && cand.id !== coalition?.championId ? 0.85 : c.botSelfVoteWeightMult;
     } else if (cand.isHuman) {
-      if (voter.relation < c.botHostileRelCutoff) w *= c.botHostileHumanWeightMult;
-      else if (voter.relation >= c.botFriendlyRelCutoff) w *= c.botFriendlyHumanWeightMult;
-      else w *= c.botNeutralHumanWeightMult;
+      if (voter.betrayedByPlayer || voter.relation < c.botHostileRelCutoff) {
+        w *= voter.betrayedByPlayer ? 0.03 : c.botHostileHumanWeightMult;
+      } else if (voter.relation >= c.botFriendlyRelCutoff) {
+        w *= c.botFriendlyHumanWeightMult;
+      } else {
+        w *= c.botNeutralHumanWeightMult;
+      }
+    }
+    // v4.1.0 Anti-Snowball Coalition: hostile Dons unite behind one strong AI Champion instead of splitting votes!
+    if (isAntiPlayerCoalitionVoter && cand.id === coalition?.championId) {
+      w *= coalition!.boost;
     }
     return { id: cand.id, weight: w };
   });
@@ -942,11 +1124,15 @@ export function castElectionVote(state: GameState, candidateId: string): GameSta
   const playerChoice = candidates.find((cand) => cand.id === candidateId) || candidates[0];
   playerChoice.votes += 1;
 
+  const aiProf = getDonAiProfile(state.difficulty);
+  const coalitionChampionId = selectCoalitionChampion(candidates);
+  const coalitionCtx = { championId: coalitionChampionId, boost: aiProf.coalitionBoost };
+
   const nextRivals = state.rivals.map((voter) => {
-    if (voter.bribedForElection || voter.relation >= c.voteFriendlyAutoSupportRel) {
+    if (voter.bribedForElection || (voter.relation >= c.voteFriendlyAutoSupportRel && !voter.betrayedByPlayer)) {
       candidates[0].votes += 1;
     } else {
-      const pick = pickBotVoteTarget(voter, candidates, rng);
+      const pick = pickBotVoteTarget(voter, candidates, rng, coalitionCtx);
       rng = pick.nextPrng;
       const chosen = candidates.find((cand) => cand.id === pick.targetId);
       if (chosen) chosen.votes += 1;
@@ -1122,7 +1308,10 @@ export function lobbyRival(
     return state;
   }
 
-  const cost = getEffectiveLobbyCost(rival.netWorth, state, actorId);
+  const cost = getEffectiveLobbyCost(rival.netWorth, state, actorId, {
+    betrayedByPlayer: rival.betrayedByPlayer,
+    relation: rival.relation,
+  });
   const paid = spendCouncilCash(state, cost, false);
   if (!paid) return state;
 

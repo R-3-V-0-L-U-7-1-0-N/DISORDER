@@ -751,6 +751,27 @@ function applyWorldPoliticsStage(
         }
       : {}),
   };
+  if (councilRes.wpDelta > 0) {
+    current = addWantedPoints(current, councilRes.wpDelta, {
+      identifyOnAdd: false,
+      frontCoverApplies: true,
+      godfatherApplies: false,
+      actorId,
+      agency: 'fbi',
+    });
+  }
+  if (councilRes.sanctionPlayerUntilDay > current.day && current.warfare) {
+    current = {
+      ...current,
+      warfare: {
+        ...current.warfare,
+        sanctionedUntilDay: Math.max(
+          safeNonNeg(current.warfare.sanctionedUntilDay),
+          councilRes.sanctionPlayerUntilDay
+        ),
+      },
+    };
+  }
   for (const l of councilRes.logs) {
     current = appendLog(current, l.type, l.ar, l.en);
   }

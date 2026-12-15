@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.0.2',
+    version: 'v4.1.0',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ترقية ذكاء الدونز الاستراتيجي (Utility AI) وإعادة توازن قوة المافيا والقانون الشاملة',
+    titleEn: 'Strategic Don Utility AI & Grand Mafia/Law Power Rebalance Across All 4 Difficulties',
+    summaryAr:
+      'إصلاح منحنى القوة المقلوب في المرحلة المتأخرة بالكامل عبر محرك ذكاء استراتيجي جديد للدونز (donStrategyAI) متدرج عبر Easy/Medium/Hard/Legendary، مع سباق تسلّح مطاطي، توسّع مصانع وحاميات استباقية، تحالفات انتخابية ضد المتصدر، مراسيم عرّاب ذكية، وقوة تدخل فيدرالي ومحاكم وشبكة جواسيس متدرجة الصعوبة.',
+    summaryEn:
+      'Eliminates the late-game inverted difficulty curve by introducing a 4-tier Strategic Don Utility AI (targeted market sniping, multi-facility expansion & Tier 1–4 upgrades, proactive garrisons, AI-vs-AI vassal patronage, anti-snowball election coalitions, multi-decree AI Godfather & shadow warfare) alongside Joint Federal Task Force FBI scaling, difficulty-aware trials, Hard/Legendary Ghost Cap breakthrough, and dynamic Mole exposure.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'محرك ذكاء الدونز الاستراتيجي (Utility AI): الدونز الآن يقرؤون العطش والتشبع، يقنصون بضاعتك في مدينتك عند العداء، يبنون 2–4 مصانع ويرقّونها (Tier 1→4) ويعززون حامياتهم، يتكتلون خلف مرشح واحد في الانتخابات، ويرعون عصابات صاعدة (AI vs AI).',
+        en: 'Strategic Don Utility AI: Dons read market thirst/saturation, execute targeted margin snipes against hostile players, expand to 2–4 facilities (Tier 1–4) with proactive garrisons, rally behind a single Coalition Champion in elections, and sponsor Rising Crews.',
+      },
+      {
+        kind: 'feature',
+        ar: 'عرّاب ذكي وحرب ظل غير متكافئة: العرّاب المعادي يختار المرسوم الأذكى (Pax Mafiosa عند الضعف، بلاغ FBI عند ارتفاع حرارتك، عقوبة المجلس، أو حظر السوق)، بينما تلعب شخصيات الـ Ghost وSnitch حرب ظل لتسريب ملفاتك عند تفوقك العسكري.',
+        en: 'Multi-Decree AI Godfather & Shadow Warfare: Hostile AI Godfathers choose dynamically between Pax Mafiosa, Federal Tip-Offs, Commission Sanctions, and Targeted Embargoes, while outgunned Ghost/Snitch Dons wage asymmetric intel warfare.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'توازن القانون في المرحلة المتأخرة: تفعيل قوة التدخل الفيدرالي (Joint Federal Task Force) ضد جيوش الـ SpecOps، وربط المحاكم والكفالات والرشاوى وانكشاف الجواسيس وكسر غطاء الشبح (Ghost Cap) بمستوى الصعوبة مع تخفيف الأسبوع الأول على Legendary عند الفقر.',
+        en: 'Late-Game Law Enforcement Parity: Added Joint Federal Task Force scaling for FBI raids, dynamic wealth/difficulty scaling for trials, bail, decrees, lobbying & betrayal memory, Hard/Legendary Ghost Cap breakthrough, and difficulty-scaled Mole exposure.',
+      },
+    ],
+  },
+  {
+    version: 'v4.0.2',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إلغاء قصّ التوهّج المستطيل نهائيًا وتوحيد حجم اسم الزعيم على PC والموبايل',
     titleEn: '100% Unboxed Glows (Zero Rectangular Clipping) & Unified PC/Mobile Character Name Sizing',
     summaryAr:

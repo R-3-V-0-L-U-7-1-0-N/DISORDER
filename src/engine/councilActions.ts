@@ -11,7 +11,8 @@ import { COUNCIL_CONSTANTS, appendCouncilLog, spendCouncilCash } from './council
 import { adjustCityThirst } from './economy';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
-import { clamp, isActionCrisisLocked, roundTo, safeNonNeg } from './mathGuards';
+import { getNetWorth } from './market';
+import { clamp, getDifficultyConfig, isActionCrisisLocked, roundTo, safeNonNeg } from './mathGuards';
 import { awardReputation } from './reputation';
 import {
   ActiveCouncilDecree,
@@ -63,9 +64,29 @@ function applyMarketTaxDecree(state: GameState, myActorId: string, nextCooldown:
   );
 }
 
+export function getEffectiveGodfatherDecreeCost(
+  state: GameState,
+  decree: 'bribe_precinct' | 'fbi_tipoff',
+  actorId: string = 'player'
+): number {
+  const c = COUNCIL_CONSTANTS;
+  const diff = getDifficultyConfig(state.difficulty);
+  const playerNw = getNetWorth(state, actorId);
+  const base = decree === 'bribe_precinct' ? c.bribePrecinctCost : c.fbiTipoffCost;
+  const wealthSurcharge =
+    playerNw > 500_000
+      ? Math.min(
+          decree === 'bribe_precinct' ? 120_000 : 160_000,
+          Math.round((playerNw - 500_000) * (decree === 'bribe_precinct' ? 0.008 : 0.01))
+        )
+      : 0;
+  return Math.round((base + wealthSurcharge) * diff.bribeCostMult);
+}
+
 function applyBribePrecinctDecree(state: GameState, myActorId: string, nextCooldown: number): GameState {
   const c = COUNCIL_CONSTANTS;
-  const paid = spendCouncilCash(state, c.bribePrecinctCost, true);
+  const cost = getEffectiveGodfatherDecreeCost(state, 'bribe_precinct', myActorId);
+  const paid = spendCouncilCash(state, cost, true);
   if (!paid) return state;
 
   const heatFloor = getPlayerHeatFloor(paid, myActorId);
@@ -86,14 +107,14 @@ function applyBribePrecinctDecree(state: GameState, myActorId: string, nextCoold
       category: 'empire',
       kind: 'decree_bribe',
       cityId: state.cityId,
-      cashDelta: -c.bribePrecinctCost,
+      cashDelta: -cost,
       titleAr: 'مرسوم العرّاب: رشوة قسم الشرطة',
       titleEn: 'Godfather Decree: Bribe Precinct',
       detailAr: 'خفض الـ Heat فورًا بنسبة -25%',
       detailEn: 'Instantly cooled Heat by -25%',
       severity: 'positive',
     },
-    { totalFinesAndBribes: c.bribePrecinctCost }
+    { totalFinesAndBribes: cost }
   );
 }
 
@@ -153,7 +174,8 @@ function applyFbiTipoffDecree(
   if (!target) return state;
 
   const c = COUNCIL_CONSTANTS;
-  const paid = spendCouncilCash(state, c.fbiTipoffCost, true);
+  const cost = getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId);
+  const paid = spendCouncilCash(state, cost, true);
   if (!paid) return state;
 
   let nextThirst = paid.thirst || {};
@@ -168,6 +190,7 @@ function applyFbiTipoffDecree(
           netWorth: Math.max(c.fbiTipoffMinNetWorth, Math.round(safeNonNeg(r.netWorth) * c.fbiTipoffWealthRetention)),
           relation: -100,
           bribedForElection: false,
+          betrayedByPlayer: true,
           disruptedDaysLeft: c.fbiTipoffDisruptDays,
           lastActionAr: 'تعرّض لمداهمة FBI وتوقفت قوافله 5 أيام!',
           lastActionEn: 'Hit by an FBI raid — supply convoys halted for 5 days!',
@@ -188,6 +211,7 @@ function applyFbiTipoffDecree(
                 cash: Math.max(c.fbiTipoffMinCash, Math.round(safeNonNeg(donTarget.cash) * c.fbiTipoffWealthRetention)),
                 relation: -100,
                 bribedForElection: false,
+                betrayedByPlayer: true,
                 disruptedDaysLeft: c.fbiTipoffDisruptDays,
               },
             }
@@ -230,14 +254,14 @@ function applyFbiTipoffDecree(
       category: 'empire',
       kind: 'decree_fbi',
       cityId: target.cityId,
-      cashDelta: -c.fbiTipoffCost,
+      cashDelta: -cost,
       titleAr: `مرسوم العرّاب: ضربة FBI ضد ${target.nameAr}`,
       titleEn: `Godfather Decree: FBI Strike on ${target.nameEn}`,
       detailAr: '-18% من ثروته وتعطيل قوافله 5 أيام',
       detailEn: '-18% net worth & 5d supply halt',
       severity: 'warn',
     },
-    { totalFinesAndBribes: c.fbiTipoffCost }
+    { totalFinesAndBribes: cost }
   );
 }
 

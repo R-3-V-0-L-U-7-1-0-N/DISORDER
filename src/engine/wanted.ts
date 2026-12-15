@@ -124,6 +124,14 @@ export const WANTED_CONFIG = {
   pagerLogCap: 60,
 } as const;
 
+export function getMoleDifficultyMult(difficulty?: GameState['difficulty']): number {
+  const id = getDifficultyConfig(difficulty).id;
+  if (id === 'easy') return 0.85;
+  if (id === 'hard') return 1.25;
+  if (id === 'legendary') return 1.5;
+  return 1.0;
+}
+
 export const MOLE_NETWORK_CONFIG = {
   initialExposure: 12,
   dailyPassiveExposureDecay: 2,
@@ -794,18 +802,24 @@ export function processDailyWantedTick(
     let lastReportAr = rawMole.lastReportAr;
     let lastReportEn = rawMole.lastReportEn;
 
-    // Gentle passive exposure cool-down on quiet days
+    const moleDiffMult = getMoleDifficultyMult(state.difficulty);
+    // Gentle passive exposure cool-down on quiet days (slower Internal Affairs amnesia on Hard/Legendary)
     if (exposure > 0 && lastReportDay < state.day) {
-      exposure = Math.max(0, exposure - MOLE_NETWORK_CONFIG.dailyPassiveExposureDecay);
+      const decayAmt =
+        diff.id === 'hard' || diff.id === 'legendary'
+          ? Math.max(1, MOLE_NETWORK_CONFIG.dailyPassiveExposureDecay - 1)
+          : MOLE_NETWORK_CONFIG.dailyPassiveExposureDecay;
+      exposure = Math.max(0, exposure - decayAmt);
     }
 
     // Internal Affairs Burn Check ONLY when exposure >= 80% (pure deterministic hash -> zero PRNG drift)
     if (exposure >= MOLE_NETWORK_CONFIG.burnRiskThreshold) {
       const excess = exposure - MOLE_NETWORK_CONFIG.burnRiskThreshold;
       const burnProb = clamp(
-        MOLE_NETWORK_CONFIG.burnCheckBaseProb + excess * MOLE_NETWORK_CONFIG.burnCheckPerExcessPoint,
+        (MOLE_NETWORK_CONFIG.burnCheckBaseProb + excess * MOLE_NETWORK_CONFIG.burnCheckPerExcessPoint) *
+          moleDiffMult,
         0.1,
-        0.75
+        0.85
       );
       const rollFloat =
         (hashMoleKey(`burn:${state.seed}:${state.day}:${rawMole.agency}`) % 10_000) / 10_000;
@@ -921,12 +935,13 @@ export function recordMoleIntercept(
 
   const target = w.compromisedOfficials[idx];
   const cfg = LAW_AGENCY_MAP[agency];
-  const expGain =
+  const baseExpGain =
     kind === 'raid'
       ? MOLE_NETWORK_CONFIG.interceptExposureGainRaid
       : kind === 'customs'
       ? MOLE_NETWORK_CONFIG.interceptExposureGainCustoms
       : MOLE_NETWORK_CONFIG.interceptExposureGainTrial;
+  const expGain = Math.max(4, Math.round(baseExpGain * getMoleDifficultyMult(state.difficulty)));
   const nextExposure = clamp(
     Math.round(safeNonNeg(target.exposure, MOLE_NETWORK_CONFIG.initialExposure) + expGain),
     0,
