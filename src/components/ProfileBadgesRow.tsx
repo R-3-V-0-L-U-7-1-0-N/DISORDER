@@ -26,7 +26,7 @@ import {
 import {
   BADGE_MAP,
   BadgeIconId,
-  MAX_EQUIPPED_BADGES,
+  MAX_EQUIPPED_BADGES_PREMIUM,
   ProfileBadgeItem,
 } from '../data/profileCatalog';
 import { Lang } from '../engine/types';
@@ -36,6 +36,7 @@ interface ProfileBadgesRowProps {
   lang: Lang;
   size?: 'xs' | 'sm' | 'md';
   maxVisible?: number;
+  showOverflowCount?: boolean;
   className?: string;
 }
 
@@ -93,14 +94,16 @@ export const ProfileBadgesRow: React.FC<ProfileBadgesRowProps> = ({
   badgeIds,
   lang,
   size = 'sm',
-  maxVisible = MAX_EQUIPPED_BADGES,
+  maxVisible = MAX_EQUIPPED_BADGES_PREMIUM,
+  showOverflowCount = false,
   className = '',
 }) => {
   const isAr = lang === 'ar';
-  const items: ProfileBadgeItem[] = (badgeIds || [])
+  const allItems: ProfileBadgeItem[] = (badgeIds || [])
     .map((id) => BADGE_MAP[id])
-    .filter((b): b is ProfileBadgeItem => Boolean(b))
-    .slice(0, maxVisible);
+    .filter((b): b is ProfileBadgeItem => Boolean(b));
+  const items = allItems.slice(0, maxVisible);
+  const hiddenCount = Math.max(0, allItems.length - items.length);
 
   if (items.length === 0) return null;
 
@@ -127,6 +130,11 @@ export const ProfileBadgesRow: React.FC<ProfileBadgesRowProps> = ({
           <span>{isAr ? badge.labelAr : badge.labelEn}</span>
         </span>
       ))}
+      {showOverflowCount && hiddenCount > 0 && (
+        <span className="inline-flex items-center font-mono font-bold text-[9px] px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 text-zinc-300 leading-none">
+          +{hiddenCount}
+        </span>
+      )}
     </div>
   );
 };

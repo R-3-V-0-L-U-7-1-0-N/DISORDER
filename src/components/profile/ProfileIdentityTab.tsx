@@ -4,18 +4,21 @@ import {
   ACHIEVEMENT_MAP,
   AVATAR_CATEGORIES,
   AvatarCategory,
+  BADGE_SLOTS_UPGRADE_PRICE,
   BADGE_TIER_FILTERS,
   BadgeTier,
   COSMETIC_TIER_FILTERS,
   CosmeticTier,
-  MAX_EQUIPPED_BADGES,
+  MAX_EQUIPPED_BADGES_PREMIUM,
   PROFILE_AVATARS,
   PROFILE_BADGES,
   PROFILE_FRAMES,
   PROFILE_NAME_STYLES,
   PROFILE_TITLES,
   TITLE_MAP,
+  getMaxEquippedBadges,
   hasAdminAccess,
+  hasExpandedBadgeSlots,
   isBadgeUnlocked,
   isCosmeticUnlocked,
   isNameStyleUnlocked,
@@ -62,6 +65,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [badgeFilter, setBadgeFilter] = useState<'all' | BadgeTier>('all');
 
   const isAdmin = hasAdminAccess(profile.entitlements);
+  const has6BadgeSlots = hasExpandedBadgeSlots(profile.entitlements);
+  const maxBadgeSlots = getMaxEquippedBadges(profile.entitlements);
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const displayedAvatarId = previewAvatarId || profile.avatarId;
   const displayedFrameId = previewFrameId || profile.frameId;
@@ -70,7 +75,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
   const equippedBadgeIds = profile.badgeIds || [];
   const displayedBadgeIds = previewBadgeId
-    ? Array.from(new Set([previewBadgeId, ...equippedBadgeIds])).slice(0, MAX_EQUIPPED_BADGES)
+    ? Array.from(new Set([previewBadgeId, ...equippedBadgeIds])).slice(0, maxBadgeSlots)
     : equippedBadgeIds;
 
   const isPreviewingAny = Boolean(
@@ -99,8 +104,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
       const cur = prev.badgeIds || [];
       const nextBadges = cur.includes(badgeId)
         ? cur.filter((id) => id !== badgeId)
-        : cur.length >= MAX_EQUIPPED_BADGES
-        ? [...cur.slice(1), badgeId]
+        : cur.length >= maxBadgeSlots
+        ? [...cur.slice(cur.length - maxBadgeSlots + 1), badgeId]
         : [...cur, badgeId];
       return {
         ...prev,
@@ -151,10 +156,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="font-display font-black text-lg truncate">
+                <div className="font-display font-black min-w-0 max-w-full">
                   <StyledCharacterName
                     name={sanitizeCharacterName(charNameInput)}
                     styleId={displayedNameStyleId}
+                    autoFit={true}
+                    maxFontPx={20}
+                    minFontPx={11}
+                    autoFitWidthPx={240}
                   />
                 </div>
                 {isAdmin && (
@@ -587,10 +596,15 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="min-h-[34px] flex items-center text-base sm:text-lg overflow-hidden">
+                <div className="min-h-[36px] w-full flex items-center overflow-hidden">
                   <StyledCharacterName
                     name={sanitizeCharacterName(charNameInput)}
                     styleId={st.id}
+                    autoFit={true}
+                    maxFontPx={17}
+                    minFontPx={10}
+                    autoFitWidthPx={195}
+                    className="w-full"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06] text-[10px]">
@@ -624,7 +638,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
       </div>
 
-      {/* Profile Badges Gallery (24 Lore-Accurate Official, Earned & Premium Badges — Equip up to 3) */}
+      {/* Profile Badges Gallery (24 Lore-Accurate Official, Earned & Premium Badges — 3 Free / 6 Premium) */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -633,10 +647,47 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 ? `شارات البروفايل (${PROFILE_BADGES.length} شارة)`
                 : `Profile Badges (${PROFILE_BADGES.length})`}
             </h3>
-            <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+            <span
+              data-badge-slot-counter="true"
+              className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full"
+            >
               {isAr
-                ? `مُفعّل ${equippedBadgeIds.length}/${MAX_EQUIPPED_BADGES}`
-                : `Equipped ${equippedBadgeIds.length}/${MAX_EQUIPPED_BADGES}`}
+                ? `مُفعّل ${equippedBadgeIds.length}/${maxBadgeSlots}`
+                : `Equipped ${equippedBadgeIds.length}/${maxBadgeSlots}`}
+            </span>
+            <span
+              data-badge-slots-upgrade={has6BadgeSlots ? 'unlocked' : 'locked'}
+              title={
+                has6BadgeSlots
+                  ? isAr
+                    ? `توسعة الشارات مفعّلة: يمكنك تثبيت حتى ${MAX_EQUIPPED_BADGES_PREMIUM} شارات في وقت واحد`
+                    : `Badge Expansion active: equip up to ${MAX_EQUIPPED_BADGES_PREMIUM} badges simultaneously`
+                  : isAr
+                  ? `ترقية Premium تضاعف خانات الشارات من 3 إلى ${MAX_EQUIPPED_BADGES_PREMIUM} شارات في ملفك (${BADGE_SLOTS_UPGRADE_PRICE})`
+                  : `Premium upgrade doubles your equipped badge slots from 3 to ${MAX_EQUIPPED_BADGES_PREMIUM} (${BADGE_SLOTS_UPGRADE_PRICE})`
+              }
+              className={`inline-flex items-center gap-1 text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                has6BadgeSlots
+                  ? isAdmin
+                    ? 'bg-rose-950/70 border-rose-400/60 text-rose-200'
+                    : 'bg-emerald-950/70 border-emerald-400/55 text-emerald-200'
+                  : 'bg-amber-950/60 border-amber-400/50 text-amber-200'
+              }`}
+            >
+              <Crown className="w-2.5 h-2.5 text-amber-300 shrink-0" />
+              <span>
+                {has6BadgeSlots
+                  ? isAdmin
+                    ? isAr
+                      ? `ADMIN • ${MAX_EQUIPPED_BADGES_PREMIUM} خانات`
+                      : `ADMIN • ${MAX_EQUIPPED_BADGES_PREMIUM} SLOTS`
+                    : isAr
+                    ? `PREMIUM • ${MAX_EQUIPPED_BADGES_PREMIUM} خانات مفعّلة`
+                    : `PREMIUM • ${MAX_EQUIPPED_BADGES_PREMIUM} SLOTS`
+                  : isAr
+                  ? `ترقية +3 خانات (الحد ${MAX_EQUIPPED_BADGES_PREMIUM}) • ${BADGE_SLOTS_UPGRADE_PRICE}`
+                  : `+3 Slots (Max ${MAX_EQUIPPED_BADGES_PREMIUM}) • ${BADGE_SLOTS_UPGRADE_PRICE}`}
+              </span>
             </span>
           </div>
           <div className="flex flex-wrap gap-1" data-badge-tier-filters="true">

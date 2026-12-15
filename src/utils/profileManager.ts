@@ -4,10 +4,10 @@ import {
   BADGE_MAP,
   FRAME_MAP,
   LEGACY_NAME_STYLE_ALIASES,
-  MAX_EQUIPPED_BADGES,
   NAME_STYLE_MAP,
   PROFILE_ACHIEVEMENTS,
   TITLE_MAP,
+  getMaxEquippedBadges,
   hasAdminAccess,
   isBadgeUnlocked,
   isCosmeticUnlocked,
@@ -89,7 +89,7 @@ export interface PlayerProfileState {
   frameId: string;
   /** Premium artistic typography style for the Boss Character Name. */
   nameStyleId: string;
-  /** Up to 3 equipped profile badges (Official, Earned, or Premium). */
+  /** Equipped profile badges (up to 3 Free, or up to 6 with Premium Badge Slots Upgrade / ADMIN). */
   badgeIds: string[];
   /** Server-authoritative IAP / Admin SKUs cached locally for offline play. */
   entitlements: string[];
@@ -337,7 +337,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
         return Boolean(def && isBadgeUnlocked(def, unlockedAchievements, entitlements));
       })
     )
-  ).slice(0, MAX_EQUIPPED_BADGES);
+  ).slice(0, getMaxEquippedBadges(entitlements));
   const badgeIds =
     !hasExplicitBadges && validBadges.length === 0 && hasAdminAccess(entitlements)
       ? ['admin']

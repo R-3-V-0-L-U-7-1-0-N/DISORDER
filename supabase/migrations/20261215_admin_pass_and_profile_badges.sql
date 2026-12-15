@@ -221,4 +221,6 @@ grant execute on function public.admin_grant_admin_pass_by_username(text) to ser
 --   bl_badge_early_syndicate -> OG SYNDICATE badge
 --   bl_badge_vip             -> VIP Premium badge
 --   bl_badge_high_roller     -> HIGH ROLLER Premium badge
+--   bl_badge_black_diamond   -> BLACK DIAMOND Premium badge
+--   bl_badge_slots_6         -> Premium Upgrade: Expand max equipped badges from 3 to 6
 -- ============================================================================

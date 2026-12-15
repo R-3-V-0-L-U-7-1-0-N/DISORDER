@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.8.2',
+    version: 'v3.8.3',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ترقية 6 شارات Premium، التحجيم التلقائي لخط اسم الزعيم، وإصلاح قصّ LEGENDARY على الديسكتوب',
+    titleEn: '6-Slot Premium Badge Expansion, Auto-Fit Character Name Scaling & Unclipped Desktop HUD',
+    summaryAr:
+      'إضافة ترقية Premium ترفع الحد الأقصى للشارات المثبتة من 3 إلى 6 شارات (مفتوحة تلقائيًا لحساب ADMIN)، وبناء آلية تحجيم تلقائي ذكية لخط اسم الزعيم (Auto Font-Size Scaling) تمنع قصّ الأسماء الطويلة داخل كارت البروفايل، مع إعادة موازنة شريط الديسكتوب لإظهار زر LEGENDARY كاملًا بلا قصّ.',
+    summaryEn:
+      'Adds a Premium 6-Slot Badge Expansion upgrade (automatically active for ADMIN), builds dual-layer Auto Font-Size Scaling so long or decorative Character Names always fit cleanly inside their frame without ellipsis truncation, and rebalances the Desktop TopBar so LEGENDARY never clips.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'ترقية Premium لـ 6 شارات (bl_badge_slots_6): مضاعفة خانات الشارات المثبتة من 3 إلى 6 شارات مع شارة ترقية واضحة في معرض الشارات وحماية خادمية كاملة (مفتوحة تلقائيًا لـ ADMIN).',
+        en: '6-Slot Premium Badge Expansion (bl_badge_slots_6): Doubles equipped badge slots from 3 to 6 with server-authoritative verification (auto-unlocked for ADMIN & Premium Pass holders).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'التحجيم التلقائي الذكي لخط اسم الزعيم (Auto Font-Size Scaling): قياس فعلي فوري لعرض النص بعد تحميل الخطوط وتصغير حجم الخط تلقائيًا ليتناسب بدقة داخل مربع الآفاتار في الديسكتوب والموبايل والبروفايل بدون قصّ (REVOLU...).',
+        en: 'Smart Auto-Fit Character Name Scaling: Measures live rendered text width after font load and smoothly scales font-size to fit cleanly inside TopBar portrait cards and Profile headers without ellipsis clipping.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح قصّ شارة LEGENDARY على الديسكتوب: إزالة overflow-hidden وموازنة أزرار الصف الأول في TopBar وتوسيع مربع البروفايل لتظهر LEGENDARY كاملة وبوضوح على جميع مقاسات الشاشات.',
+        en: 'Unclipped Desktop LEGENDARY Badge: Removed clipping overflow on Tier 1 identity strip and rebalanced action button density so LEGENDARY stays 100% readable across 1024px–4K viewports.',
+      },
+    ],
+  },
+  {
+    version: 'v3.8.2',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إعادة إضاءة الـ LED Neon الخارجية الحقيقية للإطارات و12 خطًا وتصميمًا فنيًا فريدًا لاسم الزعيم',
     titleEn: 'True Outer-Only LED Neon Frame Halos & 12 Bespoke Premium Character Name Fonts',
     summaryAr:

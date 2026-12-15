@@ -73,6 +73,8 @@ export interface ProfileNameStyleItem {
   textTransform?: 'none' | 'uppercase';
   /** Optical size multiplier so calligraphic & gothic fonts read at balanced weight. */
   scaleEm?: number;
+  /** Relative horizontal advance width factor (1.0 = normal, >1.0 = wide display font) for auto-fit scaling. */
+  widthFactor?: number;
   /** Real multi-layer CSS text-shadow (3D extrusion, chiseled relief, chromatic split). */
   textShadow?: string;
   /** Optional structural CSS classes (stroke, slant, subtle metallic sheen). */
@@ -86,7 +88,10 @@ export type AvatarCategory = 'noir' | 'predators' | 'wealth' | 'personas' | 'rel
 
 /** Server-authoritative entitlement SKU granting full Admin status & unlocking all cosmetics/badges. */
 export const ADMIN_PASS_SKU = 'bl_admin_pass' as const;
+export const BADGE_SLOTS_UPGRADE_SKU = 'bl_badge_slots_6' as const;
+export const BADGE_SLOTS_UPGRADE_PRICE = '$1.99' as const;
 export const MAX_EQUIPPED_BADGES = 3 as const;
+export const MAX_EQUIPPED_BADGES_PREMIUM = 6 as const;
 
 export interface ProfileBadgeItem {
   id: string;
@@ -1601,6 +1606,7 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
 export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   {
     id: 'classic_noir',
+    widthFactor: 1.0,
     tier: 'free',
     nameAr: 'نوير كلاسيكي',
     nameEn: 'Classic Noir',
@@ -1615,6 +1621,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'godfather_gothic',
+    widthFactor: 1.05,
     tier: 'premium',
     nameAr: 'قوطي العرّاب',
     nameEn: 'Godfather Gothic',
@@ -1635,6 +1642,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'imperial_roman',
+    widthFactor: 1.28,
     tier: 'premium',
     nameAr: 'نقش إمبراطوري',
     nameEn: 'Imperial Crest',
@@ -1655,6 +1663,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'velvet_signature',
+    widthFactor: 0.92,
     tier: 'premium',
     nameAr: 'توقيع الدون',
     nameEn: "Don's Signature",
@@ -1675,6 +1684,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'art_deco_marquee',
+    widthFactor: 1.32,
     tier: 'premium',
     nameAr: 'آرت ديكو 1920',
     nameEn: 'Art Deco 1920',
@@ -1696,6 +1706,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'cartel_stencil',
+    widthFactor: 1.18,
     tier: 'premium',
     nameAr: 'ستنسل الكارتيل',
     nameEn: 'Cartel Stencil',
@@ -1716,6 +1727,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'bullion_3d',
+    widthFactor: 1.24,
     tier: 'premium',
     nameAr: 'مجسّم 3D ذهبي',
     nameEn: '3D Bullion Block',
@@ -1735,6 +1747,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'cyber_chrome',
+    widthFactor: 1.26,
     tier: 'premium',
     nameAr: 'كروم سايبر',
     nameEn: 'Cyber Chrome',
@@ -1755,6 +1768,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'crimson_drip',
+    widthFactor: 1.38,
     tier: 'premium',
     nameAr: 'حبر الدم',
     nameEn: 'Crimson Infamy',
@@ -1774,6 +1788,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'street_tag',
+    widthFactor: 1.08,
     tier: 'premium',
     nameAr: 'توقيع الشارع',
     nameEn: 'Street Kingpin Tag',
@@ -1792,6 +1807,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'zurich_editorial',
+    widthFactor: 1.02,
     tier: 'premium',
     nameAr: 'نخبة زيورخ',
     nameEn: 'Zurich Editorial',
@@ -1813,6 +1829,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'syndicate_wide',
+    widthFactor: 1.34,
     tier: 'premium',
     nameAr: 'هندسة النقابة',
     nameEn: 'Syndicate Hollow',
@@ -1833,6 +1850,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'tactical_hud',
+    widthFactor: 1.14,
     tier: 'premium',
     nameAr: 'شفرة القيادة',
     nameEn: 'Command Cipher',
@@ -1881,6 +1899,33 @@ export function isNameStyleUnlocked(
   return Boolean(style.skuId && entitlements.includes(style.skuId));
 }
 
+export function computeAutoFitFontPx(
+  name: string,
+  style: ProfileNameStyleItem,
+  maxFontPx: number,
+  minFontPx: number,
+  boxWidthPx: number,
+  compact: boolean = false
+): number {
+  const clean = (name || '').trim();
+  if (!clean) return maxFontPx;
+  const charCount = Array.from(clean).length;
+  const isArabic = /[\u0600-\u06FF]/.test(clean);
+  const uppercaseBoost = !isArabic && style.textTransform === 'uppercase' ? 1.12 : 1.0;
+  const trackingBoost = !compact && style.letterSpacing ? 1.08 : 1.0;
+  const fontFactor = style.widthFactor ?? 1.0;
+  const baseCharRatio = isArabic ? 0.56 : 0.62;
+  const effectiveChars = Math.max(
+    1,
+    charCount * baseCharRatio * fontFactor * uppercaseBoost * trackingBoost
+  );
+  const ornamentReserve = !compact && style.ornament && style.ornament !== 'none' ? 22 : 2;
+  const usableWidth = Math.max(24, boxWidthPx - ornamentReserve);
+  const idealPx = usableWidth / effectiveChars;
+  const clamped = Math.max(minFontPx, Math.min(maxFontPx, idealPx));
+  return Math.round(clamped * 10) / 10;
+}
+
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(
   PROFILE_FRAMES.map((f) => [f.id, f])
 );
@@ -1891,6 +1936,19 @@ export const BADGE_MAP: Record<string, ProfileBadgeItem> = Object.fromEntries(
 
 export function hasAdminAccess(entitlements: readonly string[] | undefined): boolean {
   return Boolean(Array.isArray(entitlements) && entitlements.includes(ADMIN_PASS_SKU));
+}
+
+export function hasExpandedBadgeSlots(entitlements: readonly string[] | undefined): boolean {
+  if (!Array.isArray(entitlements)) return false;
+  return (
+    hasAdminAccess(entitlements) ||
+    entitlements.includes(BADGE_SLOTS_UPGRADE_SKU) ||
+    entitlements.includes('bl_premium_pass')
+  );
+}
+
+export function getMaxEquippedBadges(entitlements: readonly string[] | undefined): number {
+  return hasExpandedBadgeSlots(entitlements) ? MAX_EQUIPPED_BADGES_PREMIUM : MAX_EQUIPPED_BADGES;
 }
 
 export function getAchievementCosmeticRewards(

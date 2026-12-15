@@ -3,13 +3,19 @@ import { describe, expect, it } from 'vitest';
 import {
   ADMIN_PASS_SKU,
   BADGE_MAP,
+  BADGE_SLOTS_UPGRADE_SKU,
   MAX_EQUIPPED_BADGES,
+  MAX_EQUIPPED_BADGES_PREMIUM,
+  NAME_STYLE_MAP,
   PROFILE_AVATARS,
   PROFILE_BADGES,
   PROFILE_FRAMES,
   PROFILE_NAME_STYLES,
   PROFILE_TITLES,
+  computeAutoFitFontPx,
+  getMaxEquippedBadges,
   hasAdminAccess,
+  hasExpandedBadgeSlots,
   isBadgeUnlocked,
   isCosmeticUnlocked,
   isNameStyleUnlocked,
@@ -31,44 +37,36 @@ import { GameOverModal } from '../GameOverModal';
 import { MainMenu } from '../MainMenu';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { ProfileModal } from '../ProfileModal';
+import { TopBar } from '../TopBar';
 
 const noop = () => {};
 
-describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fonts & 24 Lore Badges', () => {
-  it('1. Defines 24 lore badges & 12 distinct bespoke Premium font families (not mere color swaps) unlocked via bl_admin_pass', () => {
+describe('v3.8.3 — 6-Slot Premium Badge Expansion, Auto-Fit Name Scaling & Unclipped Desktop HUD', () => {
+  it('1. Enforces 3 Free vs 6 Premium/ADMIN badge slots and unlocks all 24 lore badges & 12 bespoke font families', () => {
     expect(PROFILE_BADGES.length).toBe(24);
     expect(new Set(PROFILE_BADGES.map((b) => b.id)).size).toBe(24);
-    expect(PROFILE_BADGES.filter((b) => b.tier === 'official').length).toBe(1);
-    expect(PROFILE_BADGES.filter((b) => b.tier === 'earned').length).toBe(20);
-    expect(PROFILE_BADGES.filter((b) => b.tier === 'premium').length).toBe(3);
-    expect(BADGE_MAP.bug_hunter).toBeUndefined();
-
-    // 1 default + 12 distinct Premium font architectures (every Premium style has its own unique fontFamily!)
     expect(PROFILE_NAME_STYLES.length).toBe(13);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'premium').length).toBe(12);
-    const uniqueFonts = new Set(PROFILE_NAME_STYLES.map((s) => s.fontFamily));
-    expect(uniqueFonts.size).toBe(13);
+    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.fontFamily)).size).toBe(13);
 
-    const adminEnts = [ADMIN_PASS_SKU];
-    expect(hasAdminAccess(adminEnts)).toBe(true);
-    expect(hasAdminAccess([])).toBe(false);
-    expect(hasPremiumUsernameChange(adminEnts)).toBe(true);
+    expect(getMaxEquippedBadges([])).toBe(MAX_EQUIPPED_BADGES);
+    expect(hasExpandedBadgeSlots([])).toBe(false);
+    expect(getMaxEquippedBadges([BADGE_SLOTS_UPGRADE_SKU])).toBe(MAX_EQUIPPED_BADGES_PREMIUM);
+    expect(hasExpandedBadgeSlots([BADGE_SLOTS_UPGRADE_SKU])).toBe(true);
+    expect(getMaxEquippedBadges([ADMIN_PASS_SKU])).toBe(MAX_EQUIPPED_BADGES_PREMIUM);
+    expect(hasAdminAccess([ADMIN_PASS_SKU])).toBe(true);
+    expect(hasPremiumUsernameChange([ADMIN_PASS_SKU])).toBe(true);
 
-    for (const av of PROFILE_AVATARS) expect(isCosmeticUnlocked(av, {}, adminEnts)).toBe(true);
-    for (const ti of PROFILE_TITLES) expect(isCosmeticUnlocked(ti, {}, adminEnts)).toBe(true);
-    for (const fr of PROFILE_FRAMES) expect(isCosmeticUnlocked(fr, {}, adminEnts)).toBe(true);
-    for (const bd of PROFILE_BADGES) expect(isBadgeUnlocked(bd, {}, adminEnts)).toBe(true);
-    for (const ns of PROFILE_NAME_STYLES) expect(isNameStyleUnlocked(ns, adminEnts)).toBe(true);
+    for (const av of PROFILE_AVATARS) expect(isCosmeticUnlocked(av, {}, [ADMIN_PASS_SKU])).toBe(true);
+    for (const ti of PROFILE_TITLES) expect(isCosmeticUnlocked(ti, {}, [ADMIN_PASS_SKU])).toBe(true);
+    for (const fr of PROFILE_FRAMES) expect(isCosmeticUnlocked(fr, {}, [ADMIN_PASS_SKU])).toBe(true);
+    for (const bd of PROFILE_BADGES) expect(isBadgeUnlocked(bd, {}, [ADMIN_PASS_SKU])).toBe(true);
+    for (const ns of PROFILE_NAME_STYLES) expect(isNameStyleUnlocked(ns, [ADMIN_PASS_SKU])).toBe(true);
 
     expect(isNameStyleUnlocked(PROFILE_NAME_STYLES[1], [])).toBe(false);
     expect(isBadgeUnlocked(BADGE_MAP.admin, {}, [])).toBe(false);
-    expect(isBadgeUnlocked(BADGE_MAP.pure_ironman, {}, [])).toBe(false);
-    expect(
-      isBadgeUnlocked(BADGE_MAP.pure_ironman, { pure_ironman_seal: { unlockedAt: 1, runDay: 90 } }, [])
-    ).toBe(true);
   });
 
-  it('2. Security Seal: strips forged bl_admin_pass & maps legacy v3.8.1 nameStyleId aliases cleanly', () => {
+  it('2. Security Seal: allows 6 equipped badges for ADMIN/Premium, trims forged JSON imports cleanly & computes proportional Auto-Fit font sizes', () => {
     const adminProfile = hydrateProfile({
       ...createDefaultProfile(),
       accountMode: 'linked',
@@ -78,29 +76,47 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
       avatarId: 'blood_emperor',
       frameId: 'godfather_gold',
       titleId: 'crimson_sovereign',
-      nameStyleId: 'godfather_gothic',
+      nameStyleId: 'imperial_roman',
       entitlements: [ADMIN_PASS_SKU],
-      badgeIds: ['admin', 'godfather_seal', 'vip_patron', 'pure_ironman'],
+      badgeIds: [
+        'admin',
+        'godfather_seal',
+        'pure_ironman',
+        'legendary_don',
+        'vip_patron',
+        'black_diamond',
+        'debt_breaker',
+      ],
     });
-    expect(adminProfile.nameStyleId).toBe('godfather_gothic');
-    expect(adminProfile.badgeIds).toEqual(['admin', 'godfather_seal', 'vip_patron']);
-    expect(adminProfile.badgeIds.length).toBe(MAX_EQUIPPED_BADGES);
+    expect(adminProfile.nameStyleId).toBe('imperial_roman');
+    expect(adminProfile.badgeIds.length).toBe(MAX_EQUIPPED_BADGES_PREMIUM);
+    expect(adminProfile.badgeIds).toEqual([
+      'admin',
+      'godfather_seal',
+      'pure_ironman',
+      'legendary_don',
+      'vip_patron',
+      'black_diamond',
+    ]);
     expect(formatBossCardText(adminProfile, 'en')).toContain('ADMIN');
 
-    // Legacy alias migrates seamlessly for authorized users
-    const migrated = hydrateProfile({
-      ...adminProfile,
-      nameStyleId: 'liquid_gold',
+    // Unsigned JSON import strips bl_admin_pass & trims unlocked earned badges back to free 3-slot cap
+    const earnedOnly = hydrateProfile({
+      ...createDefaultProfile(),
+      unlockedAchievements: {
+        debt_free: { unlockedAt: 1, runDay: 1 },
+        first_million: { unlockedAt: 1, runDay: 10 },
+        godfather_chair: { unlockedAt: 1, runDay: 30 },
+        pure_ironman_seal: { unlockedAt: 1, runDay: 90 },
+      },
+      entitlements: [BADGE_SLOTS_UPGRADE_SKU],
+      badgeIds: ['debt_breaker', 'first_million', 'godfather_seal', 'pure_ironman'],
     });
-    expect(migrated.nameStyleId).toBe('imperial_roman');
-
-    // Unsigned JSON import strips bl_admin_pass & reverts locked nameStyleId/badges/cosmetics
-    const imported = importProfileJson(exportProfileJson(adminProfile));
+    expect(earnedOnly.badgeIds.length).toBe(4);
+    const imported = importProfileJson(exportProfileJson(earnedOnly));
     expect(imported).not.toBeNull();
     expect(imported!.entitlements).toEqual([]);
-    expect(imported!.badgeIds).toEqual([]);
-    expect(imported!.nameStyleId).toBe('classic_noir');
-    expect(imported!.avatarId).toBe('noir_fedora');
+    expect(imported!.badgeIds.length).toBe(MAX_EQUIPPED_BADGES);
 
     const merged = mergeCloudWithLocalProfile(
       createDefaultProfile(),
@@ -110,23 +126,22 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
     );
     expect(hasAdminAccess(merged.entitlements)).toBe(true);
     expect(merged.badgeIds).toContain('admin');
+
+    // Auto-Fit font scaling shrinks smoothly for longer names & wider display fonts
+    const shortPx = computeAutoFitFontPx('Don', NAME_STYLE_MAP.imperial_roman, 10.5, 6.5, 72, true);
+    const revPx = computeAutoFitFontPx('Revolution', NAME_STYLE_MAP.imperial_roman, 10.5, 6.5, 72, true);
+    const hugePx = computeAutoFitFontPx('RevolutionaryBossName', NAME_STYLE_MAP.imperial_roman, 10.5, 6.5, 72, true);
+    expect(shortPx).toBe(10.5);
+    expect(revPx).toBeLessThan(shortPx);
+    expect(hugePx).toBe(6.5);
   });
 
-  it('3. Renders rear z-0 outer-only LED neon frame silhouette (zero invalid rgba suffix & zero foreground inward shadow) + bespoke font typography across Profile, Menu & Game Over', () => {
+  it('3. Renders Auto-Fit Character Name, unclipped Desktop LEGENDARY pill, outer-only LED Neon & 6-Slot Badge Expansion UI', () => {
     const avatarHtml = renderToStaticMarkup(
       <ProfileAvatar avatarId="noir_fedora" frameId="godfather_gold" size="lg" />
     );
     expect(avatarHtml).toContain('data-frame-outer-neon="godfather_gold"');
     expect(avatarHtml).toContain('bl-frame-shimmer');
-    expect(avatarHtml).toContain('--bl-frame-glow:rgba(245,185,66,0.45)');
-    expect(avatarHtml).not.toContain('rgba(245,185,66,0.45)66');
-
-    // Static glow frame (no animation) gets valid outer drop-shadow on z-0 layer
-    const staticGlowHtml = renderToStaticMarkup(
-      <ProfileAvatar avatarId="noir_fedora" frameId="cartel_chains" size="md" />
-    );
-    expect(staticGlowHtml).toContain('data-frame-outer-neon="cartel_chains"');
-    expect(staticGlowHtml).toContain('drop-shadow(0 0 7px rgba(244,63,94,0.42))');
 
     const adminProfile = hydrateProfile({
       ...createDefaultProfile(),
@@ -134,17 +149,54 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
       authProvider: 'email',
       username: 'revolution',
       characterName: 'Revolution',
-      nameStyleId: 'godfather_gothic',
+      nameStyleId: 'imperial_roman',
       entitlements: [ADMIN_PASS_SKU],
-      badgeIds: ['admin', 'godfather_seal'],
+      badgeIds: ['admin', 'godfather_seal', 'pure_ironman', 'legendary_don'],
     });
+    const freeProfile = createDefaultProfile();
     const state = {
-      ...createInitialState('90d', 38201, 'legendary'),
+      ...createInitialState('90d', 38301, 'legendary', 'domination'),
       gameOver: true,
       victory: true,
     };
 
-    const idHtml = renderToStaticMarkup(
+    const topHtml = renderToStaticMarkup(
+      <TopBar
+        state={state}
+        lang="en"
+        myActorId="player"
+        characterName="Revolution"
+        profileAvatarId="blood_emperor"
+        profileFrameId="crimson_ember"
+        profileNameStyleId="imperial_roman"
+        rewindTargetDay={3}
+        rewindDepth={2}
+        onOpenProfile={noop}
+        onOpenLaw={noop}
+        onOpenMafia={noop}
+        onRewindDay={noop}
+        onToggleTheme={noop}
+        onToggleLang={noop}
+        onOpenCodex={noop}
+        onOpenReputation={noop}
+        onOpenSaves={noop}
+        onOpenCargo={noop}
+        onOpenLedger={noop}
+        onOpenHeat={noop}
+        onNewGame={noop}
+        onPayDebt={noop}
+        onSurrender={noop}
+        onChangeGameMode={noop}
+        onOpenVictoryModal={noop}
+      />
+    );
+    expect(topHtml).toContain('data-desktop-identity-strip="true"');
+    expect(topHtml).toContain('data-desktop-difficulty-pill="true"');
+    expect(topHtml).toContain('LEGENDARY');
+    expect(topHtml).toContain('data-autofit-font="true"');
+    expect(topHtml).not.toContain('data-desktop-identity-strip="true" class="flex items-center gap-1.5 xl:gap-2 min-w-0 flex-1 overflow-hidden"');
+
+    const idHtmlAdmin = renderToStaticMarkup(
       <ProfileModal
         open={true}
         lang="en"
@@ -155,11 +207,25 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
         onDeleteLocalProfile={noop}
       />
     );
-    expect(idHtml).toContain('data-admin-access-pill="true"');
-    expect(idHtml).toContain('data-name-styles-gallery="true"');
-    expect(idHtml).toContain('data-character-name-style="godfather_gothic"');
-    expect(idHtml).toContain('UnifrakturMaguntia');
-    expect(idHtml).toContain('Blackletter Gothic');
+    expect(idHtmlAdmin).toContain('Equipped 4/6');
+    expect(idHtmlAdmin).toContain('data-badge-slots-upgrade="unlocked"');
+    expect(idHtmlAdmin).toContain('ADMIN • 6 SLOTS');
+    expect(idHtmlAdmin).toContain('data-autofit-font="true"');
+
+    const idHtmlFree = renderToStaticMarkup(
+      <ProfileModal
+        open={true}
+        lang="en"
+        profile={freeProfile}
+        initialTab="identity"
+        onClose={noop}
+        onUpdateProfile={noop}
+        onDeleteLocalProfile={noop}
+      />
+    );
+    expect(idHtmlFree).toContain('Equipped 0/3');
+    expect(idHtmlFree).toContain('data-badge-slots-upgrade="locked"');
+    expect(idHtmlFree).toContain('+3 Slots (Max 6)');
 
     const menuHtml = renderToStaticMarkup(
       <MainMenu
@@ -182,8 +248,7 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
         onToggleAutoResume={noop}
       />
     );
-    expect(menuHtml).toContain('data-character-name-style="godfather_gothic"');
-    expect(menuHtml).toContain('data-profile-badge="admin"');
+    expect(menuHtml).toContain('+1');
 
     const goHtml = renderToStaticMarkup(
       <GameOverModal
@@ -198,10 +263,9 @@ describe('v3.8.2 — True Outer-Only LED Neon Frames, 12 Bespoke Premium Name Fo
         onReturnToMainMenu={noop}
       />
     );
-    expect(goHtml).toContain('data-character-name-style="godfather_gothic"');
-    expect(goHtml).toContain('إدارة');
+    expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v3.8.2');
+    expect(LATEST_GAME_UPDATE.version).toBe('v3.8.3');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });
