@@ -39,9 +39,12 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
   const ornament = compact ? 'none' : st.ornament || 'none';
   const isArabicText = /[\u0600-\u06FF]/.test(name || '');
 
-  const resolvedMaxPx = maxFontPx ?? (compact ? 10.5 : 18);
-  const resolvedMinPx = minFontPx ?? (compact ? 6.5 : 10.5);
-  const resolvedHintW = autoFitWidthPx ?? (compact ? 74 : 220);
+  const opticalScale = st.scaleEm ?? 1;
+  const baseMaxPx = maxFontPx ?? (compact ? 9.5 : 13);
+  const baseMinPx = minFontPx ?? (compact ? 6 : 9);
+  const resolvedMaxPx = Math.round(baseMaxPx * opticalScale * 10) / 10;
+  const resolvedMinPx = Math.round(baseMinPx * opticalScale * 10) / 10;
+  const resolvedHintW = autoFitWidthPx ?? (compact ? 72 : 196);
 
   const initialFitPx = autoFit
     ? computeAutoFitFontPx(name, st, resolvedMaxPx, resolvedMinPx, resolvedHintW, compact)
@@ -112,10 +115,10 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
     textTransform: st.textTransform,
     fontSize: autoFit
       ? 'inherit'
-      : !compact && st.scaleEm
-      ? `${st.scaleEm}em`
+      : opticalScale !== 1
+      ? `${opticalScale}em`
       : undefined,
-    lineHeight: autoFit ? 1.18 : st.scaleEm && st.scaleEm > 1.15 ? 1.18 : 1.15,
+    lineHeight: 1.18,
   };
 
   // Dual-Layer Glyph Render (ZERO rectangular box!):
@@ -126,6 +129,7 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
       data-character-name-style={st.id}
       data-character-name-texture={st.textureClass}
       data-character-name-font={st.fontTagEn}
+      data-unified-scale={opticalScale}
       className={`relative inline-block whitespace-nowrap align-middle ${st.textClass}`.trim()}
       style={sharedFontStyle}
     >

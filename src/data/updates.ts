@@ -20,10 +20,34 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.0.0',
+    version: 'v4.0.1',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'توحيد حجم جميع تصاميم اسم الزعيم الـ 24 بصريًا على أصغر مقاس متوازن',
+    titleEn: 'Unified Optical Sizing Across All 24 Character Name Designs',
+    summaryAr:
+      'ضبط ومعايرة أحجام جميع تصاميم اسم الزعيم الـ 24 على أصغر مقاس بصري موحّد عبر معايرة ارتفاع الحروف لكل خط (Optical Cap-Height Normalization) وحساب المقاس الأدنى المشترك (computeUnifiedNameFontPx) في معرض الهوية، وبطاقة الزعيم، وشاشة نهاية الجولة، وشريط الديسكتوب والموبايل.',
+    summaryEn:
+      'Unifies all 24 Character Name Styles to match the smallest visual size by calibrating per-font optical cap-height scales (scaleEm <= 1.0) and synchronizing a shared minimum baseline via computeUnifiedNameFontPx across the Identity Gallery, Boss Card, Game Over summary, Main Menu, and TopBar.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'توحيد المقاس البصري للـ 24 تصميمًا: تقليص الخطوط العريضة والعالية (مثل Bungee Shade وNosifer وMonoton وBlack Ops One وOrbitron وSyne) ومعايرة المسافات بين الحروف لتتطابق جميعها في الارتفاع البصري مع أصغر مقاس موجود بدون أي تفاوت بين البطاقات.',
+        en: 'Optical Cap-Height Calibration Across All 24 Styles: Normalized display fonts (Bungee Shade, Nosifer, Monoton, Black Ops One, Orbitron, Syne, Cinzel Decorative, etc.) down to one uniform visual height with balanced letter-spacing.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'مزامنة المقاس الأدنى الموحّد (computeUnifiedNameFontPx): بدلاً من تصغير كل بطاقة على حدة فتظهر بطاقات ضخمة وأخرى صغيرة، تُحسب أصغر قيمة مناسبة عبر الـ 24 تصميمًا وتُطبّق موحّدة على الجميع في المعرض وبطاقة الزعيم وشاشة نهاية الجولة.',
+        en: 'Synchronized Minimum Baseline (computeUnifiedNameFontPx): Replaces independent per-card auto-shrinking with a shared minimum font baseline across all 24 styles so switching styles never jumps in size.',
+      },
+    ],
+  },
+  {
+    version: 'v4.0.0',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إطلاق الهوية الرسمية الجديدة: DISORDER — اللوجو المعتمد وترقية صورة البروفايل على الموبايل والنافذة',
     titleEn: 'Official Rebrand to DISORDER — New Emblem Everywhere & Upgraded Mobile/Modal Boss Portraits',
     summaryAr:

@@ -1622,7 +1622,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Crisp signature Mafia Noir ivory serif with clean obsidian relief.',
     fontFamily: "'Cinzel', 'IBM Plex Sans Arabic', Georgia, serif",
     fontWeight: 800,
-    letterSpacing: '0.05em',
+    letterSpacing: '0.04em',
+    scaleEm: 0.99,
     textShadow: '0 2px 6px rgba(0,0,0,0.9)',
     textureClass: 'bl-tx-classic-noir',
     textClass: '',
@@ -1630,7 +1631,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'urban_stencil',
-    widthFactor: 1.12,
+    widthFactor: 1.18,
     tier: 'free',
     nameAr: 'ستنسل الأسفلت',
     nameEn: 'Urban Stencil Tag',
@@ -1640,7 +1641,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Gritty spray-chalk concrete texture clipped inside split street stencil letters.',
     fontFamily: "'Black Ops One', 'Lalezar', sans-serif",
     fontWeight: 400,
-    letterSpacing: '0.07em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.91,
     textTransform: 'uppercase',
     textShadow: '1.5px 2px 0 #09090b, 0 0 8px rgba(255,255,255,0.16)',
     textureClass: 'bl-tx-urban-stencil',
@@ -1650,7 +1652,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'velvet_signature',
-    widthFactor: 0.94,
+    widthFactor: 0.84,
     tier: 'free',
     nameAr: 'توقيع الدون المذهّب',
     nameEn: 'Scorched Signature',
@@ -1661,7 +1663,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     fontFamily: "'Great Vibes', 'Aref Ruqaa', cursive",
     fontWeight: 700,
     letterSpacing: '0.02em',
-    scaleEm: 1.24,
+    scaleEm: 1.0,
     textShadow: '0 2px 6px rgba(0,0,0,0.92), 0 0 10px rgba(245,158,11,0.3)',
     textureClass: 'bl-tx-velvet-signature',
     textClass: '',
@@ -1670,7 +1672,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'smuggler_brass',
-    widthFactor: 1.06,
+    widthFactor: 1.08,
     tier: 'free',
     nameAr: 'نحاس التهريب البحري',
     nameEn: 'Smuggler Maritime Brass',
@@ -1680,7 +1682,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Weathered vertical-brushed nautical brass texture inside bold serif letters.',
     fontFamily: "'Cinzel', 'Amiri', Georgia, serif",
     fontWeight: 800,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.99,
     textTransform: 'uppercase',
     textShadow: '0 1.5px 0 #3f1d06, 0 3px 8px rgba(0,0,0,0.92)',
     textStroke: '0.35px rgba(253,230,138,0.35)',
@@ -1692,7 +1695,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   // ======================== EARNED TEXTURED TYPOGRAPHY (10 — ACHIEVEMENT LINKED) ========================
   {
     id: 'ballistic_titanium',
-    widthFactor: 1.14,
+    widthFactor: 1.12,
     tier: 'earned',
     nameAr: 'تيتانيوم باليستي',
     nameEn: 'Ballistic Titanium',
@@ -1702,7 +1705,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Diagonal-brushed ballistic titanium metal texture earned via Pure Ironman.',
     fontFamily: "'Chakra Petch', 'Changa', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.1em',
+    letterSpacing: '0.06em',
+    scaleEm: 0.96,
     textTransform: 'uppercase',
     textShadow: '0 1.5px 0 #09090b, 0 3px 8px rgba(0,0,0,0.95), 0 0 8px rgba(52,211,153,0.32)',
     textStroke: '0.4px rgba(203,213,225,0.45)',
@@ -1713,7 +1717,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'zurich_banknote',
-    widthFactor: 1.04,
+    widthFactor: 0.98,
     tier: 'earned',
     nameAr: 'نقش بنك زيورخ',
     nameEn: 'Zurich Banknote',
@@ -1724,8 +1728,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     fontFamily: "'Playfair Display', 'Amiri', Georgia, serif",
     fontWeight: 900,
     fontStyle: 'italic',
-    letterSpacing: '0.05em',
-    scaleEm: 1.08,
+    letterSpacing: '0.04em',
+    scaleEm: 0.97,
     textShadow: '0 2px 5px rgba(0,0,0,0.92), 0 0 8px rgba(212,198,152,0.22)',
     textStroke: '0.35px rgba(245,245,220,0.35)',
     textureClass: 'bl-tx-zurich-banknote',
@@ -1736,7 +1740,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'fbi_wiretap',
-    widthFactor: 1.18,
+    widthFactor: 1.24,
     tier: 'earned',
     nameAr: 'تنصّت الفيدرالي المشفّر',
     nameEn: 'Encrypted FBI Wiretap',
@@ -1746,7 +1750,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Glowing emerald-cyan oscilloscope CRT scanline texture earned via FBI Mole.',
     fontFamily: "'Audiowide', 'Changa', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '0 0 9px rgba(45,212,191,0.7), 0 2px 5px rgba(0,0,0,0.95)',
     textureClass: 'bl-tx-fbi-wiretap',
@@ -1757,7 +1762,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'sniper_thermal',
-    widthFactor: 1.12,
+    widthFactor: 0.96,
     tier: 'earned',
     nameAr: 'بصمة القنّاص الحرارية',
     nameEn: 'Sniper Thermal Scope',
@@ -1767,7 +1772,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Night-vision infrared heat-signature scanline texture for Sniper Overwatch bosses.',
     fontFamily: "'Rajdhani', 'Changa', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.12em',
+    letterSpacing: '0.06em',
+    scaleEm: 0.96,
     textTransform: 'uppercase',
     textShadow: '0 0 8px rgba(52,211,153,0.45), 0 2px 5px rgba(0,0,0,0.95)',
     textureClass: 'bl-tx-sniper-thermal',
@@ -1777,7 +1783,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'godfather_commission',
-    widthFactor: 1.24,
+    widthFactor: 1.28,
     tier: 'earned',
     nameAr: 'عرش العرّاب الملكي',
     nameEn: 'Godfather Commission',
@@ -1787,7 +1793,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Ornate Roman letters fusing royal crimson velvet with hammered 24K gold bevels.',
     fontFamily: "'Cinzel Decorative', 'Amiri', Georgia, serif",
     fontWeight: 900,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '0 1.5px 0 #5c1018, 0 3px 0 #260508, 0 5px 10px rgba(0,0,0,0.95)',
     textStroke: '0.45px rgba(251,191,36,0.55)',
@@ -1799,7 +1806,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'blood_moon_eclipse',
-    widthFactor: 1.18,
+    widthFactor: 1.08,
     tier: 'earned',
     nameAr: 'كسوف القمر الدموي',
     nameEn: 'Blood Moon Eclipse',
@@ -1809,7 +1816,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Dark eclipsed obsidian letters rimmed with blazing crimson solar-corona fire.',
     fontFamily: "'Cinzel', 'Gulzar', Georgia, serif",
     fontWeight: 800,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.99,
     textTransform: 'uppercase',
     textShadow: '0 0 10px rgba(239,68,68,0.85), 0 0 18px rgba(185,28,28,0.45), 0 2px 4px rgba(0,0,0,0.98)',
     textStroke: '0.7px rgba(248,113,113,0.85)',
@@ -1830,7 +1838,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Luxury emerald velvet texture inlaid with diagonal 24K casino gold veins.',
     fontFamily: "'Playfair Display', 'Amiri', Georgia, serif",
     fontWeight: 900,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.97,
     textTransform: 'uppercase',
     textShadow: '0 2px 0 #052e16, 0 4px 10px rgba(0,0,0,0.92), 0 0 8px rgba(245,185,66,0.28)',
     textStroke: '0.35px rgba(251,191,36,0.5)',
@@ -1841,7 +1850,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'midnight_gatsby',
-    widthFactor: 1.28,
+    widthFactor: 1.42,
     tier: 'earned',
     nameAr: 'آرت ديكو غاتسبي 1925',
     nameEn: 'Midnight Gatsby Deco',
@@ -1851,9 +1860,9 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Roaring-20s multi-stripe Art Deco lettering filled with diagonal gold & onyx bands.',
     fontFamily: "'Monoton', 'Rakkas', sans-serif",
     fontWeight: 400,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.04em',
     textTransform: 'uppercase',
-    scaleEm: 1.04,
+    scaleEm: 0.86,
     textShadow: '0 2px 0 #1c1406, 0 0 10px rgba(245,185,66,0.4)',
     textureClass: 'bl-tx-midnight-gatsby',
     textClass: '',
@@ -1863,7 +1872,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'emerald_viper',
-    widthFactor: 1.14,
+    widthFactor: 1.26,
     tier: 'earned',
     nameAr: 'حراشف أفعى الزمرد',
     nameEn: 'Emerald Viper Scale',
@@ -1873,7 +1882,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Interlocking dark carbon & venomous neon-lime serpent scales inside the letters.',
     fontFamily: "'Orbitron', 'Changa', sans-serif",
     fontWeight: 800,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.92,
     textTransform: 'uppercase',
     textShadow: '0 0 9px rgba(74,222,128,0.6), 0 2px 5px rgba(0,0,0,0.95)',
     textStroke: '0.4px rgba(134,239,172,0.45)',
@@ -1885,7 +1895,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'solid_gold_bullion',
-    widthFactor: 1.24,
+    widthFactor: 1.36,
     tier: 'earned',
     nameAr: 'سبائك الذهب 999.9',
     nameEn: 'Solid Gold Bullion',
@@ -1895,7 +1905,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Cast 3D extruded 999.9 mirror-polished gold bullion letters for R10 Sovereigns.',
     fontFamily: "'Bungee Shade', 'Reem Kufi', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.05em',
+    letterSpacing: '0.03em',
+    scaleEm: 0.81,
     textTransform: 'uppercase',
     textShadow: '1px 1px 0 #92400e, 2px 2px 0 #78350f, 3px 3px 0 #451a03, 0 5px 12px rgba(0,0,0,0.95)',
     textureClass: 'bl-tx-gold-bullion',
@@ -1907,7 +1918,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   // ======================== PREMIUM TEXTURED TYPOGRAPHY (10 — AAA STORE & ADMIN) ========================
   {
     id: 'antique_gold_wax',
-    widthFactor: 1.18,
+    widthFactor: 1.28,
     tier: 'premium',
     nameAr: 'ذهب عتيق ولمسة شمع قرمزي',
     nameEn: 'Antique Gold & Crimson Wax',
@@ -1917,7 +1928,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Hammered 24K antique gold bullion texture with crimson wax reflection & 3D chisel.',
     fontFamily: "'Cinzel Decorative', 'Amiri', Georgia, serif",
     fontWeight: 900,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '0 1.5px 0 #78350f, 0 3px 0 #2b1404, 0 5px 12px rgba(0,0,0,0.96)',
     textStroke: '0.4px rgba(254,243,199,0.45)',
@@ -1930,7 +1942,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'shattered_glass_chrome',
-    widthFactor: 1.2,
+    widthFactor: 1.3,
     tier: 'premium',
     nameAr: 'زجاج الرصاص وشعاع الليزر',
     nameEn: 'Shattered Glass Laser',
@@ -1940,7 +1952,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Fractured bulletproof chrome glass texture sliced diagonally by a red laser beam.',
     fontFamily: "'Syne', 'Changa', sans-serif",
     fontWeight: 800,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '0 2px 0 #1e293b, 0 4px 10px rgba(0,0,0,0.96), 0 0 10px rgba(244,63,94,0.45)',
     textStroke: '0.45px rgba(226,232,240,0.55)',
@@ -1952,7 +1965,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'volcanic_obsidian',
-    widthFactor: 1.22,
+    widthFactor: 1.65,
     tier: 'premium',
     nameAr: 'جمر الأوبسيديان البركاني',
     nameEn: 'Volcanic Obsidian Ember',
@@ -1962,8 +1975,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Charred volcanic obsidian texture cracked open with animated molten embers.',
     fontFamily: "'Nosifer', 'Gulzar', cursive",
     fontWeight: 700,
-    letterSpacing: '0.04em',
-    scaleEm: 0.92,
+    letterSpacing: '0.02em',
+    scaleEm: 0.78,
     textShadow: '0 0 10px rgba(249,115,22,0.8), 0 2px 0 #431407, 0 4px 12px rgba(220,38,38,0.65)',
     textStroke: '0.4px rgba(251,146,60,0.55)',
     textureClass: 'bl-tx-volcanic',
@@ -1984,7 +1997,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Electric dual crimson-to-cyan neon tube letters with authentic night-alley flicker.',
     fontFamily: "'Audiowide', 'Changa', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '-1.5px 0 9px rgba(244,63,94,0.9), 1.5px 0 9px rgba(34,211,238,0.88), 0 0 14px rgba(244,63,94,0.45)',
     textStroke: '0.45px rgba(255,255,255,0.45)',
@@ -1997,7 +2011,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'classified_dossier',
-    widthFactor: 1.14,
+    widthFactor: 1.18,
     tier: 'premium',
     nameAr: 'ختم الملف السري (FBI)',
     nameEn: 'Classified Dossier Ink',
@@ -2007,7 +2021,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Weathered federal case-file stencil letters streaked with crimson classified ink.',
     fontFamily: "'Black Ops One', 'Lalezar', sans-serif",
     fontWeight: 400,
-    letterSpacing: '0.08em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.91,
     textTransform: 'uppercase',
     textShadow: '1.5px 1.5px 0 #1c1917, 0 3px 8px rgba(0,0,0,0.95)',
     textureClass: 'bl-tx-dossier',
@@ -2019,7 +2034,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'venetian_baroque_gothic',
-    widthFactor: 1.08,
+    widthFactor: 0.96,
     tier: 'premium',
     nameAr: 'باروك البندقية القوطي',
     nameEn: 'Venetian Baroque Gothic',
@@ -2029,8 +2044,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Ornate Old-English blackletter script marbled in liquid silver & Venetian ruby.',
     fontFamily: "'UnifrakturMaguntia', 'Gulzar', Georgia, serif",
     fontWeight: 700,
-    letterSpacing: '0.03em',
-    scaleEm: 1.16,
+    letterSpacing: '0.02em',
+    scaleEm: 1.0,
     textShadow: '0 2px 0 #4c0519, 0 4px 10px rgba(0,0,0,0.95), 0 0 10px rgba(244,63,94,0.45)',
     textStroke: '0.4px rgba(254,205,211,0.45)',
     textureClass: 'bl-tx-baroque',
@@ -2042,7 +2057,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'liquid_chrome_siren',
-    widthFactor: 1.16,
+    widthFactor: 1.26,
     tier: 'premium',
     nameAr: 'كروم سائل وسارينة مطاردة',
     nameEn: 'Liquid Chrome Siren',
@@ -2052,7 +2067,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Hyper-reflective liquid chrome letters swept by animated red & blue police sirens.',
     fontFamily: "'Orbitron', 'Changa', sans-serif",
     fontWeight: 800,
-    letterSpacing: '0.09em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.92,
     textTransform: 'uppercase',
     textShadow: '-1.5px 0 8px rgba(239,68,68,0.65), 1.5px 0 8px rgba(56,189,248,0.7), 0 2px 6px rgba(0,0,0,0.96)',
     textStroke: '0.4px rgba(255,255,255,0.4)',
@@ -2064,7 +2080,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'film_noir_blinds',
-    widthFactor: 1.04,
+    widthFactor: 1.1,
     tier: 'premium',
     nameAr: 'ظلال سينما النوار',
     nameEn: 'Film Noir Blinds',
@@ -2074,7 +2090,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: '1940s cinema ivory serif letters sliced diagonally by Venetian blind shadows.',
     fontFamily: "'Cinzel', 'Amiri', Georgia, serif",
     fontWeight: 800,
-    letterSpacing: '0.12em',
+    letterSpacing: '0.06em',
+    scaleEm: 0.99,
     textTransform: 'uppercase',
     textShadow: '0 3px 10px rgba(0,0,0,0.98), 0 0 6px rgba(255,255,255,0.18)',
     textStroke: '0.35px rgba(244,244,245,0.35)',
@@ -2087,7 +2104,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'faceted_black_diamond',
-    widthFactor: 1.26,
+    widthFactor: 1.3,
     tier: 'premium',
     nameAr: 'الألماس الأسود المصقول',
     nameEn: 'Faceted Black Diamond',
@@ -2097,7 +2114,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Faceted obsidian black-diamond crystal reflections gliding through bold wide letters.',
     fontFamily: "'Syne', 'Reem Kufi', sans-serif",
     fontWeight: 800,
-    letterSpacing: '0.1em',
+    letterSpacing: '0.05em',
+    scaleEm: 0.93,
     textTransform: 'uppercase',
     textShadow: '0 0 10px rgba(186,230,253,0.52), 0 2px 6px rgba(0,0,0,0.98)',
     textStroke: '0.55px rgba(224,242,254,0.68)',
@@ -2110,7 +2128,7 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
   },
   {
     id: 'cyber_noir_circuits',
-    widthFactor: 1.18,
+    widthFactor: 1.12,
     tier: 'premium',
     nameAr: 'دوائر السايبر نوار',
     nameEn: 'Cyber-Noir Micro-Circuits',
@@ -2120,7 +2138,8 @@ export const PROFILE_NAME_STYLES: readonly ProfileNameStyleItem[] = [
     descEn: 'Fine glowing gold-and-cyan micro-circuit matrix texture etched inside every letter.',
     fontFamily: "'Chakra Petch', 'Changa', sans-serif",
     fontWeight: 700,
-    letterSpacing: '0.11em',
+    letterSpacing: '0.06em',
+    scaleEm: 0.96,
     textTransform: 'uppercase',
     textShadow: '0 0 8px rgba(34,211,238,0.6), 0 2px 5px rgba(0,0,0,0.96)',
     textStroke: '0.4px rgba(103,232,249,0.5)',
@@ -2203,6 +2222,38 @@ export function computeAutoFitFontPx(
   const idealPx = usableWidth / effectiveChars;
   const clamped = Math.max(minFontPx, Math.min(maxFontPx, idealPx));
   return Math.round(clamped * 10) / 10;
+}
+
+/**
+ * Computes a single unified base font size (in px) across all provided Character Name Styles
+ * by picking the SMALLEST required size so every design renders at an identical visual scale.
+ */
+export function computeUnifiedNameFontPx(
+  name: string,
+  styles: readonly ProfileNameStyleItem[],
+  maxFontPx: number,
+  minFontPx: number,
+  boxWidthPx: number,
+  compact: boolean = false
+): number {
+  if (!styles.length) return maxFontPx;
+  let smallest = maxFontPx;
+  for (const st of styles) {
+    const opticalScale = st.scaleEm ?? 1;
+    const styleFitted = computeAutoFitFontPx(
+      name,
+      st,
+      maxFontPx * opticalScale,
+      minFontPx * opticalScale,
+      boxWidthPx,
+      compact
+    );
+    const normalizedBase =
+      opticalScale > 0 ? Math.round((styleFitted / opticalScale) * 10) / 10 : styleFitted;
+    const clampedBase = Math.max(minFontPx, Math.min(maxFontPx, normalizedBase));
+    if (clampedBase < smallest) smallest = clampedBase;
+  }
+  return Math.round(smallest * 10) / 10;
 }
 
 export const FRAME_MAP: Record<string, ProfileFrameItem> = Object.fromEntries(

@@ -4,7 +4,11 @@ import { getReputationEffects } from '../engine/reputation';
 import { GameState, Lang } from '../engine/types';
 import { useDraggable } from '../hooks/useDraggable';
 import { formatMoney } from '../utils/format';
-import { TITLE_MAP } from '../data/profileCatalog';
+import {
+  PROFILE_NAME_STYLES,
+  TITLE_MAP,
+  computeUnifiedNameFontPx,
+} from '../data/profileCatalog';
 import { PlayerProfileState } from '../utils/profileManager';
 import { BossTitleBadge } from './BossTitleBadge';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -101,8 +105,14 @@ export function GameOverModal({
                     name={profile.characterName}
                     styleId={profile.nameStyleId}
                     autoFit={true}
-                    maxFontPx={17}
-                    minFontPx={10}
+                    maxFontPx={computeUnifiedNameFontPx(
+                      profile.characterName,
+                      PROFILE_NAME_STYLES,
+                      13,
+                      9.5,
+                      175
+                    )}
+                    minFontPx={9.5}
                     autoFitWidthPx={175}
                   />
                   <ProfileBadgesRow badgeIds={profile.badgeIds} lang={lang} size="xs" />

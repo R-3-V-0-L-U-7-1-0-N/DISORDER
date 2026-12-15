@@ -16,6 +16,7 @@ import {
   PROFILE_NAME_STYLES,
   PROFILE_TITLES,
   TITLE_MAP,
+  computeUnifiedNameFontPx,
   getMaxEquippedBadges,
   hasAdminAccess,
   hasExpandedBadgeSlots,
@@ -98,6 +99,22 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     nameStyleFilter === 'all'
       ? PROFILE_NAME_STYLES
       : PROFILE_NAME_STYLES.filter((s) => s.tier === nameStyleFilter);
+  const cleanPreviewName = sanitizeCharacterName(charNameInput);
+  // Lock ALL 24 character name styles to the smallest unified size so every design matches!
+  const unifiedBossCardMaxPx = computeUnifiedNameFontPx(
+    cleanPreviewName,
+    PROFILE_NAME_STYLES,
+    14,
+    9.5,
+    240
+  );
+  const unifiedGalleryMaxPx = computeUnifiedNameFontPx(
+    cleanPreviewName,
+    PROFILE_NAME_STYLES,
+    13,
+    9,
+    192
+  );
   const filteredBadges =
     badgeFilter === 'all'
       ? PROFILE_BADGES
@@ -163,12 +180,12 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="font-display font-black min-w-0 max-w-full">
                   <StyledCharacterName
-                    name={sanitizeCharacterName(charNameInput)}
+                    name={cleanPreviewName}
                     styleId={displayedNameStyleId}
                     autoFit={true}
-                    maxFontPx={22}
-                    minFontPx={12}
-                    autoFitWidthPx={250}
+                    maxFontPx={unifiedBossCardMaxPx}
+                    minFontPx={9.5}
+                    autoFitWidthPx={240}
                   />
                 </div>
                 {isAdmin && (
@@ -623,14 +640,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="w-full min-h-[44px] flex items-center justify-center px-1 py-1 overflow-hidden">
+                <div className="w-full min-h-[38px] flex items-center justify-center px-1 py-1 overflow-hidden">
                   <StyledCharacterName
-                    name={sanitizeCharacterName(charNameInput)}
+                    name={cleanPreviewName}
                     styleId={st.id}
                     autoFit={true}
-                    maxFontPx={20}
-                    minFontPx={11}
-                    autoFitWidthPx={196}
+                    maxFontPx={unifiedGalleryMaxPx}
+                    minFontPx={9}
+                    autoFitWidthPx={192}
                     className="w-full justify-center"
                   />
                 </div>
