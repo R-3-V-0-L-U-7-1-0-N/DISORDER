@@ -62,6 +62,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
   const [titleFilter, setTitleFilter] = useState<'all' | CosmeticTier>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | CosmeticTier>('all');
+  const [nameStyleFilter, setNameStyleFilter] = useState<'all' | CosmeticTier>('all');
   const [badgeFilter, setBadgeFilter] = useState<'all' | BadgeTier>('all');
 
   const isAdmin = hasAdminAccess(profile.entitlements);
@@ -93,6 +94,10 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     frameFilter === 'all'
       ? PROFILE_FRAMES
       : PROFILE_FRAMES.filter((f) => f.tier === frameFilter);
+  const filteredNameStyles =
+    nameStyleFilter === 'all'
+      ? PROFILE_NAME_STYLES
+      : PROFILE_NAME_STYLES.filter((s) => s.tier === nameStyleFilter);
   const filteredBadges =
     badgeFilter === 'all'
       ? PROFILE_BADGES
@@ -160,10 +165,12 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                   <StyledCharacterName
                     name={sanitizeCharacterName(charNameInput)}
                     styleId={displayedNameStyleId}
+                    showPlate={true}
                     autoFit={true}
-                    maxFontPx={20}
+                    maxFontPx={19}
                     minFontPx={11}
-                    autoFitWidthPx={240}
+                    autoFitWidthPx={210}
+                    className="min-w-[168px] max-w-[260px] min-h-[44px]"
                   />
                 </div>
                 {isAdmin && (
@@ -540,34 +547,56 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
       </div>
 
-      {/* Premium Character Name Artistic Styles (12 Premium Designs + Default) */}
+      {/* Character Nameplates Showcase (24 AAA Designs — Free, Earned & Premium) */}
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
               {isAr
-                ? `تصاميم اسم الزعيم (${PROFILE_NAME_STYLES.length - 1} تصميم Premium)`
-                : `Character Name Styles (${PROFILE_NAME_STYLES.length - 1} Premium)`}
+                ? `لوحات وتصاميم اسم الزعيم (${PROFILE_NAME_STYLES.length} تصميم)`
+                : `Character Nameplates (${PROFILE_NAME_STYLES.length})`}
             </h3>
             <span className="text-[10px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
-              {isAr ? 'تصاميم فنية حصرية' : 'ARTISTIC PREMIUM'}
+              {isAr ? 'مجاني • بالإنجازات • Premium' : 'FREE • EARNED • PREMIUM'}
             </span>
+          </div>
+          <div className="flex flex-wrap gap-1" data-name-style-tier-filters="true">
+            {COSMETIC_TIER_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setNameStyleFilter(f.id)}
+                className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                  nameStyleFilter === f.id
+                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {isAr ? f.ar : f.en}
+              </button>
+            ))}
           </div>
         </div>
 
         <div
           data-name-styles-gallery="true"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+          className="max-h-[430px] overflow-y-auto overscroll-contain pe-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
         >
-          {PROFILE_NAME_STYLES.map((st) => {
-            const unlocked = isNameStyleUnlocked(st, profile.entitlements);
+          {filteredNameStyles.map((st) => {
+            const unlocked = isNameStyleUnlocked(
+              st,
+              profile.unlockedAchievements,
+              profile.entitlements
+            );
             const selected = (profile.nameStyleId || 'classic_noir') === st.id;
             const isPreviewing = previewNameStyleId === st.id;
+            const reqAch = st.requiredAchievementId ? ACHIEVEMENT_MAP[st.requiredAchievementId] : null;
             return (
               <button
                 key={st.id}
                 type="button"
                 data-name-style-option={st.id}
+                data-name-style-tier={st.tier}
                 title={isAr ? st.descAr : st.descEn}
                 onClick={() => {
                   if (unlocked) {
@@ -586,9 +615,9 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     setPreviewNameStyleId((p) => (p === st.id ? null : st.id));
                   }
                 }}
-                className={`rounded-xl border p-3 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
+                className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
                   selected
-                    ? 'bg-amber-500/15 border-amber-400/70'
+                    ? 'bg-amber-500/15 border-amber-400/75 ring-1 ring-amber-400/35'
                     : isPreviewing
                     ? 'bg-sky-500/15 border-sky-400/70'
                     : unlocked
@@ -596,39 +625,49 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="min-h-[36px] w-full flex items-center overflow-hidden">
-                  <StyledCharacterName
-                    name={sanitizeCharacterName(charNameInput)}
-                    styleId={st.id}
-                    autoFit={true}
-                    maxFontPx={17}
-                    minFontPx={10}
-                    autoFitWidthPx={195}
-                    className="w-full"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06] text-[10px]">
+                <StyledCharacterName
+                  name={sanitizeCharacterName(charNameInput)}
+                  styleId={st.id}
+                  showPlate={true}
+                  autoFit={true}
+                  maxFontPx={16.5}
+                  minFontPx={10}
+                  autoFitWidthPx={188}
+                  className="w-full min-h-[54px]"
+                />
+                <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
                   <div className="min-w-0">
-                    <div className="font-bold text-zinc-200 truncate">
+                    <div className="font-bold text-zinc-100 truncate">
                       {isAr ? st.nameAr : st.nameEn}
                     </div>
                     <div className="text-[9px] font-mono text-zinc-400 truncate">
                       {isAr ? st.fontTagAr : st.fontTagEn}
                     </div>
                   </div>
-                  <span className="shrink-0 font-mono flex items-center gap-0.5">
+                  <span className="shrink-0 font-mono flex items-center gap-0.5 max-w-[110px]">
                     {selected ? (
                       <span className="text-emerald-300 font-bold inline-flex items-center gap-0.5">
-                        <Check className="w-3 h-3" />
-                        {isAr ? 'مُفعّل' : 'ON'}
+                        <Check className="w-3 h-3 shrink-0" />
+                        {isAr ? 'مُفعّل' : 'ACTIVE'}
                       </span>
-                    ) : unlocked ? (
-                      <span className="text-zinc-300">{isAr ? 'اختيار' : 'Equip'}</span>
+                    ) : st.tier === 'premium' ? (
+                      unlocked ? (
+                        <span className="text-zinc-300">{isAr ? 'مملوك' : 'OWNED'}</span>
+                      ) : (
+                        <span className="text-amber-300 inline-flex items-center gap-0.5">
+                          <Crown className="w-2.5 h-2.5 shrink-0" />
+                          {st.priceLabel || 'PRO'}
+                        </span>
+                      )
+                    ) : !unlocked ? (
+                      <span className="text-zinc-400 inline-flex items-center gap-0.5 truncate">
+                        <Lock className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">
+                          {reqAch ? (isAr ? reqAch.titleAr : reqAch.titleEn) : isAr ? 'إنجاز' : 'EARNED'}
+                        </span>
+                      </span>
                     ) : (
-                      <span className="text-amber-300 inline-flex items-center gap-0.5">
-                        <Crown className="w-2.5 h-2.5" />
-                        {st.priceLabel || 'PRO'}
-                      </span>
+                      <span className="text-zinc-300">{isAr ? 'اختيار' : 'Equip'}</span>
                     )}
                   </span>
                 </div>

@@ -318,7 +318,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       : 'classic_noir';
   const normalizedStyleId = LEGACY_NAME_STYLE_ALIASES[rawNameStyleId] || rawNameStyleId;
   const nameStyleCand = NAME_STYLE_MAP[normalizedStyleId] || NAME_STYLE_MAP.classic_noir;
-  const nameStyleId = isNameStyleUnlocked(nameStyleCand, entitlements)
+  const nameStyleId = isNameStyleUnlocked(nameStyleCand, unlockedAchievements, entitlements)
     ? nameStyleCand.id
     : 'classic_noir';
 

@@ -797,14 +797,14 @@ export const TopBar: React.FC<Props> = React.memo(({
               </button>
             )}
             <div className="flex-1 min-w-0">
-          {/* Tier 1: Single-Row Luxury Noir Bar — Identity (Start) | Unified Controls + Run Menu (End) */}
-          <div className="py-2 flex items-center justify-between gap-2">
-            {/* Start: Brand, Rank Crest, Persistent Day/City & Unobstructed Difficulty Badge (Zero Clipping!) */}
+          {/* Tier 1: Single-Row Luxury Noir Bar — Full Labels Restored & Zero Dead Gap */}
+          <div className="py-1.5 xl:py-2 flex items-center justify-between gap-1.5 xl:gap-2">
+            {/* Start: Brand, Rank Crest, Persistent Day/City & Unobstructed Difficulty Badge */}
             <div
               data-desktop-identity-strip="true"
-              className="flex items-center gap-1.5 min-w-0 shrink-0"
+              className="flex items-center gap-1 xl:gap-1.5 min-w-0 shrink-0"
             >
-              <h1 className="font-display text-xs xl:text-sm font-extrabold tracking-[0.06em] xl:tracking-[0.09em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0 whitespace-nowrap">
+              <h1 className="font-display text-[11px] xl:text-[13px] font-extrabold tracking-[0.04em] xl:tracking-[0.08em] bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200 bg-clip-text text-transparent shrink-0 whitespace-nowrap">
                 BLACK LEDGER
               </h1>
 
@@ -816,19 +816,19 @@ export const TopBar: React.FC<Props> = React.memo(({
                     ? `${repFx.rankConfig.nameAr} — عرض تفاصيل السمعة والرتبة`
                     : `${repFx.rankConfig.nameEn} — Inspect Reputation & Rank Progress`
                 }
-                className={`inline-flex items-center gap-1 text-[11px] font-bold ps-1.5 pe-2 py-0.5 rounded-full border cursor-pointer transition hover:brightness-115 shrink-0 ${
+                className={`inline-flex items-center gap-0.5 xl:gap-1 text-[10px] xl:text-[11px] font-bold ps-1 pe-1.5 xl:ps-1.5 xl:pe-2 py-0.5 rounded-full border cursor-pointer transition hover:brightness-115 shrink-0 ${
                   repFx.isSnitch
                     ? 'bg-rose-950/80 text-rose-200 border-rose-500/65'
                     : repFx.rankConfig.badgeColor
                 }`}
               >
-                <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={14} />
+                <RankEmblem rank={repFx.rank} isSnitch={repFx.isSnitch} size={13} />
                 <span className="font-mono font-black">R{repFx.rank}</span>
                 <span className="whitespace-nowrap hidden 2xl:inline">
                   {isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
                 </span>
                 {repFx.isSnitch && (
-                  <span className="font-mono text-[10px] text-rose-300">
+                  <span className="font-mono text-[9.5px] text-rose-300">
                     • {isAr ? 'وشّاي' : 'SNITCH'}
                   </span>
                 )}
@@ -838,7 +838,7 @@ export const TopBar: React.FC<Props> = React.memo(({
 
               <p
                 data-desktop-day-city="true"
-                className="flex items-center gap-1 text-[11.5px] text-zinc-400 min-w-0 shrink-0"
+                className="flex items-center gap-1 text-[10.5px] xl:text-[11.5px] text-zinc-400 min-w-0 shrink-0"
               >
                 <span className="font-mono text-zinc-200 font-semibold shrink-0 whitespace-nowrap">
                   {isAr ? `ي${state.day}` : `D${state.day}`}
@@ -847,7 +847,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 <span className="shrink-0">•</span>
                 <span
                   title={isAr ? city.nameAr : city.nameEn}
-                  className="text-zinc-100 font-semibold whitespace-nowrap max-w-[96px] xl:max-w-[132px] truncate"
+                  className="text-zinc-100 font-semibold whitespace-nowrap max-w-[82px] xl:max-w-[116px] truncate"
                 >
                   {isAr ? city.nameAr : city.nameEn}
                 </span>
@@ -863,7 +863,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                       ? `${DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descAr} — اضغط لتعديل إعدادات الجولة`
                       : `${DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descEn} — Click to open Run & Difficulty menu`
                   }
-                  className={`text-[10px] font-mono font-black px-2 py-0.5 rounded-md border shrink-0 whitespace-nowrap cursor-pointer transition hover:brightness-115 ${
+                  className={`text-[9.5px] xl:text-[10px] font-mono font-black px-1.5 xl:px-2 py-0.5 rounded-md border shrink-0 whitespace-nowrap cursor-pointer transition hover:brightness-115 ${
                     state.difficulty === 'legendary'
                       ? 'bg-rose-950/75 text-rose-200 border-rose-500/55'
                       : state.difficulty === 'hard'
@@ -884,8 +884,11 @@ export const TopBar: React.FC<Props> = React.memo(({
               )}
             </div>
 
-            {/* End: Sleek Single-Row Luxury Noir Action Strip (Balanced for 1024px..4K!) */}
-            <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
+            {/* End: Full-Label Scaled Action Strip (Zero Hidden Labels, Zero Dead Gap!) */}
+            <div
+              data-desktop-actions-strip="true"
+              className="flex items-center gap-1 xl:gap-1.5 shrink-0"
+            >
               {/* Active Sandbox Lab Pill (only shown in Tier 1 when Sandbox is ON) */}
               {!isOnline && sandboxEnabled && onOpenSandbox && onToggleSandbox && (
                 <div className="inline-flex items-stretch rounded-lg border border-fuchsia-400/70 bg-fuchsia-600 overflow-hidden shadow-sm">
@@ -925,27 +928,28 @@ export const TopBar: React.FC<Props> = React.memo(({
                 </button>
               )}
 
-              {/* Primary Workspace Tools — Calm Unified Luxury Noir Surface */}
+              {/* Primary Workspace Tools — ALL Labels Always Visible on Desktop (Scaled Cleanly!) */}
               <div className="inline-flex items-center bg-zinc-900/90 border border-zinc-800 rounded-xl p-0.5 gap-0.5">
                 <button
                   type="button"
                   data-tour="topbar-ledger"
                   onClick={onOpenLedger}
                   title={isAr ? 'السجل الأسود v3 — المستشار المالي والتحليل الاستراتيجي' : 'Black Ledger v3 — CFO & Strategy Dossier'}
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 cursor-pointer transition whitespace-nowrap"
+                  className="flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 cursor-pointer transition whitespace-nowrap"
                 >
-                  <ScrollText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <ScrollText className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-amber-400 shrink-0" />
                   <span>{isAr ? 'السجل' : 'Ledger'}</span>
                 </button>
 
                 <button
                   type="button"
+                  data-desktop-btn="saves"
                   onClick={onOpenSaves}
                   title={isAr ? 'حفظ وتحميل الجولات' : 'Save & Load Runs'}
-                  className="flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer transition whitespace-nowrap"
+                  className="flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer transition whitespace-nowrap"
                 >
-                  <Save className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                  <span className="hidden xl:inline">{isAr ? 'حفظ' : 'Saves'}</span>
+                  <Save className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-sky-400 shrink-0" />
+                  <span>{isAr ? 'حفظ' : 'Saves'}</span>
                 </button>
 
                 {!isOnline && !tutorialActive && onRewindDay && (
@@ -963,13 +967,13 @@ export const TopBar: React.FC<Props> = React.memo(({
                         ? 'تقدم يومًا واحدًا على الأقل لتفعيل العودة بالزمن'
                         : 'Advance at least 1 day to unlock Time Rewind'
                     }
-                    className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap ${
+                    className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-bold transition whitespace-nowrap ${
                       rewindTargetDay !== null
                         ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/45 cursor-pointer active:scale-95'
                         : 'text-zinc-500 opacity-45 cursor-not-allowed'
                     }`}
                   >
-                    <RotateCcw className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <RotateCcw className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-amber-300 shrink-0" />
                     <span>
                       {rewindTargetDay !== null
                         ? isAr
@@ -986,22 +990,23 @@ export const TopBar: React.FC<Props> = React.memo(({
                   <button
                     type="button"
                     data-tour="topbar-tutorial"
+                    data-desktop-btn="academy"
                     onClick={onOpenTutorial}
                     title={
                       isAr
                         ? 'أكاديمية التدريب التفاعلي (5 فصول)'
                         : 'Interactive Command Academy (5 Chapters)'
                     }
-                    className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition whitespace-nowrap ${
+                    className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-semibold cursor-pointer transition whitespace-nowrap ${
                       tutorialActive
                         ? 'bg-teal-600 text-white'
                         : 'text-zinc-200 hover:bg-zinc-800'
                     }`}
                   >
-                    <GraduationCap className={`w-3.5 h-3.5 shrink-0 ${tutorialActive ? 'text-white' : 'text-teal-400'}`} />
-                    <span className="hidden xl:inline">{isAr ? 'تدريب' : 'Academy'}</span>
+                    <GraduationCap className={`w-3 h-3 xl:w-3.5 xl:h-3.5 shrink-0 ${tutorialActive ? 'text-white' : 'text-teal-400'}`} />
+                    <span>{isAr ? 'تدريب' : 'Academy'}</span>
                     {tutorialCompletedCount > 0 && (
-                      <span className="font-mono text-[10px] text-teal-300 bg-black/30 px-1 rounded">
+                      <span className="font-mono text-[9.5px] text-teal-300 bg-black/30 px-1 rounded">
                         {tutorialCompletedCount}/5
                       </span>
                     )}
@@ -1010,12 +1015,13 @@ export const TopBar: React.FC<Props> = React.memo(({
 
                 <button
                   type="button"
+                  data-desktop-btn="codex"
                   onClick={onOpenCodex}
                   title={isAr ? 'الدليل والموسوعة (16 فصلاً)' : 'Interactive Codex (16 Chapters)'}
-                  className="flex items-center gap-1 px-1.5 py-1 rounded-lg text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer transition whitespace-nowrap"
+                  className="flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-lg text-[10px] xl:text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer transition whitespace-nowrap"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="hidden 2xl:inline">{isAr ? 'الدليل' : 'Codex'}</span>
+                  <BookOpen className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-emerald-400 shrink-0" />
+                  <span>{isAr ? 'الدليل' : 'Codex'}</span>
                 </button>
               </div>
 
@@ -1033,7 +1039,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                           ? 'تبديل نمط اللعب: اقتصادي (Tycoon) أو حروب الكارتيلات'
                           : 'Switch Game Mode: Syndicate Tycoon or Cartel War'
                       }
-                      className={`border rounded-xl px-2 py-1 text-[11px] font-bold cursor-pointer transition ${
+                      className={`border rounded-xl px-1.5 xl:px-2 py-1 text-[10px] xl:text-[11px] font-bold cursor-pointer transition ${
                         state.gameMode === 'domination'
                           ? 'bg-rose-950/60 text-rose-200 border-rose-500/45'
                           : 'bg-zinc-900/90 text-emerald-300 border-zinc-800 hover:border-emerald-500/45'
@@ -1061,7 +1067,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                           ? 'تخصيص أهداف الفوز ومتابعة التقدّم'
                           : 'Customize Victory Goals & Progress'
                       }
-                      className={`flex items-center gap-1 border rounded-xl px-2 py-1 text-[11px] font-bold cursor-pointer transition whitespace-nowrap ${
+                      className={`flex items-center gap-1 border rounded-xl px-1.5 xl:px-2 py-1 text-[10px] xl:text-[11px] font-bold cursor-pointer transition whitespace-nowrap ${
                         state.gameMode === 'domination'
                           ? 'bg-rose-950/55 hover:bg-rose-900/60 text-rose-200 border-rose-500/45'
                           : goalStatus.active
@@ -1069,8 +1075,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                           : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800'
                       }`}
                     >
-                      <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span className="max-w-[92px] truncate">
+                      <Trophy className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-amber-400 shrink-0" />
+                      <span className="max-w-[84px] truncate">
                         {goalStatus.active
                           ? isAr
                             ? goalStatus.labelAr
@@ -1084,7 +1090,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 </div>
               )}
 
-              {/* Dual-Theme Toggle (Classic Mafia Noir <-> Synthwave Neon) */}
+              {/* Dual-Theme Toggle (Classic Mafia Noir <-> Synthwave Neon) — Label Always Visible */}
               {onToggleTheme && (
                 <button
                   type="button"
@@ -1099,18 +1105,18 @@ export const TopBar: React.FC<Props> = React.memo(({
                       ? 'تفعيل ثيم Synthwave Neon الجذري'
                       : 'Activate Radical Synthwave Neon Theme'
                   }
-                  className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold border cursor-pointer transition whitespace-nowrap ${
+                  className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10px] xl:text-[11px] font-bold border cursor-pointer transition whitespace-nowrap ${
                     uiTheme === 'neon'
                       ? 'bg-rose-950/65 hover:bg-rose-900/65 text-rose-200 border-rose-500/70'
                       : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800 hover:border-rose-500/50'
                   }`}
                 >
                   <Zap
-                    className={`w-3.5 h-3.5 shrink-0 ${
+                    className={`w-3 h-3 xl:w-3.5 xl:h-3.5 shrink-0 ${
                       uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
                     }`}
                   />
-                  <span className="hidden xl:inline">
+                  <span>
                     {uiTheme === 'neon'
                       ? isAr
                         ? 'نيون'
@@ -1127,9 +1133,9 @@ export const TopBar: React.FC<Props> = React.memo(({
                 type="button"
                 onClick={onToggleLang}
                 title={isAr ? 'Switch to English' : 'التبديل للعربية'}
-                className="flex items-center gap-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 px-1.5 xl:px-2 py-1 rounded-xl text-[11px] font-semibold cursor-pointer transition whitespace-nowrap"
+                className="flex items-center gap-1 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 hover:border-zinc-700 px-1.5 xl:px-2 py-1 rounded-xl text-[10px] xl:text-[11px] font-semibold cursor-pointer transition whitespace-nowrap"
               >
-                <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <Globe className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-zinc-400 shrink-0" />
                 <span>{isAr ? 'EN' : 'عربي'}</span>
               </button>
 
@@ -1142,13 +1148,13 @@ export const TopBar: React.FC<Props> = React.memo(({
                 }}
                 aria-expanded={desktopMenuOpen}
                 aria-label={isAr ? 'إعدادات الجولة والمزيد' : 'Run Settings & More'}
-                className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-bold border cursor-pointer transition whitespace-nowrap ${
+                className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10px] xl:text-[11px] font-bold border cursor-pointer transition whitespace-nowrap ${
                   desktopMenuOpen
                     ? 'bg-zinc-800 text-white border-zinc-600'
                     : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800 hover:border-zinc-700'
                 }`}
               >
-                <Menu className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                <Menu className="w-3 h-3 xl:w-3.5 xl:h-3.5 text-zinc-400 shrink-0" />
                 <span>{isAr ? 'الجولة' : 'Run'}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-zinc-400 transition-transform ${

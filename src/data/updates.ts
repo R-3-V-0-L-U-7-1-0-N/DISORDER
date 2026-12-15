@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v3.8.3',
+    version: 'v3.9.0',
     date: '2026-12-15',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: '24 لوحة اسم شخصية فنية (AAA Nameplates) بالأقسام + إعادة كل نصوص شريط الديسكتوب بتوازن كامل',
+    titleEn: '24 AAA Character Nameplates (Free / Earned / Premium) & Full-Label Balanced Desktop TopBar',
+    summaryAr:
+      'قفزة نوعية في تخصيص الهوية عبر 24 لوحة اسم شخصية متكاملة بالخامة والإضاءة والزخارف والخطوط الفريدة (4 مجانية، 10 تُكتسب بالإنجازات، و10 Premium)، مع استعادة نصوص Saves وAcademy وCodex وClassic في شريط الديسكتوب وضبط الـ Scale لإزالة الفراغ الميت دون قصّ شارة LEGENDARY.',
+    summaryEn:
+      'Introduces 24 bespoke AAA Character Nameplates combining photorealistic CSS material textures, vector micro-art overlays, and custom EN/AR typography across Free (4), Achievement-Earned (10), and Premium (10) tiers, while restoring every Desktop TopBar button label with balanced scaling and zero LEGENDARY clipping.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: '24 لوحة اسم شخصية فنية (AAA Nameplates): خامات وإضاءات فريدة تشمل الذهب العتيق بختم الشمع، زجاج الرصاص وشعاع الليزر، جمر الأوبسيديان النابض، نيون الزقاق المبتل، ملف FBI السري، باروك البندقية بالخنجر، كروم المطاردة المتحرك، ظلال سينما النوار، الألماس الأسود، عدسة القناص، نقش بنك زيورخ، كازينو مونت كارلو، وأكثر.',
+        en: '24 Bespoke AAA Character Nameplates: Distinct textured plaques with vector micro-overlays including Antique Gold & Wax Seal, Bullet-Shattered Glass, Volcanic Obsidian Ember, Wet Alley Neon, Classified Dossier, Venetian Baroque Gothic, Liquid Chrome Siren, Film Noir Blinds, Sniper Thermal Scope, Zurich Banknote, Monte Carlo Casino & more.',
+      },
+      {
+        kind: 'feature',
+        ar: 'توزيع ذكي على 3 أقسام وفلاتر عرض: 4 لوحات مجانية + 10 لوحات تُكتسب تلقائيًا بإنجازات اللعبة الفعلية (تظهر كمكافآت في صفحة الإنجازات) + 10 لوحات Premium مفتوحة تلقائيًا للـ ADMIN.',
+        en: 'Tiered Progression & Filters: 4 Free nameplates, 10 Achievement-Earned nameplates surfaced directly in Achievement reward tags, and 10 Premium vault nameplates auto-unlocked for ADMIN.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'استعادة نصوص أزرار شريط الديسكتوب وإزالة الفراغ الميت: إظهار كلمات Saves وAcademy وCodex وClassic/Neon دائمًا مع ضبط الـ Scale لتملأ الشريط بتوازن تام مع إبقاء شارة LEGENDARY واضحة 100%.',
+        en: 'Full-Label Balanced Desktop TopBar: Restores Saves, Academy, Codex, and Classic/Neon labels across all desktop widths with tuned compact scaling—eliminating dead space while keeping LEGENDARY completely unobstructed.',
+      },
+    ],
+  },
+  {
+    version: 'v3.8.3',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ترقية 6 شارات Premium، التحجيم التلقائي لخط اسم الزعيم، وإصلاح قصّ LEGENDARY على الديسكتوب',
     titleEn: '6-Slot Premium Badge Expansion, Auto-Fit Character Name Scaling & Unclipped Desktop HUD',
     summaryAr:

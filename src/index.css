@@ -377,12 +377,285 @@
   );
 }
 
+
+/* ==================== AAA CHARACTER NAMEPLATES (v3.9.0 — 24 BESPOKE MATERIALS) ==================== */
+@keyframes bl-siren-sweep {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes bl-ember-breathe {
+  0%, 100% {
+    box-shadow: inset 0 0 12px rgba(249, 115, 22, 0.35), 0 0 10px rgba(239, 68, 68, 0.25);
+  }
+  50% {
+    box-shadow: inset 0 0 20px rgba(251, 146, 60, 0.58), 0 0 16px rgba(249, 115, 22, 0.42);
+  }
+}
+
+@keyframes bl-neon-hum {
+  0%, 19%, 21%, 54%, 56%, 100% {
+    box-shadow: inset 0 0 14px rgba(244, 63, 94, 0.28), 0 0 12px rgba(34, 211, 238, 0.26);
+  }
+  20%, 55% {
+    box-shadow: inset 0 0 8px rgba(244, 63, 94, 0.16), 0 0 6px rgba(34, 211, 238, 0.14);
+  }
+}
+
+@keyframes bl-plate-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+.bl-np-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  animation: bl-plate-sheen-sweep 5.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* --- FREE (4) --- */
+.bl-np-classic-noir {
+  background: linear-gradient(135deg, #121218 0%, #1b1b24 55%, #0c0c11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.bl-np-urban-stencil {
+  background-color: #16171b;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0),
+    linear-gradient(125deg, #1b1d22 0%, #101114 60%, #191a1f 100%);
+  background-size: 7px 7px, 100% 100%;
+  border: 1px solid rgba(161, 161, 170, 0.35);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+.bl-np-velvet-signature {
+  background:
+    radial-gradient(ellipse at 82% 85%, rgba(245, 158, 11, 0.26) 0%, transparent 55%),
+    radial-gradient(ellipse at 12% 18%, rgba(180, 83, 9, 0.22) 0%, transparent 52%),
+    linear-gradient(145deg, #271b10 0%, #150e08 55%, #1f130a 100%);
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.72);
+}
+
+.bl-np-smuggler-brass {
+  background-color: #211a10;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(217, 169, 98, 0.06) 0px, rgba(217, 169, 98, 0.06) 1px, transparent 1px, transparent 10px),
+    repeating-linear-gradient(90deg, rgba(217, 169, 98, 0.06) 0px, rgba(217, 169, 98, 0.06) 1px, transparent 1px, transparent 10px),
+    linear-gradient(135deg, #332615 0%, #1d150c 58%, #2b1f10 100%);
+  border: 1px solid rgba(217, 169, 98, 0.5);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65);
+}
+
+/* --- EARNED (10) --- */
+.bl-np-ballistic-titanium {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 2px, transparent 2px, transparent 5px),
+    linear-gradient(135deg, #333840 0%, #1e2228 45%, #2b3038 75%, #16191e 100%);
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), inset 0 -2px 0 rgba(16, 185, 129, 0.35);
+}
+
+.bl-np-zurich-banknote {
+  background-color: #191d19;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(226, 232, 214, 0.06) 0px, rgba(226, 232, 214, 0.06) 1px, transparent 1px, transparent 5px),
+    repeating-linear-gradient(-45deg, rgba(212, 175, 55, 0.06) 0px, rgba(212, 175, 55, 0.06) 1px, transparent 1px, transparent 5px),
+    linear-gradient(135deg, #272d24 0%, #171b16 55%, #23281f 100%);
+  border: 1px solid rgba(212, 198, 152, 0.55);
+  box-shadow: inset 0 0 0 2px rgba(212, 198, 152, 0.14), inset 0 0 12px rgba(0, 0, 0, 0.6);
+}
+
+.bl-np-fbi-wiretap {
+  background-color: #051318;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(45, 212, 191, 0.06) 0px, rgba(45, 212, 191, 0.06) 1px, transparent 1px, transparent 3px),
+    radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.24) 0%, rgba(6, 18, 24, 0.96) 75%);
+  border: 1px solid rgba(45, 212, 191, 0.52);
+  box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.24), 0 0 10px rgba(20, 184, 166, 0.16);
+}
+
+.bl-np-sniper-thermal {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.22) 0%, rgba(5, 22, 16, 0.95) 68%, #040a08 100%);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  box-shadow: inset 0 0 16px rgba(16, 185, 129, 0.22);
+}
+
+.bl-np-godfather-commission {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(159, 18, 57, 0.65) 0%, rgba(69, 10, 26, 0.94) 64%, #20040c 100%);
+  border: 1px solid rgba(245, 185, 66, 0.72);
+  box-shadow: inset 0 0 0 2px rgba(245, 185, 66, 0.2), 0 0 12px rgba(190, 18, 60, 0.26);
+}
+
+.bl-np-blood-moon {
+  background:
+    radial-gradient(circle at 50% 50%, #090305 24%, rgba(220, 38, 38, 0.68) 38%, rgba(153, 27, 27, 0.24) 55%, #070306 80%);
+  border: 1px solid rgba(239, 68, 68, 0.58);
+  box-shadow: inset 0 0 16px rgba(220, 38, 38, 0.3), 0 0 12px rgba(220, 38, 38, 0.22);
+}
+
+.bl-np-monte-carlo {
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(16, 98, 64, 0.9) 0%, rgba(6, 52, 34, 0.96) 72%, #042217 100%);
+  border: 1px solid rgba(245, 185, 66, 0.65);
+  box-shadow: inset 0 0 0 2px rgba(245, 185, 66, 0.22), inset 0 0 14px rgba(0, 0, 0, 0.6);
+}
+
+.bl-np-midnight-gatsby {
+  background-color: #0b0d14;
+  background-image:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(245, 185, 66, 0.14) 0deg 4deg, transparent 4deg 18deg),
+    linear-gradient(135deg, #131622 0%, #090b10 100%);
+  border: 1px solid rgba(245, 185, 66, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(245, 185, 66, 0.24);
+}
+
+.bl-np-emerald-viper {
+  background-color: #06130d;
+  background-image:
+    radial-gradient(circle at 0% 50%, rgba(34, 197, 94, 0.34) 0%, transparent 32%),
+    radial-gradient(circle at 100% 50%, rgba(34, 197, 94, 0.34) 0%, transparent 32%),
+    repeating-linear-gradient(60deg, rgba(16, 185, 129, 0.12) 0px, rgba(16, 185, 129, 0.12) 2px, transparent 2px, transparent 8px),
+    repeating-linear-gradient(-60deg, rgba(16, 185, 129, 0.12) 0px, rgba(16, 185, 129, 0.12) 2px, transparent 2px, transparent 8px);
+  border: 1px solid rgba(74, 222, 128, 0.6);
+  box-shadow: inset 0 0 14px rgba(22, 163, 74, 0.25), 0 0 10px rgba(34, 197, 94, 0.18);
+}
+
+.bl-np-gold-bullion {
+  background-color: #141008;
+  background-image:
+    linear-gradient(120deg, rgba(251, 191, 36, 0.26) 0%, transparent 28%, rgba(245, 158, 11, 0.34) 50%, transparent 72%, rgba(253, 224, 71, 0.24) 100%),
+    linear-gradient(160deg, #1c1509 0%, #0d0a05 55%, #241908 100%);
+  border: 1px solid rgba(251, 191, 36, 0.78);
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.45), 0 0 14px rgba(245, 158, 11, 0.28);
+}
+
+/* --- PREMIUM (10) --- */
+.bl-np-antique-gold {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(161, 98, 7, 0.36) 0%, rgba(28, 19, 10, 0.96) 72%, #120b06 100%);
+  border: 1px solid rgba(217, 169, 78, 0.78);
+  box-shadow: inset 0 0 0 2px rgba(217, 169, 78, 0.22), 0 0 14px rgba(217, 119, 6, 0.26);
+}
+
+.bl-np-shattered-glass {
+  background-color: #0d1118;
+  background-image:
+    linear-gradient(162deg, transparent 47.5%, rgba(244, 63, 94, 0.85) 49.5%, rgba(255, 228, 230, 0.95) 50%, rgba(244, 63, 94, 0.85) 50.5%, transparent 52.5%),
+    linear-gradient(135deg, rgba(226, 232, 240, 0.16) 0%, rgba(15, 23, 42, 0.92) 48%, rgba(148, 163, 184, 0.14) 100%);
+  border: 1px solid rgba(203, 213, 225, 0.52);
+  box-shadow: inset 0 0 14px rgba(148, 163, 184, 0.18), 0 0 10px rgba(244, 63, 94, 0.2);
+}
+
+.bl-np-volcanic {
+  background-color: #120908;
+  background-image:
+    radial-gradient(ellipse at 30% 85%, rgba(249, 115, 22, 0.55) 0%, transparent 45%),
+    radial-gradient(ellipse at 72% 80%, rgba(239, 68, 68, 0.5) 0%, transparent 48%),
+    linear-gradient(180deg, #1b1414 0%, #120a09 65%, #2a1008 100%);
+  border: 1px solid rgba(249, 115, 22, 0.68);
+  animation: bl-ember-breathe 3.2s ease-in-out infinite;
+}
+
+.bl-np-wet-neon {
+  background-color: #090910;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 1px, transparent 1px, transparent 8px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 16px),
+    radial-gradient(ellipse at 25% 50%, rgba(244, 63, 94, 0.34) 0%, transparent 55%),
+    radial-gradient(ellipse at 78% 50%, rgba(34, 211, 238, 0.32) 0%, transparent 55%);
+  border: 1px solid rgba(244, 63, 94, 0.65);
+  animation: bl-neon-hum 4.2s ease-in-out infinite;
+}
+
+.bl-np-dossier {
+  background-color: #211e19;
+  background-image:
+    repeating-linear-gradient(-45deg, rgba(220, 38, 38, 0.07) 0px, rgba(220, 38, 38, 0.07) 4px, transparent 4px, transparent 14px),
+    linear-gradient(135deg, #2d2922 0%, #1a1814 60%, #26211a 100%);
+  border: 1px solid rgba(180, 165, 138, 0.45);
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7);
+}
+
+.bl-np-baroque {
+  background:
+    radial-gradient(ellipse at 18% 20%, rgba(190, 18, 60, 0.38) 0%, transparent 52%),
+    radial-gradient(ellipse at 85% 82%, rgba(159, 18, 57, 0.36) 0%, transparent 52%),
+    linear-gradient(135deg, #1b1318 0%, #0c090c 55%, #1d1016 100%);
+  border: 1px solid rgba(226, 232, 240, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(225, 29, 72, 0.24), 0 0 12px rgba(190, 18, 60, 0.24);
+}
+
+.bl-np-liquid-chrome {
+  background:
+    linear-gradient(115deg, #0b1120 0%, rgba(239, 68, 68, 0.34) 24%, #1e293b 48%, rgba(56, 189, 248, 0.36) 76%, #0b1120 100%);
+  background-size: 220% 100%;
+  animation: bl-siren-sweep 4.8s ease-in-out infinite;
+  border: 1px solid rgba(226, 232, 240, 0.68);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(56, 189, 248, 0.35);
+}
+
+.bl-np-noir-blinds {
+  background-color: #101013;
+  background-image:
+    repeating-linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 6px,
+      rgba(0, 0, 0, 0.72) 6px,
+      rgba(0, 0, 0, 0.72) 15px
+    ),
+    linear-gradient(180deg, #1e1e24 0%, #09090b 100%);
+  border: 1px solid rgba(212, 212, 216, 0.42);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.78);
+}
+
+.bl-np-black-diamond {
+  background-color: #090b10;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, transparent 25%, rgba(148, 163, 184, 0.18) 50%, transparent 72%, rgba(224, 242, 254, 0.2) 100%),
+    linear-gradient(45deg, #06070a 25%, #151924 50%, #07090e 75%);
+  border: 1px solid rgba(224, 242, 254, 0.6);
+  box-shadow: inset 0 0 14px rgba(186, 230, 253, 0.16), 0 0 12px rgba(148, 163, 184, 0.24);
+}
+
+.bl-np-cyber-circuit {
+  background-color: #070d14;
+  background-image:
+    linear-gradient(90deg, rgba(34, 211, 238, 0.1) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(245, 185, 66, 0.08) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 50%, rgba(14, 116, 144, 0.28) 0%, #05090f 80%);
+  background-size: 14px 14px, 14px 14px, 100% 100%;
+  border: 1px solid rgba(34, 211, 238, 0.58);
+  box-shadow: inset 0 0 12px rgba(34, 211, 238, 0.2), 0 0 10px rgba(245, 185, 66, 0.16);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bl-frame-shimmer,
   .bl-frame-ember,
   .bl-frame-prism,
   .bl-frame-pulse,
   .bl-name-flow,
+  .bl-np-volcanic,
+  .bl-np-wet-neon,
+  .bl-np-liquid-chrome,
+  .bl-np-sheen::after,
   .bl-title-glow,
   .bl-title-sheen::after {
     animation: none;
