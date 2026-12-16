@@ -12,7 +12,9 @@ export {
   checkBankruptcy,
   computeTradeHeatGain,
   createInitialState,
+  enterSpectatorMode,
   isBankrupt,
+  observeSpectatorCity,
   spendCash,
   surrenderGame,
 } from './turnCore';

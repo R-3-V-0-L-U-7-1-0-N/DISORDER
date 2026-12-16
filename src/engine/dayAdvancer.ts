@@ -1235,6 +1235,65 @@ export function advanceDays(
     return state;
   }
 
+  // v4.3.0 Offline Spectator Mode: Pure AI-vs-AI World Simulation (zero player upkeep, raids, or bankruptcy!)
+  if (state.spectatorMode) {
+    let cur: GameState = {
+      ...state,
+      routeHeat: state.routeHeat || {},
+      thirst: state.thirst || {},
+      stashHouses: state.stashHouses || {},
+      wholesaleListings: state.wholesaleListings || [],
+      assets: state.assets || [],
+      rivals: Array.isArray(state.rivals) ? state.rivals : createInitialRivals(state.difficulty || 'medium'),
+      council: state.council || createInitialCouncil(),
+      activeRaid: null,
+      activeTrial: null,
+      activeMafiaAmbush: null,
+      gameOver: false,
+    };
+
+    for (let i = 0; i < safeDays; i++) {
+      cur = { ...cur, day: cur.day + 1 };
+
+      if (generateMarketMakers) {
+        const evSeed = (cur.prngState ^ Math.imul(cur.day, 0x9e3779b9)) >>> 0;
+        const evTick = processGlobalMapEventsTick(cur.mapEvents, cur.day, evSeed);
+        cur = { ...cur, mapEvents: evTick.nextEvents };
+        for (const l of evTick.logs) {
+          cur = appendLog(cur, l.type, l.ar, l.en);
+        }
+
+        const polRes = applyWorldPoliticsStage(cur, actorId, generateMarketMakers);
+        cur = polRes.state;
+      }
+
+      const worldMarketCtx = buildWorldMarketContext(cur, cur.cityId);
+      const pRes = generateCityPrices(
+        cur.cityId,
+        cur.saturation,
+        cur.prices,
+        cur.prngState,
+        cur.difficulty,
+        false,
+        cur.thirst,
+        cur.mapEvents,
+        cur.gang,
+        cur.reputation?.rank ?? 1,
+        worldMarketCtx
+      );
+      cur = {
+        ...cur,
+        prices: pRes.prices,
+        prngState: pRes.nextPrng,
+        gameOver: false,
+        activeRaid: null,
+        activeTrial: null,
+        activeMafiaAmbush: null,
+      };
+    }
+    return cur;
+  }
+
   let current: GameState = {
     ...state,
     routeHeat: state.routeHeat || {},

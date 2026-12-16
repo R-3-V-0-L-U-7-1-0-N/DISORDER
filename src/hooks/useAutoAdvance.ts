@@ -5,10 +5,13 @@ import { GameState } from '../engine/types';
 const MAX_AUTO_END_DAYS = 3650;
 const SOLO_AUTO_TICK_MS = 1500;
 
+export type AutoAdvanceSpeed = 1 | 4 | 10;
+
 export function useAutoAdvanceState() {
   const [autoEndDay, setAutoEndDay] = useState(false);
   const [autoEndDaysTarget, setAutoEndDaysTarget] = useState<number>(0);
   const [autoDaysRemaining, setAutoDaysRemaining] = useState<number | null>(null);
+  const [autoSpeedMult, setAutoSpeedMult] = useState<AutoAdvanceSpeed>(1);
 
   const autoEndDayRef = useRef<boolean>(false);
   const autoDaysRemainingRef = useRef<number | null>(null);
@@ -61,6 +64,8 @@ export function useAutoAdvanceState() {
     autoEndDay,
     autoEndDaysTarget,
     autoDaysRemaining,
+    autoSpeedMult,
+    setAutoSpeedMult,
     autoEndDayRef,
     autoDaysRemainingRef,
     stopAutoEndDay,
@@ -76,6 +81,7 @@ interface SoloAutoAdvanceEffectOptions {
   localState: GameState;
   setLocalState: Dispatch<SetStateAction<GameState>>;
   autoDaysRemainingRef: MutableRefObject<number | null>;
+  autoSpeedMult?: AutoAdvanceSpeed;
   stopAutoEndDay: () => void;
   updateAutoDaysRemaining: (next: number | null) => void;
 }
@@ -87,6 +93,7 @@ export function useSoloAutoAdvanceEffect({
   localState,
   setLocalState,
   autoDaysRemainingRef,
+  autoSpeedMult = 1,
   stopAutoEndDay,
   updateAutoDaysRemaining,
 }: SoloAutoAdvanceEffectOptions): void {
@@ -116,11 +123,13 @@ export function useSoloAutoAdvanceEffect({
         }
         return next;
       });
-    }, SOLO_AUTO_TICK_MS);
+    }, Math.max(140, Math.round(SOLO_AUTO_TICK_MS / (localState.spectatorMode ? autoSpeedMult : 1))));
     return () => window.clearInterval(timer);
   }, [
     autoEndDay,
+    autoSpeedMult,
     isOnline,
+    localState.spectatorMode,
     localState.gameOver,
     localState.activeRaid,
     localState.activeTrial,

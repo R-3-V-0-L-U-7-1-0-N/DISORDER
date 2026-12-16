@@ -49,7 +49,8 @@ export const ElectionModal: React.FC<Props> = ({
       !state.gameOver &&
       !state.activeRaid &&
       !state.activeTrial &&
-      !state.activeMafiaAmbush
+      !state.activeMafiaAmbush &&
+      !state.spectatorMode
   );
 
   const autoMode: AutoVoteMode = state.council?.autoVoteMode || 'manual';

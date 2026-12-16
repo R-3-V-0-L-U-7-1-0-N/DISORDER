@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
+  Eye,
   FolderOpen,
   Globe,
   GraduationCap,
@@ -53,6 +54,7 @@ export interface MainMenuProps {
     gameMode: GameMode,
     characterName?: string
   ) => void;
+  onStartSpectatorMode?: (difficulty: DifficultyLevel, gameMode?: GameMode) => void;
   onOpenSaves: () => void;
   onOpenMultiplayer: () => void;
   onOpenAcademy: () => void;
@@ -76,6 +78,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   hasActiveCampaign,
   onContinueRun,
   onStartNewEmpire,
+  onStartSpectatorMode,
   onOpenSaves,
   onOpenAcademy,
   onOpenProfile,
@@ -88,6 +91,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const isAr = lang === 'ar';
   const [wizardOpen, setWizardOpen] = useState(false);
   const [newMode, setNewMode] = useState<GameMode>(localState.gameMode || 'tycoon');
+  const [launchAsSpectator, setLaunchAsSpectator] = useState(false);
   const [newDiff, setNewDiff] = useState<DifficultyLevel>(localState.difficulty || 'medium');
   const [newDur, setNewDur] = useState<DurationMode>(localState.durationMode || '90d');
   const [draftName, setDraftName] = useState<string>(profile.characterName);
@@ -325,12 +329,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   <div className="text-[11px] font-bold text-zinc-400">
                     {isAr ? 'نمط اللعب' : 'Game Mode'}
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() => setNewMode('tycoon')}
+                      onClick={() => {
+                        setNewMode('tycoon');
+                        setLaunchAsSpectator(false);
+                      }}
                       className={`min-h-[40px] px-3 py-1.5 rounded-xl border font-bold cursor-pointer transition ${
-                        newMode === 'tycoon'
+                        !launchAsSpectator && newMode === 'tycoon'
                           ? 'bg-emerald-500/20 border-emerald-400/65 text-emerald-200'
                           : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                       }`}
@@ -339,15 +346,36 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setNewMode('domination')}
+                      onClick={() => {
+                        setNewMode('domination');
+                        setLaunchAsSpectator(false);
+                      }}
                       className={`min-h-[40px] px-3 py-1.5 rounded-xl border font-bold cursor-pointer transition ${
-                        newMode === 'domination'
+                        !launchAsSpectator && newMode === 'domination'
                           ? 'bg-rose-500/20 border-rose-400/65 text-rose-200'
                           : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
                       {isAr ? 'حروب الكارتيلات ⚔' : 'Cartel War ⚔'}
                     </button>
+                    {onStartSpectatorMode && (
+                      <button
+                        type="button"
+                        data-menu-spectator-option="true"
+                        onClick={() => {
+                          setNewMode('domination');
+                          setLaunchAsSpectator(true);
+                        }}
+                        className={`min-h-[40px] px-3 py-1.5 rounded-xl border font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                          launchAsSpectator
+                            ? 'bg-violet-500/25 border-violet-400/75 text-violet-100'
+                            : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-violet-200'
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isAr ? 'وضع المشاهد (AI vs AI)' : 'Spectator (AI vs AI)'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -410,11 +438,25 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   data-menu-launch-new="true"
                   onClick={() => {
                     setWizardOpen(false);
-                    onStartNewEmpire(newDur, newDiff, newMode, draftName);
+                    if (launchAsSpectator && onStartSpectatorMode) {
+                      onStartSpectatorMode(newDiff, 'domination');
+                    } else {
+                      onStartNewEmpire(newDur, newDiff, newMode, draftName);
+                    }
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs cursor-pointer transition"
+                  className={`w-full min-h-[44px] rounded-xl font-black text-xs cursor-pointer transition ${
+                    launchAsSpectator
+                      ? 'bg-violet-500 hover:bg-violet-400 text-white'
+                      : 'bg-amber-500 hover:bg-amber-400 text-zinc-950'
+                  }`}
                 >
-                  {isAr ? 'انطلاق الإمبراطورية الجديدة' : 'Launch New Empire'}
+                  {launchAsSpectator
+                    ? isAr
+                      ? 'بدء محاكاة العالم كمشاهد (AI vs AI)'
+                      : 'Launch AI-vs-AI Spectator World'
+                    : isAr
+                    ? 'انطلاق الإمبراطورية الجديدة'
+                    : 'Launch New Empire'}
                 </button>
               </div>
             )}

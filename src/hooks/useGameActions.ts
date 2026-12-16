@@ -82,7 +82,9 @@ import {
   downgradeCargo,
   downgradeFront,
   dumpCargo,
+  enterSpectatorMode,
   gangAction,
+  observeSpectatorCity,
   launderMoney,
   payDebt,
   sellCommodity,
@@ -199,6 +201,18 @@ export function useGameActions({
     setLocalState((s) => continueAfterVictory(s));
   }, [setLocalState]);
 
+  const onEnterSpectatorMode = useCallback(() => {
+    SFX.pager();
+    stopAutoEndDay();
+    setLocalState((s) => enterSpectatorMode(s, 'post_defeat'));
+    setTab('council');
+  }, [setLocalState, setTab, stopAutoEndDay]);
+
+  const onAdvanceMonth = useCallback(() => {
+    SFX.pager();
+    setLocalState((s) => advanceDays(s, 30));
+  }, [setLocalState]);
+
   const handleSurrender = useCallback(() => {
     SFX.danger();
     stopAutoEndDay();
@@ -227,7 +241,9 @@ export function useGameActions({
         return;
       }
       const days = CITY_MAP[cityId]?.travelDays ?? 1;
-      setLocalState((s) => advanceDays(s, days, cityId, withBribe));
+      setLocalState((s) =>
+        s.spectatorMode ? observeSpectatorCity(s, cityId) : advanceDays(s, days, cityId, withBribe)
+      );
       setTab('market');
     },
     [emitMp, isOnline, setLocalState, setTab]
@@ -891,8 +907,10 @@ export function useGameActions({
   return {
     onAdvanceDay,
     onAdvanceWeek,
+    onAdvanceMonth,
     onToggleReady,
     onContinueEndless,
+    onEnterSpectatorMode,
     handleSurrender,
     handlePayDebt,
     handleTravel,

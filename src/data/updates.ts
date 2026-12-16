@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.2.0',
+    version: 'v4.3.0',
     date: '2026-12-16',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'وضع المشاهد الأوفلاين (AI vs AI) ومتابعة العالم بعد الخسارة',
+    titleEn: 'Offline Spectator Mode (AI-vs-AI World Simulator) & Post-Defeat Observer',
+    summaryAr:
+      'إضافة وضع المشاهد الأوفلاين الكامل بطريقتين: البدء مباشرة من القائمة الرئيسية لمشاهدة صراع العائلات الـ 7 والعصابات الصاعدة فيما بينها بالذكاء الاصطناعي الكامل، أو الضغط على «متابعة العالم كمشاهد» من شاشة Game Over بعد خسارتك لمتابعة مصير العائلات التي هزمتك — مع حروب كارتيلات AI-vs-AI حقيقية، انتخابات وتصويتات ذاتية، تسريع حتى 10×، وتنقّل حر مجاني بين المدن.',
+    summaryEn:
+      'Introduces full Offline Spectator Mode with two entry paths: launch a pure AI-vs-AI Underworld Simulator from the Main Menu, or click "Watch World as Spectator" directly on the Game Over screen after a defeat to follow the surviving cartels. Features live AI-vs-AI Cartel Wars (facility burns & lethal stronghold eliminations), auto-resolved AI elections & petitions, 1x/4x/10x playback controls, and free instant city inspection.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'متابعة العالم كمشاهد بعد الخسارة (GameOverModal): إذا خسرت (بالاغتيال أو الإفلاس أو المحكمة) يظهر زر «متابعة العالم كمشاهد» ينقلك فورًا لمتابعة نفس العالم الحي باليوم والعائلات والحروب القائمة بدون إعادة تشغيل.',
+        en: 'Post-Defeat Spectator Continuation (GameOverModal): On any offline defeat, click "Watch World as Spectator" to stay inside your exact world and watch who claims your territory and wins the cartel war.',
+      },
+      {
+        kind: 'feature',
+        ar: 'محاكاة حروب AI-vs-AI حقيقية (warfareTick.ts + syndicates.ts + councilRivals.ts): في وضع المشاهد تتقاتل عائلات المافيا ضد بعضها مباشرة — إعلان حروب مفتوحة، حرق مصانع، تصفية مقرات وإسقاط دونز، ترقية عصابات صاعدة وانتخابات عرّاب تلقائية بدون تدخل اللاعب.',
+        en: 'Live AI-vs-AI Cartel Warfare Simulator: Rival Dons declare Blood Feuds against each other, torch rival facilities, execute Stronghold Eliminations, auto-vote on Rising Crew admissions, and elect Godfathers autonomously.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'لوحة تحكم المشاهد (SpectatorBanner) + معاينة حرة للمدن: شريط تحكم مباشر (+1 يوم / +7 أيام / +30 يوم / تشغيل تلقائي بسرعات 1× و4× و10×) وتنقّل فوري مجاني بين كل المدن لمعاينة الأسعار والاحتكارات.',
+        en: 'Spectator Command Bar & Free Camera Travel: Step +1d/+7d/+30d or toggle 1x/4x/10x Auto-Play from SpectatorBanner, and jump freely ($0, 0d) between all cities in TravelTab to inspect live markets.',
+      },
+    ],
+  },
+  {
+    version: 'v4.2.0',
+    date: '2026-12-16',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'حرب الكارتيلات المتماثلة ونوافذ كمائن المافيا الحية (حياة أو موت)',
     titleEn: 'Symmetric Cartel Warfare & Live Mafia Ambush Crisis Modals (Life or Death)',
     summaryAr:

@@ -12,6 +12,7 @@ import {
 } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
 import { createInitialBulkMarket } from './bulkMarket';
+import { buildWorldMarketContext } from './monopoly';
 import { createInitialCouncil, createInitialRivals } from './council';
 import { createInitialMarketMakerListings, getPrecursorCityPrice } from './economy';
 import { createInitialHeatOps } from './heatOps';
@@ -262,7 +263,15 @@ function getArsenalLiquidationValue(
 }
 
 export function isBankrupt(state: GameState, actorId: string = 'player'): boolean {
-  if (state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush) return false;
+  if (
+    state.spectatorMode ||
+    state.gameOver ||
+    state.activeRaid ||
+    state.activeTrial ||
+    state.activeMafiaAmbush
+  ) {
+    return false;
+  }
 
   const diff = getDifficultyConfig(state.difficulty);
   if (diff.allowStreetHustle) return false;
@@ -418,6 +427,134 @@ export function checkBankruptcy(state: GameState, actorId: string = 'player'): G
     'إفلاس تام! انتهت الجولة لعدم وجود أموال أو أصول قابلة للاسترداد.',
     'BANKRUPTCY! Run ended automatically — zero recoverable cash or assets left.'
   );
+}
+
+/**
+ * v4.3.0 Offline Spectator Mode:
+ * Transitions either a defeated run (`post_defeat`) OR a fresh campaign (`standalone`)
+ * into live AI-vs-AI World Observation with zero player upkeep, raids, or bankruptcy locks.
+ */
+export function enterSpectatorMode(
+  state: GameState,
+  reason?: 'standalone' | 'post_defeat'
+): GameState {
+  const resolvedReason = reason ?? (state.gameOver ? 'post_defeat' : 'standalone');
+  const sortedRivals = [...(state.rivals || [])].sort(
+    (a, b) => safeNonNeg(b.netWorth) - safeNonNeg(a.netWorth)
+  );
+  const topDon = sortedRivals[0];
+  const nextCouncil =
+    state.council.godfatherId === 'player'
+      ? {
+          ...state.council,
+          godfatherId: topDon?.id || 'carlo',
+          godfatherNameAr: topDon?.nameAr || 'المجلس الانتقالي',
+          godfatherNameEn: topDon?.nameEn || 'Interim Commission',
+          electionPending: false,
+          electionDeadlineTs: null,
+          marketTaxActiveUntil: 0,
+        }
+      : {
+          ...state.council,
+          electionPending: false,
+          electionDeadlineTs: null,
+        };
+
+  const nextWarfare = state.warfare
+    ? {
+        ...state.warfare,
+        pendingUltimatum: null,
+        activeWars: (state.warfare.activeWars || []).filter(
+          (w) => w.actorA !== 'player' && w.actorB !== 'player'
+        ),
+        grievances: (state.warfare.grievances || []).filter(
+          (g) => g.victimId !== 'player' && g.againstId !== 'player'
+        ),
+      }
+    : createInitialWarfareState();
+
+  const nextSyndicateWorld = state.syndicateWorld
+    ? {
+        ...state.syndicateWorld,
+        pendingPetition: null,
+        dons: Object.fromEntries(
+          Object.entries(state.syndicateWorld.dons || {}).map(([id, d]) => [
+            id,
+            d.sponsorId === 'player' ? { ...d, sponsorId: null } : d,
+          ])
+        ),
+        risingCrews: Object.fromEntries(
+          Object.entries(state.syndicateWorld.risingCrews || {}).map(([id, c]) => [
+            id,
+            c.sponsorId === 'player' ? { ...c, sponsorId: null } : c,
+          ])
+        ),
+      }
+    : state.syndicateWorld;
+
+  const baseNext: GameState = {
+    ...state,
+    spectatorMode: true,
+    spectatorReason: resolvedReason,
+    spectatorStartedDay: state.day,
+    gameMode: resolvedReason === 'standalone' ? state.gameMode || 'domination' : state.gameMode || 'domination',
+    durationMode: 'endless',
+    maxDays: null,
+    gameOver: false,
+    victory: false,
+    endReasonAr: '',
+    endReasonEn: '',
+    activeRaid: null,
+    activeTrial: null,
+    activeMafiaAmbush: null,
+    heat: 0,
+    suspicion: 0,
+    debt: 0,
+    council: nextCouncil,
+    warfare: nextWarfare,
+    syndicateWorld: nextSyndicateWorld,
+  };
+
+  return appendLog(
+    baseNext,
+    'info',
+    resolvedReason === 'post_defeat'
+      ? `سقطت إمبراطوريتك في اليوم ${state.day} — دخلت الآن وضع المشاهد الحي (Spectator Mode) لمتابعة صراع العائلات المتبقية!`
+      : 'بدأت محاكاة العالم السفلي (وضع المشاهد AI vs AI) — شاهد صراع العائلات الـ 7 والعصابات الصاعدة حتى النهاية!',
+    resolvedReason === 'post_defeat'
+      ? `Your empire fell on Day ${state.day} — now watching the surviving syndicates battle in Live Spectator Mode!`
+      : 'Underworld AI-vs-AI Simulation started (Offline Spectator Mode) — watch the 7 Dons & Rising Crews clash!'
+  );
+}
+
+/**
+ * Free instant camera jump in Offline Spectator Mode ($0, 0 days) to inspect live prices
+ * and monopoly dynamics in any city on the atlas.
+ */
+export function observeSpectatorCity(state: GameState, targetCityId: string): GameState {
+  if (!state.spectatorMode || !CITY_MAP[targetCityId] || targetCityId === state.cityId) {
+    return state;
+  }
+  const worldMarketCtx = buildWorldMarketContext(state, targetCityId);
+  const pRes = generateCityPrices(
+    targetCityId,
+    state.saturation,
+    null,
+    state.prngState,
+    state.difficulty,
+    false,
+    state.thirst,
+    state.mapEvents,
+    state.gang,
+    state.reputation?.rank ?? 1,
+    worldMarketCtx
+  );
+  return {
+    ...state,
+    cityId: targetCityId,
+    prices: pRes.prices,
+    prngState: pRes.nextPrng,
+  };
 }
 
 export function surrenderGame(state: GameState): GameState {

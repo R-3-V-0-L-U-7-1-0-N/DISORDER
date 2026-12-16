@@ -651,6 +651,13 @@ export function hydrateSavedState(parsed: GameState): GameState {
     cargoLevel: clamp(Math.floor(safeNum(parsed.cargoLevel, 0)), 0, CARGO_UPGRADES.length - 1),
     hustledToday: Boolean(parsed.hustledToday),
     rewindEverUsed: Boolean(parsed.rewindEverUsed),
+    spectatorMode: Boolean(parsed.spectatorMode),
+    ...(parsed.spectatorReason === 'standalone' || parsed.spectatorReason === 'post_defeat'
+      ? { spectatorReason: parsed.spectatorReason }
+      : {}),
+    ...(typeof parsed.spectatorStartedDay === 'number' && Number.isFinite(parsed.spectatorStartedDay)
+      ? { spectatorStartedDay: Math.max(1, Math.floor(parsed.spectatorStartedDay)) }
+      : {}),
     raidImmunityUntilDay: Math.max(0, Math.floor(safeNum(parsed.raidImmunityUntilDay, 0))),
     policeRaidImmunityUntilDay: Math.max(0, Math.floor(safeNum(parsed.policeRaidImmunityUntilDay, 0))),
     inventory: sanitizeInventoryMap(parsed.inventory),

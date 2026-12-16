@@ -259,6 +259,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
       state.activeRaid ||
       state.activeTrial ||
       state.activeMafiaAmbush ||
+      state.spectatorMode ||
       state.council?.electionPending
   );
 

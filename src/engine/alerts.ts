@@ -160,7 +160,7 @@ export function computeOperationalAlerts(
   state: GameState,
   actorId: string = 'player'
 ): OperationalAlert[] {
-  if (state.gameOver) return [];
+  if (state.gameOver || state.spectatorMode) return [];
   const alerts: OperationalAlert[] = [];
   const diff = DIFFICULTY_CONFIGS[state.difficulty || 'medium'];
   const normGang = normalizeGangState(state.gang);

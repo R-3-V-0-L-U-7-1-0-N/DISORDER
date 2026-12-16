@@ -659,6 +659,7 @@ function tickSingleRival(params: {
   const tipProb = isDirtyWarActor ? Math.max(c.snitchTipRollMax, aiProf.dirtyWarChance) : c.snitchTipRollMax;
 
   if (
+    !state.spectatorMode &&
     (rival.archetype === 'snitch' || isDirtyWarActor) &&
     r2.value < tipProb &&
     playerNwNow > c.snitchTargetMinNetWorth
@@ -722,6 +723,7 @@ function maybeIssueHostileAiEmbargo(params: {
     log: null,
   };
   if (
+    state.spectatorMode ||
     nextCouncil.godfatherId === actorId ||
     state.day < c.aiDecreeMinDay ||
     state.day < nextCouncil.decreeCooldownUntil ||
@@ -1007,7 +1009,42 @@ export function processRivalsAndCouncilTurn(
   }
 
   if (state.day >= nextCouncil.nextElectionDay && !nextCouncil.electionPending) {
-    if (nextRivals.length === 0) {
+    if (state.spectatorMode && nextRivals.length > 0) {
+      // v4.3.0 Spectator Mode: Auto-resolve Godfather Elections strictly among surviving AI Dons!
+      const aiCands = nextRivals.map((r) => ({
+        id: r.id,
+        nameAr: r.nameAr,
+        nameEn: r.nameEn,
+        isHuman: false,
+        score: Math.max(c.minCandidateScore, Math.sqrt(safeNonNeg(r.netWorth)) / 8 + safeNonNeg(r.influence) * 0.55),
+        votes: 0,
+      }));
+      for (const voter of nextRivals) {
+        const pick = pickBotVoteTarget(voter, aiCands, rng);
+        rng = pick.nextPrng;
+        const chosen = aiCands.find((cand) => cand.id === pick.targetId);
+        if (chosen) chosen.votes += 1;
+      }
+      aiCands.sort((a, b) => b.votes - a.votes || b.score - a.score);
+      const aiWinner = aiCands[0];
+      nextCouncil = {
+        ...nextCouncil,
+        godfatherId: aiWinner.id,
+        godfatherNameAr: aiWinner.nameAr,
+        godfatherNameEn: aiWinner.nameEn,
+        electionPending: false,
+        electionDeadlineTs: null,
+        nextElectionDay: state.day + ELECTION_CYCLE_DAYS,
+        legitimacy: COUNCIL_V2_CONFIG.initialLegitimacy,
+        lastElectionSummaryAr: `انتُخب الدون ${aiWinner.nameAr} عرّابًا للمجلس (${aiWinner.votes}/${nextRivals.length} صوتًا).`,
+        lastElectionSummaryEn: `Don ${aiWinner.nameEn} was elected Commission Godfather (${aiWinner.votes}/${nextRivals.length} votes).`,
+      };
+      logs.push({
+        type: 'rival',
+        ar: `انتخابات المجلس (مشاهد): فاز الدون ${aiWinner.nameAr} بكرسي العرّاب (${aiWinner.votes}/${nextRivals.length} أصوات)!`,
+        en: `Commission Election (Spectator): Don ${aiWinner.nameEn} claimed the Godfather Chair (${aiWinner.votes}/${nextRivals.length} votes)!`,
+      });
+    } else if (nextRivals.length === 0) {
       nextCouncil = {
         ...nextCouncil,
         nextElectionDay: state.day + ELECTION_CYCLE_DAYS,

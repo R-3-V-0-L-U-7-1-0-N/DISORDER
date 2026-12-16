@@ -16,7 +16,7 @@ import {
   safeNonNegInt,
 } from './mathGuards';
 import { nextRand } from './prng';
-import { normalizeSyndicateWorldState } from './syndicates';
+import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
 import {
   WARFARE_CONFIG,
@@ -27,6 +27,7 @@ import {
   isAtWar,
   normalizeWarfareState,
 } from './warfareCore';
+import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { escalateUltimatumToWar } from './warfareOperations';
 
 /** Phase 2: Eliminates AI Dons bankrupt for 3 consecutive days with 0 facilities. */
@@ -279,6 +280,250 @@ function processBloodFeudRetaliation(
   return { nextState: state, nextPrng: rng };
 }
 
+/**
+ * v4.3.0 AI-vs-AI Cartel Warfare Simulator (runs in Offline Spectator Mode):
+ * Rival Commission Dons declare open Blood Feuds against EACH OTHER, raid & torch rival
+ * facilities, and execute lethal Stronghold Assassinations on crippled Dons!
+ */
+function processAiVsAiWarfare(
+  state: GameState,
+  warAgg: number,
+  rngStart: number
+): { nextState: GameState; nextPrng: number } {
+  const c = WARFARE_CONSTANTS;
+  let cur = state;
+  let rng = rngStart;
+  const world = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
+  const aliveDons = Object.values(world.dons).filter((d) => safeNonNegInt(d.disruptedDaysLeft) <= 0);
+  if (aliveDons.length < 2) {
+    return { nextState: cur, nextPrng: rng };
+  }
+
+  let wf = normalizeWarfareState(cur.warfare);
+  const aiWars = wf.activeWars.filter(
+    (w) => w.expiresDay >= cur.day && w.actorA !== 'player' && w.actorB !== 'player'
+  );
+
+  // 1. AI-vs-AI War Declaration (up to 3 concurrent syndicate wars across the atlas)
+  if (aiWars.length < 3 && cur.day >= 6) {
+    const rDec = nextRand(rng);
+    rng = rDec.nextState;
+    const decProb = Math.min(0.45, 0.16 * warAgg);
+    if (rDec.value < decProb) {
+      const rA = nextRand(rng);
+      rng = rA.nextState;
+      const rB = nextRand(rng);
+      rng = rB.nextState;
+      const ranked = [...aliveDons].sort((a, b) => safeNonNeg(b.firepower) - safeNonNeg(a.firepower));
+      const aggressor = ranked[Math.floor(rA.value * Math.min(4, ranked.length))];
+      const targets = aliveDons.filter(
+        (d) =>
+          d.id !== aggressor.id &&
+          !isCommissionGraceActive(d, cur.day) &&
+          !isAtWar(wf, aggressor.id, d.id, cur.day)
+      );
+      if (aggressor && targets.length > 0) {
+        const defender = targets[Math.floor(rB.value * targets.length)];
+        const newWar = {
+          id: `aiwar-${aggressor.id}-${defender.id}-${cur.day}`,
+          actorA: aggressor.id,
+          actorB: defender.id,
+          startedDay: cur.day,
+          expiresDay: cur.day + WARFARE_CONFIG.warDurationDays,
+          aggressorId: aggressor.id,
+          casualtiesA: 0,
+          casualtiesB: 0,
+          lastStrikeDay: cur.day,
+        };
+        wf = { ...wf, activeWars: [...wf.activeWars, newWar] };
+        cur = appendWarLog(
+          { ...cur, warfare: wf },
+          'danger',
+          `حرب كارتيلات بين العائلات! أعلن الدون ${aggressor.nameAr} حربًا مفتوحة ضد ${defender.nameAr}!`,
+          `AI CARTEL WAR! Don ${aggressor.nameEn} declared an open Blood Feud against ${defender.nameEn}!`
+        );
+      }
+    }
+  }
+
+  // 2. Resolve active AI-vs-AI clashes (Facility Raids & Stronghold Assassinations)
+  const freshWf = normalizeWarfareState(cur.warfare);
+  const readyAiWars = freshWf.activeWars.filter(
+    (w) =>
+      w.expiresDay >= cur.day &&
+      w.actorA !== 'player' &&
+      w.actorB !== 'player' &&
+      cur.day >= safeNonNeg(w.lastStrikeDay) + 2
+  );
+
+  for (const war of readyAiWars) {
+    const liveWorld = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
+    const donA = liveWorld.dons[war.actorA];
+    const donB = liveWorld.dons[war.actorB];
+    if (!donA || !donB) continue;
+
+    const rAct = nextRand(rng);
+    rng = rAct.nextState;
+    if (rAct.value >= Math.min(0.75, 0.42 * warAgg)) continue;
+
+    // Pick attacker (slightly favors stronger Don, but both sides strike back!)
+    const rSide = nextRand(rng);
+    rng = rSide.nextState;
+    const aShare = safeNonNeg(donA.firepower, 50) / Math.max(1, safeNonNeg(donA.firepower, 50) + safeNonNeg(donB.firepower, 50));
+    const attacker = rSide.value < aShare ? donA : donB;
+    const defender = attacker.id === donA.id ? donB : donA;
+    if (safeNonNegInt(attacker.disruptedDaysLeft) > 0) continue;
+
+    const defActiveSites = defender.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed);
+
+    // Path A: Defender has 0 active sites -> Attempt Lethal Stronghold Elimination!
+    if (defActiveSites.length === 0) {
+      const attFp = safeNonNeg(attacker.firepower, 80);
+      const guardFp = Math.max(60, Math.round(safeNonNeg(defender.firepower, 80) * 0.72));
+      const winOdds = clamp(attFp / Math.max(1, attFp + guardFp * 0.75), 0.25, 0.88);
+      const rHit = nextRand(rng);
+      rng = rHit.nextState;
+      if (rHit.value < winOdds) {
+        const spoils = Math.min(c.strongholdWinSpoilsMax, Math.round(safeNonNeg(defender.cash) * 0.55));
+        const boostedDons = {
+          ...liveWorld.dons,
+          [attacker.id]: {
+            ...attacker,
+            cash: safeNonNeg(attacker.cash) + spoils,
+            netWorth: safeNonNeg(attacker.netWorth) + spoils,
+            influence: attacker.influence + 10,
+            lastActionAr: `صفّى مقر الدون ${defender.nameAr} نهائيًا!`,
+            lastActionEn: `Assassinated Don ${defender.nameEn}'s stronghold!`,
+          },
+        };
+        const preElim: GameState = {
+          ...cur,
+          rivals: cur.rivals.map((r) =>
+            r.id === attacker.id ? { ...r, netWorth: boostedDons[attacker.id].netWorth, influence: boostedDons[attacker.id].influence } : r
+          ),
+          syndicateWorld: { ...liveWorld, dons: boostedDons },
+        };
+        cur = eliminateSyndicateDon(
+          preElim,
+          defender.id,
+          `تصفية دموية! اقتحمت فرقة ${attacker.nameAr} مقر الدون ${defender.nameAr} وأنهت عائلته للأبد (+$${formatUsd(spoils)})!`,
+          `CARTEL ELIMINATION! ${attacker.nameEn}'s hit squad wiped out Don ${defender.nameEn}'s stronghold (+$${formatUsd(spoils)})!`
+        );
+        if (cur.council.godfatherId === 'player') {
+          cur = {
+            ...cur,
+            council: {
+              ...cur.council,
+              godfatherId: attacker.id,
+              godfatherNameAr: attacker.nameAr,
+              godfatherNameEn: attacker.nameEn,
+            },
+          };
+        }
+        // Never trigger player GameOver victory screen in Spectator Mode; instead crown Last Don Standing in Pager!
+        if (cur.gameOver) {
+          const champ = Object.values(cur.syndicateWorld?.dons || {})[0];
+          cur = appendWarLog(
+            { ...cur, gameOver: false, victory: false, endReasonAr: '', endReasonEn: '' },
+            'success',
+            `تُوّج الدون ${champ?.nameAr || attacker.nameAr} حاكمًا أوحد للعالم السفلي كالناجي الأخير! (المحاكاة مستمرة لمن يرغب بالمراقبة)`,
+            `SUPREME DON CROWNED! Don ${champ?.nameEn || attacker.nameEn} stands as Last Don Standing! (Simulation continues)`
+          );
+        }
+        continue;
+      }
+    } else {
+      // Path B: Raid & Burn an active rival facility!
+      const targetSite = defActiveSites[0];
+      const attFp = safeNonNeg(attacker.firepower, 80);
+      const defFp = Math.max(
+        45,
+        Math.round(targetSite.garrison * 42 + targetSite.tier * 35 + safeNonNeg(defender.firepower) * 0.25)
+      );
+      const winOdds = clamp((attFp / Math.max(1, attFp + defFp)) * 1.15, 0.2, 0.88);
+      const rRaid = nextRand(rng);
+      rng = rRaid.nextState;
+      const bp = ASSET_BLUEPRINT_MAP[targetSite.typeId];
+      const city = CITY_MAP[targetSite.cityId];
+
+      const nextWf = normalizeWarfareState(cur.warfare);
+      const stampedWars = nextWf.activeWars.map((w) =>
+        w.id === war.id
+          ? {
+              ...w,
+              lastStrikeDay: cur.day,
+              casualtiesA: w.casualtiesA + 1,
+              casualtiesB: w.casualtiesB + (rRaid.value < winOdds ? 2 : 1),
+            }
+          : w
+      );
+
+      if (rRaid.value < winOdds) {
+        const lootCash = Math.min(85_000, Math.round(safeNonNeg(defender.cash) * 0.14));
+        const nextDefAssets = defender.assets.map((a) =>
+          a.id === targetSite.id ? { ...a, storedQty: 0, sealedDaysLeft: WARFARE_CONFIG.burnSealDays } : a
+        );
+        const nextDefFp = Math.max(25, Math.round(safeNonNeg(defender.firepower) * 0.84));
+        const nextDefCash = Math.max(0, safeNonNeg(defender.cash) - lootCash);
+        const nextDefNw = Math.max(0, safeNonNeg(defender.netWorth) - lootCash);
+        const nextAttCash = safeNonNeg(attacker.cash) + lootCash;
+        const nextAttNw = safeNonNeg(attacker.netWorth) + lootCash;
+
+        const nextDons = {
+          ...liveWorld.dons,
+          [attacker.id]: { ...attacker, cash: nextAttCash, netWorth: nextAttNw },
+          [defender.id]: {
+            ...defender,
+            assets: nextDefAssets,
+            firepower: nextDefFp,
+            enforcers: Math.max(1, Math.round(nextDefFp / 32)),
+            cash: nextDefCash,
+            netWorth: nextDefNw,
+            disruptedDaysLeft: Math.max(safeNonNegInt(defender.disruptedDaysLeft), 3),
+          },
+        };
+        cur = appendWarLog(
+          {
+            ...cur,
+            rivals: cur.rivals.map((r) =>
+              r.id === attacker.id
+                ? { ...r, netWorth: nextAttNw }
+                : r.id === defender.id
+                ? { ...r, netWorth: nextDefNw, disruptedDaysLeft: nextDons[defender.id].disruptedDaysLeft }
+                : r
+            ),
+            syndicateWorld: { ...liveWorld, dons: nextDons },
+            warfare: { ...nextWf, activeWars: stampedWars },
+          },
+          'rival',
+          `غارة مافيا! أحرق رجال ${attacker.nameAr} منشأة ${defender.nameAr} (${bp?.nameAr || targetSite.typeId} في ${city?.nameAr || targetSite.cityId}) ونهبوا $${formatUsd(lootCash)}!`,
+          `AI CARTEL RAID! ${attacker.nameEn} torched ${defender.nameEn}'s ${bp?.nameEn || targetSite.typeId} in ${city?.nameEn || targetSite.cityId} & looted $${formatUsd(lootCash)}!`
+        );
+      } else {
+        const nextAttFp = Math.max(25, Math.round(safeNonNeg(attacker.firepower) * 0.92));
+        cur = appendWarLog(
+          {
+            ...cur,
+            syndicateWorld: {
+              ...liveWorld,
+              dons: {
+                ...liveWorld.dons,
+                [attacker.id]: { ...attacker, firepower: nextAttFp },
+              },
+            },
+            warfare: { ...nextWf, activeWars: stampedWars },
+          },
+          'info',
+          `صدّت حامية ${defender.nameAr} هجومًا مسلحًا من ${attacker.nameAr} في ${city?.nameAr || targetSite.cityId}!`,
+          `${defender.nameEn}'s garrison repelled an armed raid by ${attacker.nameEn} in ${city?.nameEn || targetSite.cityId}!`
+        );
+      }
+    }
+  }
+
+  return { nextState: cur, nextPrng: rng };
+}
+
 /** Daily Cartel Warfare Tick (kinetic AI actions run only in Domination mode; expires old wars/CBs in all modes). */
 export function processDailyWarfareTick(
   state: GameState,
@@ -309,9 +554,35 @@ export function processDailyWarfareTick(
 
   // 2. AI Don bankruptcy eliminations
   cur = processDonBankruptcies(cur);
-  if (cur.gameOver) return cur;
+  if (cur.spectatorMode) {
+    if (cur.gameOver) {
+      cur = { ...cur, gameOver: false, victory: false, endReasonAr: '', endReasonEn: '' };
+    }
+    if (cur.council.godfatherId === 'player' && cur.rivals.length > 0) {
+      const topRival = [...cur.rivals].sort((a, b) => safeNonNeg(b.netWorth) - safeNonNeg(a.netWorth))[0];
+      cur = {
+        ...cur,
+        council: {
+          ...cur.council,
+          godfatherId: topRival.id,
+          godfatherNameAr: topRival.nameAr,
+          godfatherNameEn: topRival.nameEn,
+        },
+      };
+    }
+  } else if (cur.gameOver) {
+    return cur;
+  }
 
   const warAgg = getDifficultyConfig(cur.difficulty).warAggressionMult;
+
+  if (cur.spectatorMode) {
+    // v4.3.0 Spectator Mode: Run full AI-vs-AI Cartel Warfare (skip player ultimatums/ambushes)
+    const aiWarRes = processAiVsAiWarfare(cur, warAgg, rng);
+    cur = aiWarRes.nextState;
+    rng = aiWarRes.nextPrng;
+    return { ...cur, prngState: rng };
+  }
 
   // 3. Rational AI Ultimatum initiative
   const ultRes = maybeIssueRivalUltimatum(cur, actorId, warAgg, rng);

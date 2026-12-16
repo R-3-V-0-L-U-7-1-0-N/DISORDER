@@ -151,7 +151,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   const ops = getHeatOpsStatus(state, myActorId);
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
   const isBlocked = Boolean(
-    state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush || state.council?.electionPending
+    state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush || state.spectatorMode || state.council?.electionPending
   );
 
   const intelCdLeft = Math.max(0, (wanted.intelCooldownUntil ?? 1) - state.day);

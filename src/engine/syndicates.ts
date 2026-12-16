@@ -1138,24 +1138,84 @@ export function processDailySyndicateWorldTick(
       reqCheck.eligible &&
       state.day >= (crew.nextPetitionDay ?? 1)
     ) {
-      const totalVoters = 1 + aliveDonCount;
-      const requiredVotes = getRequiredMajorityVotes(totalVoters);
-      nextPetition = {
-        id: `pet-${crew.id}-${state.day}`,
-        crewId: crew.id,
-        crewNameAr: crew.nameAr,
-        crewNameEn: crew.nameEn,
-        proposedDay: state.day,
-        expiresDay: state.day + DON_MEMBERSHIP_REQUIREMENTS.petitionLifetimeDays,
-        requiredVotes,
-        totalVoters,
-        playerVote: null,
-      };
-      logs.push({
-        type: 'rival',
-        ar: `طلب انضمام للمجلس! استوفت العصابة الصاعدة «${crew.nameAr}» كل شروط الـ Don وتطلب تصويت الأغلبية (${requiredVotes}/${totalVoters}) في قسم المافيا.`,
-        en: `COMMISSION PETITION! Rising Crew "${crew.nameEn}" met all Don requirements and requests a strict majority vote (${requiredVotes}/${totalVoters}) in the Mafia Hub.`,
-      });
+      if (state.spectatorMode) {
+        // v4.3.0 Spectator Mode: AI Commission Dons auto-vote on Rising Crew admission!
+        const aliveList = Object.values(nextDons);
+        const aiTotal = Math.max(1, aliveList.length);
+        const aiReq = getRequiredMajorityVotes(aiTotal);
+        let yesVotes = 0;
+        for (const don of aliveList) {
+          const rVote = nextRand(rng);
+          rng = rVote.nextState;
+          const sameHome = don.homeCityId === crew.homeCityId;
+          const overlaps = don.specialtyCommodities.some((c) => crew.specialtyCommodities.includes(c));
+          const yesProb = sameHome ? 0.35 : overlaps ? 0.5 : 0.72;
+          if (rVote.value < yesProb) yesVotes += 1;
+        }
+        if (yesVotes >= aiReq || aliveList.length === 0) {
+          const promotedDon: SyndicateActor = {
+            ...crew,
+            tier: 'don',
+            joinedCommissionDay: state.day,
+            commissionGraceUntilDay: state.day + DON_MEMBERSHIP_REQUIREMENTS.gracePeriodDays,
+            influence: Math.max(16, crew.influence + 10),
+            lastActionAr: 'انضم رسميًا لمجلس الدونات بتصويت العائلات!',
+            lastActionEn: 'Admitted to the Commission as a full Don by AI vote!',
+          };
+          nextDons[crew.id] = promotedDon;
+          nextRivals.push({
+            id: promotedDon.id,
+            nameAr: promotedDon.nameAr,
+            nameEn: promotedDon.nameEn,
+            roleAr: promotedDon.roleAr,
+            roleEn: promotedDon.roleEn,
+            archetype: promotedDon.archetype,
+            cityId: promotedDon.cityId,
+            homeCityId: promotedDon.homeCityId,
+            specialtyCommodities: promotedDon.specialtyCommodities,
+            netWorth: promotedDon.netWorth,
+            influence: promotedDon.influence,
+            relation: 0,
+            bribedForElection: false,
+            marketPower: rivalGrowthMult,
+            disruptedDaysLeft: 0,
+            lastActionAr: promotedDon.lastActionAr,
+            lastActionEn: promotedDon.lastActionEn,
+          });
+          logs.push({
+            type: 'rival',
+            ar: `صعود دون جديد! وافق المجلس (${yesVotes}/${aiTotal}) على انضمام «${crew.nameAr}» كـ Don رسمي!`,
+            en: `NEW DON CROWNED! The Commission voted (${yesVotes}/${aiTotal}) to admit "${crew.nameEn}" as a full Don!`,
+          });
+          continue;
+        } else {
+          crew.nextPetitionDay = state.day + DON_MEMBERSHIP_REQUIREMENTS.rejectionCooldownDays;
+          logs.push({
+            type: 'info',
+            ar: `رفض المجلس (${yesVotes}/${aiTotal}) طلب انضمام «${crew.nameAr}» وأجّله 15 يومًا.`,
+            en: `Commission rejected "${crew.nameEn}"'s petition (${yesVotes}/${aiTotal}); deferred 15 days.`,
+          });
+        }
+      } else {
+        const totalVoters = 1 + aliveDonCount;
+        const requiredVotes = getRequiredMajorityVotes(totalVoters);
+        nextPetition = {
+          id: `pet-${crew.id}-${state.day}`,
+          crewId: crew.id,
+          crewNameAr: crew.nameAr,
+          crewNameEn: crew.nameEn,
+          proposedDay: state.day,
+          expiresDay: state.day + DON_MEMBERSHIP_REQUIREMENTS.petitionLifetimeDays,
+          requiredVotes,
+          totalVoters,
+          playerVote: null,
+        };
+        logs.push({
+          type: 'rival',
+          ar: `طلب انضمام للمجلس! استوفت العصابة الصاعدة «${crew.nameAr}» كل شروط الـ Don وتطلب تصويت الأغلبية (${requiredVotes}/${totalVoters}) في قسم المافيا.`,
+          en: `COMMISSION PETITION! Rising Crew "${crew.nameEn}" met all Don requirements and requests a strict majority vote (${requiredVotes}/${totalVoters}) in the Mafia Hub.`,
+        });
+      }
     }
 
     nextRising[id] = crew;

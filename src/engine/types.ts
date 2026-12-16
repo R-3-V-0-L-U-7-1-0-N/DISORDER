@@ -1082,6 +1082,10 @@ export interface GameState {
   activeMafiaAmbush?: MafiaAmbushEncounter | null;
   /** Persistent Pure Ironman guard (BL-20): survives autosave, manual save & reload. */
   rewindEverUsed?: boolean;
+  /** v4.3.0 Offline Spectator Mode (AI-vs-AI World Simulator & Post-Defeat Observer) */
+  spectatorMode?: boolean;
+  spectatorReason?: 'standalone' | 'post_defeat';
+  spectatorStartedDay?: number;
   gameOver: boolean;
   victory: boolean;
   endReasonAr: string;

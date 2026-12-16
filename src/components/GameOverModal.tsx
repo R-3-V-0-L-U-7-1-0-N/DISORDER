@@ -1,4 +1,4 @@
-import { GripHorizontal } from 'lucide-react';
+import { Eye, GripHorizontal } from 'lucide-react';
 import { getNetWorth } from '../engine/market';
 import { getReputationEffects } from '../engine/reputation';
 import { GameState, Lang } from '../engine/types';
@@ -25,6 +25,7 @@ interface GameOverModalProps {
   profile?: PlayerProfileState;
   pureIronman?: boolean;
   onContinueEndless: () => void;
+  onEnterSpectatorMode?: () => void;
   onRestartOrLeave: () => void;
   onReturnToMainMenu?: () => void;
 }
@@ -37,6 +38,7 @@ export function GameOverModal({
   profile,
   pureIronman = false,
   onContinueEndless,
+  onEnterSpectatorMode,
   onRestartOrLeave,
   onReturnToMainMenu,
 }: GameOverModalProps) {
@@ -155,6 +157,21 @@ export function GameOverModal({
               {isAr
                 ? 'مواصلة اللعب الحر (Continue Endless)'
                 : 'Continue Playing (Free Endless)'}
+            </button>
+          )}
+          {!isOnline && !state.victory && onEnterSpectatorMode && (
+            <button
+              type="button"
+              data-gameover-spectator="true"
+              onClick={onEnterSpectatorMode}
+              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 bg-violet-600/25 hover:bg-violet-600/40 text-violet-100 border border-violet-400/65 py-2.5 rounded-xl font-black cursor-pointer transition shadow-[0_0_18px_rgba(139,92,246,0.25)]"
+            >
+              <Eye className="w-4 h-4 text-violet-200 shrink-0" />
+              <span>
+                {isAr
+                  ? 'متابعة العالم كمشاهد (Spectator Mode)'
+                  : 'Watch World as Spectator (AI vs AI)'}
+              </span>
             </button>
           )}
           <button

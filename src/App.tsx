@@ -19,10 +19,11 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
 import { SyndicateWire } from './components/SyndicateWire';
+import { SpectatorBanner } from './components/SpectatorBanner';
 import { TopBar } from './components/TopBar';
 import { DIFFICULTY_CONFIGS } from './data/difficulty';
 import { AlertTargetRoute, getHeatAlertTier, isHeatApex } from './engine/alerts';
-import { advanceDays, createInitialState } from './engine/turnProcessor';
+import { advanceDays, createInitialState, enterSpectatorMode } from './engine/turnProcessor';
 import {
   CustomVictoryConfig,
   DifficultyLevel,
@@ -266,6 +267,8 @@ export default function App() {
     autoEndDay,
     autoEndDaysTarget,
     autoDaysRemaining,
+    autoSpeedMult,
+    setAutoSpeedMult,
     autoEndDayRef,
     autoDaysRemainingRef,
     stopAutoEndDay,
@@ -310,6 +313,7 @@ export default function App() {
     localState,
     setLocalState,
     autoDaysRemainingRef,
+    autoSpeedMult,
     stopAutoEndDay,
     updateAutoDaysRemaining,
   });
@@ -744,8 +748,10 @@ export default function App() {
   const {
     onAdvanceDay,
     onAdvanceWeek,
+    onAdvanceMonth,
     onToggleReady,
     onContinueEndless,
+    onEnterSpectatorMode,
     handleSurrender,
     handlePayDebt,
     handleTravel,
@@ -936,6 +942,30 @@ export default function App() {
       mpRoom,
       stopAutoEndDay,
     ]
+  );
+
+  const handleStartSpectatorMode = useCallback(
+    (diff?: DifficultyLevel, gm: GameMode = 'domination') => {
+      if (mpRoom) handleLeaveRoom();
+      const targetDiff = diff || localState.difficulty || 'medium';
+      clearPersistedRewindHistory();
+      const freshWorld = enterSpectatorMode(
+        createInitialState('endless', undefined, targetDiff, gm, 'open'),
+        'standalone'
+      );
+      setLocalRun({
+        current: freshWorld,
+        rewindHistory: [],
+      });
+      setRewindToastDay(null);
+      setRewindUsedInRun(false);
+      setPendingNewGame(null);
+      setInMainMenu(false);
+      stopAutoEndDay();
+      setAutoSpeedMult(4);
+      setTab('council');
+    },
+    [handleLeaveRoom, localState.difficulty, mpRoom, setAutoSpeedMult, stopAutoEndDay]
   );
 
   const handleNewGame = useCallback(
@@ -1223,6 +1253,7 @@ export default function App() {
             }
             handleNewGame(mode, diff, gm);
           }}
+          onStartSpectatorMode={handleStartSpectatorMode}
           onOpenSaves={() => setSavesModalOpen(true)}
           onOpenMultiplayer={() => { if (ONLINE_MULTIPLAYER_ENABLED) setMpModalOpen(true); }}
           onOpenAcademy={() => setTutorialHubOpen(true)}
@@ -1308,6 +1339,21 @@ export default function App() {
         onPayDebt={handlePayDebt}
         onSurrender={handleSurrender}
       />
+
+      {!isOnline && state.spectatorMode && (
+        <SpectatorBanner
+          state={state}
+          lang={lang}
+          autoPlaying={autoEndDay}
+          speedMult={autoSpeedMult}
+          onStepDay={onAdvanceDay}
+          onStepWeek={onAdvanceWeek}
+          onStepMonth={onAdvanceMonth}
+          onToggleAutoPlay={handleToggleAutoEndDay}
+          onChangeSpeed={setAutoSpeedMult}
+          onStartNewRun={() => startFreshRun('90d', state.difficulty, state.gameMode || 'domination', 'open')}
+        />
+      )}
 
       {sandboxMismatchWarn && mpRoom && (
         <div className="max-w-7xl mx-auto px-3 lg:px-4 pt-3">
@@ -1984,6 +2030,7 @@ export default function App() {
           profile={effectiveProfile}
           pureIronman={!sandboxEverUsed && !rewindUsedInRun && !localState.rewindEverUsed}
           onContinueEndless={onContinueEndless}
+          onEnterSpectatorMode={onEnterSpectatorMode}
           onRestartOrLeave={() => {
             if (mpRoom) handleLeaveRoom();
             else handleNewGame(state.durationMode);

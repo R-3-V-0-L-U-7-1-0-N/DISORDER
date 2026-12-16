@@ -112,6 +112,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
   const currentCity = CITY_MAP[state.cityId];
   const layingLow = isLayingLow(state);
   const cargoUsed = getCargoUsed(state.inventory);
+  const isSpectator = Boolean(state.spectatorMode);
   const isCrisis = Boolean(
     state.gameOver ||
       state.activeRaid ||
@@ -307,7 +308,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
               {list.map((city) => {
                 const isHere = city.id === state.cityId;
                 const lockedByWealth =
-                  city.unlockMinNetWorth > 0 && netWorth < city.unlockMinNetWorth;
+                  !isSpectator && city.unlockMinNetWorth > 0 && netWorth < city.unlockMinNetWorth;
 
                 const crossBorder = isCrossBorderRoute(state.cityId, city.id);
                 const bribeApplies =
@@ -334,9 +335,10 @@ export const TravelTab: React.FC<Props> = React.memo(({
 
                 const exceedsRunDeadline =
                   !isHere && state.maxDays !== null && state.day + city.travelDays > state.maxDays;
-                const canAfford = totalFunds >= totalFare;
-                const canTravel =
-                  !isCrisis && !isHere && !lockedByWealth && !noFlyBlocked && !exceedsRunDeadline && canAfford;
+                const canAfford = isSpectator || totalFunds >= totalFare;
+                const canTravel = isSpectator
+                  ? !isHere
+                  : !isCrisis && !isHere && !lockedByWealth && !noFlyBlocked && !exceedsRunDeadline && canAfford;
 
                 const cityEv = getActiveCityEvent(activeEvents, city.id);
                 const hostileWarDons = getHostileWarDonsInCity(state, city.id, myActorId);
@@ -581,7 +583,11 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         >
                           <Plane className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            {totalFare > 0
+                            {isSpectator
+                              ? isAr
+                                ? 'معاينة السوق (مشاهد)'
+                                : 'Inspect City (Spectator)'
+                              : totalFare > 0
                               ? isAr
                                 ? `سفر ($${totalFare.toLocaleString('en-US')})`
                                 : `Travel ($${totalFare.toLocaleString('en-US')})`

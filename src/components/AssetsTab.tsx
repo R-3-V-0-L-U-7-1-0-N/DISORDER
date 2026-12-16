@@ -113,6 +113,7 @@ export const AssetsTab: React.FC<Props> = React.memo(({
       state.activeRaid ||
       state.activeTrial ||
       state.activeMafiaAmbush ||
+      state.spectatorMode ||
       state.council?.electionPending
   );
   const freeCargo = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
