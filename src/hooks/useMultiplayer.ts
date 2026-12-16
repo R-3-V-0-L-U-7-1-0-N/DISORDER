@@ -345,6 +345,7 @@ export function useMultiplayer({
         (data.myState.gameOver ||
           data.myState.activeRaid ||
           data.myState.activeTrial ||
+          data.myState.activeMafiaAmbush ||
           data.myState.council?.electionPending)
       ) {
         callbacksRef.current.onStopAutoEndDay();
@@ -456,6 +457,7 @@ export function useMultiplayer({
     mpRoom?.state.gameOver ||
       mpRoom?.state.activeRaid ||
       mpRoom?.state.activeTrial ||
+      mpRoom?.state.activeMafiaAmbush ||
       mpRoom?.state.council?.electionPending
   );
 

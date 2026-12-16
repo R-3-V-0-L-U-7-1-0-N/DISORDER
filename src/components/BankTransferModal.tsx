@@ -79,10 +79,10 @@ export const BankTransferModal: React.FC<Props> = ({
   // Auto-close if a crisis interrupts mid-transfer
   useEffect(() => {
     if (!open) return;
-    if (state.gameOver || state.activeRaid || state.activeTrial) {
+    if (state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush) {
       onClose();
     }
-  }, [open, state.gameOver, state.activeRaid, state.activeTrial, onClose]);
+  }, [open, state.gameOver, state.activeRaid, state.activeTrial, state.activeMafiaAmbush, onClose]);
 
   if (!open) return null;
 

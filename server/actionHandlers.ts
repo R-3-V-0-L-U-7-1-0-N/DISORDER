@@ -95,6 +95,7 @@ import {
   executeStrongholdElimination,
   negotiateWarTruce,
   raidRivalFacility,
+  resolveMafiaAmbushChoice,
   respondToUltimatum,
 } from '../src/engine/warfare';
 import { awardReputation, computeTradeProfitRp } from '../src/engine/reputation';
@@ -173,6 +174,7 @@ import {
   parseInputContract,
   parseLawAgencyId,
   parseLawPerkId,
+  parseMafiaAmbushChoice,
   parseMoleManageAction,
   parseProductionMethod,
   parseRaidChoice,
@@ -1162,6 +1164,18 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
       }
       return true;
     }
+    case 'mafia_ambush_choice': {
+      const choice = parseMafiaAmbushChoice(p.choice);
+      if (!choice) return true;
+      const res = resolveMafiaAmbushChoice(slot.state, choice, slot.playerId, true);
+      slot.state =
+        res.ar || res.en ? appendLog(res.nextState, res.logType, res.ar, res.en) : res.nextState;
+      if ((res.deferredDays ?? 0) > 0) {
+        slot.inCustodyDaysLeft = (slot.inCustodyDaysLeft ?? 0) + (res.deferredDays ?? 0);
+        slot.ready = true;
+      }
+      return true;
+    }
     case 'trial_choice': {
       const choice = parseTrialChoice(p.choice);
       if (!choice) return true;
@@ -1195,6 +1209,7 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
         !room.council.electionPending &&
         !slot.state.activeRaid &&
         !slot.state.activeTrial &&
+        !slot.state.activeMafiaAmbush &&
         !slot.state.gameOver
       ) {
         const crossBorder = isCrossBorderRoute(slot.state.cityId, cityId);
@@ -1224,6 +1239,7 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
         !room.council.electionPending &&
         !slot.state.activeRaid &&
         !slot.state.activeTrial &&
+        !slot.state.activeMafiaAmbush &&
         !slot.state.gameOver
       ) {
         slot.ready = !slot.ready;

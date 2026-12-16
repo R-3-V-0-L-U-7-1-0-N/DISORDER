@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.1.0',
-    date: '2026-12-15',
+    version: 'v4.2.0',
+    date: '2026-12-16',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'حرب الكارتيلات المتماثلة ونوافذ كمائن المافيا الحية (حياة أو موت)',
+    titleEn: 'Symmetric Cartel Warfare & Live Mafia Ambush Crisis Modals (Life or Death)',
+    summaryAr:
+      'تحويل الحرب المفتوحة من رسائل صامتة إلى معركة حياة أو موت متكافئة تمامًا: الدونز الأعداء الآن يطلقون ضدك نوافذ مواجهة حية فورية (كمين شارع، حصار مصنع، اقتحام مخزن سري، أو عقد اغتيال قاتل يمكنه قتلك وإنهاء الجولة!) مع قدرة كاملة على رد الفعل الفوري تمامًا مثل مداهمات الشرطة والـ FBI، بالإضافة إلى خطر دخول الأرض المعادية، الحروب متعددة الجبهات، وشارة الحرب النابضة.',
+    summaryEn:
+      'Transforms open Cartel Wars from silent background logs into symmetric life-or-death confrontations: rival Dons now launch live crisis modals (Street Hit Squad, Facility Siege, Stash House Raid, and Lethal Assassination Contracts capable of killing the Boss) plus live War Ultimatum popups, Hostile Turf travel ambushes, +6% hostile broker friction, convoy ambush risk, multi-front retaliation, and pulsing AT WAR HUD alerts.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'نوافذ مواجهة حية لكل إجراء حرب (MafiaAmbushModal): سواء أطلق عدوك فرقة اغتيال، أو حاصر مصنعك، أو اقتحم مخزنك، أو أرسل إنذار حرب — تظهر لك نافذة فورية بـ 4 خيارات رد فعل (اشتباك مسلح، هروب تكتيكي، دفع دية الدم، أو تغطية الحراس) تمامًا مثل مداهمات الـ FBI.',
+        en: 'Live Crisis Modals for Every War Action (MafiaAmbushModal): Every enemy Hit Squad, Facility Siege, Stash Raid, Assassination Hit, or Ultimatum pops an immediate interactive modal with 4 life-or-death responses (Armed Shootout, Tactical Escape, Blood Money Tribute, or Bodyguard Cover).',
+      },
+      {
+        kind: 'feature',
+        ar: 'تماثل كامل وخطر اغتيال حقيقي: الدونز الآن يستطيعون حرق مصانعك، نهب مخازنك، وإرسال عقود تصفية قاتلة (Game Over عند الخسارة) حتى لو كنت بلا مصانع — وفي المقابل سحق فرقتهم يضعف جيشهم الناري ويمنحك غنائم وحق ثأر شريف (Casus Belli).',
+        en: 'True Symmetric Lethality: Enemy Dons can now siege & burn your facilities, raid your Stash Houses, and dispatch lethal Assassination Hits (Game Over on defeat) even if you own 0 factories — while crushing their squads cripples their firepower and grants spoils + Casus Belli.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'أرض العدو منطقة محظورة + جبهات متعددة: مدن الدونز الأعداء تحمل شارة «أرض معادية» في السفر مع خطر كمين فوري عند الوصول و+6% ضريبة وساطة و+12% خطر كمين حاويات لكل حرب نشطة، وشارة حرب حمراء نابضة في الشريط العلوي (PC والموبايل).',
+        en: 'Hostile Turf & Multi-Front Pressure: Enemy war cities display red Hostile Turf warnings in Travel with arrival ambush risk, +6% hostile broker friction, +12% Bulk convoy risk per active war, multi-front retaliation across all active wars, and pulsing AT WAR TopBar badges.',
+      },
+    ],
+  },
+  {
+    version: 'v4.1.0',
+    date: '2026-12-15',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ترقية ذكاء الدونز الاستراتيجي (Utility AI) وإعادة توازن قوة المافيا والقانون الشاملة',
     titleEn: 'Strategic Don Utility AI & Grand Mafia/Law Power Rebalance Across All 4 Difficulties',
     summaryAr:

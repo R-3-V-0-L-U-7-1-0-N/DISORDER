@@ -534,7 +534,7 @@ export function applySandboxAction(
           ? '[Sandbox] Simulated Federal FBI Raid!'
           : '[Sandbox] Simulated Local Police Raid!'
       );
-      return { ...state, activeRaid: raid, activeTrial: null };
+      return { ...state, activeRaid: raid, activeTrial: null, activeMafiaAmbush: null };
     }
 
     case 'trigger_trial': {
@@ -557,7 +557,7 @@ export function applySandboxAction(
           ? '[Sandbox] Simulated FBI Federal Trial!'
           : '[Sandbox] Simulated Police Precinct Custody!',
       };
-      return { ...state, activeRaid: null, activeTrial: legalCase };
+      return { ...state, activeRaid: null, activeTrial: legalCase, activeMafiaAmbush: null };
     }
 
     case 'trigger_audit': {
@@ -592,6 +592,7 @@ export function applySandboxAction(
         ...state,
         activeRaid: null,
         activeTrial: null,
+        activeMafiaAmbush: null,
         gameOver: false,
         victory: false,
         endReasonAr: '',
@@ -1413,7 +1414,7 @@ export function applySandboxAction(
     }
 
     case 'apply_preset': {
-      let next: GameState = { ...state, activeRaid: null, activeTrial: null, gameOver: false };
+      let next: GameState = { ...state, activeRaid: null, activeTrial: null, activeMafiaAmbush: null, gameOver: false };
       if (action.presetId === 'bankrupt_recovery') {
         next = {
           ...next,

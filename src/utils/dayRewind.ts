@@ -55,6 +55,7 @@ export function advanceMultiDaysWithHistory(
       cur.gameOver ||
       Boolean(cur.activeRaid) ||
       Boolean(cur.activeTrial) ||
+      Boolean(cur.activeMafiaAmbush) ||
       Boolean(cur.council?.electionPending)
     ) {
       break;

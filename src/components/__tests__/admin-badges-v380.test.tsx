@@ -335,7 +335,7 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     expect(goHtml).not.toContain('data-character-nameplate=');
     expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.1.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.2.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

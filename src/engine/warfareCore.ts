@@ -264,6 +264,46 @@ export function isCommissionSanctioned(
   return currentDay < safeNonNeg(warfare.sanctionedUntilDay);
 }
 
+/** Returns all currently active Cartel Wars involving `actorId`. */
+export function getActivePlayerWars(
+  state: GameState,
+  actorId: string = 'player'
+): CartelWar[] {
+  const wf = normalizeWarfareState(state.warfare);
+  return wf.activeWars.filter(
+    (w) => w.expiresDay >= state.day && (w.actorA === actorId || w.actorB === actorId)
+  );
+}
+
+/**
+ * Returns every living Commission Don currently at war with `actorId` who controls
+ * or occupies `cityId` (home turf, active production facility, or current city presence).
+ */
+export function getHostileWarDonsInCity(
+  state: GameState,
+  cityId: string,
+  actorId: string = 'player'
+): SyndicateActor[] {
+  const activeWars = getActivePlayerWars(state, actorId);
+  if (activeWars.length === 0) return [];
+  const enemyIds = new Set(
+    activeWars.map((w) => (w.actorA === actorId ? w.actorB : w.actorA))
+  );
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const matches: SyndicateActor[] = [];
+  for (const don of Object.values(world.dons)) {
+    if (!enemyIds.has(don.id) || safeNonNegInt(don.disruptedDaysLeft) > 0) continue;
+    const controlsCity =
+      don.homeCityId === cityId ||
+      don.cityId === cityId ||
+      (don.assets || []).some((a) => a.cityId === cityId && safeNonNeg(a.sealedDaysLeft) <= 0);
+    if (controlsCity) {
+      matches.push(don);
+    }
+  }
+  return matches;
+}
+
 /**
  * Rational AI Strategy Evaluator (Zero mindless suicide attacks!):
  * - powerRatio >= 0.75 (or enforcer >= 0.65 / ghost,snitch >= 0.90) -> Vendetta

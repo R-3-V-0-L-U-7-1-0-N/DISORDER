@@ -143,6 +143,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
     state.gameOver ||
     Boolean(state.activeRaid) ||
     Boolean(state.activeTrial) ||
+    Boolean(state.activeMafiaAmbush) ||
     Boolean(state.council?.electionPending);
   const totalAllFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
   const bankInvestable = state.cleanCash + state.bank.checking;

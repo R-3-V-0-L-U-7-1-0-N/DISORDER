@@ -220,6 +220,7 @@ export function createInitialState(
 
     activeRaid: null,
     activeTrial: null,
+    activeMafiaAmbush: null,
     gameOver: false,
     victory: false,
     endReasonAr: '',
@@ -261,7 +262,7 @@ function getArsenalLiquidationValue(
 }
 
 export function isBankrupt(state: GameState, actorId: string = 'player'): boolean {
-  if (state.gameOver || state.activeRaid || state.activeTrial) return false;
+  if (state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush) return false;
 
   const diff = getDifficultyConfig(state.difficulty);
   if (diff.allowStreetHustle) return false;
@@ -407,6 +408,7 @@ export function checkBankruptcy(state: GameState, actorId: string = 'player'): G
       victory: false,
       activeRaid: null,
       activeTrial: null,
+      activeMafiaAmbush: null,
       endReasonAr:
         'إفلاس تام! نفدت أموالك وبضائعك وأصولك بالكامل دون أي مخرج للنجاة في هذا المستوى.',
       endReasonEn:
@@ -427,6 +429,7 @@ export function surrenderGame(state: GameState): GameState {
       victory: false,
       activeRaid: null,
       activeTrial: null,
+      activeMafiaAmbush: null,
       endReasonAr: 'أعلنت استسلامك وأنهيت الجولة طوعًا.',
       endReasonEn: 'You surrendered and forfeited the run voluntarily.',
     },

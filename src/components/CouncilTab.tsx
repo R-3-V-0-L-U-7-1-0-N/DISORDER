@@ -195,7 +195,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const activePlayerFp = getActiveFirepower(state);
   const layingLow = (state.heatOps?.layingLowDaysLeft ?? 0) > 0;
   const isBlocked = Boolean(
-    state.gameOver || state.activeRaid || state.activeTrial || state.council?.electionPending
+    state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush || state.council?.electionPending
   );
 
   const tributeLockedReason = isBlocked

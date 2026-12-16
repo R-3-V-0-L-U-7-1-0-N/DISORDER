@@ -564,7 +564,8 @@ export function breakCoverEarly(state: GameState): GameState {
     ops.layingLowDaysLeft <= 0 ||
     state.gameOver ||
     state.activeRaid ||
-    state.activeTrial
+    state.activeTrial ||
+    state.activeMafiaAmbush
   ) {
     return state;
   }

@@ -8,6 +8,7 @@ import {
   Plane,
   ShieldCheck,
   Sparkles,
+  Swords,
   TrendingUp,
 } from 'lucide-react';
 import { CITIES, CITY_MAP } from '../data/cities';
@@ -26,6 +27,7 @@ import {
 } from '../engine/market';
 import { isLayingLow } from '../engine/heatOps';
 import { getCouncilCustomsModifiers } from '../engine/councilDecrees';
+import { getHostileWarDonsInCity } from '../engine/warfare';
 import { isMoleCustomsCorridorActive, isWantedNoFlyActive } from '../engine/wanted';
 import {
   estimateCargoPayoutInCity,
@@ -114,6 +116,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
     state.gameOver ||
       state.activeRaid ||
       state.activeTrial ||
+      state.activeMafiaAmbush ||
       state.council?.electionPending
   );
   const activeEvents = normalizeMapEvents(state.mapEvents).filter(
@@ -336,6 +339,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
                   !isCrisis && !isHere && !lockedByWealth && !noFlyBlocked && !exceedsRunDeadline && canAfford;
 
                 const cityEv = getActiveCityEvent(activeEvents, city.id);
+                const hostileWarDons = getHostileWarDonsInCity(state, city.id, myActorId);
+                const isHostileTurf = hostileWarDons.length > 0;
                 const corridorActive = getCouncilCustomsModifiers(state.council, state.cityId, city.id, state.day).corridorActive;
                 const cargoPreview =
                   !isHere && cargoUsed > 0
@@ -375,9 +380,20 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         </span>
                       </div>
 
-                      {/* Trait Badge + Active Global Event Pill + Council Customs Corridor */}
-                      {(city.traits || cityEv || corridorActive) && (
+                      {/* Trait Badge + Active Global Event Pill + Council Customs Corridor + Hostile Turf War Warning */}
+                      {(city.traits || cityEv || corridorActive || isHostileTurf) && (
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {isHostileTurf && (
+                            <span
+                              data-hostile-turf-badge={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-black bg-rose-950/90 border border-rose-400/75 text-rose-100 px-2 py-0.5 rounded-md shadow-[0_0_10px_rgba(244,63,94,0.35)]"
+                            >
+                              <Swords className="w-3 h-3 shrink-0 text-rose-300" />
+                              {isAr
+                                ? `أرض معادية (${hostileWarDons[0].nameAr}) • خطر كمين +6% وساطة`
+                                : `HOSTILE TURF (${hostileWarDons[0].nameEn}) • Ambush Risk & +6% Tax`}
+                            </span>
+                          )}
                           {corridorActive && (
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-teal-950/70 border border-teal-500/50 text-teal-200 px-2 py-0.5 rounded-md">
                               <ShieldCheck className="w-3 h-3 shrink-0" />

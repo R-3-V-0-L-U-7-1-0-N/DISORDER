@@ -39,6 +39,8 @@ import {
   GameMode,
   GameState,
   LegalCase,
+  MafiaAmbushEncounter,
+  MafiaAmbushKind,
   PagerMessage,
   RaidEncounter,
   WholesaleListing,
@@ -138,6 +140,44 @@ function sanitizeRaidEncounter(raw: unknown): RaidEncounter | null {
     ...(raw.fallGuyMinRank !== undefined ? { fallGuyMinRank: clampInt(raw.fallGuyMinRank, 1, 4, 1) } : {}),
     ...(raw.fallGuyAltCount !== undefined ? { fallGuyAltCount: clampInt(raw.fallGuyAltCount, 1, 12, 2) } : {}),
     ...(raw.fallGuyLoyaltyHit !== undefined ? { fallGuyLoyaltyHit: clampInt(raw.fallGuyLoyaltyHit, 0, 100, 25) } : {}),
+  };
+}
+
+/** v4.2.0 Security: Strictly sanitize activeMafiaAmbush from imported saves so tributeCost cannot be forged. */
+function sanitizeMafiaAmbushEncounter(raw: unknown): MafiaAmbushEncounter | null {
+  if (!isPlainRecord(raw)) return null;
+  const kind: MafiaAmbushKind | null =
+    raw.kind === 'hit_squad' ||
+    raw.kind === 'facility_siege' ||
+    raw.kind === 'stash_raid' ||
+    raw.kind === 'assassination_hit'
+      ? raw.kind
+      : null;
+  if (!kind || typeof raw.attackerId !== 'string' || !raw.attackerId.trim()) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.slice(0, 80) : `ambush-${raw.attackerId}`,
+    kind,
+    attackerId: raw.attackerId.slice(0, 64),
+    attackerNameAr: typeof raw.attackerNameAr === 'string' ? raw.attackerNameAr.slice(0, 100) : raw.attackerId,
+    attackerNameEn: typeof raw.attackerNameEn === 'string' ? raw.attackerNameEn.slice(0, 100) : raw.attackerId,
+    cityId: typeof raw.cityId === 'string' && CITY_MAP[raw.cityId] ? raw.cityId : 'bronx',
+    ...(typeof raw.targetAssetId === 'string' && raw.targetAssetId.trim()
+      ? { targetAssetId: raw.targetAssetId.slice(0, 80) }
+      : {}),
+    ...(typeof raw.targetSiteNameAr === 'string' ? { targetSiteNameAr: raw.targetSiteNameAr.slice(0, 100) } : {}),
+    ...(typeof raw.targetSiteNameEn === 'string' ? { targetSiteNameEn: raw.targetSiteNameEn.slice(0, 100) } : {}),
+    enemyFirepower: clampInt(raw.enemyFirepower, 20, 50_000, 150),
+    severity: clampInt(raw.severity, 1, 10, 5),
+    isLethal: Boolean(raw.isLethal),
+    inHostileTurf: Boolean(raw.inHostileTurf),
+    fightWinChance: clampInt(raw.fightWinChance, 0, 100, 0),
+    escapeChance: clampInt(raw.escapeChance, 0, 100, 35),
+    tributeCost: clampInt(raw.tributeCost, 5_000, 50_000_000, 20_000),
+    tributeEndsWar: Boolean(raw.tributeEndsWar),
+    bodyguardCountRequired: clampInt(raw.bodyguardCountRequired, 1, 6, 1),
+    bodyguardLoyaltyHit: clampInt(raw.bodyguardLoyaltyHit, 5, 60, 20),
+    reasonAr: typeof raw.reasonAr === 'string' ? raw.reasonAr.slice(0, 240) : 'كمين مافيا معادٍ',
+    reasonEn: typeof raw.reasonEn === 'string' ? raw.reasonEn.slice(0, 240) : 'Hostile Mafia Ambush',
   };
 }
 
@@ -630,6 +670,7 @@ export function hydrateSavedState(parsed: GameState): GameState {
     assets: normalizeProductionAssets(parsed.assets),
     activeTrial: sanitizeLegalCase(parsed.activeTrial),
     activeRaid: sanitizeRaidEncounter(parsed.activeRaid),
+    activeMafiaAmbush: sanitizeMafiaAmbushEncounter(parsed.activeMafiaAmbush),
     pagerLog: sanitizePagerLog(parsed.pagerLog),
     logSeq: Math.max(0, Math.floor(safeNonNeg(parsed.logSeq))),
     gang: normalizeGangState(
@@ -652,7 +693,10 @@ export function hydrateSavedState(parsed: GameState): GameState {
 
 export function isCrisisLocked(state: GameState): boolean {
   return Boolean(
-    state.activeRaid || state.activeTrial || state.council?.electionPending
+    state.activeRaid ||
+      state.activeTrial ||
+      state.activeMafiaAmbush ||
+      state.council?.electionPending
   );
 }
 

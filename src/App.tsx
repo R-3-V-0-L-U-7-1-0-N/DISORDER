@@ -95,6 +95,9 @@ const AssetsTab = lazy(() =>
 const RaidModal = lazy(() =>
   import('./components/RaidModal').then((m) => ({ default: m.RaidModal }))
 );
+const MafiaAmbushModal = lazy(() =>
+  import('./components/MafiaAmbushModal').then((m) => ({ default: m.MafiaAmbushModal }))
+);
 const TrialModal = lazy(() =>
   import('./components/TrialModal').then((m) => ({ default: m.TrialModal }))
 );
@@ -361,6 +364,7 @@ export default function App() {
     state.gameOver ||
     Boolean(state.activeRaid) ||
     Boolean(state.activeTrial) ||
+    Boolean(state.activeMafiaAmbush) ||
     Boolean(state.council?.electionPending);
 
   // Stable modal close callbacks
@@ -386,7 +390,10 @@ export default function App() {
     setRepModalOpen(false);
   }, []);
 
-  const hasActiveCrisisModal = Boolean(state.activeRaid) || Boolean(state.activeTrial);
+  const hasActiveCrisisModal =
+    Boolean(state.activeRaid) ||
+    Boolean(state.activeTrial) ||
+    Boolean(state.activeMafiaAmbush);
   const showHeatModal = heatModalOpen && !hasActiveCrisisModal;
   const showCargoModal = cargoModalOpen && !hasActiveCrisisModal;
   const showRepModal = repModalOpen && !hasActiveCrisisModal;
@@ -744,6 +751,7 @@ export default function App() {
     handleTravel,
     handleRaidChoice,
     handleTrialChoice,
+    handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,
     marketActions,
@@ -824,6 +832,7 @@ export default function App() {
         state.gameOver ||
         Boolean(state.activeRaid) ||
         Boolean(state.activeTrial) ||
+        Boolean(state.activeMafiaAmbush) ||
         Boolean(state.council?.electionPending)
       ) {
         return;
@@ -853,6 +862,7 @@ export default function App() {
     state.gameOver,
     state.activeRaid,
     state.activeTrial,
+    state.activeMafiaAmbush,
     state.council?.electionPending,
     handleSelectTab,
     handleRewindDay,
@@ -1658,6 +1668,16 @@ export default function App() {
           <TrialModal state={state} lang={lang} onChoice={handleTrialChoice} />
         </Suspense>
       )}
+      {(Boolean(state.activeMafiaAmbush) || Boolean(state.warfare?.pendingUltimatum)) && (
+        <Suspense fallback={null}>
+          <MafiaAmbushModal
+            state={state}
+            lang={lang}
+            onChoice={handleMafiaAmbushChoice}
+            onRespondUltimatum={councilActions.onRespondUltimatum}
+          />
+        </Suspense>
+      )}
       {Boolean(state.council?.electionPending) && (
         <Suspense fallback={null}>
           <ElectionModal
@@ -1902,7 +1922,10 @@ export default function App() {
         !isOnline &&
         tutorialChapterId === null &&
         rewindTargetDay !== null &&
-        (state.gameOver || Boolean(state.activeRaid) || Boolean(state.activeTrial)) && (
+        (state.gameOver ||
+          Boolean(state.activeRaid) ||
+          Boolean(state.activeTrial) ||
+          Boolean(state.activeMafiaAmbush)) && (
           <div className="fixed top-3 inset-x-0 z-[75] flex justify-center px-4 pointer-events-none">
             <button
               type="button"

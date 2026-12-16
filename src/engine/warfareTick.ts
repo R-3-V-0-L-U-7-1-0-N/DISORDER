@@ -1,4 +1,4 @@
-import { ASSET_BLUEPRINT_MAP } from '../data/assets';
+import { CITY_MAP } from '../data/cities';
 import { getModeConfig } from '../data/modes';
 import { getActiveFirepower } from './combat';
 import {
@@ -6,12 +6,7 @@ import {
   getDonAiProfile,
 } from './donStrategyAI';
 import { isLayingLow } from './heatOps';
-import {
-  deductCombatUnitsByRank,
-  deductGarrisonCasualties,
-  resolveAssetGarrisonUnits,
-  sumGarrisonUnits,
-} from './localForce';
+import { createMafiaAmbushEncounter } from './mafiaAmbush';
 import { getNetWorth } from './market';
 import {
   clamp,
@@ -21,13 +16,14 @@ import {
   safeNonNegInt,
 } from './mathGuards';
 import { nextRand } from './prng';
-import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
-import { CasusBelliRecord, GameState, RivalUltimatum, SyndicateActor } from './types';
+import { normalizeSyndicateWorldState } from './syndicates';
+import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   appendWarLog,
   eliminateSyndicateDon,
+  getHostileWarDonsInCity,
   isAtWar,
   normalizeWarfareState,
 } from './warfareCore';
@@ -138,7 +134,12 @@ function maybeIssueRivalUltimatum(
   return { nextState, nextPrng: rng };
 }
 
-/** Phase 4: Active Blood Feud retaliatory strike against weakest garrisoned player facility. */
+/**
+ * Phase 4 + v4.2.0 Symmetric Multi-Front Blood Feud Retaliation:
+ * Iterates ALL active enemy Dons at war with the player (no longer ignoring 2nd/3rd fronts!)
+ * and ALWAYS opens a LIVE interactive Crisis Modal (`activeMafiaAmbush`) — Facility Siege,
+ * Stash Raid, Street Hit Squad, or Lethal Assassination Hit — so the player ALWAYS reacts live!
+ */
 function processBloodFeudRetaliation(
   state: GameState,
   actorId: string,
@@ -147,124 +148,135 @@ function processBloodFeudRetaliation(
 ): { nextState: GameState; nextPrng: number } {
   const c = WARFARE_CONSTANTS;
   const afterWf = normalizeWarfareState(state.warfare);
-  const activePlayerWar = afterWf.activeWars.find(
-    (w) =>
-      (w.actorA === actorId || w.actorB === actorId) &&
-      state.day >= safeNonNeg(w.lastStrikeDay) + c.retaliationMinIntervalDays
-  );
-  if (!activePlayerWar || state.assets.length === 0 || isLayingLow(state)) {
+  if (
+    state.activeRaid ||
+    state.activeTrial ||
+    state.activeMafiaAmbush ||
+    state.council?.electionPending ||
+    state.gameOver ||
+    isLayingLow(state)
+  ) {
     return { nextState: state, nextPrng: rngStart };
   }
 
-  const enemyId = activePlayerWar.actorA === actorId ? activePlayerWar.actorB : activePlayerWar.actorA;
-  const curWorld = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
-  const enemyDon = curWorld.dons[enemyId];
-  const rStrike = nextRand(rngStart);
-  const rng = rStrike.nextState;
-
   const aiProf = getDonAiProfile(state.difficulty);
+  const minInterval =
+    aiProf.tier === 'ruthless'
+      ? 2
+      : aiProf.tier === 'tactical'
+      ? 3
+      : c.retaliationMinIntervalDays;
+
+  const readyWars = afterWf.activeWars.filter(
+    (w) =>
+      w.expiresDay >= state.day &&
+      (w.actorA === actorId || w.actorB === actorId) &&
+      state.day >= safeNonNeg(w.lastStrikeDay) + minInterval
+  );
+  if (readyWars.length === 0) {
+    return { nextState: state, nextPrng: rngStart };
+  }
+
+  const curWorld = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const weakness = evaluateOpportunisticWeaknessScore(state);
-  const effectiveRetalChance = Math.min(
-    c.retaliationMaxChance + aiProf.opportunisticBonus * 0.5,
-    c.retaliationBaseChance * warAgg + weakness * aiProf.opportunisticBonus
+  const playerFp = getActiveFirepower(state);
+  const hostileDonsHere = new Set(
+    getHostileWarDonsInCity(state, state.cityId, actorId).map((d) => d.id)
   );
-
-  if (
-    !enemyDon ||
-    safeNonNegInt(enemyDon.disruptedDaysLeft) > 0 ||
-    rStrike.value >= effectiveRetalChance
-  ) {
-    return { nextState: state, nextPrng: rng };
-  }
-
-  const vulnerable = [...state.assets]
+  const activePlayerAssets = [...state.assets]
     .filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed)
-    .sort((a, b) => safeNonNegInt(a.garrison) - safeNonNegInt(b.garrison))[0];
-  if (!vulnerable) {
-    return { nextState: state, nextPrng: rng };
-  }
+    .sort((a, b) => safeNonNegInt(a.garrison) - safeNonNegInt(b.garrison));
 
-  const garrisonPower = safeNonNegInt(vulnerable.garrison) * c.retaliationGarrisonPowerPerGuard;
-  const attackPower = Math.round(safeNonNeg(enemyDon.firepower) * c.retaliationDonFpRatio * warAgg);
-  const defended = garrisonPower >= attackPower;
-  const bp = ASSET_BLUEPRINT_MAP[vulnerable.typeId];
+  let rng = rngStart;
+  for (const war of readyWars) {
+    const enemyId = war.actorA === actorId ? war.actorB : war.actorA;
+    const enemyDon = curWorld.dons[enemyId];
+    const rStrike = nextRand(rng);
+    rng = rStrike.nextState;
 
-  if (defended) {
-    // v4.1.0: Heavy Hard/Legendary Blood Feud strikes can inflict real garrison attrition even when repelled
-    let nextDefState: GameState = state;
-    let repelledKia = 0;
+    if (!enemyDon || safeNonNegInt(enemyDon.disruptedDaysLeft) > 0) continue;
+
+    const inHostileTurf = hostileDonsHere.has(enemyId);
+    const turfBonus = inHostileTurf ? 0.18 : 0;
+    const effectiveRetalChance = Math.min(
+      0.78,
+      c.retaliationBaseChance * warAgg + weakness * aiProf.opportunisticBonus + turfBonus
+    );
+    if (rStrike.value >= effectiveRetalChance) continue;
+
+    const hasActiveFacilities = activePlayerAssets.length > 0;
+    const localStash = state.stashHouses?.[state.cityId];
+    const hasLocalStashGoods = Boolean(
+      localStash && Object.values(localStash.items || {}).some((it) => safeNonNegInt(it?.qty) > 0)
+    );
+    const donOutgunsPlayer =
+      safeNonNeg(enemyDon.firepower) >= Math.max(150, playerFp * 1.25);
+
+    let kind: MafiaAmbushKind;
+    let targetAsset: ProductionAsset | undefined = activePlayerAssets[0];
     if (
-      (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless') &&
-      safeNonNegInt(vulnerable.garrison) >= 2 &&
-      attackPower >= garrisonPower * 0.6
+      (!hasActiveFacilities && donOutgunsPlayer) ||
+      (inHostileTurf && donOutgunsPlayer && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) ||
+      (playerFp === 0 && state.day >= 10)
     ) {
-      const casRes = deductGarrisonCasualties(resolveAssetGarrisonUnits(vulnerable), 1);
-      repelledKia = casRes.actualLost;
-      if (repelledKia > 0) {
-        nextDefState = {
-          ...state,
-          gang: deductCombatUnitsByRank(state.gang, casRes.lostByRank),
-          assets: state.assets.map((a) =>
-            a.id === vulnerable.id
-              ? { ...a, garrison: sumGarrisonUnits(casRes.nextUnits), garrisonUnits: casRes.nextUnits }
-              : a
-          ),
-        };
-      }
+      kind = 'assassination_hit';
+      targetAsset = undefined;
+    } else if (hasActiveFacilities && (!inHostileTurf || rStrike.value < effectiveRetalChance * 0.55)) {
+      kind = 'facility_siege';
+    } else if (hasLocalStashGoods) {
+      kind = 'stash_raid';
+      targetAsset = undefined;
+    } else {
+      kind = 'hit_squad';
+      targetAsset = undefined;
     }
-    return {
-      nextState: appendWarLog(
-        nextDefState,
-        repelledKia > 0 ? 'warn' : 'success',
-        `صدّت حاميتك في ${bp?.nameAr || vulnerable.typeId} غارة ثأرية من ${enemyDon.nameAr}${repelledKia > 0 ? ` (خسرت ${repelledKia} حارسًا في الاشتباك)` : ''}!`,
-        `Your garrison at ${bp?.nameEn || vulnerable.typeId} repelled a Blood Feud raid by ${enemyDon.nameEn}${repelledKia > 0 ? ` (${repelledKia} guard KIA)` : ''}!`
-      ),
-      nextPrng: rng,
-    };
+
+    const cityObj = CITY_MAP[targetAsset?.cityId || state.cityId];
+    const cityAr = cityObj?.nameAr || state.cityId;
+    const cityEn = cityObj?.nameEn || state.cityId;
+
+    const reasonAr =
+      kind === 'assassination_hit'
+        ? `الدون ${enemyDon.nameAr} أصدر عقد تصفية دموي مباشر لاغتيالك في ${cityAr}! هذه معركة حياة أو موت.`
+        : kind === 'facility_siege'
+        ? `فرقة مسلحة من عائلة ${enemyDon.nameAr} تحاصر منشأتك في ${cityAr} لنهبها وإحراقها!`
+        : kind === 'stash_raid'
+        ? `رجال الدون ${enemyDon.nameAr} اقتحموا مخزنك السري في ${cityAr} لنهب بضاعتك!`
+        : `فرقة اغتيال تابعة للدون ${enemyDon.nameAr} نصبت لك كمينًا مسلحًا في شوارع ${cityAr}!`;
+    const reasonEn =
+      kind === 'assassination_hit'
+        ? `Don ${enemyDon.nameEn} issued a lethal execution contract to assassinate you in ${cityEn}! Life or death.`
+        : kind === 'facility_siege'
+        ? `Don ${enemyDon.nameEn}'s armed crew is storming your facility in ${cityEn} to loot & torch it!`
+        : kind === 'stash_raid'
+        ? `Don ${enemyDon.nameEn}'s crew breached your Stash House in ${cityEn} to seize stored cargo!`
+        : `Don ${enemyDon.nameEn}'s hit squad boxed you into a street ambush in ${cityEn}!`;
+
+    const encounter = createMafiaAmbushEncounter({
+      state,
+      attacker: enemyDon,
+      kind,
+      inHostileTurf,
+      targetAsset,
+      reasonAr,
+      reasonEn,
+      actorId,
+    });
+
+    const nextState = appendWarLog(
+      { ...state, activeMafiaAmbush: encounter },
+      'danger',
+      kind === 'assassination_hit'
+        ? `إنذار تصفية! فرقة اغتيال ${enemyDon.nameAr} تستهدف حياتك الآن!`
+        : `هجوم مافيا مباشر! فرقة ${enemyDon.nameAr} تهاجمك في ${cityAr} — اتخذ قرارك فورًا!`,
+      kind === 'assassination_hit'
+        ? `LETHAL HIT! ${enemyDon.nameEn}'s assassination squad is moving in to kill you!`
+        : `DIRECT MAFIA STRIKE! ${enemyDon.nameEn}'s crew struck you in ${cityEn} — respond now!`
+    );
+    return { nextState, nextPrng: rng };
   }
 
-  const stolen = Math.floor(safeNonNegInt(vulnerable.storedQty) * c.retaliationStealShare);
-  const nextAssets = state.assets.map((a) =>
-    a.id === vulnerable.id
-      ? { ...a, storedQty: Math.max(0, safeNonNegInt(a.storedQty) - stolen), sealedDaysLeft: c.retaliationSealDays }
-      : a
-  );
-  const nextGrievancesWithHit: CasusBelliRecord[] = [
-    ...afterWf.grievances,
-    {
-      id: `cb-hit-${actorId}-${enemyId}-${state.day}`,
-      victimId: actorId,
-      againstId: enemyId,
-      reasonAr: `غارة ثأرية على منشأتك (${bp?.nameAr || vulnerable.typeId})`,
-      reasonEn: `Blood Feud raid on your ${bp?.nameEn || vulnerable.typeId}`,
-      createdDay: state.day,
-      expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
-      consumed: false,
-    },
-  ];
-  const nextDonsRevoke = { ...curWorld.dons };
-  if (isCommissionGraceActive(enemyDon, state.day)) {
-    nextDonsRevoke[enemyId] = { ...enemyDon, commissionGraceUntilDay: state.day };
-  }
-
-  const nextState = appendWarLog(
-    {
-      ...state,
-      assets: nextAssets,
-      syndicateWorld: { ...curWorld, dons: nextDonsRevoke },
-      warfare: {
-        ...afterWf,
-        grievances: nextGrievancesWithHit.slice(-c.grievancesCap),
-        activeWars: afterWf.activeWars.map((w) =>
-          w.id === activePlayerWar.id ? { ...w, lastStrikeDay: state.day } : w
-        ),
-      },
-    },
-    'danger',
-    `غارة معادية! اقتحم رجال ${enemyDon.nameAr} منشأتك (${bp?.nameAr || vulnerable.typeId})، نهبوا ${stolen} وحدة وعطّلوها ${c.retaliationSealDays} أيام!`,
-    `ENEMY RAID! ${enemyDon.nameEn}'s crew hit your ${bp?.nameEn || vulnerable.typeId}, looted ${stolen}u and disabled it for ${c.retaliationSealDays} days!`
-  );
-  return { nextState, nextPrng: rng };
+  return { nextState: state, nextPrng: rng };
 }
 
 /** Daily Cartel Warfare Tick (kinetic AI actions run only in Domination mode; expires old wars/CBs in all modes). */

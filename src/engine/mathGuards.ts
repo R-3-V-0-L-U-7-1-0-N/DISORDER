@@ -77,6 +77,7 @@ export function isActionCrisisLocked(state: GameState): boolean {
     state.gameOver ||
       state.activeRaid ||
       state.activeTrial ||
+      state.activeMafiaAmbush ||
       state.council?.electionPending
   );
 }

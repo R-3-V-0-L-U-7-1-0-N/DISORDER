@@ -18,6 +18,7 @@ import {
   InputContractType,
   LawAgencyId,
   LawPerkId,
+  MafiaAmbushChoice,
   MoleManageAction,
   ProductionMethod,
   RunnerRankId,
@@ -100,6 +101,7 @@ const BLACKMAIL_MODES = new Set<string>(['expunge', 'compromise']);
 const MOLE_MANAGE_ACTIONS = new Set<string>(['cover_tracks', 'cut_loose']);
 const FACILITY_RAID_MODES = new Set<string>(['smash_grab', 'loot_burn']);
 const RAID_CHOICES = new Set<string>(['escape', 'firefight', 'fallguy', 'bribe']);
+const MAFIA_AMBUSH_CHOICES = new Set<string>(['fight', 'escape', 'pay_tribute', 'bodyguard_cover']);
 const TRIAL_CHOICES = new Set<string>(['bail', 'acquittal', 'detention', 'defense', 'plea', 'flip']);
 const COMBAT_RANKS_SET = new Set<string>(['soldiers', 'sicarios', 'militia', 'specops']);
 const RUNNER_RANKS_SET = new Set<string>(['mules', 'couriers', 'lieutenants', 'capos']);
@@ -229,6 +231,11 @@ export function parseFacilityRaidMode(val: unknown): FacilityRaidMode | null {
 export function parseRaidChoice(val: unknown): 'escape' | 'firefight' | 'fallguy' | 'bribe' | null {
   const s = cleanStr(val, 16);
   return RAID_CHOICES.has(s) ? (s as 'escape' | 'firefight' | 'fallguy' | 'bribe') : null;
+}
+
+export function parseMafiaAmbushChoice(val: unknown): MafiaAmbushChoice | null {
+  const s = cleanStr(val, 24);
+  return MAFIA_AMBUSH_CHOICES.has(s) ? (s as MafiaAmbushChoice) : null;
 }
 
 export function parseTrialChoice(

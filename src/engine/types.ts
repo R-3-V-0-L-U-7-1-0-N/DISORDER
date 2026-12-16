@@ -574,6 +574,46 @@ export type FacilityRaidMode = 'smash_grab' | 'loot_burn';
 
 export type RivalWarResponse = 'vendetta' | 'asymmetric' | 'concede';
 
+export type MafiaAmbushKind =
+  | 'hit_squad'
+  | 'facility_siege'
+  | 'stash_raid'
+  | 'assassination_hit';
+
+export type MafiaAmbushChoice =
+  | 'fight'
+  | 'escape'
+  | 'pay_tribute'
+  | 'bodyguard_cover';
+
+export interface MafiaAmbushEncounter {
+  id: string;
+  kind: MafiaAmbushKind;
+  attackerId: string;
+  attackerNameAr: string;
+  attackerNameEn: string;
+  cityId: string;
+  /** Optional targeted player asset ID for facility_siege */
+  targetAssetId?: string;
+  targetSiteNameAr?: string;
+  targetSiteNameEn?: string;
+  enemyFirepower: number;
+  severity: number; // 1..10
+  /** True when losing the shootout / failing escape can assassinate the Boss (Game Over!) */
+  isLethal: boolean;
+  /** True if triggered because the player entered or operated in the enemy Don's Hostile Turf */
+  inHostileTurf: boolean;
+  fightWinChance: number; // 0..96
+  escapeChance: number; // 8..88
+  tributeCost: number;
+  /** True if paying Blood Money also ends this Blood Feud */
+  tributeEndsWar: boolean;
+  bodyguardCountRequired: number;
+  bodyguardLoyaltyHit: number;
+  reasonAr: string;
+  reasonEn: string;
+}
+
 export interface CartelWar {
   id: string;
   actorA: string;
@@ -1038,6 +1078,8 @@ export interface GameState {
 
   activeRaid: RaidEncounter | null;
   activeTrial: LegalCase | null;
+  /** v4.2.0 Live Cartel War Hit-Squad / Facility Siege / Stash Raid / Assassination Crisis Modal */
+  activeMafiaAmbush?: MafiaAmbushEncounter | null;
   /** Persistent Pure Ironman guard (BL-20): survives autosave, manual save & reload. */
   rewindEverUsed?: boolean;
   gameOver: boolean;

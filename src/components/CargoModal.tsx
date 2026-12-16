@@ -72,7 +72,7 @@ export const CargoModal: React.FC<Props> = ({
   const isAr = lang === 'ar';
   const city = CITY_MAP[state.cityId];
   const isBlocked =
-    state.gameOver || Boolean(state.activeRaid) || Boolean(state.activeTrial);
+    state.gameOver || Boolean(state.activeRaid) || Boolean(state.activeTrial) || Boolean(state.activeMafiaAmbush);
   const layingLow = isLayingLow(state);
 
   const cargoUsed = getCargoUsed(state.inventory);

@@ -79,7 +79,11 @@ import {
   processDailyWantedTick,
   recordMoleIntercept,
 } from './wanted';
-import { processDailyWarfareTick } from './warfare';
+import {
+  getHostileWarDonsInCity,
+  maybeTriggerHostileTurfTravelAmbush,
+  processDailyWarfareTick,
+} from './warfare';
 import { normalizeMapEvents, processGlobalMapEventsTick } from './worldEvents';
 
 /** Named constants for daily turn progression, customs transit, audits, extortion & nightly raids. */
@@ -362,6 +366,12 @@ function applyCityArrival(
       { milestoneKey: 'first_intl_smuggle', actorId }
     );
   }
+  // v4.2.0 Hostile Turf Arrival Ambush: entering an enemy Don's city during an open war risks immediate ambush!
+  const hostileDonsHere = getHostileWarDonsInCity(current, arr.cityId, actorId);
+  if (hostileDonsHere.length > 0) {
+    current = maybeTriggerHostileTurfTravelAmbush(current, arr.cityId, hostileDonsHere, actorId);
+  }
+
   return current;
 }
 
@@ -642,6 +652,7 @@ function applyPowerVacuumExtortionStage(
     isInTransitToday ||
     currentIn.activeRaid ||
     currentIn.activeTrial ||
+    currentIn.activeMafiaAmbush ||
     getPlayerUnderworldAlignment(currentIn).detersRivalExtortion
   ) {
     return { state: currentIn, powerVacuumExtorted: 0 };
@@ -1475,6 +1486,7 @@ export function advanceDays(
       if (taxAuditActualFine > 0 || taxAuditHeatGain > 0) flags.push('tax_audit');
       if (powerVacuumExtorted > 0) flags.push('power_vacuum');
       if (current.activeRaid) flags.push('raid');
+      if (current.activeMafiaAmbush) flags.push('mafia_ambush');
 
       const cashFactors = buildDailyCashFactors({
         frontPassive: Math.round(front.passiveIncome * getFrontModeModifiers(current).passiveIncomeMult),
@@ -1698,6 +1710,11 @@ export function advanceDays(
     if (pendingArrival !== null) {
       commitDaySnapshot();
       continue;
+    }
+
+    if (current.activeMafiaAmbush) {
+      commitDaySnapshot(['mafia_ambush']);
+      break;
     }
 
     if (current.council.electionPending) {

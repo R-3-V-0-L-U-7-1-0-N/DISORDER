@@ -532,7 +532,10 @@ export function createRoomSyncController(deps: {
   const tryAdvanceRoomTurn = (room: Room, force: boolean = false): boolean => {
     const activePlayers = Object.values(room.players).filter((p) => !p.state.gameOver);
     const anyBlockedByCrisis = activePlayers.some(
-      (p) => Boolean(p.state.activeRaid) || Boolean(p.state.activeTrial)
+      (p) =>
+        Boolean(p.state.activeRaid) ||
+        Boolean(p.state.activeTrial) ||
+        Boolean(p.state.activeMafiaAmbush)
     );
     const everyoneReady =
       activePlayers.length > 0 &&
@@ -716,7 +719,7 @@ export function createRoomSyncController(deps: {
         p.ready = false;
         purgePlayerListings(room, p.playerId);
         clearGhostGodfather(room, p.playerId);
-      } else if (p.state.activeRaid || p.state.activeTrial) {
+      } else if (p.state.activeRaid || p.state.activeTrial || p.state.activeMafiaAmbush) {
         p.ready = false;
       } else {
         p.ready = Boolean(p.inTransit) || (p.inCustodyDaysLeft ?? 0) > 0;

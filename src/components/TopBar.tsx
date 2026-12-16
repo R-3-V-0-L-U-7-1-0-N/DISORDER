@@ -26,6 +26,7 @@ import {
   Skull,
   Sparkles,
   Star,
+  Swords,
   Trophy,
   Wallet,
   Wifi,
@@ -189,10 +190,14 @@ export const TopBar: React.FC<Props> = React.memo(({
     true
   );
   const netWorth = getNetWorth(state, myActorId);
+  const activePlayerWarsCount = (state.warfare?.activeWars || []).filter(
+    (w) => w.expiresDay >= state.day && (w.actorA === myActorId || w.actorB === myActorId)
+  ).length;
   const isCrisis = Boolean(
     state.gameOver ||
       state.activeRaid ||
       state.activeTrial ||
+      state.activeMafiaAmbush ||
       state.council?.electionPending
   );
   const cargoUsed = getCargoUsed(state.inventory);
@@ -456,6 +461,22 @@ export const TopBar: React.FC<Props> = React.memo(({
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
                     {roomCode || 'MP'}
                   </span>
+                )}
+                {activePlayerWarsCount > 0 && onOpenMafia && (
+                  <button
+                    type="button"
+                    data-topbar-war-pill="mobile"
+                    onClick={onOpenMafia}
+                    title={
+                      isAr
+                        ? `حرب مفتوحة نشطة (${activePlayerWarsCount}) — اضغط لفتح غرفة الحرب`
+                        : `Active Cartel War (${activePlayerWarsCount}) — Tap to open War Room`
+                    }
+                    className="shrink-0 inline-flex items-center justify-center gap-0.5 text-[9.5px] font-mono font-black px-1.5 py-0.5 min-h-[30px] rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-300/80 shadow-[0_0_12px_rgba(244,63,94,0.55)] animate-pulse cursor-pointer whitespace-nowrap"
+                  >
+                    <Swords className="w-3 h-3 shrink-0" />
+                    <span>{isAr ? `حرب ${activePlayerWarsCount}` : `WAR ${activePlayerWarsCount}`}</span>
+                  </button>
                 )}
                 {onToggleTheme && (
                   <button
@@ -927,6 +948,26 @@ export const TopBar: React.FC<Props> = React.memo(({
               data-desktop-actions-strip="true"
               className="flex items-center gap-1 xl:gap-1.5 shrink-0"
             >
+              {activePlayerWarsCount > 0 && onOpenMafia && (
+                <button
+                  type="button"
+                  data-topbar-war-pill="desktop"
+                  onClick={onOpenMafia}
+                  title={
+                    isAr
+                      ? `حرب كارتيلات مفتوحة (${activePlayerWarsCount}) — اضغط لفتح غرفة الحرب`
+                      : `Active Cartel War (${activePlayerWarsCount}) — Click to open War Room`
+                  }
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-300/80 text-[10.5px] font-mono font-black shadow-[0_0_14px_rgba(244,63,94,0.55)] animate-pulse cursor-pointer whitespace-nowrap shrink-0 transition"
+                >
+                  <Swords className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {isAr
+                      ? `حرب مفتوحة (${activePlayerWarsCount})`
+                      : `AT WAR (${activePlayerWarsCount})`}
+                  </span>
+                </button>
+              )}
               {/* Active Sandbox Lab Pill (only shown in Tier 1 when Sandbox is ON) */}
               {!isOnline && sandboxEnabled && onOpenSandbox && onToggleSandbox && (
                 <div className="inline-flex items-stretch rounded-lg border border-fuchsia-400/70 bg-fuchsia-600 overflow-hidden shadow-sm">

@@ -111,6 +111,7 @@ import {
   InputContractType,
   LawAgencyId,
   LawPerkId,
+  MafiaAmbushChoice,
   MoleManageAction,
   ProductionMethod,
   StashItemRules,
@@ -135,6 +136,7 @@ import {
   executeStrongholdElimination,
   negotiateWarTruce,
   raidRivalFacility,
+  resolveMafiaAmbushChoice,
   respondToUltimatum,
 } from '../engine/warfare';
 import { SFX } from '../utils/sound';
@@ -267,6 +269,26 @@ export function useGameActions({
         else SFX.pager();
         return checkBankruptcy(
           appendLog(res.nextState, res.logType, res.ar, res.en),
+          'player'
+        );
+      });
+    },
+    [emitMp, isOnline, setLocalState]
+  );
+
+  const handleMafiaAmbushChoice = useCallback(
+    (choice: MafiaAmbushChoice) => {
+      if (isOnline) {
+        SFX.pager();
+        emitMp('mafia_ambush_choice', { choice });
+        return;
+      }
+      setLocalState((s) => {
+        const res = resolveMafiaAmbushChoice(s, choice, 'player');
+        if (res.logType === 'danger') SFX.danger();
+        else SFX.pager();
+        return checkBankruptcy(
+          res.ar || res.en ? appendLog(res.nextState, res.logType, res.ar, res.en) : res.nextState,
           'player'
         );
       });
@@ -876,6 +898,7 @@ export function useGameActions({
     handleTravel,
     handleRaidChoice,
     handleTrialChoice,
+    handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,
     marketActions,

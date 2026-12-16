@@ -136,6 +136,7 @@ export const GangTab: React.FC<Props> = React.memo(({
     state.gameOver ||
     Boolean(state.activeRaid) ||
     Boolean(state.activeTrial) ||
+    Boolean(state.activeMafiaAmbush) ||
     Boolean(state.council?.electionPending);
   const isMaxLoyalty = norm.loyalty >= 100;
 

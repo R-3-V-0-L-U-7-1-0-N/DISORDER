@@ -14,6 +14,8 @@ export {
   createInitialWarfareState,
   eliminateSyndicateDon,
   evaluateRivalWarResponse,
+  getActivePlayerWars,
+  getHostileWarDonsInCity,
   hasValidCasusBelli,
   isAtWar,
   isCommissionSanctioned,
@@ -30,5 +32,13 @@ export {
   respondToUltimatum,
 } from './warfareOperations';
 export type { StrongholdStrikePreview } from './warfareOperations';
+
+export {
+  MAFIA_AMBUSH_CONSTANTS,
+  createMafiaAmbushEncounter,
+  maybeTriggerHostileTurfTravelAmbush,
+  resolveMafiaAmbushChoice,
+} from './mafiaAmbush';
+export type { MafiaAmbushResolutionResult } from './mafiaAmbush';
 
 export { processDailyWarfareTick } from './warfareTick';

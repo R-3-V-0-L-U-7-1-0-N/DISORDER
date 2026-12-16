@@ -153,7 +153,29 @@ export function getEffectiveBrokerTax(state: GameState): number {
   const rawUwDelta = safeFinite(getPlayerUnderworldAlignment(state).brokerTaxDelta, 0);
   const uwDelta =
     heatTax === 0 && rawUwDelta > 0 ? rawUwDelta * MARKET_CONSTANTS.calmInfamyTaxScale : rawUwDelta;
-  return clamp(Number((heatTax + uwDelta).toFixed(3)), 0, MARKET_CONSTANTS.brokerTaxMax);
+  const activeWarEnemyIds = new Set(
+    (state.warfare?.activeWars || [])
+      .filter((w) => w.expiresDay >= state.day && (w.actorA === 'player' || w.actorB === 'player'))
+      .map((w) => (w.actorA === 'player' ? w.actorB : w.actorA))
+  );
+  let hostileTurfSurcharge = 0;
+  if (activeWarEnemyIds.size > 0 && state.syndicateWorld?.dons) {
+    for (const don of Object.values(state.syndicateWorld.dons)) {
+      if (!activeWarEnemyIds.has(don.id) || safeNonNeg(don.disruptedDaysLeft) > 0) continue;
+      if (
+        don.homeCityId === state.cityId ||
+        (don.assets || []).some((a) => a.cityId === state.cityId && safeNonNeg(a.sealedDaysLeft) <= 0)
+      ) {
+        hostileTurfSurcharge = 0.06;
+        break;
+      }
+    }
+  }
+  return clamp(
+    Number((heatTax + uwDelta + hostileTurfSurcharge).toFixed(3)),
+    0,
+    MARKET_CONSTANTS.brokerTaxMax
+  );
 }
 
 export function doesCustomsBribeApply(state: GameState, targetCityId: string): boolean {

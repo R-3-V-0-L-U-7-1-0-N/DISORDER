@@ -515,6 +515,7 @@ export function sponsorRisingCrew(
     state.gameOver ||
     state.activeRaid ||
     state.activeTrial ||
+    state.activeMafiaAmbush ||
     state.council?.electionPending ||
     isLayingLow(state)
   ) {
@@ -606,7 +607,7 @@ export function setVassalTributeRate(
   rate: number,
   actorId: string = 'player'
 ): GameState {
-  if (state.gameOver || state.activeRaid || state.activeTrial) return state;
+  if (state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush) return state;
   if (!Number.isFinite(rate)) return state;
   // BUG-006/007 Fix: Strictly accept ONLY official tribute rates [0.05, 0.12, 0.22]
   const matched = SPONSORSHIP_CONFIG.tributeRates.find((r) => Math.abs(r - rate) < 1e-6);
@@ -649,7 +650,7 @@ export function voteOnMembershipPetition(
   vote: 'approve' | 'reject',
   actorId: string = 'player'
 ): GameState {
-  if (state.gameOver || state.activeRaid || state.activeTrial || state.council?.electionPending) {
+  if (state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush || state.council?.electionPending) {
     return state;
   }
 

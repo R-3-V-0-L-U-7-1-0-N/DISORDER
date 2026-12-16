@@ -638,8 +638,12 @@ export function getBulkTenderPreview(
     uw.isApexInfamy ? BULK_MARKET_CONFIG.infamousAmbushDeterrence : 0;
   const deaMoleSupp = getAgencySuppression(state, 'customs_dea');
 
+  const activeWarCount = (state.warfare?.activeWars || []).filter(
+    (w) => w.expiresDay >= state.day && (w.actorA === 'player' || w.actorB === 'player')
+  ).length;
+  const warConvoyRiskAdd = Math.min(24, activeWarCount * 12);
   const rawRisk =
-    safeNonNeg(tender.baseRiskPct) *
+    (safeNonNeg(tender.baseRiskPct) + warConvoyRiskAdd) *
     diff.warAggressionMult *
     (1 - escortMitigation) *
     (1 - infamousMitigation) *

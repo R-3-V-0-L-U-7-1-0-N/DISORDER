@@ -96,6 +96,7 @@ export function useSoloAutoAdvanceEffect({
       localState.gameOver ||
       localState.activeRaid ||
       localState.activeTrial ||
+      localState.activeMafiaAmbush ||
       localState.council?.electionPending ||
       Boolean(localState.warfare?.pendingUltimatum)
     ) {
@@ -123,6 +124,7 @@ export function useSoloAutoAdvanceEffect({
     localState.gameOver,
     localState.activeRaid,
     localState.activeTrial,
+    localState.activeMafiaAmbush,
     localState.council?.electionPending,
     localState.warfare?.pendingUltimatum,
     autoDaysRemainingRef,

@@ -973,6 +973,7 @@ export function escalateUltimatumToWar(
       aggressorId: ult.fromRivalId,
       casualtiesA: 0,
       casualtiesB: 0,
+      lastStrikeDay: state.day,
     });
   }
   const nextGrievances: CasusBelliRecord[] = [
