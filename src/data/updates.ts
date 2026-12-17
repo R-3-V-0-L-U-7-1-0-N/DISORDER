@@ -27,14 +27,14 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
     titleAr: 'صقل واجهة الموبايل وتطوير أقسام العصابة والبنك وأسطول الشحن',
     titleEn: 'Mobile HUD Polish & Gang / Bank / Cargo Fleet UX Refine',
     summaryAr:
-      'إصلاح تكدّس الشريط العلوي على الموبايل بسحب شارة الحرب النشطة إلى شريط إنذار مستقل بعرض الشاشة وحماية كلمة Legendary من القصّ وتحسين وضوح اسم الزعيم، مع تقسيم صفحة البنك إلى 4 تبويبات فرعية نظيفة، إصلاح منحنى جمارك الواجهة الشرعية، إضافة التوظيف والشراء بالجملة (×1 / ×5 / الأقصى) وشريط الجاهزية والرواتب في العصابة، وربط أسطول الشحن بسقف ورتب الديلرز.',
+      'إصلاح تكدّس الشريط العلوي بإزالة زر الحرب الزائد تمامًا (الاكتفاء بإشعار الحرب المنبثق ومركز التنبيهات) وحماية كلمة Legendary من القصّ وتحسين وضوح اسم الزعيم، مع تقسيم صفحة البنك إلى 4 تبويبات فرعية نظيفة، إصلاح منحنى جمارك الواجهة الشرعية، إضافة التوظيف والشراء بالجملة (×1 / ×5 / الأقصى) وشريط الجاهزية والرواتب في العصابة، وربط أسطول الشحن بسقف ورتب الديلرز.',
     summaryEn:
-      'Fixes mobile TopBar Row-1 crowding by moving the active Cartel War badge to a dedicated full-width pulsing alert bar (preventing Legendary clipping) and boosting compact Boss Name legibility; upgrades BankFrontTab with a 4-way sub-view switcher, Safe Launder & Audit telemetry, smooth monotonic Front customs curve (0%→35%), and Cargo-to-Dealer unlock previews; and adds atomic x1/x5/Max bulk hiring/weapon buying plus a live Combat Readiness & Payroll breakdown strip in GangTab.',
+      'Fixes TopBar crowding by removing the redundant WAR button entirely (relying cleanly on active war alerts & notifications), preventing Legendary clipping and boosting compact Boss Name legibility; upgrades BankFrontTab with a 4-way sub-view switcher, Safe Launder & Audit telemetry, smooth monotonic Front customs curve (0%→35%), and Cargo-to-Dealer unlock previews; and adds atomic x1/x5/Max bulk hiring/weapon buying plus a live Combat Readiness & Payroll breakdown strip in GangTab.',
     highlights: [
       {
         kind: 'fix',
-        ar: 'إصلاح الشريط العلوي للموبايل (TopBar): إزالة شارة WAR من الصف الأول ونقلها إلى شريط حرب مستقل بعرض الشاشة مع منع قصّ شارة الصعوبة (Legendary) وتحسين تباين اسم الزعيم داخل بطاقة الأفاتار.',
-        en: 'Mobile TopBar Cleanup: Moved the pulsing WAR badge out of Row 1 into its own clean full-width War Room bar, prevented Legendary pill truncation, and sharpened compact Boss Name contrast.',
+        ar: 'تنظيف الشريط العلوي (TopBar): إزالة زر الحرب المكرّر بالكامل من الموبايل والديسكتوب للاكتفاء بالإشعارات ومركز التنبيهات، مع منع قصّ شارة الصعوبة (Legendary) وتحسين تباين اسم الزعيم داخل بطاقة الأفاتار.',
+        en: 'TopBar Declutter: Removed the redundant TopBar WAR button on mobile & desktop (active wars already notify via alerts), prevented Legendary clipping, and sharpened compact Boss Name contrast.',
       },
       {
         kind: 'feature',

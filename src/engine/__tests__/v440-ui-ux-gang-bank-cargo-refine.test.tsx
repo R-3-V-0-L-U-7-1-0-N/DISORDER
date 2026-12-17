@@ -11,7 +11,7 @@ import { GameState } from '../types';
 const noop = () => {};
 
 describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Ops & Bank/Cargo Refine', () => {
-  it('1. Mobile TopBar keeps Legendary unclipped in Row 1 and places WAR badge on its own dedicated full-width bar', () => {
+  it('1. Mobile TopBar keeps Legendary unclipped in Row 1 and omits redundant TopBar WAR button (already shown via notifications)', () => {
     const base = createInitialState('90d', 44001, 'legendary', 'domination');
     const warState: GameState = {
       ...base,
@@ -54,15 +54,8 @@ describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Op
 
     expect(html).toContain('data-mobile-difficulty-pill="true"');
     expect(html).toContain('>Legendary<');
-    expect(html).toContain('data-topbar-war-pill="mobile"');
-    expect(html).toContain('ACTIVE CARTEL WAR (1)');
-    // Verify Row 1 unified bar does NOT contain the mobile war pill (preventing Row-1 crowding!)
-    const row1Start = html.indexOf('data-mobile-row1-unified="true"');
-    const warMobileIdx = html.indexOf('data-topbar-war-pill="mobile"');
-    const quickGridIdx = html.indexOf('data-mobile-quick-grid="true"');
-    expect(row1Start).toBeGreaterThan(-1);
-    expect(quickGridIdx).toBeGreaterThan(row1Start);
-    expect(warMobileIdx).toBeGreaterThan(quickGridIdx);
+    expect(html).not.toContain('data-topbar-war-pill=');
+    expect(html).not.toContain('ACTIVE CARTEL WAR');
   });
 
   it('2. FRONT_UPGRADES customsReduction is strictly increasing from Lv.0 (0%) through Lv.5 (35%)', () => {

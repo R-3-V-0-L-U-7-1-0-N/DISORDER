@@ -6,6 +6,7 @@ import { TravelTab } from '../../components/TravelTab';
 import { LATEST_GAME_UPDATE } from '../../data/updates';
 import { normalizeGangState } from '../../data/upgrades';
 import { getBulkTenderPreview } from '../bulkMarket';
+import { computeOperationalAlerts } from '../alerts';
 import { getEffectiveBrokerTax } from '../market';
 import { isActionCrisisLocked } from '../mathGuards';
 import { createInitialState } from '../turnProcessor';
@@ -295,8 +296,8 @@ describe('v4.2.0 — Symmetric Cartel Warfare, Live Ambush Modals & Hostile Turf
         onSurrender={noop}
       />
     );
-    expect(topHtml).toContain('data-topbar-war-pill="desktop"');
-    expect(topHtml).toContain('data-topbar-war-pill="mobile"');
+    expect(topHtml).not.toContain('data-topbar-war-pill=');
+    expect(computeOperationalAlerts(warUiState, 'player').some((a) => a.id === 'active_blood_feud')).toBe(true);
 
     const travelHtml = renderToStaticMarkup(
       <TravelTab state={warUiState} lang="en" myActorId="player" onTravel={noop} />
