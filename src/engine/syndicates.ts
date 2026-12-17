@@ -857,15 +857,13 @@ export function processDailySyndicateWorldTick(
     };
 
     const aiProf = getDonAiProfile(state.difficulty);
-    const isAtWarWithPlayer = (state.warfare?.activeWars || []).some(
-      (w) =>
-        w.expiresDay >= state.day &&
-        ((w.actorA === actorId && w.actorB === id) || (w.actorB === actorId && w.actorA === id))
+    const isAtWarWithAny = (state.warfare?.activeWars || []).some(
+      (w) => w.expiresDay >= state.day && (w.actorA === id || w.actorB === id)
     );
     if (rSync.betrayedByPlayer) {
       don.betrayedByPlayer = true;
     }
-    don.aiStrategyTag = deriveDonStrategyTag(don, playerFp, isAtWarWithPlayer);
+    don.aiStrategyTag = deriveDonStrategyTag(don, playerFp, isAtWarWithAny);
 
     // v4.1.0 Dynamic Arms Race: wealth scaling + Elastic Catch-Up so late-game Dons remain real threats
     const targetFp = computeDonTargetFirepower(
@@ -876,7 +874,7 @@ export function processDailySyndicateWorldTick(
       don.archetype
     );
     if (don.firepower < targetFp && don.disruptedDaysLeft <= 0) {
-      const warBoost = isAtWarWithPlayer || don.relation <= -35 ? 1.45 : 1.0;
+      const warBoost = isAtWarWithAny || don.relation <= -35 ? 1.45 : 1.0;
       const stepFp = Math.max(4, Math.round(aiProf.fpDailyGrowth * warBoost));
       don.firepower = Math.min(targetFp, don.firepower + stepFp);
       don.enforcers = Math.max(don.enforcers, Math.round(don.firepower / 32));
@@ -888,7 +886,7 @@ export function processDailySyndicateWorldTick(
     if (activeDonAssets.length > 0 && don.disruptedDaysLeft <= 0) {
       // Proactive garrison reinforcement on existing sites when wealthy or threatened
       const desiredGarrisonBase =
-        isAtWarWithPlayer || don.relation <= -30
+        isAtWarWithAny || don.relation <= -30
           ? aiProf.tier === 'ruthless'
             ? 4
             : aiProf.tier === 'tactical'

@@ -217,7 +217,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-display font-black text-base sm:text-lg text-white">
-                    {localState.gameOver && !localState.victory
+                    {localState.spectatorMode
+                      ? isAr
+                        ? 'متابعة وضع المشاهد (AI vs AI)'
+                        : 'RESUME SPECTATOR WORLD'
+                      : localState.gameOver && !localState.victory
                       ? isAr
                         ? 'ابدأ جولة جديدة'
                         : 'START NEW RUN'
@@ -234,7 +238,11 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                       : 'PLAY CAMPAIGN'}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-black/40 border border-emerald-400/35 text-emerald-200">
-                    {localState.gameMode === 'domination'
+                    {localState.spectatorMode
+                      ? isAr
+                        ? 'مشاهد AI vs AI'
+                        : 'Spectator AI'
+                      : localState.gameMode === 'domination'
                       ? isAr
                         ? 'حروب الكارتيلات'
                         : 'Cartel War'

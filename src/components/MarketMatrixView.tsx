@@ -49,6 +49,7 @@ interface Props {
   brokerTax: number;
   hasLocalStash: boolean;
   locked?: boolean;
+  spectatorMode?: boolean;
   onBuy: (id: string, qty: number) => void;
   onSell: (id: string, qty: number) => void;
   onHoardStash?: (id: string, qty: number) => void;
@@ -300,6 +301,7 @@ export const MarketMatrixView: React.FC<Props> = ({
   brokerTax,
   hasLocalStash,
   locked = false,
+  spectatorMode = false,
   onBuy,
   onSell,
   onHoardStash,
@@ -475,10 +477,20 @@ export const MarketMatrixView: React.FC<Props> = ({
 
           {/* Direct Execution Controls (1-Click Buy / Sell / Hoard — Visually Locked during Go Dark) */}
           {locked ? (
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-950/55 border border-sky-500/45 text-sky-300 font-bold text-xs select-none cursor-not-allowed">
+            <div
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border font-bold text-xs select-none cursor-not-allowed ${
+                spectatorMode
+                  ? 'bg-violet-950/55 border-violet-500/45 text-violet-200'
+                  : 'bg-sky-950/55 border-sky-500/45 text-sky-300'
+              }`}
+            >
               <Lock className="w-3.5 h-3.5 shrink-0" />
               <span>
-                {isAr
+                {spectatorMode
+                  ? isAr
+                    ? 'وضع المشاهد (عرض فقط — بلا تداول)'
+                    : 'Spectator Mode (Read-Only)'
+                  : isAr
                   ? 'التداول مغلق أثناء الاختفاء (Go Dark)'
                   : 'Trading Locked (Laying Low)'}
               </span>
@@ -745,10 +757,24 @@ export const MarketMatrixView: React.FC<Props> = ({
             ) : null}
 
             {locked && (
-              <div className="flex items-center gap-2 bg-sky-950/55 border border-sky-500/50 text-sky-200 rounded-xl px-3 py-2 text-[11px] font-bold">
-                <Lock className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <div
+                className={`flex items-center gap-2 rounded-xl px-3 py-2 text-[11px] font-bold border ${
+                  spectatorMode
+                    ? 'bg-violet-950/55 border-violet-500/50 text-violet-200'
+                    : 'bg-sky-950/55 border-sky-500/50 text-sky-200'
+                }`}
+              >
+                <Lock
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    spectatorMode ? 'text-violet-300' : 'text-sky-300'
+                  }`}
+                />
                 <span>
-                  {isAr
+                  {spectatorMode
+                    ? isAr
+                      ? 'وضع المشاهد (قراءة فقط): البيع والشراء معطّل تمامًا — تابع حركة الأسعار الحية فقط.'
+                      : 'Spectator Read-Only Mode: trading is disabled while observing live AI market prices.'
+                    : isAr
                     ? 'التداول مغلق مؤقتًا أثناء الاختفاء (Go Dark) — اكسر الاختفاء للعودة للبيع والشراء.'
                     : 'Trading is locked while Laying Low (Go Dark) — break cover to trade.'}
                 </span>

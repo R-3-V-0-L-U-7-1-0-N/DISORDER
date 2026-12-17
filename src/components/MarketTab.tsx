@@ -253,6 +253,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
   const networkAccessMult = getSyndicateMarketAccessMult(syndicateRank);
   const bulkMarket = normalizeBulkMarketState(state.bulkMarket);
   const convoyEscortFp = estimateConvoyEscortFp(state);
+  const isSpectator = Boolean(state.spectatorMode);
   const layingLow = isLayingLow(state);
   const isCrisis = Boolean(
     state.gameOver ||
@@ -326,18 +327,19 @@ export const MarketTab: React.FC<Props> = React.memo(({
 
       const maxAffordable = Math.floor(totalCash / Math.max(1, buyUnitPrice));
       const maxCargoFit = Math.floor(freeCargo / c.weight);
-      const maxBuy = Math.max(0, Math.min(maxAffordable, maxCargoFit, stock));
-      const maxSell = Math.max(0, Math.min(ownedQty, demand));
+      const maxBuy = isSpectator || isCrisis ? 0 : Math.max(0, Math.min(maxAffordable, maxCargoFit, stock));
+      const maxSell = isSpectator || isCrisis ? 0 : Math.max(0, Math.min(ownedQty, demand));
 
       const stashFreeW = localStash
         ? Math.max(0, localStash.capacity - stashUsed)
         : 0;
-      const maxHoard = localStash
-        ? Math.max(
-            0,
-            Math.min(maxAffordable, Math.floor(stashFreeW / c.weight), stock)
-          )
-        : 0;
+      const maxHoard =
+        isSpectator || isCrisis || !localStash
+          ? 0
+          : Math.max(
+              0,
+              Math.min(maxAffordable, Math.floor(stashFreeW / c.weight), stock)
+            );
 
       const myShare = getActorMarketShare(state, state.cityId, c.id, myActorId);
       const ctrlInfo = getMarketController(state, state.cityId, c.id);
@@ -377,6 +379,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
     freeCargo,
     localStash,
     stashUsed,
+    isSpectator,
+    isCrisis,
   ]);
 
   return (
@@ -529,7 +533,19 @@ export const MarketTab: React.FC<Props> = React.memo(({
           )}
         </div>
 
-        {/* Unified 3-Mode Exchange Switcher (Street | Stash | Syndicate Exchange [Local Wholesale + Global Cartel Bulk]) */}
+        {/* Unified 3-Mode Exchange Switcher (hidden in Spectator Read-Only Mode) */}
+        {isSpectator ? (
+          <div
+            data-spectator-market-readonly="true"
+            className="border-t border-violet-500/35 bg-violet-950/35 px-3 py-2 text-[11px] font-mono text-violet-200 flex items-center justify-between gap-2"
+          >
+            <span>
+              {isAr
+                ? 'وضع المشاهد (قراءة فقط): الأسعار والاحتكارات تتحرك حيًّا بتأثير العائلات الـ AI — البيع والشراء معطّل.'
+                : 'Spectator Read-Only Market: live prices & monopolies driven purely by AI Dons — trading disabled.'}
+            </span>
+          </div>
+        ) : (
         <div className="grid grid-cols-3 border-t border-white/[0.07] bg-zinc-900/60">
           <button
             type="button"
@@ -579,6 +595,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
             </span>
           </button>
         </div>
+        )}
       </div>
 
       {/* Active Safe House Lay-Low Banner */}
@@ -633,7 +650,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
       )}
 
       {/* === SUB-VIEW 1: STREET MARKET === */}
-      {subView === 'street' && (
+      {(isSpectator || subView === 'street') && (
         <div data-tour="market-street-panel" data-alert-focus="market-street-board" className="space-y-3">
           {/* Filters, View Switcher (Classic | Matrix) & Trade Quantity Bar */}
           <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 bg-zinc-950/90 border border-white/[0.08] p-2.5 md:p-3 rounded-2xl">
@@ -654,7 +671,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
             </div>
 
             <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 text-xs pt-1 md:pt-0 border-t border-zinc-800/70 md:border-t-0">
-              {streetLayout === 'classic' && (
+              {streetLayout === 'classic' && !isSpectator && (
                 <div className="flex items-center gap-1.5 flex-1 md:flex-none">
                   <span className="text-zinc-400 shrink-0">
                     {isAr ? 'الكمية:' : 'Qty:'}
@@ -716,6 +733,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
               brokerTax={effectiveBrokerTax}
               hasLocalStash={Boolean(localStash)}
               locked={layingLow || isCrisis}
+              spectatorMode={isSpectator}
               onBuy={onBuy}
               onSell={onSell}
               onHoardStash={onHoardStash}
@@ -962,7 +980,14 @@ export const MarketTab: React.FC<Props> = React.memo(({
                       </div>
                     )}
 
-                    {layingLow ? (
+                    {isSpectator ? (
+                      <div className="min-h-[34px] flex items-center justify-center gap-1.5 rounded-xl bg-violet-950/35 border border-violet-500/30 text-violet-200 font-mono text-[10.5px] select-none">
+                        <Lock className="w-3 h-3 shrink-0 text-violet-300" />
+                        <span>
+                          {isAr ? 'عرض مشاهد فقط (بلا تداول)' : 'Spectator View Only (No Trading)'}
+                        </span>
+                      </div>
+                    ) : layingLow ? (
                       <div className="min-h-[38px] flex items-center justify-center gap-1.5 rounded-xl bg-sky-950/40 border border-sky-500/35 text-sky-300/90 font-bold text-[11px] select-none cursor-not-allowed">
                         <Lock className="w-3.5 h-3.5 shrink-0" />
                         <span>
@@ -1293,7 +1318,14 @@ export const MarketTab: React.FC<Props> = React.memo(({
                       </td>
 
                       <td className="p-2.5 whitespace-nowrap">
-                        {layingLow ? (
+                        {isSpectator ? (
+                          <div className="flex justify-end">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-950/40 border border-violet-500/30 text-violet-200 font-mono text-[10px] select-none">
+                              <Lock className="w-3 h-3 shrink-0" />
+                              {isAr ? 'مشاهد فقط' : 'Read-Only'}
+                            </span>
+                          </div>
+                        ) : layingLow ? (
                           <div className="flex justify-end">
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-950/45 border border-sky-500/35 text-sky-300/85 font-bold text-[11px] select-none cursor-not-allowed">
                               <Lock className="w-3 h-3 shrink-0" />
@@ -1363,7 +1395,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
       )}
 
       {/* === SUB-VIEW 2: STASH HOUSE & CARTEL SQUEEZE === */}
-      {subView === 'stash' && (
+      {!isSpectator && subView === 'stash' && (
         <div data-alert-focus="market-stash-panel" className="space-y-3 md:space-y-4 text-xs">
           {/* Stash Header & Cartel Pricing Policy */}
           <div className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
@@ -2288,7 +2320,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
       )}
 
       {/* === SUB-VIEW 3: CARTEL BULK 2.0 — UNIFIED ORDER BOOK (SELL & BUY ORDERS + PORT TENDERS) === */}
-      {(subView === 'wholesale' || subView === 'bulk') && (
+      {!isSpectator && (subView === 'wholesale' || subView === 'bulk') && (
         <div className="space-y-3 md:space-y-4 text-xs">
           <div className="bg-zinc-950/90 border border-fuchsia-500/35 rounded-2xl p-4 space-y-3.5 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
             <div className="flex flex-wrap items-center justify-between gap-2">

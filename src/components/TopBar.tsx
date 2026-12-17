@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChevronDown,
   DollarSign,
+  Eye,
   EyeOff,
   Flag,
   Flame,
@@ -358,6 +359,79 @@ export const TopBar: React.FC<Props> = React.memo(({
       : mobileTacticalPillCount === 2
       ? 'grid-cols-2'
       : 'grid-cols-1';
+
+  if (state.spectatorMode) {
+    const aliveDonsCount = Object.keys(state.syndicateWorld?.dons || {}).length;
+    const activeAiWarsCount = (state.warfare?.activeWars || []).filter(
+      (w) => w.expiresDay >= state.day && w.actorA !== 'player' && w.actorB !== 'player'
+    ).length;
+
+    return (
+      <header
+        data-spectator-topbar="true"
+        className="bg-[#0a0a10]/95 backdrop-blur-xl border-b border-violet-500/35 sticky top-0 z-30 pt-safe shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+      >
+        <div className="max-w-7xl mx-auto px-3 xl:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <img
+              src="/logo-disorder-sm.webp"
+              alt="DISORDER"
+              data-game-logo="topbar"
+              className="w-7 h-7 rounded-lg object-contain shrink-0"
+            />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-600/30 border border-violet-400/60 text-violet-100 text-[10px] font-mono font-black">
+              <Eye className="w-3 h-3 shrink-0" />
+              {isAr ? 'وضع المشاهد' : 'SPECTATOR'}
+            </span>
+            <span className="text-xs font-mono font-bold text-zinc-100 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
+              {isAr ? `ي${state.day} / ∞` : `D${state.day} / ∞`}
+            </span>
+            <span className="text-xs font-semibold text-sky-200 truncate max-w-[140px]">
+              {isAr ? city.nameAr : city.nameEn}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300">
+              {isAr ? `دونات: ${aliveDonsCount}` : `Dons: ${aliveDonsCount}`}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-mono text-rose-300">
+              <Swords className="w-3 h-3 shrink-0" />
+              {activeAiWarsCount}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleTheme && (
+              <button
+                type="button"
+                data-topbar-theme="desktop"
+                onClick={onToggleTheme}
+                className="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-200 cursor-pointer"
+              >
+                {uiTheme === 'neon' ? (isAr ? 'نيون' : 'Neon') : isAr ? 'كلاسيك' : 'Classic'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-200 cursor-pointer"
+            >
+              <Globe className="w-3 h-3" />
+              <span>{isAr ? 'EN' : 'AR'}</span>
+            </button>
+            {onOpenMainMenu && (
+              <button
+                type="button"
+                onClick={onOpenMainMenu}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-200 cursor-pointer"
+              >
+                <Home className="w-3 h-3" />
+                <span className="hidden sm:inline">{isAr ? 'القائمة' : 'Menu'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <>

@@ -420,14 +420,15 @@ function processAiVsAiWarfare(
             },
           };
         }
-        // Never trigger player GameOver victory screen in Spectator Mode; instead crown Last Don Standing in Pager!
-        if (cur.gameOver) {
-          const champ = Object.values(cur.syndicateWorld?.dons || {})[0];
+        // Never trigger player GameOver screen in Spectator Mode; crown the AI Last Don Standing when 1 Don remains!
+        const remainingDons = Object.values(cur.syndicateWorld?.dons || {});
+        if (cur.gameOver || remainingDons.length === 1) {
+          const champ = remainingDons[0];
           cur = appendWarLog(
             { ...cur, gameOver: false, victory: false, endReasonAr: '', endReasonEn: '' },
             'success',
-            `تُوّج الدون ${champ?.nameAr || attacker.nameAr} حاكمًا أوحد للعالم السفلي كالناجي الأخير! (المحاكاة مستمرة لمن يرغب بالمراقبة)`,
-            `SUPREME DON CROWNED! Don ${champ?.nameEn || attacker.nameEn} stands as Last Don Standing! (Simulation continues)`
+            `تُوّج الدون ${champ?.nameAr || attacker.nameAr} حاكمًا أوحد للعالم السفلي كالناجي الأخير في اليوم ${cur.day}!`,
+            `SUPREME DON CROWNED! Don ${champ?.nameEn || attacker.nameEn} stands as Last Don Standing on Day ${cur.day}!`
           );
         }
         continue;
@@ -539,7 +540,7 @@ export function processDailyWarfareTick(
     ...state,
     warfare: { ...wf, activeWars: nextWars, grievances: nextGrievances },
   };
-  if (!modeCfg.allowKineticWarfare) {
+  if (!modeCfg.allowKineticWarfare && !cur.spectatorMode) {
     return cur;
   }
 

@@ -234,6 +234,31 @@ function lootPlayerCargoFraction(
   return { nextInventory, lostUnits };
 }
 
+function lootStashHouseFraction(
+  stashHouses: GameState['stashHouses'],
+  cityId: string,
+  fraction: number
+): { nextStashHouses: GameState['stashHouses']; lostUnits: number } {
+  const house = stashHouses?.[cityId];
+  if (!house) return { nextStashHouses: stashHouses, lostUnits: 0 };
+  const nextItems: typeof house.items = {};
+  let lostUnits = 0;
+  for (const [cid, item] of Object.entries(house.items || {})) {
+    const qty = safeNonNegInt(item?.qty);
+    if (qty <= 0) continue;
+    const lost = Math.min(qty, Math.max(1, Math.floor(qty * fraction)));
+    lostUnits += lost;
+    if (qty - lost > 0) nextItems[cid] = { ...item, qty: qty - lost };
+  }
+  return {
+    nextStashHouses: {
+      ...stashHouses,
+      [cityId]: { ...house, items: nextItems },
+    },
+    lostUnits,
+  };
+}
+
 function applyEnemyDonDamage(
   state: GameState,
   attackerId: string,
@@ -498,12 +523,19 @@ export function resolveMafiaAmbushChoice(
         );
       }
 
+      const escStashRes =
+        ambush.kind === 'stash_raid'
+          ? lootStashHouseFraction(state.stashHouses, ambush.cityId, mc.stashLootShare * 0.5)
+          : { nextStashHouses: state.stashHouses, lostUnits: 0 };
+      const totalEscLostUnits = cargoRes.lostUnits + escStashRes.lostUnits;
+
       let next: GameState = {
         ...state,
         prngState: rng,
         dirtyCash: Math.max(0, safeNonNeg(state.dirtyCash) - cashLost),
         inventory: cargoRes.nextInventory,
         assets: nextAssets,
+        stashHouses: escStashRes.nextStashHouses,
         activeMafiaAmbush: null,
         warfare: updateWarAfterAmbush(state, ambush, actorId, false),
       };
@@ -517,8 +549,8 @@ export function resolveMafiaAmbushChoice(
           cashDelta: cashLost > 0 ? -cashLost : undefined,
           titleAr: `هروب تكتيكي من كمين ${ambush.attackerNameAr}`,
           titleEn: `Escaped ${ambush.attackerNameEn}'s Ambush`,
-          detailAr: `خسرت $${formatUsd(cashLost)} كاش و${cargoRes.lostUnits} وحدة بضاعة أثناء الانسحاب.`,
-          detailEn: `Dropped $${formatUsd(cashLost)} cash & ${cargoRes.lostUnits}u cargo while escaping.`,
+          detailAr: `خسرت $${formatUsd(cashLost)} كاش و${totalEscLostUnits} وحدة بضاعة أثناء الانسحاب.`,
+          detailEn: `Dropped $${formatUsd(cashLost)} cash & ${totalEscLostUnits}u cargo while escaping.`,
           severity: 'warn',
         },
         cashLost > 0 ? { totalFinesAndBribes: cashLost } : undefined
@@ -526,8 +558,8 @@ export function resolveMafiaAmbushChoice(
       return {
         nextState: next,
         logType: 'warn',
-        ar: `أفلتّ من كمين ${ambush.attackerNameAr} بأعجوبة! خسرت $${formatUsd(cashLost)} كاش و${cargoRes.lostUnits} وحدة بضاعة${ambush.kind === 'facility_siege' ? ' وتعطّلت منشأتك 7 أيام' : ''}.`,
-        en: `Barely escaped ${ambush.attackerNameEn}'s ambush! Dropped $${formatUsd(cashLost)} dirty cash & ${cargoRes.lostUnits}u cargo${ambush.kind === 'facility_siege' ? ' and your facility was torched for 7d' : ''}.`,
+        ar: `أفلتّ من كمين ${ambush.attackerNameAr} بأعجوبة! خسرت $${formatUsd(cashLost)} كاش و${totalEscLostUnits} وحدة بضاعة${ambush.kind === 'facility_siege' ? ' وتعطّلت منشأتك 7 أيام' : ''}.`,
+        en: `Barely escaped ${ambush.attackerNameEn}'s ambush! Dropped $${formatUsd(cashLost)} dirty cash & ${totalEscLostUnits}u cargo${ambush.kind === 'facility_siege' ? ' and your facility was torched for 7d' : ''}.`,
       };
     }
 
@@ -563,6 +595,12 @@ export function resolveMafiaAmbushChoice(
       );
     }
 
+    const failEscStashRes =
+      ambush.kind === 'stash_raid'
+        ? lootStashHouseFraction(state.stashHouses, ambush.cityId, mc.stashLootShare)
+        : { nextStashHouses: state.stashHouses, lostUnits: 0 };
+    const totalFailEscLost = cargoRes.lostUnits + failEscStashRes.lostUnits;
+
     let next: GameState = {
       ...state,
       prngState: rng,
@@ -570,6 +608,7 @@ export function resolveMafiaAmbushChoice(
       inventory: cargoRes.nextInventory,
       gang: nextGang,
       assets: nextAssets,
+      stashHouses: failEscStashRes.nextStashHouses,
       activeMafiaAmbush: null,
       warfare: updateWarAfterAmbush(state, ambush, actorId, false),
     };
@@ -590,8 +629,8 @@ export function resolveMafiaAmbushChoice(
         cashDelta: cashLost > 0 ? -cashLost : undefined,
         titleAr: `فشل الهروب من كمين ${ambush.attackerNameAr}`,
         titleEn: `Cornered in ${ambush.attackerNameEn}'s Ambush`,
-        detailAr: `نُهب $${formatUsd(cashLost)} و${cargoRes.lostUnits} وحدة • سقط ${lossFighters} مقاتلين`,
-        detailEn: `Looted $${formatUsd(cashLost)} & ${cargoRes.lostUnits}u • Lost ${lossFighters} fighter(s)`,
+        detailAr: `نُهب $${formatUsd(cashLost)} و${totalFailEscLost} وحدة • سقط ${lossFighters} مقاتلين`,
+        detailEn: `Looted $${formatUsd(cashLost)} & ${totalFailEscLost}u • Lost ${lossFighters} fighter(s)`,
         severity: 'danger',
       },
       { totalFightersLost: lossFighters }
@@ -599,8 +638,8 @@ export function resolveMafiaAmbushChoice(
     return {
       nextState: next,
       logType: 'danger',
-      ar: `فشل هروبك وأُصبت في كمين ${ambush.attackerNameAr}! نهبوا $${formatUsd(cashLost)} و${cargoRes.lostUnits} وحدة بضاعة وسقط ${lossFighters} من رجالك.`,
-      en: `Escape failed — cornered by ${ambush.attackerNameEn}'s crew! Looted $${formatUsd(cashLost)} & ${cargoRes.lostUnits}u cargo; lost ${lossFighters} fighter(s).`,
+      ar: `فشل هروبك وأُصبت في كمين ${ambush.attackerNameAr}! نهبوا $${formatUsd(cashLost)} و${totalFailEscLost} وحدة بضاعة وسقط ${lossFighters} من رجالك.`,
+      en: `Escape failed — cornered by ${ambush.attackerNameEn}'s crew! Looted $${formatUsd(cashLost)} & ${totalFailEscLost}u cargo; lost ${lossFighters} fighter(s).`,
     };
   }
 
@@ -756,36 +795,35 @@ export function resolveMafiaAmbushChoice(
     );
   }
 
-  let nextGang = deductCombatUnits(normAfterAmmo, defeatKia);
-  nextGang = {
-    ...nextGang,
-    loyalty: Math.max(COMBAT_CONSTANTS.minLoyaltyFloor, nextGang.loyalty - 18),
-  };
-  let nextAssets = clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits);
+  // v4.3.2 Fix: Deduct garrison casualties FIRST on facility_siege, then subtract ONLY remaining KIA from active squad (zero double-counting!)
+  let nextGang = normAfterAmmo;
+  let nextAssets = state.assets;
+  let garrisonKia = 0;
 
   if (ambush.kind === 'facility_siege' && ambush.targetAssetId) {
-    const siegeSite = nextAssets.find((a) => a.id === ambush.targetAssetId);
+    const siegeSite = state.assets.find((a) => a.id === ambush.targetAssetId);
     if (siegeSite && safeNonNegInt(siegeSite.garrison) > 0) {
       const gCas = deductGarrisonCasualties(
         resolveAssetGarrisonUnits(siegeSite),
-        Math.max(1, Math.ceil(siegeSite.garrison * 0.5))
+        Math.min(defeatKia, Math.max(1, Math.ceil(siegeSite.garrison * 0.5)))
       );
-      if (gCas.actualLost > 0) {
+      garrisonKia = gCas.actualLost;
+      if (garrisonKia > 0) {
         nextGang = deductCombatUnitsByRank(nextGang, gCas.lostByRank);
-        nextAssets = nextAssets.map((a) =>
-          a.id === siegeSite.id
-            ? {
-                ...a,
-                garrison: sumGarrisonUnits(gCas.nextUnits),
-                garrisonUnits: gCas.nextUnits,
-                storedQty: Math.max(0, Math.floor(safeNonNegInt(a.storedQty) * (1 - mc.facilityLootShare))),
-                sealedDaysLeft: Math.max(safeNonNegInt(a.sealedDaysLeft), mc.facilityBurnSealDays),
-              }
-            : a
-        );
       }
+      nextAssets = state.assets.map((a) =>
+        a.id === siegeSite.id
+          ? {
+              ...a,
+              garrison: sumGarrisonUnits(gCas.nextUnits),
+              garrisonUnits: gCas.nextUnits,
+              storedQty: Math.max(0, Math.floor(safeNonNegInt(a.storedQty) * (1 - mc.facilityLootShare))),
+              sealedDaysLeft: Math.max(safeNonNegInt(a.sealedDaysLeft), mc.facilityBurnSealDays),
+            }
+          : a
+      );
     } else {
-      nextAssets = nextAssets.map((a) =>
+      nextAssets = state.assets.map((a) =>
         a.id === ambush.targetAssetId
           ? {
               ...a,
@@ -797,23 +835,22 @@ export function resolveMafiaAmbushChoice(
     }
   }
 
-  let nextStashHouses = state.stashHouses;
-  let stashLootedUnits = 0;
-  if (ambush.kind === 'stash_raid' && state.stashHouses?.[ambush.cityId]) {
-    const house = state.stashHouses[ambush.cityId];
-    const nextItems: typeof house.items = {};
-    for (const [cid, item] of Object.entries(house.items || {})) {
-      const qty = safeNonNegInt(item?.qty);
-      if (qty <= 0) continue;
-      const lost = Math.min(qty, Math.max(1, Math.floor(qty * mc.stashLootShare)));
-      stashLootedUnits += lost;
-      if (qty - lost > 0) nextItems[cid] = { ...item, qty: qty - lost };
-    }
-    nextStashHouses = {
-      ...state.stashHouses,
-      [ambush.cityId]: { ...house, items: nextItems },
-    };
+  const remainingSquadKia = Math.max(0, defeatKia - garrisonKia);
+  if (remainingSquadKia > 0) {
+    nextGang = deductCombatUnits(nextGang, remainingSquadKia);
   }
+  nextGang = {
+    ...nextGang,
+    loyalty: Math.max(COMBAT_CONSTANTS.minLoyaltyFloor, nextGang.loyalty - 18),
+  };
+  nextAssets = clampAssetGarrisons(nextAssets, nextGang.enforcers, nextGang.combatUnits);
+
+  const stashDefeatRes =
+    ambush.kind === 'stash_raid'
+      ? lootStashHouseFraction(state.stashHouses, ambush.cityId, mc.stashLootShare)
+      : { nextStashHouses: state.stashHouses, lostUnits: 0 };
+  const nextStashHouses = stashDefeatRes.nextStashHouses;
+  const stashLootedUnits = stashDefeatRes.lostUnits;
 
   const cashLost = Math.round(safeNonNeg(state.dirtyCash) * mc.defeatCashLootRate);
   const cargoRes = lootPlayerCargoFraction(state.inventory, mc.defeatCargoLootRate);

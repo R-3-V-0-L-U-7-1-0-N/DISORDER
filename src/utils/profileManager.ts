@@ -560,7 +560,7 @@ export function evaluateLiveProfileProgress(
     grantAchievement('academy_graduate', 1);
   }
 
-  if (!opts.sandboxUsed && !opts.isOnline && !opts.tutorialActive) {
+  if (!opts.sandboxUsed && !opts.isOnline && !opts.tutorialActive && !state.spectatorMode) {
     const nw = Math.round(getNetWorth(state, actorId));
     const rep = getReputationEffects(state, actorId);
     const isGodfather = state.council?.godfatherId === actorId;

@@ -27,7 +27,7 @@ import {
   safeNonNeg,
   safeNonNegInt,
 } from './mathGuards';
-import { createInitialMarketControl } from './monopoly';
+import { createInitialMarketControl, purgeActorFromMarketControl } from './monopoly';
 import { createInitialReputation } from './reputation';
 import { createInitialSyndicateWorld } from './syndicates';
 import {
@@ -492,14 +492,51 @@ export function enterSpectatorMode(
       }
     : state.syndicateWorld;
 
+  // v4.3.1 Zero-Player Architecture: Completely erase the human player entity from the world!
+  const cleanedWholesale = (state.wholesaleListings || []).filter(
+    (l) => !(l.isHuman && (l.sellerId === 'player' || l.sellerId === 'self'))
+  );
+  const cleanedBulk = state.bulkMarket
+    ? {
+        ...state.bulkMarket,
+        globalListings: (state.bulkMarket.globalListings || []).filter(
+          (g) => !(g.isHuman && (g.sellerId === 'player' || g.sellerId === 'self'))
+        ),
+      }
+    : state.bulkMarket;
+
   const baseNext: GameState = {
     ...state,
     spectatorMode: true,
     spectatorReason: resolvedReason,
     spectatorStartedDay: state.day,
-    gameMode: resolvedReason === 'standalone' ? state.gameMode || 'domination' : state.gameMode || 'domination',
+    // Always enable kinetic AI-vs-AI warfare in Spectator Mode even if coming from a Tycoon defeat!
+    gameMode: 'domination',
     durationMode: 'endless',
     maxDays: null,
+    dirtyCash: 0,
+    cleanCash: 0,
+    debt: 0,
+    heat: 0,
+    suspicion: 0,
+    frontLevel: 0,
+    cargoLevel: 0,
+    precursors: 0,
+    inventory: {},
+    assets: [],
+    stashHouses: {},
+    gang: createDefaultGangState(),
+    bank: {
+      checking: 0,
+      offshore: 0,
+      offshoreUnlocked: false,
+      lastOffshoreInterestDay: 0,
+      cds: [],
+      bonds: [],
+    },
+    wholesaleListings: cleanedWholesale,
+    bulkMarket: cleanedBulk,
+    marketControl: purgeActorFromMarketControl(state.marketControl, 'player'),
     gameOver: false,
     victory: false,
     endReasonAr: '',
@@ -507,9 +544,6 @@ export function enterSpectatorMode(
     activeRaid: null,
     activeTrial: null,
     activeMafiaAmbush: null,
-    heat: 0,
-    suspicion: 0,
-    debt: 0,
     council: nextCouncil,
     warfare: nextWarfare,
     syndicateWorld: nextSyndicateWorld,

@@ -20,10 +20,68 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.3.0',
-    date: '2026-12-16',
+    version: 'v4.3.2',
+    date: '2026-12-17',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم المراجعة الشاملة لوضع المشاهد وحروب الكارتيلات (v4.3.2 Audit Seal)',
+    titleEn: 'Full Codebase Audit Seal — Spectator Exploit Guards & Warfare Edge-Case Fixes',
+    summaryAr:
+      'ختم مراجعة شاملة لكامل المحرك والواجهة: إغلاق ثغرة فتح الإنجازات وXP المهنة مجانًا أثناء وضع المشاهد، إغلاق ثغرة التراجع بـ Ctrl+Z بعد السقوط، تصحيح رسالة الإغلاق في عرض المصفوفة (Matrix) واختصارات لوحة المفاتيح 1–3، تفعيل شارة التوجه الحربي (Militarist) لحروب AI-vs-AI، ومنع احتساب الخسائر مرتين عند خسارة حصار المصنع مع نهب المخزن عند الهروب من Stash Raid.',
+    summaryEn:
+      'Seals 6 edge-case bugs uncovered in a full codebase audit: blocks achievement & Career XP farming during Spectator Mode, wipes & locks Rewind (Ctrl+Z) upon entering Spectator Mode, maps keyboard shortcuts 1–3 cleanly to visible Observer tabs, fixes MarketMatrixView read-only spectator copy, updates AI-vs-AI warring Dons to Militarist posture, eliminates double casualty deduction on facility_siege defeat, and applies Stash House looting when fleeing a Stash Raid.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'حماية الإنجازات والتراجع في وضع المشاهد: منع evaluateLiveProfileProgress من منح أي إنجازات أو XP أثناء spectatorMode، ومسح تاريخ التراجع (Rewind) وقفل Ctrl+Z فورًا عند دخول المشاهد بعد الخسارة.',
+        en: 'Spectator Integrity Seal: Blocked achievement & Career XP grants in profileManager during spectatorMode and cleared/disabled Day Rewind (Ctrl+Z) on entering Spectator Mode.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تناسق واجهة المصفوفة والاختصارات والتوجه الحربي: تصحيح رسالة القفل في MarketMatrixView لتعرض «وضع المشاهد (قراءة فقط)» بدل «الاختفاء»، ربط اختصارات الأرقام بالتبويبات الظاهرة فقط، وتحديث شارة الدونز المتحاربين في AI-vs-AI إلى «حربي (Militarist)».',
+        en: 'Matrix View, Hotkeys & AI Posture Fixes: Replaced erroneous Go Dark lock text in MarketMatrixView with Spectator Read-Only notice, bound number hotkeys to visibleNavTabs, and updated warring AI Dons to Militarist posture.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح حالتين دقيقتين في كمائن المافيا (mafiaAmbush.ts): منع خصم خسائر المقاتلين مرتين عند خسارة حصار المصنع (facility_siege)، وتطبيق نهب جزئي للمخزن السري عند الهروب من Stash Raid.',
+        en: 'Mafia Ambush Balance Fixes: Eliminated double casualty deduction between garrison and active squad on facility_siege defeat, and applied Stash House looting when escaping a Stash Raid.',
+      },
+    ],
+  },
+  {
+    version: 'v4.3.1',
+    date: '2026-12-17',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
+    titleAr: 'إعادة بناء وضع المشاهد الأوفلاين بالكامل (بلا وجود للاعب + لوحة حروب AI حية)',
+    titleEn: 'True Zero-Player Offline Spectator Mode Rebuild (Dedicated Observer Dashboard & Read-Only Market)',
+    summaryAr:
+      'إصلاح جذري لوضع المشاهد الأوفلاين: إلغاء وجود اللاعب نهائيًا من المحرك والواجهة عبر قفل جميع إجراءات اللاعب الـ 97+ في mathGuards وتصفير الكاش والبضاعة والمصانع وحصص السوق، وإزالة أزرار البيع والشراء كليًا من MarketTab، وبناء لوحة مراقبة مخصصة (SpectatorDashboard) تعرض جبهات الحروب الحية بين الدونز ومفتّش الدون وتبويبات المراقبة الـ 3 فقط مع شريط علوي نظيف للمشاهد.',
+    summaryEn:
+      'Complete rebuild of Offline Spectator Mode into a true Zero-Player AI-vs-AI observer experience: locks all 97+ player actions via isActionCrisisLocked, wipes player cash/cargo/assets/market shares upon entry, removes all Buy/Sell/Hoard buttons from MarketTab, replaces player HUD/tabs with a clean Spectator TopBar + 3 Observer tabs + dedicated SpectatorDashboard (Live AI War Board, interactive Don Inspector, Rising Crews & Graveyard), and guarantees AI-vs-AI wars run even after a Tycoon defeat.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'منع البيع والشراء وأي تدخل بشري 100%: إضافة spectatorMode إلى isActionCrisisLocked في المحرك وتصفير كل ممتلكات اللاعب عند دخول المشاهد وإخفاء أزرار الشراء والبيع والمخازن والحاويات نهائيًا من MarketTab.',
+        en: '100% Zero-Player Isolation: Added spectatorMode to isActionCrisisLocked (sealing all 97+ player action functions), wiped player cash/cargo/assets/shares on entry, and stripped all Buy/Sell/Stash/Bulk controls from MarketTab.',
+      },
+      {
+        kind: 'feature',
+        ar: 'غرفة المشاهد المخصصة (SpectatorDashboard) + شريط علوي نظيف: لوحة حروب AI-vs-AI الحية، ترتيب العائلات ومفتّش ملفات الدونز (خزينتهم، مصانعهم، حامياتهم، وحروبهم)، العصابات الصاعدة، مقبرة العائلات، وإخفاء تبويبات اللاعب الميتة (Assets/Bank/Gang/Law) والإبقاء على 3 شاشات فقط: المشاهد، السوق الحي، وأطلس المدن.',
+        en: 'Dedicated SpectatorDashboard & Clean TopBar: Live AI-vs-AI War Board, clickable Don Dossier Inspector (treasury, facilities, garrisons & wars), Rising Crews watch, Fallen Graveyard, and clean 3-tab Observer navigation.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'حروب AI مستمرة وتتويج الناجي الأخير: تفعيل حروب الكارتيلات بين الدونز في وضع المشاهد حتى بعد الخسارة في طور Tycoon، وتتويج رسمي لأقوى دون صامد (Supreme Don) على الشاشة مع بقاء وضع المشاهد عند تغيير الصعوبة.',
+        en: 'Guaranteed AI Wars & Supreme Don Crowning: Enables AI-vs-AI Cartel Wars even after post-defeat entry from Tycoon mode, crowns the Last Don Standing visually, and preserves Spectator Mode when switching difficulty.',
+      },
+    ],
+  },
+  {
+    version: 'v4.3.0',
+    date: '2026-12-16',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'وضع المشاهد الأوفلاين (AI vs AI) ومتابعة العالم بعد الخسارة',
     titleEn: 'Offline Spectator Mode (AI-vs-AI World Simulator) & Post-Defeat Observer',
     summaryAr:

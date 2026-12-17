@@ -74,7 +74,8 @@ export function safeCappedFloor(amount: number, available: number): number {
 /** Single Source of Truth for the standard crisis lock preventing normal player actions. */
 export function isActionCrisisLocked(state: GameState): boolean {
   return Boolean(
-    state.gameOver ||
+    state.spectatorMode ||
+      state.gameOver ||
       state.activeRaid ||
       state.activeTrial ||
       state.activeMafiaAmbush ||

@@ -20,6 +20,7 @@ import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
 import { SyndicateWire } from './components/SyndicateWire';
 import { SpectatorBanner } from './components/SpectatorBanner';
+import { SpectatorDashboard } from './components/SpectatorDashboard';
 import { TopBar } from './components/TopBar';
 import { DIFFICULTY_CONFIGS } from './data/difficulty';
 import { AlertTargetRoute, getHeatAlertTier, isHeatApex } from './engine/alerts';
@@ -227,6 +228,16 @@ export default function App() {
     setLocalRun((prev) => {
       const next = typeof action === 'function' ? action(prev.current) : action;
       if (next === prev.current) return prev;
+      // v4.3.2: Entering or advancing in Spectator Mode clears & suspends Rewind history (no post-defeat Ctrl+Z undo!)
+      if (next.spectatorMode) {
+        if (!prev.current.spectatorMode) {
+          clearPersistedRewindHistory();
+        }
+        return {
+          current: next,
+          rewindHistory: prev.rewindHistory.length > 0 ? [] : prev.rewindHistory,
+        };
+      }
       if (!tutorialActiveRef.current && next.day > prev.current.day) {
         return {
           current: next,
@@ -252,7 +263,7 @@ export default function App() {
         advanceDays(s, 1)
       );
       if (nextState === prev.current) return prev;
-      if (tutorialActiveRef.current) {
+      if (tutorialActiveRef.current || prev.current.spectatorMode || nextState.spectatorMode) {
         return { ...prev, current: nextState };
       }
       let nextHistory = prev.rewindHistory;
@@ -364,12 +375,21 @@ export default function App() {
     ? mpRoom.sandbox && (mpRoom.sandboxPolicy === 'open' || isRoomManager)
     : localSandbox;
 
-  const isTurnBlocked =
-    state.gameOver ||
-    Boolean(state.activeRaid) ||
-    Boolean(state.activeTrial) ||
-    Boolean(state.activeMafiaAmbush) ||
-    Boolean(state.council?.electionPending);
+  const isSpectator = Boolean(state.spectatorMode);
+  const visibleNavTabs = useMemo(
+    () =>
+      isSpectator
+        ? NAV_TABS.filter((t) => t.id === 'council' || t.id === 'market' || t.id === 'travel')
+        : NAV_TABS,
+    [isSpectator]
+  );
+  const isTurnBlocked = isSpectator
+    ? false
+    : state.gameOver ||
+      Boolean(state.activeRaid) ||
+      Boolean(state.activeTrial) ||
+      Boolean(state.activeMafiaAmbush) ||
+      Boolean(state.council?.electionPending);
 
   // Stable modal close callbacks
   const closeCodexModal = useCallback(() => setCodexOpen(false), []);
@@ -605,12 +625,12 @@ export default function App() {
   }, []);
 
   const rewindTargetDay =
-    !isOnline && tutorialChapterId === null
+    !isOnline && tutorialChapterId === null && !localState.spectatorMode
       ? getPreviousRewindDay(rewindHistory, localState.day)
       : null;
 
   const handleRewindDay = useCallback(() => {
-    if (isOnline || tutorialChapterId !== null) return;
+    if (isOnline || tutorialChapterId !== null || localState.spectatorMode) return;
     const targetDay = getPreviousRewindDay(rewindHistory, localState.day);
     if (targetDay === null) return;
     stopAutoEndDay();
@@ -633,7 +653,7 @@ export default function App() {
         setRewindToastDay(null);
       }, 2600);
     }
-  }, [isOnline, localState.day, rewindHistory, stopAutoEndDay, tutorialChapterId]);
+  }, [isOnline, localState.day, localState.spectatorMode, rewindHistory, stopAutoEndDay, tutorialChapterId]);
 
   const handleSelectTab = useCallback((nextTab: TabId, scrollTop: boolean = false) => {
     setTab(nextTab);
@@ -845,9 +865,9 @@ export default function App() {
       }
       // Typing guard already verified above
       const idx = Number(e.key) - 1;
-      if (idx >= 0 && idx < NAV_TABS.length) {
+      if (idx >= 0 && idx < visibleNavTabs.length) {
         e.preventDefault();
-        handleSelectTab(NAV_TABS[idx].id, true);
+        handleSelectTab(visibleNavTabs[idx].id, true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -870,6 +890,7 @@ export default function App() {
     state.activeTrial,
     state.activeMafiaAmbush,
     state.council?.electionPending,
+    visibleNavTabs,
     handleSelectTab,
     handleRewindDay,
     rewindTargetDay,
@@ -1016,6 +1037,10 @@ export default function App() {
     (newDiff: DifficultyLevel) => {
       if (mpRoom) return;
       if (newDiff === (localState.difficulty || 'medium')) return;
+      if (localState.spectatorMode) {
+        handleStartSpectatorMode(newDiff, 'domination');
+        return;
+      }
       if (localState.day > 1 && !localState.gameOver) {
         setPendingNewGame({ mode: localState.durationMode, diff: newDiff });
         return;
@@ -1023,10 +1048,12 @@ export default function App() {
       startFreshRun(localState.durationMode, newDiff);
     },
     [
+      handleStartSpectatorMode,
       localState.day,
       localState.difficulty,
       localState.durationMode,
       localState.gameOver,
+      localState.spectatorMode,
       mpRoom,
       startFreshRun,
     ]
@@ -1240,6 +1267,7 @@ export default function App() {
               return;
             }
             setInMainMenu(false);
+            if (localState.spectatorMode) setTab('council');
           }}
           onStartNewEmpire={(mode, diff, gm, charName) => {
             if (charName && charName.trim()) {
@@ -1404,7 +1432,7 @@ export default function App() {
             className="hidden lg:flex flex-wrap items-center justify-between gap-2 bl-card-elev border border-white/[0.08] p-1.5 rounded-2xl"
           >
             <div className="flex flex-wrap gap-1.5">
-              {NAV_TABS.map((t, idx) => {
+              {visibleNavTabs.map((t, idx) => {
                 const Icon = t.icon;
                 const active = tab === t.id;
                 return (
@@ -1422,7 +1450,15 @@ export default function App() {
                     }`}
                   >
                     <Icon className={`w-4 h-4 ${active ? 'text-amber-300' : ''}`} />
-                    <span>{isAr ? t.ar : t.en}</span>
+                    <span>
+                      {isSpectator && t.id === 'council'
+                        ? isAr
+                          ? 'غرفة المشاهد'
+                          : 'Observer'
+                        : isAr
+                        ? t.ar
+                        : t.en}
+                    </span>
                     <kbd
                       className={`text-[9px] font-mono px-1.5 py-0.5 rounded leading-none ${
                         active
@@ -1527,7 +1563,7 @@ export default function App() {
               />
             )}
 
-            {tab === 'assets' && (
+            {!isSpectator && tab === 'assets' && (
               <AssetsTab
                 state={state}
                 lang={lang}
@@ -1537,7 +1573,7 @@ export default function App() {
               />
             )}
 
-            {tab === 'bank' && (
+            {!isSpectator && tab === 'bank' && (
               <BankFrontTab
                 state={state}
                 lang={lang}
@@ -1546,7 +1582,7 @@ export default function App() {
               />
             )}
 
-            {tab === 'gang' && (
+            {!isSpectator && tab === 'gang' && (
               <GangTab
                 state={state}
                 lang={lang}
@@ -1556,18 +1592,25 @@ export default function App() {
               />
             )}
 
-            {tab === 'council' && (
-              <CouncilTab
-                state={state}
-                lang={lang}
-                myActorId={myActorId}
-                isOnline={isOnline}
-                navIntent={navIntent?.tab === 'council' ? navIntent : undefined}
-                {...councilActions}
-              />
-            )}
+            {(tab === 'council' || (isSpectator && tab !== 'market' && tab !== 'travel')) &&
+              (isSpectator ? (
+                <SpectatorDashboard
+                  state={state}
+                  lang={lang}
+                  onInspectCity={(cid) => handleTravel(cid, false)}
+                />
+              ) : (
+                <CouncilTab
+                  state={state}
+                  lang={lang}
+                  myActorId={myActorId}
+                  isOnline={isOnline}
+                  navIntent={navIntent?.tab === 'council' ? navIntent : undefined}
+                  {...councilActions}
+                />
+              ))}
 
-            {tab === 'law' && (
+            {!isSpectator && tab === 'law' && (
               <LawEnforcementTab
                 state={state}
                 lang={lang}
@@ -1605,7 +1648,7 @@ export default function App() {
             : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-        {NAV_TABS.map((t, idx) => {
+        {visibleNavTabs.map((t, idx) => {
           const Icon = t.icon;
           const active = tab === t.id;
           return (

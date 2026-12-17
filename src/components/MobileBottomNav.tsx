@@ -89,6 +89,10 @@ export function MobileBottomNav({
   onChangeAutoEndDaysTarget,
 }: MobileBottomNavProps) {
   const isAr = lang === 'ar';
+  const isSpectator = Boolean(state.spectatorMode);
+  const visibleTabs = isSpectator
+    ? NAV_TABS.filter((t) => t.id === 'council' || t.id === 'market' || t.id === 'travel')
+    : NAV_TABS;
 
   return (
     <>
@@ -191,9 +195,12 @@ export function MobileBottomNav({
           )}
         </div>
 
-        {/* 7-Tab Fixed Bottom Navigation */}
-        <nav aria-label={isAr ? 'التنقل الرئيسي' : 'Primary navigation'} className="grid grid-cols-7">
-          {NAV_TABS.map((t) => {
+        {/* 7-Tab (or 3-Tab Spectator) Fixed Bottom Navigation */}
+        <nav
+          aria-label={isAr ? 'التنقل الرئيسي' : 'Primary navigation'}
+          className={`grid ${isSpectator ? 'grid-cols-3' : 'grid-cols-7'}`}
+        >
+          {visibleTabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
@@ -212,7 +219,13 @@ export function MobileBottomNav({
                 )}
                 <Icon className="w-4 h-4" />
                 <span className="text-[10px] font-bold leading-none truncate max-w-full px-0.5">
-                  {isAr ? t.shortAr : t.shortEn}
+                  {isSpectator && t.id === 'council'
+                    ? isAr
+                      ? 'المشاهد'
+                      : 'Observer'
+                    : isAr
+                    ? t.shortAr
+                    : t.shortEn}
                 </span>
               </button>
             );

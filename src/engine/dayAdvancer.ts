@@ -1231,11 +1231,11 @@ export function advanceDays(
   isExternalTransitOrCustody: boolean = false
 ): GameState {
   const safeDays = Number.isFinite(days) ? Math.floor(days) : 0;
-  if (safeDays <= 0 || isActionCrisisLocked(state)) {
+  if (safeDays <= 0) {
     return state;
   }
 
-  // v4.3.0 Offline Spectator Mode: Pure AI-vs-AI World Simulation (zero player upkeep, raids, or bankruptcy!)
+  // v4.3.1 Offline Spectator Mode: Checked BEFORE isActionCrisisLocked so time advances freely while all player actions remain 100% locked!
   if (state.spectatorMode) {
     let cur: GameState = {
       ...state,
@@ -1292,6 +1292,10 @@ export function advanceDays(
       };
     }
     return cur;
+  }
+
+  if (isActionCrisisLocked(state)) {
+    return state;
   }
 
   let current: GameState = {
