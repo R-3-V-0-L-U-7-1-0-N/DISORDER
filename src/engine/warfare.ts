@@ -10,18 +10,24 @@ export {
   WARFARE_CONSTANTS,
   applyKineticAmmoWear,
   applyWarfareUnderworldStanding,
+  archiveResolvedWar,
   canRaidFacilityLocally,
   createInitialWarfareState,
   eliminateSyndicateDon,
   evaluateRivalWarResponse,
   getActivePlayerWars,
   getHostileWarDonsInCity,
+  getWarMomentumStatus,
+  getWarTruceCost,
   hasValidCasusBelli,
   isAtWar,
   isCommissionSanctioned,
   normalizeWarfareState,
+  recordWarClash,
+  resolveWarActorName,
   spendWarFunds,
 } from './warfareCore';
+export type { WarMomentumBand, WarMomentumInfo } from './warfareCore';
 
 export {
   demandSyndicateCapitulation,

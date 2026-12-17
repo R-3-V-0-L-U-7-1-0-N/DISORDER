@@ -23,6 +23,7 @@ import {
 import {
   ASSET_BLUEPRINTS,
   ASSET_BLUEPRINT_MAP,
+  DUPLICATE_OPEX_DRAG_PER_COPY,
   INPUT_CONTRACTS,
   PRODUCTION_METHODS,
   getIndustrialSynergies,
@@ -835,8 +836,10 @@ export const AssetsTab: React.FC<Props> = React.memo(({
               totalFunds >= buildCapExInfo.cost;
 
             const defCommodity = COMMODITY_MAP[bp.defaultCommodityId];
-            // BL-25 Fix: Quote duplicate-adjusted OpEx for the next copy (0.35x drag per extra copy)
-            const nextDupOpExMult = Number((1 + buildCapExInfo.existingCopies * 0.35).toFixed(2));
+            // v4.5.0 BUG-16 Fix: Use exact engine constant DUPLICATE_OPEX_DRAG_PER_COPY (0.20x per extra copy)
+            const nextDupOpExMult = Number(
+              (1 + buildCapExInfo.existingCopies * DUPLICATE_OPEX_DRAG_PER_COPY).toFixed(2)
+            );
             const effectiveNextOpEx = Math.round(bp.baseDailyOpEx * nextDupOpExMult);
             const estUnitCost = Math.round(
               (effectiveNextOpEx * bp.cycleDays + bp.baseInputPerBatch) /

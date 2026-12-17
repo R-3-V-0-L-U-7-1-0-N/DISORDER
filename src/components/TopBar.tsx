@@ -307,7 +307,9 @@ export const TopBar: React.FC<Props> = React.memo(({
   };
 
   const isOpeningGrace =
-    (state.difficulty === 'hard' || state.difficulty === 'legendary') && state.day <= 4;
+    (state.difficulty === 'hard' || state.difficulty === 'legendary') &&
+    (state.durationMode === '30d' || state.durationMode === '90d') &&
+    state.day <= 4;
   const effectiveDebtInterestRate = isOpeningGrace
     ? (state.debtInterestRate || 0) * 0.5
     : state.debtInterestRate || 0;
@@ -381,7 +383,9 @@ export const TopBar: React.FC<Props> = React.memo(({
               {isAr ? 'وضع المشاهد' : 'SPECTATOR'}
             </span>
             <span className="text-xs font-mono font-bold text-zinc-100 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded-md">
-              {isAr ? `ي${state.day} / ∞` : `D${state.day} / ∞`}
+              {isAr
+                ? `ي${state.day} / ${state.maxDays ?? '∞'}`
+                : `D${state.day} / ${state.maxDays ?? '∞'}`}
             </span>
             <span className="text-xs font-semibold text-sky-200 truncate max-w-[140px]">
               {isAr ? city.nameAr : city.nameEn}

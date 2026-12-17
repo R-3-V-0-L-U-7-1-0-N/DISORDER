@@ -44,8 +44,10 @@ import {
   WARFARE_CONSTANTS,
   appendWarLog,
   applyKineticAmmoWear,
+  archiveResolvedWar,
   hasValidCasusBelli,
   normalizeWarfareState,
+  recordWarClash,
 } from './warfareCore';
 
 export interface MafiaAmbushResolutionResult {
@@ -305,23 +307,61 @@ function updateWarAfterAmbush(
   state: GameState,
   ambush: MafiaAmbushEncounter,
   actorId: string,
-  endWar: boolean = false
+  endWar: boolean = false,
+  clash?: {
+    playerWon: boolean;
+    playerKia: number;
+    enemyKia: number;
+    cashLooted: number;
+    siteBurned?: boolean;
+    summaryAr: string;
+    summaryEn: string;
+  }
 ): GameState['warfare'] {
   const wf = normalizeWarfareState(state.warfare);
-  const nextWars = endWar
-    ? wf.activeWars.filter(
-        (w) =>
-          !(
-            (w.actorA === actorId && w.actorB === ambush.attackerId) ||
-            (w.actorB === actorId && w.actorA === ambush.attackerId)
-          )
-      )
-    : wf.activeWars.map((w) =>
+  let nextWars = wf.activeWars;
+  let nextHistory = wf.warHistory || [];
+
+  if (clash) {
+    nextWars = recordWarClash(nextWars, {
+      day: state.day,
+      kind: endWar ? 'tribute' : 'ambush',
+      attackerId: ambush.attackerId,
+      defenderId: actorId,
+      winnerId: clash.playerWon ? actorId : ambush.attackerId,
+      cityId: ambush.cityId,
+      casualtiesAttacker: clash.enemyKia,
+      casualtiesDefender: clash.playerKia,
+      cashLooted: clash.cashLooted,
+      siteBurned: clash.siteBurned,
+      summaryAr: clash.summaryAr,
+      summaryEn: clash.summaryEn,
+    });
+  } else {
+    nextWars = nextWars.map((w) =>
+      (w.actorA === actorId && w.actorB === ambush.attackerId) ||
+      (w.actorB === actorId && w.actorA === ambush.attackerId)
+        ? { ...w, lastStrikeDay: state.day }
+        : w
+    );
+  }
+
+  if (endWar) {
+    const ending = nextWars.filter(
+      (w) =>
         (w.actorA === actorId && w.actorB === ambush.attackerId) ||
         (w.actorB === actorId && w.actorA === ambush.attackerId)
-          ? { ...w, lastStrikeDay: state.day }
-          : w
-      );
+    );
+    const archived = ending.map((w) => archiveResolvedWar(state, w, 'truce', null, actorId));
+    nextHistory = [...archived, ...nextHistory].slice(0, 16);
+    nextWars = nextWars.filter(
+      (w) =>
+        !(
+          (w.actorA === actorId && w.actorB === ambush.attackerId) ||
+          (w.actorB === actorId && w.actorA === ambush.attackerId)
+        )
+    );
+  }
 
   // Grant valid Casus Belli whenever an enemy Don attacks you directly (unless truce was bought)
   let nextGrievances: CasusBelliRecord[] = wf.grievances;
@@ -341,7 +381,7 @@ function updateWarAfterAmbush(
     ].slice(-WARFARE_CONSTANTS.grievancesCap);
   }
 
-  return { ...wf, activeWars: nextWars, grievances: nextGrievances };
+  return { ...wf, activeWars: nextWars, grievances: nextGrievances, warHistory: nextHistory };
 }
 
 function executeLethalAssassinationGameOver(
@@ -421,7 +461,14 @@ export function resolveMafiaAmbushChoice(
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
       activeMafiaAmbush: null,
-      warfare: updateWarAfterAmbush(state, ambush, actorId, ambush.tributeEndsWar),
+      warfare: updateWarAfterAmbush(state, ambush, actorId, ambush.tributeEndsWar, {
+        playerWon: false,
+        playerKia: 0,
+        enemyKia: 0,
+        cashLooted: ambush.tributeCost,
+        summaryAr: `دفعت دية حرب $${formatUsd(ambush.tributeCost)} لـ ${ambush.attackerNameAr}`,
+        summaryEn: `Paid $${formatUsd(ambush.tributeCost)} blood money to ${ambush.attackerNameEn}`,
+      }),
     };
     next = applyEnemyDonDamage(next, ambush.attackerId, 0, ambush.tributeCost, false);
     next = recordLedger(
@@ -476,7 +523,14 @@ export function resolveMafiaAmbushChoice(
       gang: nextGang,
       assets: nextAssets,
       activeMafiaAmbush: null,
-      warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+      warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+        playerWon: false,
+        playerKia: ambush.bodyguardCountRequired,
+        enemyKia: 1,
+        cashLooted: 0,
+        summaryAr: `تغطية حراس ضد كمين ${ambush.attackerNameAr} (-${ambush.bodyguardCountRequired} حارس)`,
+        summaryEn: `Bodyguard cover vs ${ambush.attackerNameEn}'s ambush (-${ambush.bodyguardCountRequired} guard)`,
+      }),
     };
     next = applyEnemyDonDamage(next, ambush.attackerId, 0, 0, true);
     next = recordLedger(
@@ -537,7 +591,15 @@ export function resolveMafiaAmbushChoice(
         assets: nextAssets,
         stashHouses: escStashRes.nextStashHouses,
         activeMafiaAmbush: null,
-        warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+        warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+          playerWon: false,
+          playerKia: 0,
+          enemyKia: 0,
+          cashLooted: cashLost,
+          siteBurned: ambush.kind === 'facility_siege',
+          summaryAr: `انسحاب من كمين ${ambush.attackerNameAr} (-$${formatUsd(cashLost)})`,
+          summaryEn: `Escaped ${ambush.attackerNameEn}'s ambush (-$${formatUsd(cashLost)})`,
+        }),
       };
       next = applyEnemyDonDamage(next, ambush.attackerId, 0, cashLost, true);
       next = recordLedger(
@@ -610,7 +672,15 @@ export function resolveMafiaAmbushChoice(
       assets: nextAssets,
       stashHouses: failEscStashRes.nextStashHouses,
       activeMafiaAmbush: null,
-      warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+      warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+        playerWon: false,
+        playerKia: lossFighters,
+        enemyKia: 0,
+        cashLooted: cashLost,
+        siteBurned: ambush.kind === 'facility_siege',
+        summaryAr: `فشل هروب من كمين ${ambush.attackerNameAr} (-${lossFighters} قتلى • -$${formatUsd(cashLost)})`,
+        summaryEn: `Failed escape vs ${ambush.attackerNameEn} (-${lossFighters} KIA • -$${formatUsd(cashLost)})`,
+      }),
     };
     next = applyEnemyDonDamage(next, ambush.attackerId, 0, cashLost, true);
     next = penalizeReputation(next, {
@@ -669,7 +739,14 @@ export function resolveMafiaAmbushChoice(
       dirtyCash: Math.max(0, safeNonNeg(state.dirtyCash) - cashLost),
       inventory: cargoRes.nextInventory,
       activeMafiaAmbush: null,
-      warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+      warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+        playerWon: false,
+        playerKia: 0,
+        enemyKia: 0,
+        cashLooted: cashLost,
+        summaryAr: `نهب دون مقاومة من ${ambush.attackerNameAr} (-$${formatUsd(cashLost)})`,
+        summaryEn: `Robbed defenseless by ${ambush.attackerNameEn} (-$${formatUsd(cashLost)})`,
+      }),
     };
     next = applyEnemyDonDamage(next, ambush.attackerId, 0, cashLost, true);
     return {
@@ -726,7 +803,14 @@ export function resolveMafiaAmbushChoice(
       gang: gangAfterKia,
       assets: clampedAssets,
       activeMafiaAmbush: null,
-      warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+      warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+        playerWon: true,
+        playerKia: winKia,
+        enemyKia: Math.max(2, Math.round(ambush.severity * 0.5)),
+        cashLooted: spoils,
+        summaryAr: `سحقت كمين ${ambush.attackerNameAr} (+$${formatUsd(spoils)} غنائم)`,
+        summaryEn: `Crushed ${ambush.attackerNameEn}'s ambush (+$${formatUsd(spoils)} spoils)`,
+      }),
     };
     winState = applyEnemyDonDamage(winState, ambush.attackerId, fpLossFrac, -spoils, true);
     winState = addWantedPoints(winState, Math.round(mc.winWpGain * diff.wantedGainMult), {
@@ -865,7 +949,15 @@ export function resolveMafiaAmbushChoice(
     assets: nextAssets,
     stashHouses: nextStashHouses,
     activeMafiaAmbush: null,
-    warfare: updateWarAfterAmbush(state, ambush, actorId, false),
+    warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
+      playerWon: false,
+      playerKia: defeatKia,
+      enemyKia: 1,
+      cashLooted: cashLost,
+      siteBurned: ambush.kind === 'facility_siege',
+      summaryAr: `هزيمة في اشتباك ضد ${ambush.attackerNameAr} (-${defeatKia} قتلى • -$${formatUsd(cashLost)})`,
+      summaryEn: `Lost shootout vs ${ambush.attackerNameEn} (-${defeatKia} KIA • -$${formatUsd(cashLost)})`,
+    }),
   };
   loseState = applyEnemyDonDamage(loseState, ambush.attackerId, 0, cashLost, true);
   loseState = penalizeReputation(loseState, {

@@ -100,9 +100,9 @@ export const CODEX_PAGES: CodexPage[] = [
           titleAr: 'معادلة صافي الثروة الفعلية',
           titleEn: 'Exact Net Worth Formula',
           textAr:
-            'Net Worth = Dirty + Clean + Checking + Offshore + أصول قروضك النشطة (100% للنشط / 45% للمتعثّر) + (بضاعة الجيب × السعر × النقاء) + (55% رأس مال المصانع + مخزون المصانع × السعر الأساسي × النقاء) + (55% رأس مال المخازن السرية + مخزون المخازن) + ضمانات عروض Cartel Bulk + (السلائف × $260) − الديون وخط الائتمان البنكي.',
+            'Net Worth = Dirty + Clean + Checking + Offshore + أصول قروضك النشطة (100% للنشط / 45% للمتعثّر) + (بضاعة الجيب × السعر × النقاء) + (55% رأس مال المصانع + مخزون المصانع × السعر الأساسي × النقاء) + (55% رأس مال المخازن السرية + مخزون المخازن) + ضمانات عروض Cartel Bulk + (السلائف × $200) − الديون وخط الائتمان البنكي.',
           textEn:
-            'Net Worth = Dirty + Clean + Checking + Offshore + Active Lending Principals (100% active / 45% defaulted) + (Pocket Cargo × Price × Purity) + (55% Invested Asset CapEx + Stored Asset Goods × Base Price × Purity) + (55% Stash House CapEx + Stash Stock) + Active Bulk Escrows + (Precursors × $260) − Debt − Bank Credit Owed.',
+            'Net Worth = Dirty + Clean + Checking + Offshore + Active Lending Principals (100% active / 45% defaulted) + (Pocket Cargo × Price × Purity) + (55% Invested Asset CapEx + Stored Asset Goods × Base Price × Purity) + (55% Stash House CapEx + Stash Stock) + Active Bulk Escrows + (Precursors × $200) − Debt − Bank Credit Owed.',
         },
       },
       {
@@ -309,12 +309,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Click the Heat/Stars pill in the Top Bar to open the unified Law Enforcement Hub: (1) Tactical Countermeasures (Go Dark / Burn Dossier / Scapegoat), (2) Institutional Wanted Stars (0★–5★), all 4 Agencies (Local PD, Customs/DEA, FBI, Interpol) & 3 Law Perks (Wiretap, Media Fixer, Iron Nerve), and (3) Living Mole Network 2.0 to recruit 18-day compromised officials with live codenames, verified intercept saves, active field favors, and Internal Affairs exposure management:',
         bulletsAr: [
-          '1) الاختفاء في المخبأ السري (Go Dark — يتطلب Safe House): تبريد فوري −14% + تبريد يومي إضافي −10%/يوم لمدة 3 أيام + خفض احتمال مداهمة الليل −65%. تعيشها يومًا بيوم (السوق والسفر والمصانع مجمّدة مؤقتًا بتكلفة $600/يوم، مع بقاء البنك والديون والدفتر متاحين)؛ الخروج المبكر بعد ليلة كاملة (≥1 ليلة) يحفظ كل التبريد، أما الإلغاء في نفس اليوم (0 ليالٍ) فيستعيد النزول الفعلي الذي حدث فقط دون رفع الحرارة فوق مستواها الأصلي (Cooldown: 10 أيام).',
+          '1) الاختفاء في المخبأ السري (Go Dark — يتطلب Safe House): تبريد فوري −14% + تبريد يومي إضافي −10%/يوم (معدّل حسب الصعوبة) لمدة 3 أيام + خفض احتمال مداهمة الليل −65% (−45% أثناء المطاردة ≥80%). تعيشها يومًا بيوم (السوق والسفر والمصانع مجمّدة مؤقتًا بتكلفة $600/يوم، مع بقاء البنك والديون والدفتر متاحين)؛ الخروج المبكر بعد ليلة كاملة (≥1 ليلة) يحفظ كل التبريد، أما الإلغاء في نفس اليوم (0 ليالٍ) فيستعيد النزول الفعلي الذي حدث فقط دون رفع الحرارة فوق مستواها الأصلي (Cooldown: 10 أيام).',
           '2) طمس الملفات الفيدرالية (Burn Dossier — يتطلب Lawyer + Front Lv.2+): خفض فوري −20% بدون خسارة أيام، يُدفع حصرًا من الكاش النظيف/الجاري بتكلفة تتناسب مع الثروة والحرارة (وتتضاعف 1.6× عند التكرار خلال 15 يومًا) ويضيف +10% شك مالي (Cooldown: 6 أيام).',
           '3) كبش فداء استباقي (Preemptive Scapegoat): أقوى تبريد فوري (−32% Heat) عبر تسليم 1 قيادي رتبة 3+ (أو 2 عناصر رتبة 2+ — تُرفض الرتبة الأولى!) مع شحنة بضاعة بقيمة $2,000+ من جيبك، مقابل −20 ولاء عصابة و−35 RP (Cooldown: 8 أيام). إذا أدّت تضحية الموزّعين إلى تقليص سعة الشنطة عن الحمولة المتبقية، يُقص الفائض تلقائيًا ضمن المضبوطات ولا يُحسب الموزّعون كقتلى مقاتلين.',
         ],
         bulletsEn: [
-          '1) Go Dark in Safe House (requires Safe House): Instant −14% Heat + −10%/day bonus cooling for 3 days + −65% nightly raid risk. Runs day-by-day ($600/d hideout upkeep; pauses Market, Travel & Assets while keeping Bank, Debt & Ledger accessible); breaking cover after ≥1 full night keeps all cooling, while same-day abort (0 nights) reverts only the exact instant Heat drop that occurred so Heat never exceeds its original level (10d cooldown).',
+          '1) Go Dark in Safe House (requires Safe House): Instant −14% Heat + −10%/day bonus cooling (difficulty-scaled) for 3 days + −65% nightly raid risk (−45% during 80%+ Manhunt). Runs day-by-day ($600/d hideout upkeep; pauses Market, Travel & Assets while keeping Bank, Debt & Ledger accessible); breaking cover after ≥1 full night keeps all cooling, while same-day abort (0 nights) reverts only the exact instant Heat drop that occurred so Heat never exceeds its original level (10d cooldown).',
           '2) Burn the Dossier (requires Lawyer + Front Lv.2+): Instant −20% Heat with zero days lost. Paid strictly from Clean Cash / Checking (scales with Net Worth, Heat tier & 1.6× repeat escalation within 15d), adding +10% Audit Suspicion (6d cooldown).',
           '3) Preemptive Scapegoat: Steepest emergency drop (−32% Heat) by sacrificing 1 Senior Officer (R3+) or 2 Mid Operatives (R2+ — Rank 1 rejected!) plus $2,000+ pocket cargo evidence, at the cost of −20 Loyalty and −35 RP (8d cooldown). Sacrificing Runners does not inflate Fighters KIA stats and automatically trims any excess cargo weight to fit your reduced capacity.',
         ],
@@ -819,12 +819,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bulletsAr: [
           'جمع ملفات الضغط (Gather Kompromat): استثمر لجمع ملفات فضائح (Tier 1–3) ضد أي من الجهات الأربع (الشرطة المحلية، الجمارك/DEA، الـ FBI، أو الإنتربول).',
           'الابتزاز وشبكة الجواسيس الحية (Mole Network 2.0): استخدم الملف إما لـ «شطب فوري» (−160 إلى −420 WP و−16% Heat مع قاعدة الاختصاص)، أو «اختراق مسؤول لمدة 18 يومًا (Mole)» بهوية حية وعداد إنقاذات حقيقية وإشعارات فورية كلما أنقذك من مداهمة أو تفتيش، بالإضافة إلى «أمر ميداني نشط» لكل جهة (تجميد دوريات الشرطة، فتح بوابة الجمارك -35%، إتلاف أدلة الـ FBI، أو مسح Route Heat) مقابل ارتفاع عداد الانكشاف (Exposure) الذي يتطلب «تغطية أثر» أو «حرق القناة بأمان» قبل تدخل الشؤون الداخلية!',
-          'التهديد المباشر (Direct Threat): يستند إلى قوتك القتالية الحقيقية (1:1) وسمعتك على مسار الرهبة (Infamy) — نجاحه ضد الشرطة المحلية يمنحك حصانة يومين ضد مداهمات الشرطة المحلية فقط (لا يوقف الـ FBI!)، بينما يحمل ارتدادًا عنيفًا (+28% Heat و+180 WP) ضد الـ FBI والإنتربول (مغلق أثناء Go Dark).',
+          'التهديد المباشر (Direct Threat): يستند إلى قوتك القتالية الحقيقية (1:1) وسمعتك على مسار الرهبة (Infamy) — نجاحه ضد الشرطة المحلية يمنحك حصانة يومين ضد مداهمات الشرطة المحلية فقط (لا يوقف الـ FBI!)، بينما يحمل ارتدادًا عنيفًا (+20% Heat و+120 WP) ضد الـ FBI والإنتربول (مغلق أثناء Go Dark).',
         ],
         bulletsEn: [
           'Gather Kompromat: Invest funds to uncover Tier 1–3 scandal files against Local PD, Customs & DEA, FBI, or Interpol.',
           'Blackmail & Living Mole Network 2.0: Spend a file either to Expunge (−160 to −420 WP & −16% Heat, jurisdiction-scaled), or recruit an 18-day Institutional Mole with a live codename, mathematically verified Intercept Saves feed, and a signature Active Favor per agency (Freeze Local PD patrols, DEA -35% Customs Gate, FBI Evidence Shred, or Interpol Route Heat Scrub) balanced by an Internal Affairs Exposure meter (Cover Tracks or Cut Loose before they burn!).',
-          'Direct Threats: Powered by real 1:1 syndicate firepower and Infamy standing — intimidating Local PD grants 2d Local Police raid immunity ONLY (never blocks Federal FBI raids!), while threats against FBI/Interpol risk severe backlash (+28% Heat & +180 WP; locked while Laying Low).',
+          'Direct Threats: Powered by real 1:1 syndicate firepower and Infamy standing — intimidating Local PD grants 2d Local Police raid immunity ONLY (never blocks Federal FBI raids!), while threats against FBI/Interpol risk severe backlash (+20% Heat & +120 WP; locked while Laying Low).',
         ],
       },
     ],

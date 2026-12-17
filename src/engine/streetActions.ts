@@ -486,6 +486,7 @@ export function takeEmergencyLoan(state: GameState): GameState {
   const feePct = Math.round(status.feeRate * 100);
   const nextCollectorDue =
     prevLs.collectorDueDay > state.day ? prevLs.collectorDueDay : state.day + status.graceDays;
+  const actualGraceLeft = Math.max(1, nextCollectorDue - state.day);
 
   let loaned = appendLog(
     {
@@ -501,8 +502,8 @@ export function takeEmergencyLoan(state: GameState): GameState {
       },
     },
     'warn',
-    `اقترضت $${formatUsd(loanAmount)} من المرابي (عمولة +${feePct}% = +$${formatUsd(debtAdded)} دين • مهلة المحصّلين: ${status.graceDays} يوم).`,
-    `Borrowed $${formatUsd(loanAmount)} from Loan Shark (+${feePct}% fee = +$${formatUsd(debtAdded)} debt • Collector grace: ${status.graceDays}d).`
+    `اقترضت $${formatUsd(loanAmount)} من المرابي (عمولة +${feePct}% = +$${formatUsd(debtAdded)} دين • مهلة المحصّلين: ${actualGraceLeft} يوم).`,
+    `Borrowed $${formatUsd(loanAmount)} from Loan Shark (+${feePct}% fee = +$${formatUsd(debtAdded)} debt • Collector grace: ${actualGraceLeft}d).`
   );
 
   loaned = recordLedger(

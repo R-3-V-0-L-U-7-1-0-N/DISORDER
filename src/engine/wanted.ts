@@ -312,8 +312,8 @@ export const LAW_PERKS: Record<LawPerkId, LawPerkConfig> = {
     cost: 35_000,
     nameAr: 'شبكة تنصّت ومخبرون',
     nameEn: 'Wiretap & Informant Network',
-    descAr: 'يفتح ملفات ابتزاز Tier 2–3 الثقيلة، يخفض كلفة جمع المعلومات -25%، ويقلّص الانتظار إلى يومين.',
-    descEn: 'Unlocks Tier 2–3 Kompromat files, cuts intel cost -25%, and reduces gather cooldown to 2d.',
+    descAr: 'يضمن ملفات ابتزاز Tier 2–3 (يفتح Tier 3 ويلغي Tier 1)، يخفض كلفة الجمع -25%، ويقلّص الانتظار إلى يومين.',
+    descEn: 'Guarantees Tier 2–3 Kompromat files (unlocks Tier 3 & removes Tier 1), cuts intel cost -25%, and reduces cooldown to 2d.',
   },
   fixer: {
     id: 'fixer',
@@ -1398,8 +1398,10 @@ function applyBlackmailSuccess(
     const curHeat = safeNonNeg(nextIn.heat);
     const nextHeat = Math.max(heatFloor, roundTo(curHeat - preview.heatReductionExpunge, 1));
     const actualHeatDrop = Math.max(0, roundTo(safeNonNeg(origState.heat) - nextHeat, 1));
+    const prevWp = normalizeWantedState(origState.wanted).points;
     let next = { ...nextIn, heat: nextHeat, suspicion: nextSusp };
     next = reduceWantedPoints(next, preview.wpReductionExpunge);
+    const actualWpDrop = Math.max(0, prevWp - normalizeWantedState(next.wanted).points);
     next = shiftUnderworldRep(
       next,
       bm.expungeUnderworldPenalty,
@@ -1409,8 +1411,8 @@ function applyBlackmailSuccess(
     next = pushLawLog(
       next,
       'success',
-      `ابتزاز ناجح ضد ${cfg.nameAr}! تم شطب -${preview.wpReductionExpunge} WP${actualHeatDrop > 0 ? ` وخفض -${actualHeatDrop}% Heat` : ''}.`,
-      `Blackmail succeeded against ${cfg.nameEn}! Expunged -${preview.wpReductionExpunge} WP${actualHeatDrop > 0 ? ` & -${actualHeatDrop}% Heat` : ''}.`
+      `ابتزاز ناجح ضد ${cfg.nameAr}! تم شطب -${actualWpDrop} WP${actualHeatDrop > 0 ? ` وخفض -${actualHeatDrop}% Heat` : ''}.`,
+      `Blackmail succeeded against ${cfg.nameEn}! Expunged -${actualWpDrop} WP${actualHeatDrop > 0 ? ` & -${actualHeatDrop}% Heat` : ''}.`
     );
     return recordLedger(next, {
       category: 'empire',
@@ -1420,8 +1422,8 @@ function applyBlackmailSuccess(
       suspicionDelta: preview.suspicionGain,
       titleAr: `ابتزاز ناجح: شطب ملف (${cfg.nameAr})`,
       titleEn: `Blackmail Success: File Expunged (${cfg.nameEn})`,
-      detailAr: `-${preview.wpReductionExpunge} مطلوبية${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% حرارة` : ''} • +${preview.suspicionGain}% شك`,
-      detailEn: `-${preview.wpReductionExpunge} WP${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% Heat` : ''} • +${preview.suspicionGain}% Suspicion`,
+      detailAr: `-${actualWpDrop} مطلوبية${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% حرارة` : ''} • +${preview.suspicionGain}% شك`,
+      detailEn: `-${actualWpDrop} WP${actualHeatDrop > 0 ? ` • -${actualHeatDrop}% Heat` : ''} • +${preview.suspicionGain}% Suspicion`,
       severity: 'positive',
     });
   }

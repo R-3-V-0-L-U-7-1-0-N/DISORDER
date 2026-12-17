@@ -192,11 +192,15 @@ export const HeatModal: React.FC<Props> = ({
                         (DIFFICULTY_CONFIGS[state.difficulty || 'medium']?.heatCoolMult ?? 1)
                       ).toFixed(1)
                     );
+                    const effRaidRedPct =
+                      state.heat >= HEAT_OPS_CONFIG.manhuntHeatThreshold
+                        ? Math.round((1 - HEAT_OPS_CONFIG.goDarkManhuntRaidMult) * 100)
+                        : Math.round((1 - HEAT_OPS_CONFIG.goDarkRaidMult) * 100);
                     return (
                       <p className="text-[11px] text-zinc-300 mt-0.5 leading-relaxed">
                         {isAr
-                          ? `أنت مختبئ يومًا بيوم: السوق والسفر والمصانع مجمدة، بينما تستفيد من -${effGoDarkCool}%/يوم تبريد إضافي (إجمالي -${ops.dailyCoolRate}%/يوم) و-65% خطر مداهمة.`
-                          : `Running day-by-day: Market, Travel & Assets are paused while earning -${effGoDarkCool}%/d extra cooling (total -${ops.dailyCoolRate}%/d) & -65% raid risk.`}
+                          ? `أنت مختبئ يومًا بيوم: السوق والسفر والمصانع مجمدة، بينما تستفيد من -${effGoDarkCool}%/يوم تبريد إضافي (إجمالي -${ops.dailyCoolRate}%/يوم) و-${effRaidRedPct}% خطر مداهمة.`
+                          : `Running day-by-day: Market, Travel & Assets are paused while earning -${effGoDarkCool}%/d extra cooling (total -${ops.dailyCoolRate}%/d) & -${effRaidRedPct}% raid risk.`}
                       </p>
                     );
                   })()}

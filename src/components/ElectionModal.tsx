@@ -356,15 +356,15 @@ export const ElectionModal: React.FC<Props> = ({
               </button>
             )}
 
-            {/* Vote for any of the 7 Syndicate Bots */}
+            {/* Vote for any of the living Commission Rivals */}
             <div className="text-[11px] text-zinc-500 pt-1">
               {isSharedMp
                 ? isAr
-                  ? 'أو صوّت لأحد زعماء المجلس السبعة:'
-                  : 'Or vote for one of the 7 Council Rivals:'
+                  ? `أو صوّت لأحد زعماء المجلس (${state.rivals.length}):`
+                  : `Or vote for one of the ${state.rivals.length} Council Rivals:`
                 : isAr
-                ? 'أو صوّت لأحد زعماء المجلس السبعة (يرفع علاقتك به +25):'
-                : 'Or vote for one of the 7 Council Rivals (+25 relation):'}
+                ? `أو صوّت لأحد زعماء المجلس (${state.rivals.length}) (يرفع علاقتك به +25):`
+                : `Or vote for one of the ${state.rivals.length} Council Rivals (+25 relation):`}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

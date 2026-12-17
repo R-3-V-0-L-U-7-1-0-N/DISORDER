@@ -967,12 +967,12 @@ export default function App() {
   );
 
   const handleStartSpectatorMode = useCallback(
-    (diff?: DifficultyLevel, gm: GameMode = 'domination') => {
+    (diff?: DifficultyLevel, gm: GameMode = 'domination', dur: DurationMode = 'endless') => {
       if (mpRoom) handleLeaveRoom();
       const targetDiff = diff || localState.difficulty || 'medium';
       clearPersistedRewindHistory();
       const freshWorld = enterSpectatorMode(
-        createInitialState('endless', undefined, targetDiff, gm, 'open'),
+        createInitialState(dur, undefined, targetDiff, gm, 'open'),
         'standalone'
       );
       setLocalRun({
@@ -1039,7 +1039,7 @@ export default function App() {
       if (mpRoom) return;
       if (newDiff === (localState.difficulty || 'medium')) return;
       if (localState.spectatorMode) {
-        handleStartSpectatorMode(newDiff, 'domination');
+        handleStartSpectatorMode(newDiff, 'domination', localState.durationMode || 'endless');
         return;
       }
       if (localState.day > 1 && !localState.gameOver) {
@@ -1381,6 +1381,9 @@ export default function App() {
           onToggleAutoPlay={handleToggleAutoEndDay}
           onChangeSpeed={setAutoSpeedMult}
           onStartNewRun={() => startFreshRun('90d', state.difficulty, state.gameMode || 'domination', 'open')}
+          onContinueEndless={() =>
+            setLocalState((s) => ({ ...s, durationMode: 'endless', maxDays: null }))
+          }
         />
       )}
 
@@ -1601,6 +1604,9 @@ export default function App() {
                   state={state}
                   lang={lang}
                   onInspectCity={(cid) => handleTravel(cid, false)}
+                  onContinueEndless={() =>
+                    setLocalState((s) => ({ ...s, durationMode: 'endless', maxDays: null }))
+                  }
                 />
               ) : (
                 <CouncilTab

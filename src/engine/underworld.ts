@@ -760,6 +760,32 @@ function estimateFreeIntimidationFp(state: GameState, freeFighters: number): num
   return Math.round((baseFp + weaponFp * UNDERWORLD_CONSTANTS.intimidationWeaponWeight) * tierMult);
 }
 
+/**
+ * Single Source of Truth for actual Extort payout after applying live player-vs-Don firepower leverage!
+ * Used identically by CouncilTab button quotes and executeFamilyExtort settlement (BUG-4 fix).
+ */
+export function getEffectiveFamilyExtortPayout(state: GameState, rivalId: string): number {
+  const c = UNDERWORLD_CONSTANTS;
+  const target = state.rivals.find((r) => r.id === rivalId);
+  if (!target) return 0;
+  const basePayout = getFamilyExtortPayout(target.netWorth);
+  if (basePayout <= 0) return 0;
+
+  const freeEnforcers = Math.max(c.extortMinFreeEnforcers, getFreeEnforcersCount(state));
+  const donActor = state.syndicateWorld?.dons?.[rivalId];
+  const donFp = safeNonNeg(donActor?.firepower, c.extortFallbackDonFp) || c.extortFallbackDonFp;
+  const playerFp = estimateFreeIntimidationFp(state, freeEnforcers);
+  const leverageMult = clamp(
+    playerFp / Math.max(c.extortMinDonFpRef, donFp * c.extortDonFpScale),
+    c.extortMinLeverageMult,
+    1.0
+  );
+  return Math.max(
+    c.extortMinPayout,
+    Math.round((basePayout * leverageMult) / c.roundStep) * c.roundStep
+  );
+}
+
 export function executeFamilyExtort(state: GameState, rivalId: string): GameState {
   if (isActionCrisisLocked(state) || safeNonNegInt(state.heatOps?.layingLowDaysLeft) > 0) {
     return state;
@@ -773,21 +799,10 @@ export function executeFamilyExtort(state: GameState, rivalId: string): GameStat
   const target = state.rivals.find((r) => r.id === rivalId);
   if (!target) return state;
 
-  const basePayout = getFamilyExtortPayout(target.netWorth);
-  if (basePayout <= 0) return state;
+  const payout = getEffectiveFamilyExtortPayout(state, rivalId);
+  if (payout <= 0) return state;
 
   const donActor = state.syndicateWorld?.dons?.[rivalId];
-  const donFp = safeNonNeg(donActor?.firepower, c.extortFallbackDonFp) || c.extortFallbackDonFp;
-  const playerFp = estimateFreeIntimidationFp(state, freeEnforcers);
-  const leverageMult = clamp(
-    playerFp / Math.max(c.extortMinDonFpRef, donFp * c.extortDonFpScale),
-    c.extortMinLeverageMult,
-    1.0
-  );
-  const payout = Math.max(
-    c.extortMinPayout,
-    Math.round((basePayout * leverageMult) / c.roundStep) * c.roundStep
-  );
 
   const prevHeat = safeNonNeg(state.heat);
   const nextHeat = clamp(roundTo(prevHeat + c.extortHeatGain, 1), 0, 100);

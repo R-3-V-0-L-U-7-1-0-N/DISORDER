@@ -173,7 +173,7 @@ const MatrixTile: React.FC<TileProps> = React.memo(
                   • <Crown className="w-2.5 h-2.5 inline" />{Math.round(myShare)}%
                 </span>
               ) : myShare >= 15 ? (
-                <span className="text-sky-300 font-bold">• {Math.round(myShare)}%</span>
+                <span className="text-sky-300 font-bold">• {Math.floor(myShare)}%</span>
               ) : rivalShare >= 50 ? (
                 <span className="text-rose-400">• R{Math.round(rivalShare)}%</span>
               ) : null}

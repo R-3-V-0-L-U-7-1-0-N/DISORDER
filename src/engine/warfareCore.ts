@@ -7,6 +7,7 @@ import { COUNCIL_V2_CONFIG } from './councilDecrees';
 import { recordLedger } from './ledger';
 import {
   clamp,
+  getDifficultyConfig,
   safeFinite,
   safeNonNeg,
   safeNonNegInt,
@@ -21,6 +22,10 @@ import {
   GameState,
   PagerMessage,
   SyndicateActor,
+  WarArchiveEntry,
+  WarArchiveOutcome,
+  WarClashEvent,
+  WarClashKind,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 
@@ -153,6 +158,7 @@ export function createInitialWarfareState(): CartelWarfareState {
     raidCooldownUntil: 1,
     sanctionedUntilDay: 0,
     eliminatedCount: 0,
+    warHistory: [],
   };
 }
 
@@ -176,7 +182,25 @@ export function normalizeWarfareState(
           casualtiesA: Math.max(0, num(w.casualtiesA, 0)),
           casualtiesB: Math.max(0, num(w.casualtiesB, 0)),
           lastStrikeDay: w.lastStrikeDay !== undefined ? Math.max(1, num(w.lastStrikeDay, 1)) : undefined,
+          battlesWonA: Math.max(0, num(w.battlesWonA, 0)),
+          battlesWonB: Math.max(0, num(w.battlesWonB, 0)),
+          sitesBurnedA: Math.max(0, num(w.sitesBurnedA, 0)),
+          sitesBurnedB: Math.max(0, num(w.sitesBurnedB, 0)),
+          cashLootedA: Math.max(0, num(w.cashLootedA, 0)),
+          cashLootedB: Math.max(0, num(w.cashLootedB, 0)),
+          warScoreA: clamp(num(w.warScoreA, 0), -100, 100),
+          recentEvents: Array.isArray(w.recentEvents)
+            ? w.recentEvents
+                .filter((ev) => ev && typeof ev.attackerId === 'string' && typeof ev.defenderId === 'string')
+                .slice(0, 6)
+            : [],
         }))
+    : [];
+
+  const warHistory: WarArchiveEntry[] = Array.isArray(raw.warHistory)
+    ? raw.warHistory
+        .filter((h) => h && typeof h.id === 'string' && typeof h.actorA === 'string' && typeof h.actorB === 'string')
+        .slice(0, 16)
     : [];
 
   const grievances: CasusBelliRecord[] = Array.isArray(raw.grievances)
@@ -222,6 +246,262 @@ export function normalizeWarfareState(
     raidCooldownUntil: Math.max(1, num(raw.raidCooldownUntil, 1)),
     sanctionedUntilDay: Math.max(0, num(raw.sanctionedUntilDay, 0)),
     eliminatedCount: Math.max(0, num(raw.eliminatedCount, 0)),
+    warHistory,
+  };
+}
+
+export type WarMomentumBand = 'dominant' | 'winning' | 'stalemate' | 'losing' | 'critical';
+
+export interface WarMomentumInfo {
+  score: number;
+  band: WarMomentumBand;
+  labelAr: string;
+  labelEn: string;
+  truceMult: number;
+}
+
+/** Computes live momentum score (-100..+100), tactical label & truce pricing multiplier from perspectiveActorId's view. */
+export function getWarMomentumStatus(
+  war: CartelWar,
+  perspectiveActorId: string
+): WarMomentumInfo {
+  const rawScoreA = clamp(
+    typeof war.warScoreA === 'number' && Number.isFinite(war.warScoreA)
+      ? Math.round(war.warScoreA)
+      : Math.round(
+          ((war.battlesWonA ?? 0) - (war.battlesWonB ?? 0)) * 16 +
+            ((war.sitesBurnedA ?? 0) - (war.sitesBurnedB ?? 0)) * 24 +
+            (safeNonNeg(war.casualtiesB) - safeNonNeg(war.casualtiesA)) * 5
+        ),
+    -100,
+    100
+  );
+  const score = war.actorB === perspectiveActorId ? -rawScoreA : rawScoreA;
+  if (score >= 45) {
+    return { score, band: 'dominant', labelAr: 'هيمنة مطلقة', labelEn: 'Dominant', truceMult: 0.55 };
+  }
+  if (score >= 15) {
+    return { score, band: 'winning', labelAr: 'متفوّق ميدانيًا', labelEn: 'Advantage', truceMult: 0.75 };
+  }
+  if (score <= -45) {
+    return { score, band: 'critical', labelAr: 'وضع حرج', labelEn: 'Critical', truceMult: 1.45 };
+  }
+  if (score <= -15) {
+    return { score, band: 'losing', labelAr: 'تحت الضغط', labelEn: 'Under Pressure', truceMult: 1.25 };
+  }
+  return { score, band: 'stalemate', labelAr: 'تعادل دموي', labelEn: 'Bloody Stalemate', truceMult: 1.0 };
+}
+
+/** Records a verified combat clash into the matching active war, accurately aligning attacker/defender to actorA/actorB. */
+export function recordWarClash(
+  wars: CartelWar[],
+  params: {
+    day: number;
+    kind: WarClashKind;
+    attackerId: string;
+    defenderId: string;
+    winnerId: string;
+    cityId: string;
+    casualtiesAttacker: number;
+    casualtiesDefender: number;
+    cashLooted?: number;
+    siteBurned?: boolean;
+    summaryAr: string;
+    summaryEn: string;
+  }
+): CartelWar[] {
+  const attCas = safeNonNegInt(params.casualtiesAttacker);
+  const defCas = safeNonNegInt(params.casualtiesDefender);
+  const loot = safeNonNegInt(params.cashLooted);
+  const burned = Boolean(params.siteBurned);
+
+  const event: WarClashEvent = {
+    day: params.day,
+    kind: params.kind,
+    attackerId: params.attackerId,
+    defenderId: params.defenderId,
+    winnerId: params.winnerId,
+    cityId: params.cityId,
+    casualtiesAttacker: attCas,
+    casualtiesDefender: defCas,
+    cashLooted: loot,
+    summaryAr: params.summaryAr,
+    summaryEn: params.summaryEn,
+  };
+
+  return wars.map((w) => {
+    const isAttA = w.actorA === params.attackerId && w.actorB === params.defenderId;
+    const isAttB = w.actorB === params.attackerId && w.actorA === params.defenderId;
+    if (!isAttA && !isAttB) return w;
+
+    const addCasA = isAttA ? attCas : defCas;
+    const addCasB = isAttA ? defCas : attCas;
+    const winA = params.winnerId === w.actorA ? 1 : 0;
+    const winB = params.winnerId === w.actorB ? 1 : 0;
+    const burnByA = burned && params.winnerId === w.actorA ? 1 : 0;
+    const burnByB = burned && params.winnerId === w.actorB ? 1 : 0;
+    const lootByA = params.winnerId === w.actorA ? loot : 0;
+    const lootByB = params.winnerId === w.actorB ? loot : 0;
+
+    const nextCasA = safeNonNegInt(w.casualtiesA) + addCasA;
+    const nextCasB = safeNonNegInt(w.casualtiesB) + addCasB;
+    const nextWinA = safeNonNegInt(w.battlesWonA) + winA;
+    const nextWinB = safeNonNegInt(w.battlesWonB) + winB;
+    const nextBurnA = safeNonNegInt(w.sitesBurnedA) + burnByA;
+    const nextBurnB = safeNonNegInt(w.sitesBurnedB) + burnByB;
+    const nextLootA = safeNonNegInt(w.cashLootedA) + lootByA;
+    const nextLootB = safeNonNegInt(w.cashLootedB) + lootByB;
+
+    const lootScore = Math.round(clamp((nextLootA - nextLootB) / 15_000, -18, 18));
+    const nextScoreA = clamp(
+      (nextWinA - nextWinB) * 16 +
+        (nextBurnA - nextBurnB) * 24 +
+        (nextCasB - nextCasA) * 5 +
+        lootScore,
+      -100,
+      100
+    );
+
+    return {
+      ...w,
+      lastStrikeDay: params.day,
+      casualtiesA: nextCasA,
+      casualtiesB: nextCasB,
+      battlesWonA: nextWinA,
+      battlesWonB: nextWinB,
+      sitesBurnedA: nextBurnA,
+      sitesBurnedB: nextBurnB,
+      cashLootedA: nextLootA,
+      cashLootedB: nextLootB,
+      warScoreA: nextScoreA,
+      recentEvents: [event, ...(w.recentEvents || [])].slice(0, 6),
+    };
+  });
+}
+
+/** Single Source of Truth for Truce pricing (used by BOTH UI & negotiateWarTruce) — dynamically adjusts to War Momentum! */
+export function getWarTruceCost(
+  state: GameState,
+  rivalId: string,
+  actorId: string = 'player'
+): number {
+  const c = WARFARE_CONSTANTS;
+  const wf = normalizeWarfareState(state.warfare);
+  const rival = state.rivals.find((r) => r.id === rivalId);
+  const don = state.syndicateWorld?.dons?.[rivalId];
+  const truceMult = getDifficultyConfig(state.difficulty).bribeCostMult;
+  const rivalNw =
+    safeNonNeg(don?.netWorth ?? rival?.netWorth, c.truceFallbackRivalNw) || c.truceFallbackRivalNw;
+  const base = clamp(
+    Math.round(rivalNw * c.truceRivalNwRate),
+    WARFARE_CONFIG.truceBaseCost,
+    c.truceMaxBaseCost
+  );
+  const activeWar = wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === rivalId) || (w.actorA === rivalId && w.actorB === actorId))
+  );
+  const momentumMult = activeWar ? getWarMomentumStatus(activeWar, actorId).truceMult : 1.0;
+  return Math.max(
+    4_000,
+    Math.round((base * truceMult * momentumMult) / 100) * 100
+  );
+}
+
+/** Resolves display names for an actor ID (player or AI Don / Fallen Syndicate). */
+export function resolveWarActorName(
+  state: GameState,
+  id: string,
+  actorId: string = 'player'
+): { ar: string; en: string } {
+  if (id === actorId || id === 'player') {
+    return { ar: 'أنت (الزعيم)', en: 'You (Boss)' };
+  }
+  const don = state.syndicateWorld?.dons?.[id];
+  if (don) return { ar: don.nameAr, en: don.nameEn };
+  const rival = state.rivals.find((r) => r.id === id);
+  if (rival) return { ar: rival.nameAr, en: rival.nameEn };
+  const fallen = (state.syndicateWorld?.fallenSyndicates || []).find((f) => f.id === id);
+  if (fallen) return { ar: fallen.nameAr, en: fallen.nameEn };
+  return { ar: id, en: id };
+}
+
+/** Converts a concluded CartelWar into a rich WarArchiveEntry for history & Pager reporting. */
+export function archiveResolvedWar(
+  state: GameState,
+  war: CartelWar,
+  forcedOutcome?: WarArchiveOutcome,
+  forcedWinnerId?: string | null,
+  actorId: string = 'player'
+): WarArchiveEntry {
+  const nA = resolveWarActorName(state, war.actorA, actorId);
+  const nB = resolveWarActorName(state, war.actorB, actorId);
+  const momA = getWarMomentumStatus(war, war.actorA);
+
+  let outcome: WarArchiveOutcome;
+  let winnerId: string | null = forcedWinnerId ?? null;
+  if (forcedOutcome) {
+    outcome = forcedOutcome;
+  } else if (momA.score >= 15) {
+    outcome = 'victory_a';
+    winnerId = war.actorA;
+  } else if (momA.score <= -15) {
+    outcome = 'victory_b';
+    winnerId = war.actorB;
+  } else {
+    outcome = 'stalemate';
+    winnerId = null;
+  }
+
+  const casA = safeNonNegInt(war.casualtiesA);
+  const casB = safeNonNegInt(war.casualtiesB);
+  const burnA = safeNonNegInt(war.sitesBurnedA);
+  const burnB = safeNonNegInt(war.sitesBurnedB);
+  const lootA = safeNonNegInt(war.cashLootedA);
+  const lootB = safeNonNegInt(war.cashLootedB);
+
+  let summaryAr: string;
+  let summaryEn: string;
+  if (outcome === 'truce') {
+    summaryAr = `انتهت بهدنة سلام بين ${nA.ar} و${nB.ar} (قتلى ${casA} مقابل ${casB} • مصانع محروقة ${burnA} مقابل ${burnB}).`;
+    summaryEn = `Settled via Truce between ${nA.en} & ${nB.en} (KIA ${casA} vs ${casB} • Sites burned ${burnA} vs ${burnB}).`;
+  } else if (outcome === 'elimination') {
+    const winName = winnerId === war.actorA ? nA : winnerId === war.actorB ? nB : nA;
+    summaryAr = `انتهت بتصفية كاملة! حسمها ${winName.ar} (قتلى ${casA} مقابل ${casB}).`;
+    summaryEn = `Ended in Total Elimination! Won by ${winName.en} (KIA ${casA} vs ${casB}).`;
+  } else if (outcome === 'victory_a') {
+    summaryAr = `تفوّق ${nA.ar} في الحرب ضد ${nB.ar} (نتيجة +${momA.score} • قتلى ${casA} مقابل ${casB} • مصانع محروقة ${burnA}).`;
+    summaryEn = `${nA.en} prevailed over ${nB.en} (Momentum +${momA.score} • KIA ${casA} vs ${casB} • Sites burned ${burnA}).`;
+  } else if (outcome === 'victory_b') {
+    summaryAr = `تفوّق ${nB.ar} في الحرب ضد ${nA.ar} (نتيجة +${Math.abs(momA.score)} • قتلى ${casB} مقابل ${casA} • مصانع محروقة ${burnB}).`;
+    summaryEn = `${nB.en} prevailed over ${nA.en} (Momentum +${Math.abs(momA.score)} • KIA ${casB} vs ${casA} • Sites burned ${burnB}).`;
+  } else {
+    summaryAr = `انتهت بتعادل استنزافي بين ${nA.ar} و${nB.ar} (قتلى ${casA} مقابل ${casB}).`;
+    summaryEn = `Ended in a bloody stalemate between ${nA.en} & ${nB.en} (KIA ${casA} vs ${casB}).`;
+  }
+
+  return {
+    id: `${war.id}-end-${state.day}`,
+    actorA: war.actorA,
+    actorB: war.actorB,
+    nameAAr: nA.ar,
+    nameAEn: nA.en,
+    nameBAr: nB.ar,
+    nameBEn: nB.en,
+    startedDay: war.startedDay,
+    endedDay: state.day,
+    outcome,
+    winnerId,
+    casualtiesA: casA,
+    casualtiesB: casB,
+    sitesBurnedA: burnA,
+    sitesBurnedB: burnB,
+    cashLootedA: lootA,
+    cashLootedB: lootB,
+    finalScoreA: momA.score,
+    summaryAr,
+    summaryEn,
   };
 }
 
@@ -472,6 +752,12 @@ export function eliminateSyndicateDon(
   const nextListings = (state.wholesaleListings || []).filter((l) => l.sellerId !== targetId);
 
   const wf = normalizeWarfareState(state.warfare);
+  const endedByElim = wf.activeWars.filter((w) => w.actorA === targetId || w.actorB === targetId);
+  const archivedElim = endedByElim.map((w) => {
+    const victorId = w.actorA === targetId ? w.actorB : w.actorA;
+    return archiveResolvedWar(state, w, 'elimination', victorId);
+  });
+  const nextWarHistory = [...archivedElim, ...(wf.warHistory || [])].slice(0, 16);
   const nextWars = wf.activeWars.filter((w) => w.actorA !== targetId && w.actorB !== targetId);
   const nextGrievances = wf.grievances.filter(
     (g) => g.victimId !== targetId && g.againstId !== targetId
@@ -512,6 +798,7 @@ export function eliminateSyndicateDon(
       grievances: nextGrievances,
       pendingUltimatum: nextUlt,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
+      warHistory: nextWarHistory,
     },
   };
 

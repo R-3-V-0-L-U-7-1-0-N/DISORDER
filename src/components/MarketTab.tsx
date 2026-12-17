@@ -837,7 +837,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                             if (mySh >= 15) {
                               return (
                                 <span className="text-[10px] font-mono bg-sky-500/15 border border-sky-500/35 text-sky-200 px-1.5 py-0.5 rounded">
-                                  {isAr ? `حصتك ${Math.round(mySh)}%` : `Share ${Math.round(mySh)}%`}
+                                  {isAr ? `حصتك ${Math.floor(mySh)}%` : `Share ${Math.floor(mySh)}%`}
                                 </span>
                               );
                             }
@@ -1174,7 +1174,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                                   </span>
                                 ) : mySh >= 15 ? (
                                   <span className="text-[10px] font-mono bg-sky-500/15 border border-sky-500/35 text-sky-200 px-1.5 py-0.5 rounded">
-                                    {isAr ? `حصتك ${Math.round(mySh)}%` : `Share ${Math.round(mySh)}%`}
+                                    {isAr ? `حصتك ${Math.floor(mySh)}%` : `Share ${Math.floor(mySh)}%`}
                                   </span>
                                 ) : ctrl.controllerId && ctrl.controllerId !== myActorId && ctrl.share >= 50 ? (
                                   <span className="text-[10px] font-mono bg-rose-950/60 border border-rose-500/35 text-rose-300 px-1.5 py-0.5 rounded">

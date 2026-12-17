@@ -505,9 +505,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '7. نفّذ عملية تهريب دولي عبر الجمارك',
         titleEn: '7. Execute an International Smuggling Flight',
         bodyAr:
-          'معك الآن 12 وحدة كوكايين في جيبك وجواز سفر مزور! افتح تبويب «السفر»، جرّب تفعيل خيار «رشوة الجمارك (-55% خطر)» إن أردت، ثم سافر لأي مدينة دولية (مثل ميامي أو مرسيليا أو زيورخ).',
+          'بضاعتك (12 كوكايين) محفوظة بأمان في المخزن ومعك جواز سفر مزور! افتح تبويب «السفر» وسافر إلى أي مدينة دولية (مثل ميامي أو جزر كايمان أو زيورخ) — ومع البضاعة لاحقًا يمكنك تفعيل «رشوة الجمارك (-55% خطر)».',
         bodyEn:
-          'You have 12x Cocaine in pocket and a Fake Passport! Open Travel, optionally toggle Customs Bribe (-55% risk), and fly to any international city (e.g. Miami, Marseille, or Zurich).',
+          'Your 12x Cocaine is safely vaulted in your Stash House and you hold a Fake Passport! Open Travel and fly to any international city (e.g. Miami, Cayman Islands, or Zurich)—on loaded runs you can also toggle Customs Bribe (-55% risk).',
         proTipAr:
           'انتبه: مطار سخيبول وهونج كونج يفرضان غرامة جمارك +16% إذا تجاوز وزن شنطتك 120w، وتكرار نفس المسار يرفع Route Heat!',
         proTipEn:

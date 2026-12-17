@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.4.0',
+    version: 'v4.5.0',
     date: '2026-12-17',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'غرفة عمليات الحرب الحية (War Theater 2.0) + ختم إصلاح 19 خطأً من اختبارات اللعب الشاملة',
+    titleEn: 'Live War Theater 2.0 & Grand 19-Fix QA Playtest Seal',
+    summaryAr:
+      'تطوير جذري لنظام حروب الكارتيلات عبر غرفة عمليات حية (WarTheaterPanel) تتبع الاشتباكات الفعلية والقتلى والمصانع المحروقة والغنائم ومؤشر الزخم (-100 إلى +100) مع تسعير هدنة ديناميكي موحّد وأرشيف للحروب المنتهية، إلى جانب إصلاح جميع الـ 19 خطأً المؤكّدة في تقارير الاختبار الاستكشافية (مدة المشاهد المحددة، إظهار المصنع الثالث والرابع للدون، دقة عداد المصانع النشطة، تطابق عرض الخاوة والـ OpEx المكرر وفائدة السماح وإيصالات القرض الطارئ وشطب المطلوبية وتنبيه +12% وGo Dark والاحتكار والـ CFO Ledger وCodex والأكاديمية).',
+    summaryEn:
+      'Major Cartel Warfare upgrade introducing War Theater 2.0 (live momentum tug-of-war -100..+100, verified KIA/burned sites/loot/battle counters, collapsible battle dispatches, momentum-adjusted unified Truce pricing, and concluded War Archive) plus all 19 verified playtest QA fixes across Spectator deadlines, Don site targeting, Extort/OpEx/Debt-grace/Expunge/Loan-grace/Go-Dark quotes, 75% monopoly floor display, CFO Ledger bank credit liabilities, Rising Crew ballots, Election rival count, Codex & Academy.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'غرفة عمليات الحرب الحية (War Theater 2.0): تتبع حقيقي عبر recordWarClash لجميع الغارات والكمائن وحروب AI-vs-AI، شريط زخم حي (-100..+100)، إحصائيات القتلى والمصانع المحروقة والغنائم، سجل آخر 6 معارك، أرشيف للحروب المنتهية، وتسعير هدنة ديناميكي موحّد (getWarTruceCost).',
+        en: 'War Theater 2.0: Accurate clash tracking across raids, ambushes & AI-vs-AI battles via recordWarClash, live momentum bar (-100..+100), KIA/burned sites/spoils counters, battle dispatches, concluded War Archive, and unified momentum-scaled Truce pricing.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح أخطاء الميدان ووضع المشاهد: احترام المدة المحددة في المشاهد المستقل (30 يومًا.. إلخ) مع إعلان المتصدر وخيار المتابعة ∞، إزالة .slice(0,2) لإظهار المصنع الثالث والرابع للدون، مطابقة عداد المنشآت النشطة والمحروقة، ومنع تقريب 74.6% إلى 75% بدون تاج.',
+        en: 'Spectator & Battlefield Fixes: Honored finite durations in Standalone Spectator with leader banner & Continue ∞, removed .slice(0,2) so 3rd/4th Don sites are targetable, aligned active vs burned site counts, and floored non-monopoly share display.',
+      },
+      {
+        kind: 'fix',
+        ar: 'توحيد جميع التقديرات والإيصالات والمراجع (14 إصلاحًا): تطابق عرض الخاوة الفعلي، معامل OpEx المكرر (0.20×)، تضمين ائتمان البنك في التزامات الـ CFO Ledger، قصر السماح الافتتاحي على 30d/90d، مهلة القرض الطارئ الفعلية، نقاط Expunge الفعلية، تنبيه التمديد +12%، خطر Go Dark الديناميكي (-65%/-45%)، وتحديث الانتخابات وWiretap والأكاديمية والـ Codex.',
+        en: '14 Quote, Receipt & Reference Seals: Unified live Extort quotes, exact 0.20x duplicate OpEx preview, CFO Ledger bank credit liabilities, 30d/90d-only debt grace preview, accurate repeat Loan Shark grace & Expunge WP receipts, +12% rollover alert, dynamic Go Dark raid reduction, and synced Election/Wiretap/Codex/Academy copy.',
+      },
+    ],
+  },
+  {
+    version: 'v4.4.0',
+    date: '2026-12-17',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'صقل واجهة الموبايل وتطوير أقسام العصابة والبنك وأسطول الشحن',
     titleEn: 'Mobile HUD Polish & Gang / Bank / Cargo Fleet UX Refine',
     summaryAr:

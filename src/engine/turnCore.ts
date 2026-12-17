@@ -511,9 +511,10 @@ export function enterSpectatorMode(
     spectatorReason: resolvedReason,
     spectatorStartedDay: state.day,
     // Always enable kinetic AI-vs-AI warfare in Spectator Mode even if coming from a Tycoon defeat!
+    // v4.5.0 BUG-1 Fix: Preserve explicitly chosen finite duration in Standalone Spectator Mode; force Endless only on post-defeat continuation.
     gameMode: 'domination',
-    durationMode: 'endless',
-    maxDays: null,
+    durationMode: resolvedReason === 'post_defeat' ? 'endless' : state.durationMode || 'endless',
+    maxDays: resolvedReason === 'post_defeat' ? null : state.maxDays ?? null,
     dirtyCash: 0,
     cleanCash: 0,
     debt: 0,

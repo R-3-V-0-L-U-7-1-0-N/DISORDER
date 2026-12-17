@@ -614,6 +614,59 @@ export interface MafiaAmbushEncounter {
   reasonEn: string;
 }
 
+export type WarClashKind =
+  | 'raid'
+  | 'burn'
+  | 'ambush'
+  | 'stronghold'
+  | 'tribute'
+  | 'truce'
+  | 'elimination';
+
+export interface WarClashEvent {
+  day: number;
+  kind: WarClashKind;
+  attackerId: string;
+  defenderId: string;
+  winnerId: string;
+  cityId: string;
+  casualtiesAttacker: number;
+  casualtiesDefender: number;
+  cashLooted: number;
+  summaryAr: string;
+  summaryEn: string;
+}
+
+export type WarArchiveOutcome =
+  | 'victory_a'
+  | 'victory_b'
+  | 'stalemate'
+  | 'truce'
+  | 'elimination';
+
+export interface WarArchiveEntry {
+  id: string;
+  actorA: string;
+  actorB: string;
+  nameAAr: string;
+  nameAEn: string;
+  nameBAr: string;
+  nameBEn: string;
+  startedDay: number;
+  endedDay: number;
+  outcome: WarArchiveOutcome;
+  winnerId: string | null;
+  casualtiesA: number;
+  casualtiesB: number;
+  sitesBurnedA: number;
+  sitesBurnedB: number;
+  cashLootedA: number;
+  cashLootedB: number;
+  finalScoreA: number;
+  summaryAr: string;
+  summaryEn: string;
+}
+
 export interface CartelWar {
   id: string;
   actorA: string;
@@ -624,6 +677,16 @@ export interface CartelWar {
   casualtiesA: number;
   casualtiesB: number;
   lastStrikeDay?: number;
+  /** v4.5.0 War Theater 2.0 Live Combat Telemetry */
+  battlesWonA?: number;
+  battlesWonB?: number;
+  sitesBurnedA?: number;
+  sitesBurnedB?: number;
+  cashLootedA?: number;
+  cashLootedB?: number;
+  /** Momentum score from actorA's perspective (-100 = actorB dominating .. +100 = actorA dominating) */
+  warScoreA?: number;
+  recentEvents?: WarClashEvent[];
 }
 
 export interface CasusBelliRecord {
@@ -660,6 +723,8 @@ export interface CartelWarfareState {
   sanctionedUntilDay: number;
   /** Total syndicates eliminated during this run */
   eliminatedCount: number;
+  /** Archive of concluded wars (truce, expiry, or elimination) */
+  warHistory?: WarArchiveEntry[];
 }
 
 export interface SyndicateWorldState {

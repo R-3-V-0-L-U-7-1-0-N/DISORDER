@@ -42,13 +42,15 @@ import {
 import { getModeConfig } from '../data/modes';
 import { DON_MEMBERSHIP_REQUIREMENTS, SPONSORSHIP_CONFIG } from '../data/syndicates';
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
+import { WarTheaterPanel } from './WarTheaterPanel';
 import { getAvailableEnforcers } from '../engine/assets';
 import { getActiveFirepower } from '../engine/combat';
 import {
-  WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   canRaidFacilityLocally,
   getStrongholdStrikePreview,
+  getWarMomentumStatus,
+  getWarTruceCost,
   hasValidCasusBelli,
   isAtWar,
   isCommissionSanctioned,
@@ -66,8 +68,8 @@ import {
   UNDERWORLD_LADDER_INFAMY,
   UNDERWORLD_REP_MAX,
   UNDERWORLD_WASH_CONFIG,
+  getEffectiveFamilyExtortPayout,
   getFamilyAlignmentAffinity,
-  getFamilyExtortPayout,
   getFamilyGiftCost,
   getPlayerUnderworldAlignment,
   getUnderworldTributeCost,
@@ -1118,7 +1120,28 @@ export const CouncilTab: React.FC<Props> = React.memo(({
         </div>
       )}
 
-      {/* ================= THE 7 MAFIA FAMILIES ================= */}
+      {/* ================= LIVE WAR THEATER 2.0 ================= */}
+      {showFamilies && modeCfg.allowKineticWarfare && (
+        <WarTheaterPanel
+          state={state}
+          lang={lang}
+          myActorId={myActorId}
+          mode="player"
+          isBlocked={isBlocked}
+          totalWithChecking={totalWithChecking}
+          onNegotiateTruce={onNegotiateTruce}
+          onFocusDon={(donId) => {
+            setHighlightedEntityId(donId);
+            if (typeof document !== 'undefined') {
+              document
+                .querySelector(`[data-entity-id="${donId}"]`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }}
+        />
+      )}
+
+      {/* ================= THE MAFIA FAMILIES ================= */}
       {showFamilies && (
         <div data-alert-focus="council-families" className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1178,7 +1201,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 Math.min(25000, Math.round(r.netWorth * 0.08))
               );
               const giftCost = getFamilyGiftCost(r.netWorth);
-              const extortPayout = getFamilyExtortPayout(r.netWorth);
+              const extortPayout = getEffectiveFamilyExtortPayout(state, r.id);
               const affinity = getFamilyAlignmentAffinity(r.archetype);
               const city = CITY_MAP[r.cityId];
               const disrupted = (r.disruptedDaysLeft ?? 0) > 0;
@@ -1249,10 +1272,24 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       <span className="inline-flex items-center gap-1 text-rose-300">
                         <Swords className="w-3 h-3" /> {donActor.firepower} FP
                       </span>
-                      <span className="inline-flex items-center gap-1 text-amber-300">
-                        <Factory className="w-3 h-3" /> {donActor.assets.length}{' '}
-                        {isAr ? 'منشأة' : 'Site(s)'}
-                      </span>
+                      {(() => {
+                        const activeCnt = donActor.assets.filter((a) => a.sealedDaysLeft <= 0).length;
+                        const burnedCnt = donActor.assets.length - activeCnt;
+                        return (
+                          <span
+                            data-don-active-sites={activeCnt}
+                            className="inline-flex items-center gap-1 text-amber-300"
+                          >
+                            <Factory className="w-3 h-3" /> {activeCnt}{' '}
+                            {isAr ? 'منشأة' : 'Site(s)'}
+                            {burnedCnt > 0 && (
+                              <span className="text-rose-300/90">
+                                ({burnedCnt} {isAr ? 'محروق' : 'burned'})
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })()}
                       {donActor.aiStrategyTag && (
                         <span
                           data-don-ai-tag={donActor.aiStrategyTag}
@@ -1468,13 +1505,18 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     {modeCfg.allowKineticWarfare && donActor && (
                       <div className="pt-2 border-t border-rose-500/20 space-y-2">
                         {(() => {
-                          const warActive = isAtWar(warfare, myActorId, r.id, state.day);
+                          const activeWarObj = warfare.activeWars.find(
+                            (w) =>
+                              w.expiresDay >= state.day &&
+                              ((w.actorA === myActorId && w.actorB === r.id) ||
+                                (w.actorB === myActorId && w.actorA === r.id))
+                          );
+                          const warActive = Boolean(activeWarObj) || isAtWar(warfare, myActorId, r.id, state.day);
+                          const warMom = activeWarObj ? getWarMomentumStatus(activeWarObj, myActorId) : null;
+                          const warDaysLeft = activeWarObj ? Math.max(1, activeWarObj.expiresDay - state.day) : 0;
                           const hasCb = hasValidCasusBelli(warfare, myActorId, r.id, state.day);
                           const activeSites = donActor.assets.filter((a) => a.sealedDaysLeft <= 0);
-                          const truceCost = Math.max(
-                            WARFARE_CONFIG.truceBaseCost,
-                            Math.min(75_000, Math.round(donActor.netWorth * 0.12))
-                          );
+                          const truceCost = getWarTruceCost(state, r.id, myActorId);
                           return (
                             <>
                               <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono">
@@ -1494,7 +1536,9 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                   )}
                                   {warActive && (
                                     <span className="px-1.5 py-0.5 rounded bg-rose-600/35 text-rose-200 font-bold">
-                                      {isAr ? 'حرب نشطة' : 'AT WAR'}
+                                      {isAr
+                                        ? `حرب نشطة${warDaysLeft > 0 ? ` (${warDaysLeft}ي)` : ''}${warMom ? ` • ${warMom.labelAr}` : ''}`
+                                        : `AT WAR${warDaysLeft > 0 ? ` (${warDaysLeft}d)` : ''}${warMom ? ` • ${warMom.labelEn}` : ''}`}
                                     </span>
                                   )}
                                   {hasCb && (
@@ -1507,7 +1551,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
                               {activeSites.length > 0 && onRaidFacility && (
                                 <div className="space-y-1.5">
-                                  {activeSites.slice(0, 2).map((site) => {
+                                  {activeSites.map((site) => {
                                     const bp = ASSET_BLUEPRINT_MAP[site.typeId];
                                     const siteCity = CITY_MAP[site.cityId];
                                     const localReach = canRaidFacilityLocally(state, site.cityId);
@@ -2051,7 +2095,13 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     </div>
 
                     <div className="text-[11px] text-zinc-400 italic">
-                      {isAr ? crew.lastActionAr : crew.lastActionEn}
+                      {pendingPetition?.crewId === crew.id
+                        ? isAr
+                          ? `طلب انضمام للمجلس قيد التصويت الآن (${pendingPetition.requiredVotes}/${pendingPetition.totalVoters} أصوات مطلوبة)!`
+                          : `Commission admission ballot active now (${pendingPetition.requiredVotes}/${pendingPetition.totalVoters} votes required)!`
+                        : isAr
+                        ? crew.lastActionAr
+                        : crew.lastActionEn}
                     </div>
 
                     {isSponsoredByMe ? (

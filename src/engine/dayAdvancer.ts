@@ -1253,6 +1253,10 @@ export function advanceDays(
     };
 
     for (let i = 0; i < safeDays; i++) {
+      // v4.5.0 BUG-1 Fix: Honor finite Spectator simulation deadline (e.g. 30 Days / 6 Months) cleanly!
+      if (cur.maxDays !== null && cur.day >= cur.maxDays) {
+        break;
+      }
       cur = { ...cur, day: cur.day + 1 };
 
       if (generateMarketMakers) {
@@ -1290,6 +1294,22 @@ export function advanceDays(
         activeTrial: null,
         activeMafiaAmbush: null,
       };
+      if (cur.maxDays !== null && cur.day >= cur.maxDays) {
+        const leader = [...(cur.rivals || [])].sort(
+          (a, b) => safeNonNeg(b.netWorth) - safeNonNeg(a.netWorth)
+        )[0];
+        cur = appendLog(
+          cur,
+          'success',
+          `انتهت مدة محاكاة المشاهد (${cur.maxDays} يوم)! المتصدر النهائي: ${
+            leader ? `${leader.nameAr} ($${formatUsd(leader.netWorth)})` : 'لا يوجد'
+          }. يمكنك المتابعة بلا نهاية أو بدء محاكاة جديدة.`,
+          `SPECTATOR SIMULATION COMPLETE (Day ${cur.maxDays})! Final Leader: ${
+            leader ? `${leader.nameEn} ($${formatUsd(leader.netWorth)})` : 'None'
+          }. Continue Endless or start a new simulation.`
+        );
+        break;
+      }
     }
     return cur;
   }

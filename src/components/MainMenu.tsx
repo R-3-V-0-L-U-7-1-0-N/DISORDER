@@ -54,7 +54,11 @@ export interface MainMenuProps {
     gameMode: GameMode,
     characterName?: string
   ) => void;
-  onStartSpectatorMode?: (difficulty: DifficultyLevel, gameMode?: GameMode) => void;
+  onStartSpectatorMode?: (
+    difficulty: DifficultyLevel,
+    gameMode?: GameMode,
+    durationMode?: DurationMode
+  ) => void;
   onOpenSaves: () => void;
   onOpenMultiplayer: () => void;
   onOpenAcademy: () => void;
@@ -447,7 +451,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   onClick={() => {
                     setWizardOpen(false);
                     if (launchAsSpectator && onStartSpectatorMode) {
-                      onStartSpectatorMode(newDiff, 'domination');
+                      onStartSpectatorMode(newDiff, 'domination', newDur);
                     } else {
                       onStartNewEmpire(newDur, newDiff, newMode, draftName);
                     }

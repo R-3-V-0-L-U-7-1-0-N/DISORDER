@@ -19,17 +19,20 @@ import { normalizeSyndicateWorldState } from '../engine/syndicates';
 import { GameState, Lang } from '../engine/types';
 import { normalizeWarfareState } from '../engine/warfare';
 import { formatMoney } from '../utils/format';
+import { WarTheaterPanel } from './WarTheaterPanel';
 
 interface SpectatorDashboardProps {
   state: GameState;
   lang: Lang;
   onInspectCity?: (cityId: string) => void;
+  onContinueEndless?: () => void;
 }
 
 export const SpectatorDashboard: React.FC<SpectatorDashboardProps> = ({
   state,
   lang,
   onInspectCity,
+  onContinueEndless,
 }) => {
   const isAr = lang === 'ar';
   const [selectedDonId, setSelectedDonId] = useState<string | null>(null);
@@ -45,6 +48,8 @@ export const SpectatorDashboard: React.FC<SpectatorDashboardProps> = ({
     (w) => w.expiresDay >= state.day && w.actorA !== 'player' && w.actorB !== 'player'
   );
   const supremeDon = livingDons.length === 1 ? livingDons[0] : null;
+  const deadlineReached = state.maxDays !== null && state.day >= state.maxDays;
+  const deadlineLeader = deadlineReached ? livingDons[0] || null : null;
 
   const getDonWars = (donId: string) =>
     activeAiWars.filter((w) => w.actorA === donId || w.actorB === donId);
@@ -58,6 +63,41 @@ export const SpectatorDashboard: React.FC<SpectatorDashboardProps> = ({
 
   return (
     <div data-spectator-dashboard="true" className="space-y-4">
+      {/* Finite Spectator Deadline Complete Banner (BUG-1 Fix) */}
+      {deadlineReached && (
+        <div
+          data-spectator-deadline-banner="true"
+          className="rounded-2xl border border-violet-400/75 bg-gradient-to-r from-violet-950/90 via-zinc-950 to-amber-950/70 p-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_0_24px_rgba(139,92,246,0.25)]"
+        >
+          <div>
+            <div className="text-[10px] font-mono uppercase tracking-wider text-violet-300 font-black">
+              {isAr
+                ? `انتهت مدة المحاكاة (${state.maxDays} يوم)`
+                : `SIMULATION DEADLINE REACHED (DAY ${state.maxDays})`}
+            </div>
+            <div className="text-base font-black text-white mt-0.5">
+              {deadlineLeader
+                ? isAr
+                  ? `المتصدر النهائي: ${deadlineLeader.nameAr} (${formatMoney(deadlineLeader.netWorth)})`
+                  : `Final Leader: ${deadlineLeader.nameEn} (${formatMoney(deadlineLeader.netWorth)})`
+                : isAr
+                ? 'اكتملت فترة المراقبة'
+                : 'Simulation Window Complete'}
+            </div>
+          </div>
+          {onContinueEndless && (
+            <button
+              type="button"
+              data-spectator-continue-endless="true"
+              onClick={onContinueEndless}
+              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs cursor-pointer transition"
+            >
+              {isAr ? 'استمرار بلا نهاية (∞)' : 'Continue Endless (∞)'}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Supreme Don Last-Man-Standing Banner */}
       {supremeDon && (
         <div
@@ -142,84 +182,8 @@ export const SpectatorDashboard: React.FC<SpectatorDashboardProps> = ({
         </div>
       </div>
 
-      {/* Live AI-vs-AI War Board */}
-      <div
-        data-spectator-war-board="true"
-        className="rounded-2xl bg-zinc-950/90 border border-rose-500/30 p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="font-black text-sm text-rose-200 flex items-center gap-2">
-            <Swords className="w-4 h-4 text-rose-400" />
-            <span>
-              {isAr
-                ? `جبهات الحرب الحية بين العائلات (${activeAiWars.length})`
-                : `Live AI-vs-AI Cartel War Board (${activeAiWars.length})`}
-            </span>
-          </div>
-          <span className="text-[10px] font-mono text-zinc-400">
-            {isAr ? 'مراقبة مباشرة' : 'LIVE FEED'}
-          </span>
-        </div>
-
-        {activeAiWars.length === 0 ? (
-          <div className="rounded-xl bg-zinc-900/60 border border-white/[0.05] p-3 text-xs text-zinc-400">
-            {isAr
-              ? 'الهدوء يسود الشوارع حاليًا — مرّر الأيام لترى اشتعال حروب العائلات وتصفيات المقرات.'
-              : 'Cold truce across the atlas right now — advance days to watch rival Dons declare Blood Feuds and torch facilities.'}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {activeAiWars.map((w) => {
-              const donA = world.dons[w.actorA];
-              const donB = world.dons[w.actorB];
-              if (!donA || !donB) return null;
-              const fpA = Math.max(1, donA.firepower);
-              const fpB = Math.max(1, donB.firepower);
-              const pctA = Math.round((fpA / (fpA + fpB)) * 100);
-              const daysLeft = Math.max(1, w.expiresDay - state.day);
-              return (
-                <div
-                  key={w.id}
-                  data-spectator-war-card={w.id}
-                  className="rounded-xl bg-rose-950/25 border border-rose-500/35 p-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                    <span className="text-rose-100 truncate">
-                      {isAr ? donA.nameAr : donA.nameEn}
-                    </span>
-                    <span className="text-[10px] font-mono text-rose-400 shrink-0 px-1.5 py-0.5 rounded bg-black/40">
-                      VS • {daysLeft}d
-                    </span>
-                    <span className="text-amber-100 truncate text-end">
-                      {isAr ? donB.nameAr : donB.nameEn}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-zinc-900 overflow-hidden flex border border-white/10">
-                    <div
-                      className="bg-rose-500 h-full transition-all"
-                      style={{ width: `${pctA}%` }}
-                    />
-                    <div
-                      className="bg-amber-400 h-full transition-all"
-                      style={{ width: `${100 - pctA}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-mono text-zinc-300">
-                    <span>
-                      {donA.firepower} FP • {donA.assets.filter((a) => a.sealedDaysLeft <= 0).length}/
-                      {donA.assets.length} {isAr ? 'منشآت' : 'sites'}
-                    </span>
-                    <span>
-                      {donB.firepower} FP • {donB.assets.filter((a) => a.sealedDaysLeft <= 0).length}/
-                      {donB.assets.length} {isAr ? 'منشآت' : 'sites'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Live AI-vs-AI War Theater 2.0 */}
+      <WarTheaterPanel state={state} lang={lang} mode="spectator" />
 
       {/* Living Commission Dons Leaderboard + Expandable Dossier Inspector */}
       <div

@@ -304,6 +304,6 @@ describe('v4.2.0 — Symmetric Cartel Warfare, Live Ambush Modals & Hostile Turf
     );
     expect(travelHtml).toContain(`data-hostile-turf-badge="${marco.homeCityId}"`);
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.4.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.5.0');
   });
 });

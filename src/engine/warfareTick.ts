@@ -22,10 +22,12 @@ import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   appendWarLog,
+  archiveResolvedWar,
   eliminateSyndicateDon,
   getHostileWarDonsInCity,
   isAtWar,
   normalizeWarfareState,
+  recordWarClash,
 } from './warfareCore';
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { escalateUltimatumToWar } from './warfareOperations';
@@ -333,6 +335,14 @@ function processAiVsAiWarfare(
           aggressorId: aggressor.id,
           casualtiesA: 0,
           casualtiesB: 0,
+          battlesWonA: 0,
+          battlesWonB: 0,
+          sitesBurnedA: 0,
+          sitesBurnedB: 0,
+          cashLootedA: 0,
+          cashLootedB: 0,
+          warScoreA: 0,
+          recentEvents: [],
           lastStrikeDay: cur.day,
         };
         wf = { ...wf, activeWars: [...wf.activeWars, newWar] };
@@ -448,19 +458,28 @@ function processAiVsAiWarfare(
       const city = CITY_MAP[targetSite.cityId];
 
       const nextWf = normalizeWarfareState(cur.warfare);
-      const stampedWars = nextWf.activeWars.map((w) =>
-        w.id === war.id
-          ? {
-              ...w,
-              lastStrikeDay: cur.day,
-              casualtiesA: w.casualtiesA + 1,
-              casualtiesB: w.casualtiesB + (rRaid.value < winOdds ? 2 : 1),
-            }
-          : w
-      );
+      const raidWon = rRaid.value < winOdds;
+      const lootCash = raidWon ? Math.min(85_000, Math.round(safeNonNeg(defender.cash) * 0.14)) : 0;
+      const stampedWars = recordWarClash(nextWf.activeWars, {
+        day: cur.day,
+        kind: raidWon ? 'burn' : 'raid',
+        attackerId: attacker.id,
+        defenderId: defender.id,
+        winnerId: raidWon ? attacker.id : defender.id,
+        cityId: targetSite.cityId,
+        casualtiesAttacker: raidWon ? 1 : 2,
+        casualtiesDefender: raidWon ? 2 : 1,
+        cashLooted: lootCash,
+        siteBurned: raidWon,
+        summaryAr: raidWon
+          ? `أحرق ${attacker.nameAr} منشأة ${defender.nameAr} في ${city?.nameAr || targetSite.cityId} (+$${formatUsd(lootCash)})`
+          : `صدّ ${defender.nameAr} هجوم ${attacker.nameAr} في ${city?.nameAr || targetSite.cityId}`,
+        summaryEn: raidWon
+          ? `${attacker.nameEn} burned ${defender.nameEn}'s site in ${city?.nameEn || targetSite.cityId} (+$${formatUsd(lootCash)})`
+          : `${defender.nameEn} repelled ${attacker.nameEn}'s raid in ${city?.nameEn || targetSite.cityId}`,
+      });
 
-      if (rRaid.value < winOdds) {
-        const lootCash = Math.min(85_000, Math.round(safeNonNeg(defender.cash) * 0.14));
+      if (raidWon) {
         const nextDefAssets = defender.assets.map((a) =>
           a.id === targetSite.id ? { ...a, storedQty: 0, sealedDaysLeft: WARFARE_CONFIG.burnSealDays } : a
         );
@@ -533,13 +552,31 @@ export function processDailyWarfareTick(
   const wf = normalizeWarfareState(state.warfare);
   const modeCfg = getModeConfig(state.gameMode);
 
+  const expiredWars = wf.activeWars.filter((w) => w.expiresDay < state.day);
   const nextWars = wf.activeWars.filter((w) => w.expiresDay >= state.day);
   const nextGrievances = wf.grievances.filter((g) => !g.consumed && g.expiresDay >= state.day);
+  const newlyArchived = expiredWars.map((w) =>
+    archiveResolvedWar(state, w, undefined, undefined, actorId)
+  );
+  const nextWarHistory = [...newlyArchived, ...(wf.warHistory || [])].slice(0, 16);
 
   let cur: GameState = {
     ...state,
-    warfare: { ...wf, activeWars: nextWars, grievances: nextGrievances },
+    warfare: {
+      ...wf,
+      activeWars: nextWars,
+      grievances: nextGrievances,
+      warHistory: nextWarHistory,
+    },
   };
+  for (const arch of newlyArchived) {
+    cur = appendWarLog(
+      cur,
+      'info',
+      `انتهت حرب الكارتيلات! ${arch.summaryAr}`,
+      `CARTEL WAR CONCLUDED! ${arch.summaryEn}`
+    );
+  }
   if (!modeCfg.allowKineticWarfare && !cur.spectatorMode) {
     return cur;
   }

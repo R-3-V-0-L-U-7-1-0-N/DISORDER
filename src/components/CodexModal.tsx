@@ -69,6 +69,7 @@ interface Props {
   open: boolean;
   lang: Lang;
   onClose: () => void;
+  initialPageIdx?: number;
 }
 
 const HEAT_TIERS_REF = [
@@ -571,14 +572,14 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
             </tr>
             <tr className="hover:bg-zinc-800/30">
               <td className="p-2.5 font-bold text-amber-300">
-                {isAr ? 'مكتب الإقراض الإمبراطوري (Loan Shark 2.0)' : 'Empire Loan Shark Desk 2.0'}
+                {isAr ? 'مكتب الإقراض الإمبراطوري (Loan Shark 3.0)' : 'Balanced Loan Shark Desk 3.0'}
               </td>
-              <td className="p-2.5 font-mono">$1K–$5B • 1–365d</td>
-              <td className="p-2.5 font-mono text-emerald-300">+1% – +250%</td>
+              <td className="p-2.5 font-mono">$1K–$50M • 7–90d (Cap $150M)</td>
+              <td className="p-2.5 font-mono text-emerald-300">+1% – +110%</td>
               <td className="p-2.5">
                 {isAr
-                  ? 'تمويل محلي/أوفشور • 4 وجهات سداد • تحصيل بالقوة / تمديد / مصادرة حتى FBI T3'
-                  : 'Local/Offshore funding • 4 payout accounts • Enforce / Roll +20% / Seize up to T3 FBI'}
+                  ? 'تمويل محلي/أوفشور • 4 وجهات سداد • تحصيل بالقوة / تمديد (+12%) / مصادرة حتى FBI T3'
+                  : 'Local/Offshore funding • 4 payout accounts • Enforce / Roll +12% / Seize up to T3 FBI'}
               </td>
             </tr>
             <tr className="hover:bg-zinc-800/30">
@@ -1593,8 +1594,8 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
   return null;
 };
 
-export const CodexModal: React.FC<Props> = ({ open, lang, onClose }) => {
-  const [pageIdx, setPageIdx] = useState(0);
+export const CodexModal: React.FC<Props> = ({ open, lang, onClose, initialPageIdx = 0 }) => {
+  const [pageIdx, setPageIdx] = useState(initialPageIdx);
   const [search, setSearch] = useState('');
   const { setTargetRef, dragHandleProps, dragStyle, isDragging, hasMoved } = useDraggable({ enabled: open, resetKey: open });
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);

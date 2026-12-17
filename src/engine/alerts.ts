@@ -10,6 +10,7 @@ import {
   normalizeGangState,
 } from '../data/upgrades';
 import { getAssetDailyOpEx, getAssetMaxStorage, isAssetStorageStandby } from './assets';
+import { PLAYER_LENDING_CONFIG } from './bankingOverhaul';
 import { getCouncilLegitimacy } from './councilDecrees';
 import { getAssetPhysicsKind, getPrecursorsPerBatch } from './economy';
 import { HEAT_OPS_CONFIG, isLayingLow } from './heatOps';
@@ -465,8 +466,8 @@ export function computeOperationalAlerts(
         focusEntityId: 'bank-lending-desk',
         titleAr: `تعثّر مقترض: ${lc.borrowerNameAr} ($${lc.totalDue.toLocaleString('en-US')})!`,
         titleEn: `Borrower Defaulted: ${lc.borrowerNameEn} ($${lc.totalDue.toLocaleString('en-US')})!`,
-        detailAr: `تأخّر السداد منذ اليوم ${lc.dueDay} — افتح مكتب الإقراض الآن للتحصيل بالقوة أو التمديد (+20%) أو مصادرة الضمان.`,
-        detailEn: `Past due since Day ${lc.dueDay} — open your Loan Shark Desk now to Enforce, Roll Over (+20%), or Seize Collateral.`,
+        detailAr: `تأخّر السداد منذ اليوم ${lc.dueDay} — افتح مكتب الإقراض الآن للتحصيل بالقوة أو التمديد (+${Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100)}%) أو مصادرة الضمان.`,
+        detailEn: `Past due since Day ${lc.dueDay} — open your Loan Shark Desk now to Enforce, Roll Over (+${Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100)}%), or Seize Collateral.`,
         actionAr: 'انتقل لمكتب الإقراض',
         actionEn: 'Jump to Loan Desk',
         notifyToast: true,

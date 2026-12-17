@@ -3,6 +3,7 @@ import { COMMODITY_MAP } from '../data/commodities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { formatMoney, formatSignedMoney } from '../utils/format';
 import { getTotalAssetEquity } from './assets';
+import { getTotalBankCreditOwed } from './bankingOverhaul';
 import { normalizeLedgerState } from './ledger';
 import {
   DayDossier,
@@ -588,7 +589,9 @@ export function analyzeEmpireStrategy(
   const offshore = Math.max(0, state.bank?.offshore || 0);
   const dirtyCash = Math.max(0, state.dirtyCash || 0);
   const cleanCash = Math.max(0, state.cleanCash || 0);
-  const debt = Math.max(0, state.debt || 0);
+  const streetDebt = Math.max(0, state.debt || 0);
+  const bankCreditOwed = getTotalBankCreditOwed(state);
+  const debt = streetDebt + bankCreditOwed;
 
   let inventoryValue = 0;
   for (const [cid, slot] of Object.entries(state.inventory || {})) {
@@ -1010,8 +1013,20 @@ export function analyzeEmpireStrategy(
       ? `Overall finances are stable, with ${warnCount} optimization warning(s) to sharpen returns.`
       : 'Your financial operations are disciplined and healthy with zero critical leaks.';
 
-  const executiveSummaryAr = `في اليوم ${state.day}، تبلغ ثروتك الصافية ${formatMoney(netWorth)} (منها ${formatMoney(totalLiquidBank)} سيولة وبنك، و${formatMoney(debt)} ديون) بتقييم استراتيجي «${grade}» (${overallScore}/100) ضمن نمط «${archetypeAr}». ${analytics.burn.netDailyBurn > 0 ? `نزيفك التشغيلي الصافي هو ${formatMoney(analytics.burn.netDailyBurn)}/يوم (يكفي جيبك لـ ${analytics.burn.pocketRunwayDays} يوم)` : `إمبراطوريتك تحقق فائضًا تشغيليًا +${formatMoney(analytics.burn.netDailySurplus)}/يوم`}، مع نسبة تسرّب ${leakagePctOfRevenue}% من الإيرادات. ${healthAr}`;
-  const executiveSummaryEn = `On Day ${state.day}, your Net Worth stands at ${formatMoney(netWorth)} (${formatMoney(totalLiquidBank)} liquid & bank, ${formatMoney(debt)} debt), earning a Grade "${grade}" (${overallScore}/100) as a ${archetypeEn}. ${analytics.burn.netDailyBurn > 0 ? `Net operating burn is ${formatMoney(analytics.burn.netDailyBurn)}/day (${analytics.burn.pocketRunwayDays}d pocket runway)` : `Your empire generates a +${formatMoney(analytics.burn.netDailySurplus)}/day operating surplus`}, with ${leakagePctOfRevenue}% revenue cost leakage. ${healthEn}`;
+  const debtDetailAr =
+    bankCreditOwed > 0 && streetDebt > 0
+      ? `${formatMoney(debt)} التزامات (${formatMoney(streetDebt)} دين + ${formatMoney(bankCreditOwed)} ائتمان بنكي)`
+      : bankCreditOwed > 0
+      ? `${formatMoney(bankCreditOwed)} ائتمان بنكي`
+      : `${formatMoney(debt)} ديون`;
+  const debtDetailEn =
+    bankCreditOwed > 0 && streetDebt > 0
+      ? `${formatMoney(debt)} liabilities (${formatMoney(streetDebt)} debt + ${formatMoney(bankCreditOwed)} bank credit)`
+      : bankCreditOwed > 0
+      ? `${formatMoney(bankCreditOwed)} bank credit`
+      : `${formatMoney(debt)} debt`;
+  const executiveSummaryAr = `في اليوم ${state.day}، تبلغ ثروتك الصافية ${formatMoney(netWorth)} (منها ${formatMoney(totalLiquidBank)} سيولة وبنك، و${debtDetailAr}) بتقييم استراتيجي «${grade}» (${overallScore}/100) ضمن نمط «${archetypeAr}». ${analytics.burn.netDailyBurn > 0 ? `نزيفك التشغيلي الصافي هو ${formatMoney(analytics.burn.netDailyBurn)}/يوم (يكفي جيبك لـ ${analytics.burn.pocketRunwayDays} يوم)` : `إمبراطوريتك تحقق فائضًا تشغيليًا +${formatMoney(analytics.burn.netDailySurplus)}/يوم`}، مع نسبة تسرّب ${leakagePctOfRevenue}% من الإيرادات. ${healthAr}`;
+  const executiveSummaryEn = `On Day ${state.day}, your Net Worth stands at ${formatMoney(netWorth)} (${formatMoney(totalLiquidBank)} liquid & bank, ${debtDetailEn}), earning a Grade "${grade}" (${overallScore}/100) as a ${archetypeEn}. ${analytics.burn.netDailyBurn > 0 ? `Net operating burn is ${formatMoney(analytics.burn.netDailyBurn)}/day (${analytics.burn.pocketRunwayDays}d pocket runway)` : `Your empire generates a +${formatMoney(analytics.burn.netDailySurplus)}/day operating surplus`}, with ${leakagePctOfRevenue}% revenue cost leakage. ${healthEn}`;
 
   return {
     overallScore,

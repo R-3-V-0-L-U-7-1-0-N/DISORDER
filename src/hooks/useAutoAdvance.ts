@@ -105,7 +105,10 @@ export function useSoloAutoAdvanceEffect({
       localState.activeTrial ||
       localState.activeMafiaAmbush ||
       localState.council?.electionPending ||
-      Boolean(localState.warfare?.pendingUltimatum)
+      Boolean(localState.warfare?.pendingUltimatum) ||
+      (Boolean(localState.spectatorMode) &&
+        localState.maxDays !== null &&
+        localState.day >= localState.maxDays)
     ) {
       const stopTimer = window.setTimeout(stopAutoEndDay, 0);
       return () => window.clearTimeout(stopTimer);
@@ -130,6 +133,8 @@ export function useSoloAutoAdvanceEffect({
     autoSpeedMult,
     isOnline,
     localState.spectatorMode,
+    localState.day,
+    localState.maxDays,
     localState.gameOver,
     localState.activeRaid,
     localState.activeTrial,

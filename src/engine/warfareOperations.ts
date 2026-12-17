@@ -43,12 +43,15 @@ import {
   appendWarLog,
   applyKineticAmmoWear,
   applyWarfareUnderworldStanding,
+  archiveResolvedWar,
   canRaidFacilityLocally,
   eliminateSyndicateDon,
   evaluateRivalWarResponse,
+  getWarTruceCost,
   hasValidCasusBelli,
   isAtWar,
   normalizeWarfareState,
+  recordWarClash,
   spendWarFunds,
 } from './warfareCore';
 
@@ -153,6 +156,8 @@ function resolveRivalRaidResponse(params: {
   effectiveAttackFp: number;
   playerCasualties: number;
   victory: boolean;
+  burnedSite: boolean;
+  lootCashValue: number;
   marketControlIn: GameState['marketControl'];
 }): {
   nextWars: CartelWar[];
@@ -169,7 +174,7 @@ function resolveRivalRaidResponse(params: {
     { firepower: params.nextDonFp, archetype: targetDon.archetype },
     params.effectiveAttackFp
   );
-  const nextWars = [...wf.activeWars];
+  let nextWars = [...wf.activeWars];
   let nextDonCash = params.nextDonCash;
   let concedeCash = 0;
   let responseHeatExtra = 0;
@@ -177,8 +182,22 @@ function resolveRivalRaidResponse(params: {
   let responseAr = '';
   let responseEn = '';
 
+  const bpName = ASSET_BLUEPRINT_MAP[targetAsset.typeId];
+  const clashSummaryAr = victory
+    ? params.burnedSite
+      ? `أحرقت منشأة ${targetDon.nameAr} (${bpName?.nameAr || targetAsset.typeId} في ${city?.nameAr || targetAsset.cityId})`
+      : `نهبت منشأة ${targetDon.nameAr} في ${city?.nameAr || targetAsset.cityId}`
+    : `صدّت حامية ${targetDon.nameAr} غارتك في ${city?.nameAr || targetAsset.cityId}`;
+  const clashSummaryEn = victory
+    ? params.burnedSite
+      ? `Burned ${targetDon.nameEn}'s ${bpName?.nameEn || targetAsset.typeId} in ${city?.nameEn || targetAsset.cityId}`
+      : `Raided ${targetDon.nameEn}'s site in ${city?.nameEn || targetAsset.cityId}`
+    : `${targetDon.nameEn}'s garrison repelled your raid in ${city?.nameEn || targetAsset.cityId}`;
+
+  const alreadyAtWar = isAtWar({ ...wf, activeWars: nextWars }, actorId, targetRivalId, state.day);
+
   if (response === 'vendetta') {
-    if (!isAtWar({ ...wf, activeWars: nextWars }, actorId, targetRivalId, state.day)) {
+    if (!alreadyAtWar) {
       nextWars.push({
         id: `war-${actorId}-${targetRivalId}-${state.day}`,
         actorA: actorId,
@@ -186,8 +205,16 @@ function resolveRivalRaidResponse(params: {
         startedDay: state.day,
         expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
         aggressorId: actorId,
-        casualtiesA: params.playerCasualties,
-        casualtiesB: victory ? 2 : 1,
+        casualtiesA: 0,
+        casualtiesB: 0,
+        battlesWonA: 0,
+        battlesWonB: 0,
+        sitesBurnedA: 0,
+        sitesBurnedB: 0,
+        cashLootedA: 0,
+        cashLootedB: 0,
+        warScoreA: 0,
+        recentEvents: [],
         lastStrikeDay: state.day,
       });
     }
@@ -213,6 +240,23 @@ function resolveRivalRaidResponse(params: {
     );
     responseAr = `تراجع ${targetDon.nameAr} لضعفه النسبي وتنازل عن نفوذه في ${city?.nameAr || targetAsset.cityId} ودفع $${formatUsd(concedeCash)} لتفادي الدمار الشامل!`;
     responseEn = `${targetDon.nameEn} conceded defeat in ${city?.nameEn || targetAsset.cityId}, surrendering local turf and paying $${formatUsd(concedeCash)} to cut losses!`;
+  }
+
+  if (alreadyAtWar || response === 'vendetta') {
+    nextWars = recordWarClash(nextWars, {
+      day: state.day,
+      kind: params.burnedSite ? 'burn' : 'raid',
+      attackerId: actorId,
+      defenderId: targetRivalId,
+      winnerId: victory ? actorId : targetRivalId,
+      cityId: targetAsset.cityId,
+      casualtiesAttacker: params.playerCasualties,
+      casualtiesDefender: victory ? 2 : 1,
+      cashLooted: victory ? params.lootCashValue : 0,
+      siteBurned: params.burnedSite,
+      summaryAr: clashSummaryAr,
+      summaryEn: clashSummaryEn,
+    });
   }
 
   return { nextWars, nextDonCash, concedeCash, responseHeatExtra, nextMarketControl, responseAr, responseEn };
@@ -403,6 +447,8 @@ export function raidRivalFacility(
     effectiveAttackFp,
     playerCasualties,
     victory,
+    burnedSite,
+    lootCashValue: fencedCash + Math.round(lootedUnits * (COMMODITY_MAP[targetAsset.commodityId]?.basePrice ?? 100)),
     marketControlIn: nextMarketControl,
   });
   nextDonCash = resp.nextDonCash;
@@ -916,17 +962,15 @@ export function negotiateWarTruce(
   const wf = normalizeWarfareState(state.warfare);
   if (!isAtWar(wf, actorId, rivalId, state.day)) return state;
 
-  const c = WARFARE_CONSTANTS;
   const rival = state.rivals.find((r) => r.id === rivalId);
-  const truceMult = getDifficultyConfig(state.difficulty).bribeCostMult;
-  const rivalNw = safeNonNeg(rival?.netWorth, c.truceFallbackRivalNw) || c.truceFallbackRivalNw;
-  const cost = Math.round(
-    clamp(Math.round(rivalNw * c.truceRivalNwRate), WARFARE_CONFIG.truceBaseCost, c.truceMaxBaseCost) *
-      truceMult
-  );
+  const cost = getWarTruceCost(state, rivalId, actorId);
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 
+  const matchingWars = wf.activeWars.filter(
+    (w) => (w.actorA === actorId && w.actorB === rivalId) || (w.actorA === rivalId && w.actorB === actorId)
+  );
+  const archivedTruces = matchingWars.map((w) => archiveResolvedWar(state, w, 'truce', null, actorId));
   const nextWars = wf.activeWars.filter(
     (w) => !((w.actorA === actorId && w.actorB === rivalId) || (w.actorA === rivalId && w.actorB === actorId))
   );
@@ -936,7 +980,11 @@ export function negotiateWarTruce(
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
-      warfare: { ...wf, activeWars: nextWars },
+      warfare: {
+        ...wf,
+        activeWars: nextWars,
+        warHistory: [...archivedTruces, ...(wf.warHistory || [])].slice(0, 16),
+      },
     },
     'info',
     `وقّعت هدنة سلام مع ${rival?.nameAr || rivalId} مقابل $${formatUsd(cost)} وأنهيت حالة الحرب!`,
@@ -973,6 +1021,14 @@ export function escalateUltimatumToWar(
       aggressorId: ult.fromRivalId,
       casualtiesA: 0,
       casualtiesB: 0,
+      battlesWonA: 0,
+      battlesWonB: 0,
+      sitesBurnedA: 0,
+      sitesBurnedB: 0,
+      cashLootedA: 0,
+      cashLootedB: 0,
+      warScoreA: 0,
+      recentEvents: [],
       lastStrikeDay: state.day,
     });
   }

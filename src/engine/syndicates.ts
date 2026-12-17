@@ -1208,6 +1208,8 @@ export function processDailySyndicateWorldTick(
           totalVoters,
           playerVote: null,
         };
+        crew.lastActionAr = `طلب انضمام للمجلس قيد التصويت الآن (${requiredVotes}/${totalVoters} أصوات مطلوبة)!`;
+        crew.lastActionEn = `Commission admission ballot active now (${requiredVotes}/${totalVoters} votes required)!`;
         logs.push({
           type: 'rival',
           ar: `طلب انضمام للمجلس! استوفت العصابة الصاعدة «${crew.nameAr}» كل شروط الـ Don وتطلب تصويت الأغلبية (${requiredVotes}/${totalVoters}) في قسم المافيا.`,
