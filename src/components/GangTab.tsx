@@ -58,6 +58,8 @@ interface Props {
   lang: Lang;
   myActorId?: string;
   onAction: (action: GangActionType) => void;
+  onBulkAction?: (action: GangActionType, count: number) => void;
+  onOpenBank?: () => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -68,11 +70,27 @@ export const GangTab: React.FC<Props> = React.memo(({
   lang,
   myActorId = 'player',
   onAction,
+  onBulkAction,
+  onOpenBank,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
   const [subTab, setSubTab] = useState<GangSubTab>('crew');
+  const [bulkQty, setBulkQty] = useState<1 | 5 | 'max'>(1);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
+
+  const runRepeatable = (act: GangActionType, times: number) => {
+    const safeN = Math.max(1, Math.min(50, Math.floor(times)));
+    if (safeN === 1) {
+      onAction(act);
+      return;
+    }
+    if (onBulkAction) {
+      onBulkAction(act, safeN);
+      return;
+    }
+    for (let i = 0; i < safeN; i++) onAction(act);
+  };
 
   useEffect(() => {
     if (!navIntent?.subView) return;
@@ -124,6 +142,19 @@ export const GangTab: React.FC<Props> = React.memo(({
   const freeAmmoSpace = Math.max(0, ammoDepot.ammoCapacity - usedAmmo);
 
   const dailyPayroll = getGangDailyWages(norm);
+  const combatWages = COMBAT_RANKS.reduce(
+    (s, r) => s + norm.combatUnits[r.id] * (r.dailyWage + (currentEnforcerTier?.extraWagePerMember ?? 0)),
+    0
+  );
+  const runnerWages = RUNNER_RANKS.reduce(
+    (s, r) => s + norm.runnerUnits[r.id] * (r.dailyWage + (currentRunnerTier?.extraWagePerMember ?? 0)),
+    0
+  );
+  const infraWages = armory.dailyUpkeep + ammoDepot.dailyUpkeep;
+  const specialistWages =
+    (norm.hasDriver ? GANG_PRICES.driverDailyWage : 0) +
+    (norm.hasLawyer ? GANG_PRICES.lawyerDailyWage : 0);
+  const unarmedFighters = Math.max(0, deployment.totalFighters - deployment.armedFighters);
   const bonusCost = getEffectiveGangBonusCost(norm, netWorth, state, myActorId);
   const freeEnforcers = getAvailableEnforcers(state);
   const uwAlign = getPlayerUnderworldAlignment(state);
@@ -303,6 +334,50 @@ export const GangTab: React.FC<Props> = React.memo(({
               </div>
             </div>
           </div>
+
+          {/* v4.4.0 Combat Readiness & Daily Payroll Breakdown Strip */}
+          <div
+            data-gang-readiness-strip="true"
+            className="rounded-xl bg-zinc-950/85 border border-white/[0.07] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-zinc-300">
+              <span className="text-zinc-400">{isAr ? 'تفصيل الرواتب:' : 'Payroll:'}</span>
+              <span className="text-rose-300">
+                {isAr ? `مقاتلون $${combatWages.toLocaleString('en-US')}` : `Combat $${combatWages.toLocaleString('en-US')}`}
+              </span>
+              <span className="text-sky-300">
+                {isAr ? `ديلرز $${runnerWages.toLocaleString('en-US')}` : `Dealers $${runnerWages.toLocaleString('en-US')}`}
+              </span>
+              {infraWages > 0 && (
+                <span className="text-amber-300">
+                  {isAr ? `مخازن $${infraWages.toLocaleString('en-US')}` : `Armory $${infraWages.toLocaleString('en-US')}`}
+                </span>
+              )}
+              {specialistWages > 0 && (
+                <span className="text-emerald-300">
+                  {isAr ? `مختصون $${specialistWages.toLocaleString('en-US')}` : `Staff $${specialistWages.toLocaleString('en-US')}`}
+                </span>
+              )}
+            </div>
+            {(unarmedFighters > 0 || deployment.hqLockedWeapons > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5 text-amber-300 font-bold">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {unarmedFighters > 0
+                    ? isAr
+                      ? `${unarmedFighters} مقاتل بلا سلاح جاهز`
+                      : `${unarmedFighters} unarmed fighter(s)`
+                    : ''}
+                  {unarmedFighters > 0 && deployment.hqLockedWeapons > 0 ? ' • ' : ''}
+                  {deployment.hqLockedWeapons > 0
+                    ? isAr
+                      ? `${deployment.hqLockedWeapons} سلاح ثقيل بالمقر (يتطلب Cargo Lv.4/6)`
+                      : `${deployment.hqLockedWeapons} heavy gun(s) at HQ (Cargo Lv.4/6)`
+                    : ''}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Segmented 3-Mode War-Room Switcher */}
@@ -360,6 +435,33 @@ export const GangTab: React.FC<Props> = React.memo(({
       {/* === SUB-TAB 1: HIERARCHICAL CREW & DIVISION DOCTRINES === */}
       {subTab === 'crew' && (
         <div className="space-y-4">
+          {/* v4.4.0 Bulk Hire Qty Selector (x1 | x5 | Max) */}
+          <div
+            data-gang-bulk-qty="true"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-950/90 border border-white/[0.08] px-3 py-2 text-xs"
+          >
+            <span className="font-bold text-zinc-300">
+              {isAr ? 'كمية التوظيف السريع (مقاتلون وديلرز):' : 'Quick Bulk Hire Qty (Fighters & Dealers):'}
+            </span>
+            <div className="inline-flex items-center gap-1 bg-zinc-900 border border-zinc-800 p-0.5 rounded-lg font-mono">
+              {([1, 5, 'max'] as const).map((q) => (
+                <button
+                  key={String(q)}
+                  type="button"
+                  data-gang-qty-btn={String(q)}
+                  onClick={() => setBulkQty(q)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-black cursor-pointer transition ${
+                    bulkQty === q
+                      ? 'bg-amber-500 text-zinc-950'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                  }`}
+                >
+                  {q === 'max' ? (isAr ? 'الأقصى' : 'Max') : `×${q}`}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Division Doctrine Tiers */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="bg-rose-950/20 border border-rose-500/30 rounded-xl p-3.5 flex items-center justify-between gap-2">
@@ -564,21 +666,48 @@ export const GangTab: React.FC<Props> = React.memo(({
                         </button>
                       )}
                       {!unlocked ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400">
-                          <Lock className="w-3 h-3" />
-                          Front Lv.{rank.minFrontLevel + 1}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          data-tour={`gang-hire-${rank.id}`}
-                          disabled={isCrisis || layingLow || atCap || totalFunds < effHireCost}
-                          onClick={() => onAction(`hire_combat:${rank.id}`)}
-                          className="min-h-[40px] sm:min-h-[34px] bg-rose-600 hover:bg-rose-500 active:scale-95 disabled:opacity-30 text-white px-3 py-1.5 rounded-xl font-mono font-bold cursor-pointer transition"
-                        >
-                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${effHireCost.toLocaleString('en-US')}`}
-                        </button>
-                      )}
+                        onOpenBank ? (
+                          <button
+                            type="button"
+                            onClick={onOpenBank}
+                            title={isAr ? 'الانتقال لتطوير الواجهة الشرعية' : 'Jump to Bank & Front upgrades'}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-950/40 hover:bg-amber-900/50 border border-amber-500/40 text-[10px] font-bold text-amber-300 cursor-pointer transition"
+                          >
+                            <Lock className="w-3 h-3" />
+                            Front Lv.{rank.minFrontLevel + 1}
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                            <Lock className="w-3 h-3" />
+                            Front Lv.{rank.minFrontLevel + 1}
+                          </span>
+                        )
+                      ) : (() => {
+                        const slotsLeft = Math.max(0, maxEnforcers - norm.enforcers);
+                        const affordable = Math.floor(totalFunds / Math.max(1, effHireCost));
+                        const desiredN =
+                          bulkQty === 'max'
+                            ? Math.max(1, Math.min(slotsLeft, affordable))
+                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty));
+                        const batchCost = effHireCost * desiredN;
+                        return (
+                          <button
+                            type="button"
+                            data-tour={`gang-hire-${rank.id}`}
+                            disabled={isCrisis || layingLow || atCap || totalFunds < effHireCost}
+                            onClick={() => runRepeatable(`hire_combat:${rank.id}`, desiredN)}
+                            className="min-h-[40px] sm:min-h-[34px] bg-rose-600 hover:bg-rose-500 active:scale-95 disabled:opacity-30 text-white px-3 py-1.5 rounded-xl font-mono font-bold cursor-pointer transition whitespace-nowrap"
+                          >
+                            {atCap
+                              ? isAr
+                                ? 'الحد الأقصى'
+                                : 'MAX'
+                              : desiredN > 1
+                              ? `×${desiredN} ($${batchCost.toLocaleString('en-US')})`
+                              : `$${effHireCost.toLocaleString('en-US')}`}
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
                 );
@@ -671,20 +800,47 @@ export const GangTab: React.FC<Props> = React.memo(({
                         );
                       })()}
                       {!unlocked ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400">
-                          <Lock className="w-3 h-3" />
-                          Cargo Lv.{rank.minCargoLevel + 1}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isCrisis || layingLow || atCap || totalFunds < rank.hireCost}
-                          onClick={() => onAction(`hire_runner_rank:${rank.id}`)}
-                          className="min-h-[40px] sm:min-h-[34px] bg-sky-400 hover:bg-sky-300 active:scale-95 disabled:opacity-30 text-zinc-950 px-3 py-1.5 rounded-xl font-mono font-black cursor-pointer transition"
-                        >
-                          {atCap ? (isAr ? 'الحد الأقصى' : 'MAX') : `$${rank.hireCost.toLocaleString('en-US')}`}
-                        </button>
-                      )}
+                        onOpenBank ? (
+                          <button
+                            type="button"
+                            onClick={onOpenBank}
+                            title={isAr ? 'الانتقال لترقية أسطول الشحن' : 'Jump to Logistics & Cargo Fleet'}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-950/40 hover:bg-amber-900/50 border border-amber-500/40 text-[10px] font-bold text-amber-300 cursor-pointer transition"
+                          >
+                            <Lock className="w-3 h-3" />
+                            Cargo Lv.{rank.minCargoLevel + 1}
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                            <Lock className="w-3 h-3" />
+                            Cargo Lv.{rank.minCargoLevel + 1}
+                          </span>
+                        )
+                      ) : (() => {
+                        const slotsLeft = Math.max(0, maxRunners - norm.runners);
+                        const affordable = Math.floor(totalFunds / Math.max(1, rank.hireCost));
+                        const desiredN =
+                          bulkQty === 'max'
+                            ? Math.max(1, Math.min(slotsLeft, affordable))
+                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty));
+                        const batchCost = rank.hireCost * desiredN;
+                        return (
+                          <button
+                            type="button"
+                            disabled={isCrisis || layingLow || atCap || totalFunds < rank.hireCost}
+                            onClick={() => runRepeatable(`hire_runner_rank:${rank.id}`, desiredN)}
+                            className="min-h-[40px] sm:min-h-[34px] bg-sky-400 hover:bg-sky-300 active:scale-95 disabled:opacity-30 text-zinc-950 px-3 py-1.5 rounded-xl font-mono font-black cursor-pointer transition whitespace-nowrap"
+                          >
+                            {atCap
+                              ? isAr
+                                ? 'الحد الأقصى'
+                                : 'MAX'
+                              : desiredN > 1
+                              ? `×${desiredN} ($${batchCost.toLocaleString('en-US')})`
+                              : `$${rank.hireCost.toLocaleString('en-US')}`}
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
                 );
@@ -877,7 +1033,23 @@ export const GangTab: React.FC<Props> = React.memo(({
                   ? 'التوزيع التكتيكي التلقائي (الأقوى لأعلى رتبة أولاً)'
                   : 'Live Top-Down Weapon Assignment (Strongest → Highest Rank)'}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 bg-zinc-950 border border-zinc-800 p-0.5 rounded-lg font-mono">
+                  {([1, 5, 'max'] as const).map((q) => (
+                    <button
+                      key={String(q)}
+                      type="button"
+                      onClick={() => setBulkQty(q)}
+                      className={`px-2 py-0.5 rounded text-[10px] font-black cursor-pointer transition ${
+                        bulkQty === q
+                          ? 'bg-amber-500 text-zinc-950'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {q === 'max' ? (isAr ? 'الأقصى' : 'Max') : `×${q}`}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   disabled={isCrisis || layingLow || estRestockAllRounds <= 0 || totalFunds < estRestockAllCost}
@@ -1051,18 +1223,31 @@ export const GangTab: React.FC<Props> = React.memo(({
                   ) : (
                     <div className="space-y-1.5 font-mono text-[11px]">
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isCrisis || layingLow || armoryFull || totalFunds < weaponBuyCost}
-                          onClick={() => onAction(`buy_weapon:${w.id}`)}
-                          className="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-0 bg-rose-600 hover:bg-rose-500 disabled:opacity-30 text-white py-1.5 px-2 rounded-lg font-bold cursor-pointer"
-                        >
-                          {armoryFull
-                            ? isAr
-                              ? 'المخزن ممتلئ'
-                              : 'Full'
-                            : `${isAr ? 'شراء' : 'Buy'} $${weaponBuyCost.toLocaleString('en-US')}`}
-                        </button>
+                        {(() => {
+                          const weaponSlots = Math.max(0, armory.weaponCapacity - usedWeapons);
+                          const affordW = Math.floor(totalFunds / Math.max(1, weaponBuyCost));
+                          const buyWCount =
+                            bulkQty === 'max'
+                              ? Math.max(1, Math.min(weaponSlots, affordW))
+                              : Math.max(1, Math.min(bulkQty, weaponSlots || bulkQty));
+                          const batchWCost = weaponBuyCost * buyWCount;
+                          return (
+                            <button
+                              type="button"
+                              disabled={isCrisis || layingLow || armoryFull || totalFunds < weaponBuyCost}
+                              onClick={() => runRepeatable(`buy_weapon:${w.id}`, buyWCount)}
+                              className="col-span-2 sm:col-span-1 min-h-[40px] sm:min-h-0 bg-rose-600 hover:bg-rose-500 disabled:opacity-30 text-white py-1.5 px-2 rounded-lg font-bold cursor-pointer"
+                            >
+                              {armoryFull
+                                ? isAr
+                                  ? 'المخزن ممتلئ'
+                                  : 'Full'
+                                : buyWCount > 1
+                                ? `${isAr ? 'شراء' : 'Buy'} ×${buyWCount} ($${batchWCost.toLocaleString('en-US')})`
+                                : `${isAr ? 'شراء' : 'Buy'} $${weaponBuyCost.toLocaleString('en-US')}`}
+                            </button>
+                          );
+                        })()}
 
                         {(() => {
                           const addRounds = Math.min(w.ammoPackSize, freeAmmoSpace);

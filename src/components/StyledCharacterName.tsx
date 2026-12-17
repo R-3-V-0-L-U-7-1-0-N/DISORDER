@@ -150,7 +150,14 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
       >
         {name}
       </span>
-      <span className={`relative z-10 inline-block bl-tx-base ${st.textureClass}`}>
+      <span
+        className={`relative z-10 inline-block bl-tx-base ${st.textureClass}`}
+        style={
+          compact
+            ? { filter: 'brightness(1.12) drop-shadow(0 1px 1.5px rgba(0,0,0,0.92))' }
+            : undefined
+        }
+      >
         {name}
       </span>
     </span>

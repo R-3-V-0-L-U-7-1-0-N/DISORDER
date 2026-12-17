@@ -38,6 +38,7 @@ export {
 
 export {
   GANG_ACTION_CONSTANTS,
+  executeGangBulkAction,
   gangAction,
   getAmmoDepotDowngradeStatus,
   getArmoryDowngradeStatus,

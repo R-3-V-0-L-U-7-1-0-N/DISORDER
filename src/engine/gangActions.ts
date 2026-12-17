@@ -948,3 +948,35 @@ export function gangAction(
   );
   return spent > 0 ? checkBankruptcy(recorded, actorId) : recorded;
 }
+
+const BULK_GANG_PREFIXES = [
+  'hire_combat:',
+  'hire_runner_rank:',
+  'buy_weapon:',
+  'restock_ammo:',
+] as const;
+
+/**
+ * v4.4.0 Atomic Bulk Gang Operations (x1 / x5 / Max):
+ * Safely executes repeatable hire/buy/restock actions up to `count` times (capped at 50)
+ * in a single deterministic pass, stopping cleanly the moment funds, caps, or storage run out.
+ */
+export function executeGangBulkAction(
+  state: GameState,
+  action: GangActionType,
+  count: number,
+  actorId: string = 'player'
+): GameState {
+  const safeCount = Math.max(1, Math.min(50, Math.floor(Number.isFinite(count) ? count : 1)));
+  const isRepeatable = BULK_GANG_PREFIXES.some((p) => action.startsWith(p));
+  if (!isRepeatable || safeCount === 1) {
+    return gangAction(state, action, actorId);
+  }
+  let cur = state;
+  for (let i = 0; i < safeCount; i++) {
+    const next = gangAction(cur, action, actorId);
+    if (next === cur || next.gameOver) break;
+    cur = next;
+  }
+  return cur;
+}

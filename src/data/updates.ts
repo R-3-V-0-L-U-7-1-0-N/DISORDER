@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.3.2',
+    version: 'v4.4.0',
     date: '2026-12-17',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'صقل واجهة الموبايل وتطوير أقسام العصابة والبنك وأسطول الشحن',
+    titleEn: 'Mobile HUD Polish & Gang / Bank / Cargo Fleet UX Refine',
+    summaryAr:
+      'إصلاح تكدّس الشريط العلوي على الموبايل بسحب شارة الحرب النشطة إلى شريط إنذار مستقل بعرض الشاشة وحماية كلمة Legendary من القصّ وتحسين وضوح اسم الزعيم، مع تقسيم صفحة البنك إلى 4 تبويبات فرعية نظيفة، إصلاح منحنى جمارك الواجهة الشرعية، إضافة التوظيف والشراء بالجملة (×1 / ×5 / الأقصى) وشريط الجاهزية والرواتب في العصابة، وربط أسطول الشحن بسقف ورتب الديلرز.',
+    summaryEn:
+      'Fixes mobile TopBar Row-1 crowding by moving the active Cartel War badge to a dedicated full-width pulsing alert bar (preventing Legendary clipping) and boosting compact Boss Name legibility; upgrades BankFrontTab with a 4-way sub-view switcher, Safe Launder & Audit telemetry, smooth monotonic Front customs curve (0%→35%), and Cargo-to-Dealer unlock previews; and adds atomic x1/x5/Max bulk hiring/weapon buying plus a live Combat Readiness & Payroll breakdown strip in GangTab.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إصلاح الشريط العلوي للموبايل (TopBar): إزالة شارة WAR من الصف الأول ونقلها إلى شريط حرب مستقل بعرض الشاشة مع منع قصّ شارة الصعوبة (Legendary) وتحسين تباين اسم الزعيم داخل بطاقة الأفاتار.',
+        en: 'Mobile TopBar Cleanup: Moved the pulsing WAR badge out of Row 1 into its own clean full-width War Room bar, prevented Legendary pill truncation, and sharpened compact Boss Name contrast.',
+      },
+      {
+        kind: 'feature',
+        ar: 'توظيف وشراء بالجملة في العصابة (×1 / ×5 / الأقصى): إضافة executeGangBulkAction لتجنيد المقاتلين والديلرز وشراء الأسلحة بضغطة واحدة، مع شريط تفصيل الرواتب اليومية وتنبيهات المقاتلين غير المسلّحين وروابط سريعة لترقية الواجهة والشحن.',
+        en: 'Gang Bulk Operations (x1 / x5 / Max) & Readiness Strip: Hire Fighters/Dealers and buy Weapons in bulk atomically, monitor live Payroll splits & unarmed-fighter warnings, and jump straight to Bank/Cargo upgrades from locked ranks.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تنظيم البنك والواجهة وأسطول الشحن (BankFrontTab): إضافة شريط تنقّل من 4 أقسام (الكل | الواجهة والشحن | الحسابات والأوفشور | الائتمان والإقراض)، مؤشر الغسيل الآمن وعتبة التفتيش، تدرّج جمارك متصاعد للواجهة (0%←35%)، وعرض واضح لما يفتحه أسطول الشحن من ديلرز ونقل السلاح الثقيل دوليًا.',
+        en: 'Bank, Front & Cargo UX Refine: Added a 4-way view switcher (All / Front & Cargo / Accounts / Credit & Loans), Safe Launder & Audit buffer telemetry, smooth Front customs scaling (0%→35%), and clear Cargo-to-Dealer & Heavy Transit unlock previews.',
+      },
+    ],
+  },
+  {
+    version: 'v4.3.2',
+    date: '2026-12-17',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم المراجعة الشاملة لوضع المشاهد وحروب الكارتيلات (v4.3.2 Audit Seal)',
     titleEn: 'Full Codebase Audit Seal — Spectator Exploit Guards & Warfare Edge-Case Fixes',
     summaryAr:

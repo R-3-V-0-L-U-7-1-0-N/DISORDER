@@ -83,6 +83,7 @@ import {
   downgradeFront,
   dumpCargo,
   enterSpectatorMode,
+  executeGangBulkAction,
   gangAction,
   observeSpectatorCity,
   launderMoney,
@@ -673,6 +674,19 @@ export function useGameActions({
     [applyLocalWithBankruptcy, emitMp, isOnline]
   );
 
+  const onGangBulkAction = useCallback(
+    (act: GangActionType, count: number) => {
+      const safeN = Math.max(1, Math.min(50, Math.floor(count)));
+      SFX.cash();
+      if (isOnline) {
+        for (let i = 0; i < safeN; i++) emitMp('gang', { action: act });
+      } else {
+        applyLocalWithBankruptcy((s) => executeGangBulkAction(s, act, safeN));
+      }
+    },
+    [applyLocalWithBankruptcy, emitMp, isOnline]
+  );
+
   const councilActions = useMemo(
     () => ({
       onLobby: (rivalId: string) => {
@@ -923,6 +937,7 @@ export function useGameActions({
     assetActions,
     bankActions,
     onGangAction,
+    onGangBulkAction,
     councilActions,
     lawActions,
     heatActions,

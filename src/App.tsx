@@ -784,6 +784,7 @@ export default function App() {
     assetActions,
     bankActions,
     onGangAction,
+    onGangBulkAction,
     councilActions,
     lawActions,
     heatActions,
@@ -1589,6 +1590,8 @@ export default function App() {
                 myActorId={myActorId}
                 navIntent={navIntent?.tab === 'gang' ? navIntent : undefined}
                 onAction={onGangAction}
+                onBulkAction={onGangBulkAction}
+                onOpenBank={() => handleSelectTab('bank', true)}
               />
             )}
 

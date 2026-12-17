@@ -14,6 +14,8 @@ import {
   BANK_CONSTANTS,
   CARGO_UPGRADES,
   FRONT_UPGRADES,
+  RUNNER_RANKS,
+  getMaxRunners,
 } from '../data/upgrades';
 import { getIndustrialSynergies } from '../data/assets';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
@@ -102,8 +104,33 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
   onWithdrawOffshore,
   onEmergencyLoan,
   onStreetHustle,
+  navIntent,
 }) => {
   const isAr = lang === 'ar';
+  type BankSubView = 'all' | 'front_cargo' | 'accounts' | 'credit_lending';
+  const [bankView, setBankView] = useState<BankSubView>('all');
+
+  useEffect(() => {
+    if (!navIntent) return;
+    if (
+      navIntent.subView === 'all' ||
+      navIntent.subView === 'front_cargo' ||
+      navIntent.subView === 'accounts' ||
+      navIntent.subView === 'credit_lending'
+    ) {
+      const target = navIntent.subView;
+      const t = window.setTimeout(() => setBankView(target), 0);
+      return () => window.clearTimeout(t);
+    }
+    if (navIntent.focusEntityId) {
+      const t = window.setTimeout(() => setBankView('all'), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [navIntent]);
+
+  const showFrontCargo = bankView === 'all' || bankView === 'front_cargo';
+  const showAccounts = bankView === 'all' || bankView === 'accounts';
+  const showCreditLending = bankView === 'all' || bankView === 'credit_lending';
   const [launderInput, setLaunderInput] = useState<string>('5000');
   const [creditAmtInput, setCreditAmtInput] = useState<string>('10000');
   const [creditTermInput, setCreditTermInput] = useState<string>('15');
@@ -368,9 +395,42 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             </div>
           )}
         </div>
+
+        {/* v4.4.0 Clean 4-Way Shadow Treasury Sub-View Bar (default 'all' keeps full overview & instant section focus) */}
+        <div
+          data-bank-subtabs="true"
+          className="grid grid-cols-2 sm:grid-cols-4 border-t border-white/[0.07] bg-zinc-900/65"
+        >
+          {(
+            [
+              { id: 'all', ar: 'الكل (شامل)', en: 'All Overview' },
+              { id: 'front_cargo', ar: 'الواجهة والشحن', en: 'Front & Cargo' },
+              { id: 'accounts', ar: 'الحسابات والأوفشور', en: 'Accounts' },
+              { id: 'credit_lending', ar: 'الائتمان والإقراض', en: 'Credit & Loans' },
+            ] as const
+          ).map((t) => {
+            const active = bankView === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                data-bank-subtab={t.id}
+                onClick={() => setBankView(t.id)}
+                className={`min-h-[38px] px-2 py-2 text-[11px] font-bold border-b-2 cursor-pointer transition ${
+                  active
+                    ? 'bg-zinc-900 text-amber-300 border-amber-400'
+                    : 'text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-zinc-900/40'
+                }`}
+              >
+                {isAr ? t.ar : t.en}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Top Row: Front & Cargo Upgrades */}
+      {showFrontCargo && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Money Laundering & Legal Front */}
         <div data-tour="bank-front-card" data-alert-focus="bank-front-launder" className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
@@ -486,6 +546,29 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             </button>
           </div>
 
+          {/* v4.4.0 Live Safe Launder & Audit Suspicion Telemetry */}
+          <div
+            data-bank-safe-launder-status="true"
+            className={`rounded-lg px-2.5 py-1.5 text-[10.5px] font-mono border flex flex-wrap items-center justify-between gap-1.5 ${
+              state.suspicion >= diff.auditThreshold - 10
+                ? 'bg-rose-950/45 border-rose-500/45 text-rose-200'
+                : (state.frontMode || 'balanced') === 'skim'
+                ? 'bg-amber-950/35 border-amber-500/35 text-amber-200'
+                : 'bg-zinc-900/70 border-white/[0.06] text-zinc-300'
+            }`}
+          >
+            <span>
+              {isAr
+                ? `متبقي غسيل آمن اليوم: $${safeRemaining.toLocaleString('en-US')}`
+                : `Safe Left Today: $${safeRemaining.toLocaleString('en-US')}`}
+            </span>
+            <span>
+              {isAr
+                ? `الشك المالي: ${Math.round(state.suspicion)}% / عتبة التفتيش ${diff.auditThreshold}%`
+                : `Suspicion: ${Math.round(state.suspicion)}% / Audit ${diff.auditThreshold}%`}
+            </span>
+          </div>
+
           {nextFront ? (
             <button
               type="button"
@@ -581,7 +664,39 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
               <span>
                 {isAr ? 'تشغيل:' : 'Upkeep:'} ${Math.round(cargo.dailyUpkeep * diff.upkeepMult).toLocaleString('en-US')}/d
               </span>
+              <span className="text-sky-300">
+                {isAr
+                  ? `سقف الديلرز: ${getMaxRunners(state.cargoLevel)}`
+                  : `Dealers Cap: ${getMaxRunners(state.cargoLevel)}`}
+              </span>
+              <span className={cargo.allowsHeavyWeaponTransit ? 'text-emerald-300' : 'text-zinc-500'}>
+                {cargo.allowsHeavyWeaponTransit
+                  ? isAr
+                    ? 'سلاح ثقيل دولي: مفعّل'
+                    : 'Heavy Transit: ON'
+                  : isAr
+                  ? 'سلاح ثقيل دولي: Lv.4/6+'
+                  : 'Heavy Transit: Lv.4/6+'}
+              </span>
             </div>
+            {nextCargo && (() => {
+              const nextRunnerRank = RUNNER_RANKS.find((r) => r.minCargoLevel === nextCargo.level);
+              const unlocksHeavy = !cargo.allowsHeavyWeaponTransit && nextCargo.allowsHeavyWeaponTransit;
+              return (
+                <div
+                  data-cargo-next-synergy="true"
+                  className="pt-1 text-[10px] font-mono text-amber-300/90 border-t border-zinc-800/80"
+                >
+                  {isAr
+                    ? `الترقية القادمة: +6 ديلرز (سقف ${getMaxRunners(nextCargo.level)})${
+                        nextRunnerRank ? ` • تفتح رتبة ${nextRunnerRank.nameAr}` : ''
+                      }${unlocksHeavy ? ' • تفتح نقل السلاح الثقيل دوليًا' : ''}`
+                    : `Next Tier: +6 Dealers (Cap ${getMaxRunners(nextCargo.level)})${
+                        nextRunnerRank ? ` • Unlocks ${nextRunnerRank.nameEn}` : ''
+                      }${unlocksHeavy ? ' • Unlocks Intl Heavy Weapons' : ''}`}
+                </div>
+              );
+            })()}
           </div>
 
           {nextCargo ? (
@@ -727,8 +842,10 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           </div>
         </div>
       </div>
+      )}
 
       {/* ================= PRIVATE BANKING ACCOUNTS (ULTRA-CLEAN + DEDICATED TRANSFER MODAL) ================= */}
+      {showAccounts && (
       <div className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -875,8 +992,10 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           </div>
         </div>
       </div>
+      )}
 
       {/* ================= CUSTOM BANK CREDIT LINE & YOUR LOAN SHARK DESK ================= */}
+      {showCreditLending && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Card A: Formal Custom Bank Credit Line */}
         <div
@@ -1514,6 +1633,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           )}
         </div>
       </div>
+      )}
 
       {/* Dedicated Sleek Private Banking Transfer Modal */}
       {transferModalFrom !== null && (
