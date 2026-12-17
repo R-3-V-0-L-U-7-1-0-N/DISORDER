@@ -27,6 +27,15 @@ export const SPONSORSHIP_CONFIG = {
   betrayalTriggerAmbition: 80,
   betrayalTriggerLoyalty: 25,
   maxActiveVassals: 2,
+  /** v4.6.0 Symmetric Patronage: Poach rival AI vassal & order Proxy Strikes */
+  poachCost: 20_000,
+  poachLoyaltyDrop: 30,
+  poachAmbitionGain: 25,
+  poachCooldownDays: 4,
+  proxyStrikeCost: 10_000,
+  proxyStrikeCooldownDays: 5,
+  proxyStrikeLoyaltyDrop: 12,
+  proxyStrikeAmbitionGain: 10,
 } as const;
 
 export interface ReserveSyndicateSpec {

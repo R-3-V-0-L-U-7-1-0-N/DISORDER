@@ -600,6 +600,117 @@ export function sponsorRisingCrew(
   });
 }
 
+/**
+ * v4.6.0 Symmetric Patronage: Poach / Incite Mutiny in an AI Don's sponsored Vassal ($20,000).
+ * Drops vassal loyalty (-30) & spikes ambition (+25); if loyalty <= 35 or ambition >= 75,
+ * the vassal immediately breaks free from its AI patron so you can sponsor them!
+ */
+export function poachRivalVassal(
+  state: GameState,
+  targetId: string,
+  actorId: string = 'player'
+): GameState {
+  if (
+    state.gameOver ||
+    state.spectatorMode ||
+    state.activeRaid ||
+    state.activeTrial ||
+    state.activeMafiaAmbush ||
+    state.council?.electionPending ||
+    isLayingLow(state)
+  ) {
+    return state;
+  }
+
+  const poachCd = state.warfare?.proxyStrikeCooldownUntil ?? 1;
+  if (state.day < poachCd) return state;
+
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const isRising = Boolean(world.risingCrews[targetId]);
+  const vassal = isRising ? world.risingCrews[targetId] : world.dons[targetId];
+  if (!vassal || !vassal.sponsorId || vassal.sponsorId === actorId) return state;
+
+  const patronId = vassal.sponsorId;
+  const patronDon = world.dons[patronId];
+  const paid = spendSponsorFunds(state, SPONSORSHIP_CONFIG.poachCost);
+  if (!paid) return state;
+
+  const nextLoy = Math.max(0, (vassal.sponsorLoyalty ?? 75) - SPONSORSHIP_CONFIG.poachLoyaltyDrop);
+  const nextAmb = Math.min(100, (vassal.ambition ?? 20) + SPONSORSHIP_CONFIG.poachAmbitionGain);
+  const brokeFree = nextLoy <= 35 || nextAmb >= 75;
+
+  const updatedVassal: SyndicateActor = {
+    ...vassal,
+    sponsorId: brokeFree ? null : patronId,
+    sponsorLoyalty: brokeFree ? 0 : nextLoy,
+    ambition: nextAmb,
+    relation: Math.min(100, vassal.relation + (brokeFree ? 20 : 8)),
+    lastActionAr: brokeFree
+      ? `انشق عن رعاية ${patronDon?.nameAr || patronId} بعد تحريضك السري!`
+      : `تراجع ولاؤه لـ ${patronDon?.nameAr || patronId} (${nextLoy}% ولاء • ${nextAmb}% طموح).`,
+    lastActionEn: brokeFree
+      ? `Broke away from ${patronDon?.nameEn || patronId}'s patronage after your covert poaching!`
+      : `Loyalty to ${patronDon?.nameEn || patronId} shaken (${nextLoy}% Loy • ${nextAmb}% Amb).`,
+  };
+
+  const nextDons: Record<string, SyndicateActor> = {
+    ...world.dons,
+    ...(patronDon
+      ? {
+          [patronId]: {
+            ...patronDon,
+            relation: Math.max(-100, patronDon.relation - 25),
+          },
+        }
+      : {}),
+    ...(!isRising ? { [targetId]: updatedVassal } : {}),
+  };
+  const nextRising = isRising
+    ? { ...world.risingCrews, [targetId]: updatedVassal }
+    : world.risingCrews;
+
+  let next: GameState = {
+    ...state,
+    dirtyCash: paid.dirtyCash,
+    cleanCash: paid.cleanCash,
+    bank: { ...state.bank, checking: paid.checking },
+    rivals: state.rivals.map((rv) =>
+      rv.id === patronId ? { ...rv, relation: Math.max(-100, rv.relation - 25) } : rv
+    ),
+    syndicateWorld: { ...world, dons: nextDons, risingCrews: nextRising },
+    ...(state.warfare
+      ? {
+          warfare: {
+            ...state.warfare,
+            proxyStrikeCooldownUntil: state.day + SPONSORSHIP_CONFIG.poachCooldownDays,
+          },
+        }
+      : {}),
+  };
+
+  next = appendSyndicateLog(
+    next,
+    brokeFree ? 'success' : 'info',
+    brokeFree
+      ? `انشقاق ناجح! فكّت العصابة «${vassal.nameAr}» ارتباطها بـ ${patronDon?.nameAr || patronId} وأصبحت متاحة لرعايتك الآن!`
+      : `تحريض ناجح على «${vassal.nameAr}»: انخفض ولاؤها لراعيها إلى ${nextLoy}% وارتفع طموحها إلى ${nextAmb}% (ضربة أخرى لفك الارتباط).`,
+    brokeFree
+      ? `VASSAL POACHED! "${vassal.nameEn}" broke free from ${patronDon?.nameEn || patronId} and is now open for your sponsorship!`
+      : `Shook "${vassal.nameEn}"'s loyalty to ${patronDon?.nameEn || patronId} (${nextLoy}% Loy / ${nextAmb}% Amb — one more push to flip!).`
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'syndicate_poach_vassal',
+    cityId: vassal.homeCityId,
+    cashDelta: -SPONSORSHIP_CONFIG.poachCost,
+    titleAr: brokeFree ? `فك رعاية تابع: ${vassal.nameAr}` : `تحريض تابع منافس: ${vassal.nameAr}`,
+    titleEn: brokeFree ? `Poached Vassal Free: ${vassal.nameEn}` : `Poached Rival Vassal: ${vassal.nameEn}`,
+    detailAr: brokeFree ? 'أصبح مستقلًا ومتاحًا للرعاية' : `الولاء ${nextLoy}% • الطموح ${nextAmb}%`,
+    detailEn: brokeFree ? 'Now independent & sponsorable' : `Loyalty ${nextLoy}% • Ambition ${nextAmb}%`,
+    severity: brokeFree ? 'positive' : 'neutral',
+  });
+}
+
 /** Adjusts tribute cut (5% generous / 12% balanced / 22% greedy) on any sponsored Rising Crew or Vassal Don. */
 export function setVassalTributeRate(
   state: GameState,
@@ -1025,25 +1136,44 @@ export function processDailySyndicateWorldTick(
     };
 
     const aiProfCrew = getDonAiProfile(state.difficulty);
-    // v4.1.0 AI-vs-AI Patronage: wealthy free Dons sponsor unaligned Rising Crews on Med/Hard/Legendary
+    // v4.6.0 Symmetric AI Patronage: AI Dons pay the EXACT same $35K cost, $80K NW gate, & maxActiveVassals (2) cap as the player!
     if (
       !crew.sponsorId &&
       state.day >= 12 &&
       aiProfCrew.sponsorRisingChance > 0 &&
       rRoll.value < aiProfCrew.sponsorRisingChance
     ) {
+      const countVassalsFor = (pid: string): number =>
+        Object.values(nextDons).filter((a) => a.sponsorId === pid).length +
+        Object.values(nextRising).filter((a) => a.sponsorId === pid).length +
+        Object.values(world.risingCrews).filter((a) => !nextRising[a.id] && a.id !== id && a.sponsorId === pid).length;
+
       const richPatron = Object.values(nextDons)
-        .filter((d) => d.disruptedDaysLeft <= 0 && d.netWorth >= 180_000)
+        .filter(
+          (d) =>
+            d.disruptedDaysLeft <= 0 &&
+            d.netWorth >= Math.max(180_000, SPONSORSHIP_CONFIG.minPatronNetWorth) &&
+            d.cash >= SPONSORSHIP_CONFIG.sponsorCost + 25_000 &&
+            countVassalsFor(d.id) < SPONSORSHIP_CONFIG.maxActiveVassals
+        )
         .sort((a, b) => b.netWorth - a.netWorth)[0];
       if (richPatron) {
+        richPatron.cash = Math.max(0, richPatron.cash - SPONSORSHIP_CONFIG.sponsorCost);
+        richPatron.netWorth = Math.max(0, richPatron.netWorth - SPONSORSHIP_CONFIG.sponsorCost);
+        const rPatronSync = rivalMap.get(richPatron.id);
+        if (rPatronSync) rPatronSync.netWorth = richPatron.netWorth;
+
         crew.sponsorId = richPatron.id;
-        crew.sponsorLoyalty = 75;
-        crew.ambition = 20;
-        crew.firepower += 25;
+        crew.sponsorLoyalty = SPONSORSHIP_CONFIG.initialLoyalty;
+        crew.ambition = SPONSORSHIP_CONFIG.initialAmbition;
+        crew.tributeRate = 0.12;
+        crew.cash += SPONSORSHIP_CONFIG.crewCashGrant;
+        crew.firepower += SPONSORSHIP_CONFIG.crewFirepowerBoost;
+        crew.enforcers += SPONSORSHIP_CONFIG.crewEnforcersBoost;
         logs.push({
           type: 'rival',
-          ar: `تحالف سفلي! الدون ${richPatron.nameAr} تبنّى العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
-          en: `Underworld Alliance! Don ${richPatron.nameEn} sponsored Rising Crew "${crew.nameEn}" as a vassal arm.`,
+          ar: `تحالف سفلي! دفع الدون ${richPatron.nameAr} $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} لتبنّي العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
+          en: `Underworld Alliance! Don ${richPatron.nameEn} paid $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} to sponsor Rising Crew "${crew.nameEn}".`,
         });
       }
     }
@@ -1123,6 +1253,44 @@ export function processDailySyndicateWorldTick(
           en: `VASSAL BREAKAWAY! Rising Crew "${crew.nameEn}" renounced your patronage!`,
         });
       }
+    } else if (crew.sponsorId && nextDons[crew.sponsorId]) {
+      // v4.6.0 Symmetric AI Vassal Economics & Breakaway Risk
+      const aiPatron = nextDons[crew.sponsorId];
+      const trib = Math.min(8_000, Math.max(250, Math.round(dailyProfit * (crew.tributeRate ?? 0.12))));
+      crew.cash = Math.max(5_000, crew.cash - trib);
+      aiPatron.cash += trib;
+      aiPatron.netWorth += trib;
+      const rPat = rivalMap.get(aiPatron.id);
+      if (rPat) rPat.netWorth = aiPatron.netWorth;
+
+      let loy = crew.sponsorLoyalty ?? 75;
+      let amb = crew.ambition ?? 20;
+      if (aiPatron.disruptedDaysLeft > 0) {
+        loy -= 3;
+        amb += 3;
+      }
+      if (crew.netWorth >= aiPatron.netWorth * 0.75) {
+        amb += 2;
+        loy -= 1;
+      }
+      crew.sponsorLoyalty = Math.max(0, Math.min(100, loy));
+      crew.ambition = Math.max(0, Math.min(100, amb));
+      if (
+        crew.ambition >= SPONSORSHIP_CONFIG.betrayalTriggerAmbition &&
+        crew.sponsorLoyalty <= SPONSORSHIP_CONFIG.betrayalTriggerLoyalty
+      ) {
+        crew.sponsorId = null;
+        crew.lastActionAr = `انشق عن رعاية ${aiPatron.nameAr} وأصبح مستقلًا!`;
+        crew.lastActionEn = `Broke away from ${aiPatron.nameEn}'s patronage!`;
+        logs.push({
+          type: 'info',
+          ar: `انشقاق داخل كارتيل منافس! العصابة الصاعدة «${crew.nameAr}» أنهت ولاءها لـ ${aiPatron.nameAr}!`,
+          en: `RIVAL VASSAL BREAKAWAY! Rising Crew "${crew.nameEn}" renounced ${aiPatron.nameEn}'s patronage!`,
+        });
+      }
+    } else if (crew.sponsorId && crew.sponsorId !== actorId && !nextDons[crew.sponsorId]) {
+      // Patron Don was eliminated -> vassal automatically becomes free!
+      crew.sponsorId = null;
     }
 
     const aliveDonCount = Object.keys(nextDons).length;

@@ -45,11 +45,17 @@ import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { WarTheaterPanel } from './WarTheaterPanel';
 import { getAvailableEnforcers } from '../engine/assets';
 import { getActiveFirepower } from '../engine/combat';
+import { getNetWorth } from '../engine/market';
 import {
   WARFARE_CONSTANTS,
   canRaidFacilityLocally,
+  getConvoyInterceptPreview,
+  getFieldAssassinationPreview,
+  getSendUltimatumPreview,
   getStrongholdStrikePreview,
+  getTurfAmbushPreview,
   getWarMomentumStatus,
+  getWarReparationsAmount,
   getWarTruceCost,
   hasValidCasusBelli,
   isAtWar,
@@ -97,6 +103,13 @@ interface Props {
   onStrongholdEliminate?: (targetRivalId: string) => void;
   onNegotiateTruce?: (rivalId: string) => void;
   onRespondUltimatum?: (choice: 'pay' | 'defy') => void;
+  onSendUltimatum?: (targetRivalId: string) => void;
+  onSpringTurfAmbush?: (targetRivalId: string) => void;
+  onFieldAssassination?: (targetRivalId: string) => void;
+  onInterceptConvoy?: (targetRivalId: string) => void;
+  onDemandReparations?: (rivalId: string) => void;
+  onPoachVassal?: (crewId: string) => void;
+  onOrderProxyStrike?: (vassalId: string, targetDonId: string) => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -123,6 +136,13 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onStrongholdEliminate,
   onNegotiateTruce,
   onRespondUltimatum,
+  onSendUltimatum,
+  onSpringTurfAmbush,
+  onFieldAssassination,
+  onInterceptConvoy,
+  onDemandReparations,
+  onPoachVassal,
+  onOrderProxyStrike,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -133,6 +153,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const [decreeCommId, setDecreeCommId] = useState('cocaine');
   const [decreeCategory, setDecreeCategory] = useState<CommodityCategory>('stimulants');
   const [confirmWarKey, setConfirmWarKey] = useState<string | null>(null);
+  const [proxyTargetMap, setProxyTargetMap] = useState<Record<string, string>>({});
   const [highlightedEntityId, setHighlightedEntityId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -242,6 +263,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const modeCfg = getModeConfig(state.gameMode);
   const warfare = normalizeWarfareState(state.warfare);
   const raidCdLeft = Math.max(0, warfare.raidCooldownUntil - state.day);
+  const proxyCdLeft = Math.max(0, (warfare.proxyStrikeCooldownUntil ?? 1) - state.day);
+  const playerNetWorth = getNetWorth(state, myActorId);
   const sanctioned = isCommissionSanctioned(warfare, state.day);
   const councilLegit = getCouncilLegitimacy(state.council);
   const activeDecrees = getActiveCouncilDecrees(state.council, state.day);
@@ -1130,6 +1153,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           isBlocked={isBlocked}
           totalWithChecking={totalWithChecking}
           onNegotiateTruce={onNegotiateTruce}
+          onDemandReparations={onDemandReparations}
           onFocusDon={(donId) => {
             setHighlightedEntityId(donId);
             if (typeof document !== 'undefined') {
@@ -1783,7 +1807,194 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                         )}
                                       </div>
                                     )}
+                                    {/* v4.6.0 Symmetric Tactical Ops (Ultimatum, Turf Ambush, Convoy Intercept, Field Assassination) */}
+                                    {(onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
+                                      const ultPrev = !warActive ? getSendUltimatumPreview(state, r.id, myActorId) : null;
+                                      const ambPrev = warActive ? getTurfAmbushPreview(state, r.id, myActorId) : null;
+                                      const convPrev = getConvoyInterceptPreview(state, r.id);
+                                      const hitPrev = warActive ? getFieldAssassinationPreview(state, r.id, myActorId) : null;
+                                      return (
+                                        <div
+                                          data-symmetric-war-ops={r.id}
+                                          className="flex flex-wrap gap-1.5 pt-1 border-t border-white/[0.06]"
+                                        >
+                                          {!warActive && ultPrev && onSendUltimatum && (
+                                            <button
+                                              type="button"
+                                              data-war-send-ultimatum={r.id}
+                                              disabled={!ultPrev.eligible}
+                                              title={
+                                                ultPrev.eligible
+                                                  ? isAr
+                                                    ? `${ultPrev.foldLikelihoodAr} • $${ultPrev.demandCash.toLocaleString('en-US')}`
+                                                    : `${ultPrev.foldLikelihoodEn} • $${ultPrev.demandCash.toLocaleString('en-US')}`
+                                                  : isAr
+                                                  ? ultPrev.lockReasonAr
+                                                  : ultPrev.lockReasonEn
+                                              }
+                                              onClick={() => {
+                                                const k = `ult_${r.id}`;
+                                                if (confirmWarKey === k) {
+                                                  setConfirmWarKey(null);
+                                                  onSendUltimatum(r.id);
+                                                } else {
+                                                  setConfirmWarKey(k);
+                                                }
+                                              }}
+                                              className={`flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                                                confirmWarKey === `ult_${r.id}`
+                                                  ? 'bg-amber-500 text-zinc-950 border-amber-300 font-black'
+                                                  : 'bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border-amber-500/40'
+                                              }`}
+                                            >
+                                              {confirmWarKey === `ult_${r.id}`
+                                                ? isAr
+                                                  ? 'تأكيد الإنذار؟'
+                                                  : 'Confirm Ultimatum?'
+                                                : isAr
+                                                ? `إنذار حرب ($${Math.round(ultPrev.demandCash / 1000)}K)`
+                                                : `Ultimatum ($${Math.round(ultPrev.demandCash / 1000)}K)`}
+                                            </button>
+                                          )}
+
+                                          {onInterceptConvoy && (
+                                            <button
+                                              type="button"
+                                              data-war-intercept-convoy={r.id}
+                                              disabled={!convPrev.eligible}
+                                              title={
+                                                convPrev.eligible
+                                                  ? isAr
+                                                    ? `فرصة ${convPrev.winOddsPct}% • غنيمة ~$${convPrev.estSpoils.toLocaleString('en-US')} + بضاعة`
+                                                    : `${convPrev.winOddsPct}% odds • ~$${convPrev.estSpoils.toLocaleString('en-US')} + cargo`
+                                                  : isAr
+                                                  ? convPrev.lockReasonAr
+                                                  : convPrev.lockReasonEn
+                                              }
+                                              onClick={() => {
+                                                const k = `conv_${r.id}`;
+                                                if (confirmWarKey === k) {
+                                                  setConfirmWarKey(null);
+                                                  onInterceptConvoy(r.id);
+                                                } else {
+                                                  setConfirmWarKey(k);
+                                                }
+                                              }}
+                                              className={`flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                                                confirmWarKey === `conv_${r.id}`
+                                                  ? 'bg-sky-500 text-zinc-950 border-sky-300 font-black'
+                                                  : 'bg-sky-600/20 hover:bg-sky-600/35 text-sky-200 border-sky-500/40'
+                                              }`}
+                                            >
+                                              {confirmWarKey === `conv_${r.id}`
+                                                ? isAr
+                                                  ? 'تأكيد اعتراض القافلة؟'
+                                                  : 'Confirm Convoy Hit?'
+                                                : isAr
+                                                ? `اعتراض قافلة (${convPrev.winOddsPct}%)`
+                                                : `Intercept Convoy (${convPrev.winOddsPct}%)`}
+                                            </button>
+                                          )}
+
+                                          {warActive && ambPrev && onSpringTurfAmbush && (
+                                            <button
+                                              type="button"
+                                              data-war-turf-ambush={r.id}
+                                              disabled={!ambPrev.eligible}
+                                              title={
+                                                ambPrev.eligible
+                                                  ? isAr
+                                                    ? `فرصة ${ambPrev.winOddsPct}%${ambPrev.homeTurfBonus ? ' (+20% كمين أرضك)' : ''} • تعطيل 3 أيام`
+                                                    : `${ambPrev.winOddsPct}% odds${ambPrev.homeTurfBonus ? ' (+20% home turf)' : ''} • disrupts 3d`
+                                                  : isAr
+                                                  ? ambPrev.lockReasonAr
+                                                  : ambPrev.lockReasonEn
+                                              }
+                                              onClick={() => {
+                                                const k = `amb_${r.id}`;
+                                                if (confirmWarKey === k) {
+                                                  setConfirmWarKey(null);
+                                                  onSpringTurfAmbush(r.id);
+                                                } else {
+                                                  setConfirmWarKey(k);
+                                                }
+                                              }}
+                                              className={`flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                                                confirmWarKey === `amb_${r.id}`
+                                                  ? 'bg-orange-500 text-zinc-950 border-orange-300 font-black'
+                                                  : 'bg-orange-600/20 hover:bg-orange-600/35 text-orange-200 border-orange-500/40'
+                                              }`}
+                                            >
+                                              {confirmWarKey === `amb_${r.id}`
+                                                ? isAr
+                                                  ? 'تأكيد نصب الكمين؟'
+                                                  : 'Confirm Ambush?'
+                                                : isAr
+                                                ? `كمين إقليمي (${ambPrev.winOddsPct}%)`
+                                                : `Turf Ambush (${ambPrev.winOddsPct}%)`}
+                                            </button>
+                                          )}
+
+                                          {warActive && hitPrev && activeSites.length > 0 && onFieldAssassination && (
+                                            <button
+                                              type="button"
+                                              data-war-field-assassination={r.id}
+                                              disabled={!hitPrev.eligible}
+                                              title={
+                                                hitPrev.eligible
+                                                  ? isAr
+                                                    ? `عقد اغتيال ميداني مباشر ($${hitPrev.opCost.toLocaleString('en-US')}) • فرصة ${hitPrev.winOddsPct}% (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
+                                                    : `Direct Field Assassination ($${hitPrev.opCost.toLocaleString('en-US')}) • ${hitPrev.winOddsPct}% odds (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
+                                                  : isAr
+                                                  ? hitPrev.lockReasonAr
+                                                  : hitPrev.lockReasonEn
+                                              }
+                                              onClick={() => {
+                                                const k = `fhit_${r.id}`;
+                                                if (confirmWarKey === k) {
+                                                  setConfirmWarKey(null);
+                                                  onFieldAssassination(r.id);
+                                                } else {
+                                                  setConfirmWarKey(k);
+                                                }
+                                              }}
+                                              className={`flex-1 min-w-[125px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                                                confirmWarKey === `fhit_${r.id}`
+                                                  ? 'bg-rose-500 text-white border-rose-200 font-black'
+                                                  : 'bg-rose-900/50 hover:bg-rose-800/65 text-rose-100 border-rose-500/55'
+                                              }`}
+                                            >
+                                              {confirmWarKey === `fhit_${r.id}`
+                                                ? isAr
+                                                  ? 'تأكيد الاغتيال الميداني؟'
+                                                  : 'Confirm Field Hit?'
+                                                : isAr
+                                                ? `اغتيال ميداني (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
+                                                : `Field Hit (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`}
+                                            </button>
+                                          )}
+                                        </div>
+                                      );
+                                    })()}
+
                                     <div className="flex flex-wrap gap-1.5">
+                                      {warActive && warMom?.band === 'dominant' && onDemandReparations && (() => {
+                                        const repAmt = getWarReparationsAmount(state, r.id, myActorId);
+                                        if (repAmt <= 0) return null;
+                                        return (
+                                          <button
+                                            type="button"
+                                            data-warfare-reparations={r.id}
+                                            disabled={isBlocked}
+                                            onClick={() => onDemandReparations(r.id)}
+                                            className="flex-1 min-h-[40px] sm:min-h-[34px] px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-30 text-zinc-950 font-black text-[11px] cursor-pointer transition"
+                                          >
+                                            {isAr
+                                              ? `فرض تعويضات (+$${repAmt.toLocaleString('en-US')})`
+                                              : `Reparations (+$${repAmt.toLocaleString('en-US')})`}
+                                          </button>
+                                        );
+                                      })()}
                                       {warActive && onNegotiateTruce && (
                                         <button
                                           type="button"
@@ -2001,12 +2212,22 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 const req = checkDonRequirements(crew, state.day);
                 const city = CITY_MAP[crew.homeCityId];
                 const isSponsoredByMe = crew.sponsorId === myActorId;
+                const aiPatronDon =
+                  crew.sponsorId && !isSponsoredByMe ? synWorld.dons[crew.sponsorId] : undefined;
+                const meetsSponsorNw = playerNetWorth >= SPONSORSHIP_CONFIG.minPatronNetWorth;
                 const canSponsor =
                   !isBlocked &&
                   !layingLow &&
                   !crew.sponsorId &&
                   !atVassalCap &&
+                  meetsSponsorNw &&
                   totalWithChecking >= SPONSORSHIP_CONFIG.sponsorCost;
+                const canPoach =
+                  !isBlocked &&
+                  !layingLow &&
+                  Boolean(aiPatronDon) &&
+                  proxyCdLeft === 0 &&
+                  totalWithChecking >= SPONSORSHIP_CONFIG.poachCost;
                 const rebelDanger =
                   isSponsoredByMe &&
                   (crew.ambition ?? 0) >= SPONSORSHIP_CONFIG.betrayalWarningAmbition &&
@@ -2033,6 +2254,16 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           {isSponsoredByMe && (
                             <span className="text-[10px] font-mono bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 px-1.5 py-0.5 rounded">
                               {isAr ? 'تحت رعايتك' : 'SPONSORED'}
+                            </span>
+                          )}
+                          {aiPatronDon && (
+                            <span
+                              data-crew-ai-patron={aiPatronDon.id}
+                              className="text-[10px] font-mono bg-amber-500/20 border border-amber-400/45 text-amber-200 px-1.5 py-0.5 rounded"
+                            >
+                              {isAr
+                                ? `برعاية: ${aiPatronDon.nameAr}`
+                                : `Patron: ${aiPatronDon.nameEn}`}
                             </span>
                           )}
                           {rebelDanger && (
@@ -2154,12 +2385,112 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             </div>
                           </div>
                         )}
+                        {modeCfg.allowKineticWarfare && onOrderProxyStrike && state.rivals.length > 0 && (() => {
+                          const eligibleTargets = state.rivals.filter((rv) => !isCommissionGraceActive(synWorld.dons[rv.id], state.day));
+                          const chosenTarget =
+                            proxyTargetMap[crew.id] && eligibleTargets.some((rv) => rv.id === proxyTargetMap[crew.id])
+                              ? proxyTargetMap[crew.id]
+                              : eligibleTargets[0]?.id || '';
+                          const canProxy =
+                            !isBlocked &&
+                            !layingLow &&
+                            proxyCdLeft === 0 &&
+                            Boolean(chosenTarget) &&
+                            totalWithChecking >= SPONSORSHIP_CONFIG.proxyStrikeCost;
+                          return (
+                            <div
+                              data-vassal-proxy-box={crew.id}
+                              className="pt-2 border-t border-white/[0.06] space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between text-[10px] font-mono text-rose-300">
+                                <span className="font-bold">
+                                  {isAr ? 'ضربة بالوكالة (0% حرارة عليك)' : 'Proxy Strike (0% Heat on You)'}
+                                </span>
+                                {proxyCdLeft > 0 && (
+                                  <span className="text-amber-300">CD {proxyCdLeft}d</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <select
+                                  aria-label={isAr ? 'هدف الضربة بالوكالة' : 'Proxy strike target'}
+                                  value={chosenTarget}
+                                  onChange={(e) =>
+                                    setProxyTargetMap((prev) => ({ ...prev, [crew.id]: e.target.value }))
+                                  }
+                                  className="flex-1 min-w-0 min-h-[34px] bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-[10.5px] text-zinc-100"
+                                >
+                                  {eligibleTargets.map((rv) => (
+                                    <option key={rv.id} value={rv.id}>
+                                      {isAr ? rv.nameAr : rv.nameEn}
+                                    </option>
+                                  ))}
+                                </select>
+                                <button
+                                  type="button"
+                                  data-vassal-proxy-btn={crew.id}
+                                  disabled={!canProxy}
+                                  onClick={() => onOrderProxyStrike(crew.id, chosenTarget)}
+                                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 disabled:opacity-35 text-rose-100 border border-rose-500/45 font-mono font-bold text-[10.5px] cursor-pointer shrink-0"
+                                >
+                                  {isAr
+                                    ? `هجوم ($${Math.round(SPONSORSHIP_CONFIG.proxyStrikeCost / 1000)}K)`
+                                    : `Strike ($${Math.round(SPONSORSHIP_CONFIG.proxyStrikeCost / 1000)}K)`}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    ) : aiPatronDon ? (
+                      <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                          <span>
+                            {isAr
+                              ? `ولاء للراعي: ${crew.sponsorLoyalty ?? 75}%`
+                              : `Patron Loyalty: ${crew.sponsorLoyalty ?? 75}%`}
+                          </span>
+                          <span>
+                            {isAr
+                              ? `الطموح: ${crew.ambition ?? 20}%`
+                              : `Ambition: ${crew.ambition ?? 20}%`}
+                          </span>
+                        </div>
+                        {onPoachVassal && (
+                          <button
+                            type="button"
+                            data-crew-poach-btn={crew.id}
+                            disabled={!canPoach}
+                            title={
+                              proxyCdLeft > 0
+                                ? isAr
+                                  ? `انتظار ${proxyCdLeft} يوم`
+                                  : `Cooldown ${proxyCdLeft}d`
+                                : isAr
+                                ? 'تحريض التابع للانشقاق عن الدون المنافس (-30 ولاء / +25 طموح)'
+                                : 'Incite vassal breakaway from rival Don (-30 Loy / +25 Amb)'
+                            }
+                            onClick={() => onPoachVassal(crew.id)}
+                            className="w-full min-h-[34px] flex items-center justify-center gap-1.5 bg-amber-600/20 hover:bg-amber-600/35 disabled:opacity-35 text-amber-200 border border-amber-500/40 px-3 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer"
+                          >
+                            <Flame className="w-3.5 h-3.5" />
+                            <span>
+                              {proxyCdLeft > 0
+                                ? isAr
+                                  ? `تحريض على الانشقاق (انتظار ${proxyCdLeft}ي)`
+                                  : `Poach Vassal (CD ${proxyCdLeft}d)`
+                                : isAr
+                                ? `تحريض على الانشقاق ($${SPONSORSHIP_CONFIG.poachCost.toLocaleString('en-US')})`
+                                : `Poach Vassal ($${SPONSORSHIP_CONFIG.poachCost.toLocaleString('en-US')})`}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     ) : (
                       onSponsorCrew && !crew.sponsorId && (
                         <div className="pt-2 border-t border-white/[0.06]">
                           <button
                             type="button"
+                            data-crew-sponsor-btn={crew.id}
                             disabled={!canSponsor}
                             onClick={() => onSponsorCrew(crew.id)}
                             className="w-full min-h-[34px] flex items-center justify-center gap-1.5 bg-emerald-600/20 hover:bg-emerald-600/35 disabled:opacity-35 text-emerald-200 border border-emerald-500/40 px-3 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer"
@@ -2169,6 +2500,10 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                               ? isAr
                                 ? `الحد الأقصى للتابعين (${SPONSORSHIP_CONFIG.maxActiveVassals}/${SPONSORSHIP_CONFIG.maxActiveVassals})`
                                 : `Max Vassals (${SPONSORSHIP_CONFIG.maxActiveVassals}/${SPONSORSHIP_CONFIG.maxActiveVassals})`
+                              : !meetsSponsorNw
+                              ? isAr
+                                ? `يتطلب صافي ثروة $${(SPONSORSHIP_CONFIG.minPatronNetWorth / 1000).toFixed(0)}K`
+                                : `Needs $${(SPONSORSHIP_CONFIG.minPatronNetWorth / 1000).toFixed(0)}K Net Worth`
                               : isAr
                               ? `رعاية وتبنّي ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`
                               : `Sponsor Crew ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`}

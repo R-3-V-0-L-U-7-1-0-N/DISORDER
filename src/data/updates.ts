@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.5.0',
-    date: '2026-12-17',
+    version: 'v4.6.0',
+    date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'المرحلة الأولى من مبدأ التكافؤ الشامل: حرب متكافئة 100% ورعاية العصابات الصاعدة',
+    titleEn: 'Symmetric Parity Phase 1: Full Player-vs-AI Warfare & Vassal Patronage Equality',
+    summaryAr:
+      'تأسيس مبدأ التكافؤ العادل في حروب الكارتيلات والرعاية: أصبح اللاعب يملك كل أداة قتالية يملكها الدونز الـ AI بنفس القواعد والتكلفة — إنذار حرب متبادل، كمين إقليمي عند دخول العدو مدينتك، عقد اغتيال ميداني مباشر موزون بدفاعات المصانع، اعتراض قوافل الدون، فرض تعويضات حرب عند الهيمنة في War Theater 2.0، وحروب خلفية حيّة بين الدونز في Cartel War؛ إلى جانب إلزام الـ AI بدفع نفس $35,000 وسقف تابعيْن عند رعاية العصابات الصاعدة وإظهار شارة الراعي وشرط $80K وإضافة التحريض على الانشقاق (Poach) والضربات بالوكالة (Proxy Strike).',
+    summaryEn:
+      'Establishes true Player-vs-AI symmetry across Cartel Warfare and Rising Crew Patronage: players now command every kinetic tactic AI Dons use under identical rules—Send War Ultimatum, Spring Turf Ambush, balanced Direct Field Assassination, Intercept Don Convoy, Demand War Reparations when Dominant, and live background AI-vs-AI cartel wars—while AI Dons now pay the exact $35K sponsorship fee, obey the 2-vassal cap, face vassal breakaways, and display their Patron badge with covert Poach Vassal & 0-Heat Proxy Strike ops.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'تكتيكات الحرب المتكافئة الـ 5 (warfareOperations.ts + CouncilTab): إرسال إنذار حرب للدون، نصب كمين إقليمي حين يدخل الدون مدينتك (+20% ميزة الأرض)، اغتيال ميداني مباشر موزون بمصانع وحاميات الدون، اعتراض قوافل الدون لنهب الكاش والبضاعة، وفرض تعويضات حرب (+$12K–$120K وحصة سوقية) عند الهيمنة في War Theater 2.0.',
+        en: '5 Symmetric Warfare Tactics: Send War Ultimatum, Spring Turf Ambush (+20% home-turf edge), risk-balanced Field Assassination, Intercept Don Convoy, and Demand War Reparations (+$12K–$120K + turf share) when Dominant.',
+      },
+      {
+        kind: 'feature',
+        ar: 'تكافؤ رعاية العصابات الصاعدة وحروب الوكالة (syndicates.ts + CouncilTab): الدونز الـ AI يدفعون $35,000 فعليًا ويتقيدون بسقف تابعيْن ويواجهون خطر تمرد تابعيهم؛ مع إظهار شارة «برعاية: [اسم الدون]» وشرط $80K NW بوضوح، وإضافة «تحريض على الانشقاق (Poach $20K)» و«ضربة بالوكالة (Proxy Strike $10K • 0% حرارة)».',
+        en: 'Symmetric Patronage & Proxy Warfare: AI Dons now pay $35K, obey the 2-vassal cap, and suffer vassal rebellions; UI exposes AI Patron badges & the $80K NW gate clearly and adds Poach Vassal ($20K) & 0-Heat Proxy Strikes ($10K).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'عالم كارتيلات حي (warfareTick.ts): تفعيل حروب AI-vs-AI حقيقية (بحد أقصى حرب نشطة واحدة من اليوم 12+) داخل طور Cartel War العادي مع حماية الناجين الأخيرين ليبقى حسم اللقب بيد اللاعب.',
+        en: 'Living Cartel War World: Enabled 1 concurrent background AI-vs-AI cartel war in regular Cartel War mode (Day 12+) while preserving final Dons for player Last Don Standing victory.',
+      },
+    ],
+  },
+  {
+    version: 'v4.5.0',
+    date: '2026-12-17',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'غرفة عمليات الحرب الحية (War Theater 2.0) + ختم إصلاح 19 خطأً من اختبارات اللعب الشاملة',
     titleEn: 'Live War Theater 2.0 & Grand 19-Fix QA Playtest Seal',
     summaryAr:

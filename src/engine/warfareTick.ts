@@ -290,9 +290,14 @@ function processBloodFeudRetaliation(
 function processAiVsAiWarfare(
   state: GameState,
   warAgg: number,
-  rngStart: number
+  rngStart: number,
+  opts?: { maxConcurrent?: number; minDay?: number; decScale?: number; preserveFinalTwo?: boolean }
 ): { nextState: GameState; nextPrng: number } {
   const c = WARFARE_CONSTANTS;
+  const maxConcurrent = opts?.maxConcurrent ?? 3;
+  const minDay = opts?.minDay ?? 6;
+  const decScale = opts?.decScale ?? 1.0;
+  const preserveFinalTwo = Boolean(opts?.preserveFinalTwo);
   let cur = state;
   let rng = rngStart;
   const world = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
@@ -306,11 +311,11 @@ function processAiVsAiWarfare(
     (w) => w.expiresDay >= cur.day && w.actorA !== 'player' && w.actorB !== 'player'
   );
 
-  // 1. AI-vs-AI War Declaration (up to 3 concurrent syndicate wars across the atlas)
-  if (aiWars.length < 3 && cur.day >= 6) {
+  // 1. AI-vs-AI War Declaration (up to 3 in Spectator Mode, up to 1 live background feud in regular Cartel War!)
+  if (aiWars.length < maxConcurrent && cur.day >= minDay) {
     const rDec = nextRand(rng);
     rng = rDec.nextState;
-    const decProb = Math.min(0.45, 0.16 * warAgg);
+    const decProb = Math.min(0.45, 0.16 * warAgg * decScale);
     if (rDec.value < decProb) {
       const rA = nextRand(rng);
       rng = rA.nextState;
@@ -386,8 +391,8 @@ function processAiVsAiWarfare(
 
     const defActiveSites = defender.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed);
 
-    // Path A: Defender has 0 active sites -> Attempt Lethal Stronghold Elimination!
-    if (defActiveSites.length === 0) {
+    // Path A: Defender has 0 active sites -> Attempt Lethal Stronghold Elimination (preserve >=2 Dons in regular player Cartel War so player claims Last Don Standing!)
+    if (defActiveSites.length === 0 && (!preserveFinalTwo || Object.keys(liveWorld.dons).length > 2)) {
       const attFp = safeNonNeg(attacker.firepower, 80);
       const guardFp = Math.max(60, Math.round(safeNonNeg(defender.firepower, 80) * 0.72));
       const winOdds = clamp(attFp / Math.max(1, attFp + guardFp * 0.75), 0.25, 0.88);
@@ -631,6 +636,18 @@ export function processDailyWarfareTick(
   const retRes = processBloodFeudRetaliation(cur, actorId, warAgg, rng);
   cur = retRes.nextState;
   rng = retRes.nextPrng;
+
+  // 5. v4.6.0 Living Symmetric Underworld: Allow up to 1 active AI-vs-AI cartel feud in regular Cartel War (Day 12+)
+  if (!cur.activeMafiaAmbush && !cur.gameOver && cur.day >= 12) {
+    const bgAiWar = processAiVsAiWarfare(cur, warAgg, rng, {
+      maxConcurrent: 1,
+      minDay: 12,
+      decScale: 0.45,
+      preserveFinalTwo: true,
+    });
+    cur = bgAiWar.nextState;
+    rng = bgAiWar.nextPrng;
+  }
 
   return { ...cur, prngState: rng };
 }

@@ -16,6 +16,7 @@ import { normalizeSyndicateWorldState } from '../engine/syndicates';
 import { CartelWar, GameState, Lang } from '../engine/types';
 import {
   getWarMomentumStatus,
+  getWarReparationsAmount,
   getWarTruceCost,
   normalizeWarfareState,
   resolveWarActorName,
@@ -30,6 +31,7 @@ interface WarTheaterPanelProps {
   isBlocked?: boolean;
   totalWithChecking?: number;
   onNegotiateTruce?: (rivalId: string) => void;
+  onDemandReparations?: (rivalId: string) => void;
   onFocusDon?: (donId: string) => void;
 }
 
@@ -41,6 +43,7 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
   isBlocked = false,
   totalWithChecking = 0,
   onNegotiateTruce,
+  onDemandReparations,
   onFocusDon,
 }) => {
   const isAr = lang === 'ar';
@@ -104,6 +107,10 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     const events = w.recentEvents || [];
     const expanded = expandedWarId === w.id;
     const truceCost = isPlayerInvolved ? getWarTruceCost(state, rightId, myActorId) : 0;
+    const reparationsAmt =
+      isPlayerInvolved && momentum.band === 'dominant'
+        ? getWarReparationsAmount(state, rightId, myActorId)
+        : 0;
     const aggressorLabel = w.aggressorId === leftId ? leftName : rightName;
 
     const bandClass =
@@ -253,6 +260,22 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
                 className="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-[10px] cursor-pointer"
               >
                 {isAr ? 'بطاقة الخصم' : 'Target Card'}
+              </button>
+            )}
+            {mode === 'player' && isPlayerInvolved && reparationsAmt > 0 && onDemandReparations && (
+              <button
+                type="button"
+                data-war-theater-reparations={rightId}
+                disabled={isBlocked}
+                onClick={() => onDemandReparations(rightId)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-35 text-zinc-950 font-mono font-black text-[10px] cursor-pointer transition"
+              >
+                <Trophy className="w-3 h-3" />
+                <span>
+                  {isAr
+                    ? `فرض تعويضات (+$${reparationsAmt.toLocaleString('en-US')})`
+                    : `Demand Reparations (+$${reparationsAmt.toLocaleString('en-US')})`}
+                </span>
               </button>
             )}
             {mode === 'player' && isPlayerInvolved && onNegotiateTruce && (

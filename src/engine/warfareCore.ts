@@ -159,6 +159,8 @@ export function createInitialWarfareState(): CartelWarfareState {
     sanctionedUntilDay: 0,
     eliminatedCount: 0,
     warHistory: [],
+    ultimatumCooldownUntil: 1,
+    proxyStrikeCooldownUntil: 1,
   };
 }
 
@@ -247,6 +249,8 @@ export function normalizeWarfareState(
     sanctionedUntilDay: Math.max(0, num(raw.sanctionedUntilDay, 0)),
     eliminatedCount: Math.max(0, num(raw.eliminatedCount, 0)),
     warHistory,
+    ultimatumCooldownUntil: Math.max(1, num(raw.ultimatumCooldownUntil, 1)),
+    proxyStrikeCooldownUntil: Math.max(1, num(raw.proxyStrikeCooldownUntil, 1)),
   };
 }
 
@@ -409,6 +413,33 @@ export function getWarTruceCost(
   );
 }
 
+/**
+ * v4.6.0 Symmetric Peace Terms:
+ * When the player holds Dominant momentum (score >= +45) in an active war, the enemy Don
+ * pays War Reparations to end the war instead of the player paying a Truce!
+ */
+export function getWarReparationsAmount(
+  state: GameState,
+  rivalId: string,
+  actorId: string = 'player'
+): number {
+  const wf = normalizeWarfareState(state.warfare);
+  const activeWar = wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === rivalId) ||
+        (w.actorA === rivalId && w.actorB === actorId))
+  );
+  if (!activeWar) return 0;
+  const mom = getWarMomentumStatus(activeWar, actorId);
+  if (mom.band !== 'dominant') return 0;
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[rivalId];
+  const rival = state.rivals.find((r) => r.id === rivalId);
+  const pool = safeNonNeg(don?.cash ?? rival?.netWorth);
+  return clamp(Math.round((pool * 0.25) / 100) * 100, 12_000, 120_000);
+}
+
 /** Resolves display names for an actor ID (player or AI Don / Fallen Syndicate). */
 export function resolveWarActorName(
   state: GameState,
@@ -466,6 +497,10 @@ export function archiveResolvedWar(
   if (outcome === 'truce') {
     summaryAr = `انتهت بهدنة سلام بين ${nA.ar} و${nB.ar} (قتلى ${casA} مقابل ${casB} • مصانع محروقة ${burnA} مقابل ${burnB}).`;
     summaryEn = `Settled via Truce between ${nA.en} & ${nB.en} (KIA ${casA} vs ${casB} • Sites burned ${burnA} vs ${burnB}).`;
+  } else if (outcome === 'reparations') {
+    const winName = winnerId === war.actorA ? nA : winnerId === war.actorB ? nB : nA;
+    summaryAr = `انتهت بفرض تعويضات حرب لصالح ${winName.ar} (قتلى ${casA} مقابل ${casB} • مصانع محروقة ${burnA} مقابل ${burnB}).`;
+    summaryEn = `Concluded with War Reparations paid to ${winName.en} (KIA ${casA} vs ${casB} • Sites burned ${burnA} vs ${burnB}).`;
   } else if (outcome === 'elimination') {
     const winName = winnerId === war.actorA ? nA : winnerId === war.actorB ? nB : nA;
     summaryAr = `انتهت بتصفية كاملة! حسمها ${winName.ar} (قتلى ${casA} مقابل ${casB}).`;

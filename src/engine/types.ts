@@ -619,8 +619,11 @@ export type WarClashKind =
   | 'burn'
   | 'ambush'
   | 'stronghold'
+  | 'convoy'
+  | 'proxy'
   | 'tribute'
   | 'truce'
+  | 'reparations'
   | 'elimination';
 
 export interface WarClashEvent {
@@ -642,6 +645,7 @@ export type WarArchiveOutcome =
   | 'victory_b'
   | 'stalemate'
   | 'truce'
+  | 'reparations'
   | 'elimination';
 
 export interface WarArchiveEntry {
@@ -723,8 +727,12 @@ export interface CartelWarfareState {
   sanctionedUntilDay: number;
   /** Total syndicates eliminated during this run */
   eliminatedCount: number;
-  /** Archive of concluded wars (truce, expiry, or elimination) */
+  /** Archive of concluded wars (truce, reparations, expiry, or elimination) */
   warHistory?: WarArchiveEntry[];
+  /** v4.6.0 Symmetric Warfare: Cooldown day for sending player War Ultimatums (10d) */
+  ultimatumCooldownUntil?: number;
+  /** v4.6.0 Symmetric Patronage: Cooldown day for Vassal Proxy Strikes & Poaching */
+  proxyStrikeCooldownUntil?: number;
 }
 
 export interface SyndicateWorldState {

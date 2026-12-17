@@ -18,6 +18,7 @@ export {
   getActivePlayerWars,
   getHostileWarDonsInCity,
   getWarMomentumStatus,
+  getWarReparationsAmount,
   getWarTruceCost,
   hasValidCasusBelli,
   isAtWar,
@@ -31,13 +32,27 @@ export type { WarMomentumBand, WarMomentumInfo } from './warfareCore';
 
 export {
   demandSyndicateCapitulation,
+  demandWarReparations,
+  executeFieldAssassination,
   executeStrongholdElimination,
+  getConvoyInterceptPreview,
+  getFieldAssassinationPreview,
+  getSendUltimatumPreview,
   getStrongholdStrikePreview,
+  getTurfAmbushPreview,
+  interceptDonConvoy,
   negotiateWarTruce,
+  orderVassalProxyStrike,
   raidRivalFacility,
   respondToUltimatum,
+  sendWarUltimatumToDon,
+  springTurfAmbushOnDon,
 } from './warfareOperations';
-export type { StrongholdStrikePreview } from './warfareOperations';
+export type {
+  SendUltimatumPreview,
+  StrongholdStrikePreview,
+  TacticalStrikePreview,
+} from './warfareOperations';
 
 export {
   MAFIA_AMBUSH_CONSTANTS,

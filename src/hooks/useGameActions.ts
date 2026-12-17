@@ -69,6 +69,7 @@ import {
 import { setCityCartelPolicy } from '../engine/monopoly';
 import { SandboxAction, applySandboxAction } from '../engine/sandbox';
 import {
+  poachRivalVassal,
   setVassalTributeRate,
   sponsorRisingCrew,
   voteOnMembershipPetition,
@@ -136,11 +137,17 @@ import {
 } from '../engine/wanted';
 import {
   demandSyndicateCapitulation,
+  demandWarReparations,
+  executeFieldAssassination,
   executeStrongholdElimination,
+  interceptDonConvoy,
   negotiateWarTruce,
+  orderVassalProxyStrike,
   raidRivalFacility,
   resolveMafiaAmbushChoice,
   respondToUltimatum,
+  sendWarUltimatumToDon,
+  springTurfAmbushOnDon,
 } from '../engine/warfare';
 import { SFX } from '../utils/sound';
 import { MpRoomState } from './useMultiplayer';
@@ -772,6 +779,34 @@ export function useGameActions({
         SFX.pager();
         if (isOnline) emitMp('warfare_respond_ultimatum', { choice });
         else applyLocalWithBankruptcy((s) => respondToUltimatum(s, choice, 'player'));
+      },
+      onSendUltimatum: (targetRivalId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => sendWarUltimatumToDon(s, targetRivalId, 'player'));
+      },
+      onSpringTurfAmbush: (targetRivalId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => springTurfAmbushOnDon(s, targetRivalId, 'player'));
+      },
+      onFieldAssassination: (targetRivalId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => executeFieldAssassination(s, targetRivalId, 'player'));
+      },
+      onInterceptConvoy: (targetRivalId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => interceptDonConvoy(s, targetRivalId, 'player'));
+      },
+      onDemandReparations: (rivalId: string) => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => demandWarReparations(s, rivalId, 'player'));
+      },
+      onPoachVassal: (crewId: string) => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => poachRivalVassal(s, crewId, 'player'));
+      },
+      onOrderProxyStrike: (vassalId: string, targetDonId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => orderVassalProxyStrike(s, vassalId, targetDonId, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]
