@@ -84,6 +84,8 @@ interface Props {
   onOpenTutorial?: () => void;
   uiTheme?: UiTheme;
   onToggleTheme?: () => void;
+  holdInspectEnabled?: boolean;
+  onToggleHoldInspect?: () => void;
   onToggleLang: () => void;
   onOpenCodex: () => void;
   onOpenUpdates?: () => void;
@@ -142,6 +144,8 @@ export const TopBar: React.FC<Props> = React.memo(({
   onOpenTutorial,
   uiTheme = 'classic',
   onToggleTheme,
+  holdInspectEnabled = true,
+  onToggleHoldInspect,
   onToggleLang,
   onOpenCodex,
   onOpenUpdates,
@@ -1446,6 +1450,29 @@ export const TopBar: React.FC<Props> = React.memo(({
                   </>
                 )}
 
+                {onToggleHoldInspect && (
+                  <button
+                    type="button"
+                    data-hold-inspect-toggle="desktop"
+                    onClick={onToggleHoldInspect}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
+                      holdInspectEnabled
+                        ? 'bg-emerald-950/40 hover:bg-emerald-900/45 text-emerald-200 border-emerald-500/45'
+                        : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                      <span>
+                        {isAr ? 'الاستعلام بالضغط المطوّل' : 'Hold-to-Inspect Help'}
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-mono opacity-85">
+                      {holdInspectEnabled ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                )}
+
                 {onOpenUpdates && (
                   <button
                     type="button"
@@ -2282,6 +2309,26 @@ export const TopBar: React.FC<Props> = React.memo(({
                   <Globe className="w-4 h-4" />
                   {isAr ? 'Switch to English' : 'التبديل للعربية'}
                 </button>
+
+                {onToggleHoldInspect && (
+                  <button
+                    type="button"
+                    data-hold-inspect-toggle="mobile"
+                    onClick={onToggleHoldInspect}
+                    className={`col-span-2 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border font-bold cursor-pointer ${
+                      holdInspectEnabled
+                        ? 'bg-emerald-950/50 text-emerald-200 border-emerald-500/45'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                    }`}
+                  >
+                    <BookOpen className="w-4 h-4 text-amber-400" />
+                    <span>
+                      {isAr
+                        ? `الاستعلام بالضغط المطوّل: ${holdInspectEnabled ? 'مفعّل' : 'متوقف'}`
+                        : `Hold-to-Inspect Help: ${holdInspectEnabled ? 'ON' : 'OFF'}`}
+                    </span>
+                  </button>
+                )}
 
                 {!isOnline && onToggleSandbox && !sandboxEnabled && (
                   <button

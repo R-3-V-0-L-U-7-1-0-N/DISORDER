@@ -39,6 +39,7 @@ import {
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
+import { DIPLOMACY_CONFIG } from './warfareDiplomacy';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
@@ -334,6 +335,34 @@ function applyEnemyDonDamage(
     ...state,
     rivals: nextRivals,
     syndicateWorld: { ...world, dons: nextDons },
+  };
+}
+
+function grantCounterHitIntelWindow(state: GameState, ambush: MafiaAmbushEncounter): GameState {
+  if (ambush.kind !== 'assassination_hit') return state;
+  const wf = normalizeWarfareState(state.warfare);
+  const prevRec = wf.donIntel?.[ambush.attackerId];
+  const reconUntil = Math.max(prevRec?.reconUntilDay ?? 0, state.day + 4);
+  const counterUntil = state.day + DIPLOMACY_CONFIG.counterHitWindowDays;
+  return {
+    ...state,
+    warfare: {
+      ...wf,
+      donIntel: {
+        ...(wf.donIntel || {}),
+        [ambush.attackerId]: {
+          donId: ambush.attackerId,
+          reconUntilDay: reconUntil,
+          moleUntilDay: prevRec?.moleUntilDay ?? 0,
+          ...(prevRec?.moleCodenameAr ? { moleCodenameAr: prevRec.moleCodenameAr } : {}),
+          ...(prevRec?.moleCodenameEn ? { moleCodenameEn: prevRec.moleCodenameEn } : {}),
+        },
+      },
+      counterHitUntil: {
+        ...(wf.counterHitUntil || {}),
+        [ambush.attackerId]: counterUntil,
+      },
+    },
   };
 }
 
@@ -636,6 +665,7 @@ export function resolveMafiaAmbushChoice(
         }),
       };
       next = applyEnemyDonDamage(next, ambush.attackerId, 0, cashLost, true);
+      next = grantCounterHitIntelWindow(next, ambush);
       next = recordLedger(
         next,
         {
@@ -847,6 +877,7 @@ export function resolveMafiaAmbushChoice(
       }),
     };
     winState = applyEnemyDonDamage(winState, ambush.attackerId, fpLossFrac, -spoils, true);
+    winState = grantCounterHitIntelWindow(winState, ambush);
     winState = addWantedPoints(winState, Math.round(mc.winWpGain * diff.wantedGainMult), {
       identifyOnAdd: false,
       frontCoverApplies: true,

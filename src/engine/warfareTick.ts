@@ -22,6 +22,12 @@ import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndica
 import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
 import { processWarDepthDailyTick } from './warfareDepth';
 import {
+  areBloodAllies,
+  buildFullDonRelationsMatrix,
+  getAiAssassinationContractCost,
+  shiftDonPairRelation,
+} from './warfareDiplomacy';
+import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   appendWarLog,
@@ -232,15 +238,24 @@ function processBloodFeudRetaliation(
     const donOutgunsPlayer =
       safeNonNeg(enemyDon.firepower) >= Math.max(150, playerFp * 1.25);
 
+    const warAgeDays = Math.max(0, state.day - safeNonNegInt(war.startedDay, state.day));
+    const aiAssassCost = getAiAssassinationContractCost(state, enemyDon, actorId);
+    const aiEscalated = warAgeDays >= 5 || inHostileTurf || enemyDon.relation <= -70;
+    const aiCanFundHit = safeNonNeg(enemyDon.cash) >= aiAssassCost + 5_000;
+
     let kind: MafiaAmbushKind;
     let targetAsset: ProductionAsset | undefined = activePlayerAssets[0];
+    let aiPaidHitCost = 0;
     if (
-      (!hasActiveFacilities && donOutgunsPlayer) ||
-      (inHostileTurf && donOutgunsPlayer && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) ||
-      (playerFp === 0 && state.day >= 10)
+      aiEscalated &&
+      aiCanFundHit &&
+      ((!hasActiveFacilities && donOutgunsPlayer) ||
+        (inHostileTurf && donOutgunsPlayer && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) ||
+        (playerFp === 0 && state.day >= 12))
     ) {
       kind = 'assassination_hit';
       targetAsset = undefined;
+      aiPaidHitCost = aiAssassCost;
     } else if (hasActiveFacilities && (!inHostileTurf || rStrike.value < effectiveRetalChance * 0.55)) {
       kind = 'facility_siege';
     } else if (hasLocalStashGoods) {
@@ -283,8 +298,33 @@ function processBloodFeudRetaliation(
       actorId,
     });
 
+    const stateAfterAiSpend: GameState =
+      aiPaidHitCost > 0
+        ? {
+            ...state,
+            rivals: state.rivals.map((rv) =>
+              rv.id === enemyId
+                ? { ...rv, netWorth: Math.max(2_000, safeNonNeg(rv.netWorth) - aiPaidHitCost) }
+                : rv
+            ),
+            syndicateWorld: {
+              ...curWorld,
+              dons: {
+                ...curWorld.dons,
+                [enemyId]: {
+                  ...enemyDon,
+                  cash: Math.max(2_000, safeNonNeg(enemyDon.cash) - aiPaidHitCost),
+                  netWorth: Math.max(2_000, safeNonNeg(enemyDon.netWorth) - aiPaidHitCost),
+                  heat: Math.min(100, safeNonNeg(enemyDon.heat) + 20),
+                  wantedPoints: Math.min(2500, safeNonNeg(enemyDon.wantedPoints) + 120),
+                },
+              },
+            },
+          }
+        : state;
+
     const nextState = appendWarLog(
-      { ...state, activeMafiaAmbush: encounter },
+      { ...stateAfterAiSpend, activeMafiaAmbush: encounter },
       'danger',
       kind === 'assassination_hit'
         ? `إنذار تصفية! فرقة اغتيال ${enemyDon.nameAr} تستهدف حياتك الآن!`
@@ -340,14 +380,23 @@ function processAiVsAiWarfare(
       rng = rB.nextState;
       const ranked = [...aliveDons].sort((a, b) => safeNonNeg(b.firepower) - safeNonNeg(a.firepower));
       const aggressor = ranked[Math.floor(rA.value * Math.min(4, ranked.length))];
-      const targets = aliveDons.filter(
-        (d) =>
-          d.id !== aggressor.id &&
-          !isCommissionGraceActive(d, cur.day) &&
-          !isAtWar(wf, aggressor.id, d.id, cur.day)
-      );
+      const relMatrix = buildFullDonRelationsMatrix(cur);
+      const targets = aliveDons
+        .filter(
+          (d) =>
+            d.id !== aggressor.id &&
+            !isCommissionGraceActive(d, cur.day) &&
+            !isAtWar(wf, aggressor.id, d.id, cur.day) &&
+            !areBloodAllies(wf, aggressor.id, d.id)
+        )
+        .sort(
+          (a, b) =>
+            (relMatrix[aggressor.id]?.[a.id] ?? 0) - (relMatrix[aggressor.id]?.[b.id] ?? 0)
+        );
       if (aggressor && targets.length > 0) {
-        const defender = targets[Math.floor(rB.value * targets.length)];
+        const pickPool = Math.min(2, targets.length);
+        const defender = targets[Math.floor(rB.value * pickPool)];
+        const updatedMatrix = shiftDonPairRelation(relMatrix, aggressor.id, defender.id, -45);
         const newWar = {
           id: `aiwar-${aggressor.id}-${defender.id}-${cur.day}`,
           actorA: aggressor.id,
@@ -367,7 +416,7 @@ function processAiVsAiWarfare(
           recentEvents: [],
           lastStrikeDay: cur.day,
         };
-        wf = { ...wf, activeWars: [...wf.activeWars, newWar] };
+        wf = { ...wf, donRelations: updatedMatrix, activeWars: [...wf.activeWars, newWar] };
         cur = appendWarLog(
           { ...cur, warfare: wf },
           'danger',

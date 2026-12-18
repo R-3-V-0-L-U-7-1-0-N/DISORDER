@@ -16,6 +16,8 @@ import { purgeActorFromMarketControl } from './monopoly';
 import { normalizeSyndicateWorldState } from './syndicates';
 import {
   ActiveWarIndemnity,
+  BloodAlliance,
+  CallToArmsRequest,
   CartelWar,
   CartelWarfareState,
   CasusBelliRecord,
@@ -172,6 +174,12 @@ export function createInitialWarfareState(): CartelWarfareState {
     nonAggressionPacts: [],
     pendingPeaceOffer: null,
     cityWarzone: {},
+    donRelations: {},
+    bloodAlliances: [],
+    pendingCallToArms: null,
+    oathbreakerUntilDay: 0,
+    assassinationCooldownUntil: 1,
+    counterHitUntil: {},
   };
 }
 
@@ -335,6 +343,60 @@ export function normalizeWarfareState(
             Object.entries(raw.cityWarzone as Record<string, unknown>)
               .filter(([cid]) => Boolean(CITY_MAP[cid]))
               .map(([cid, v]) => [cid, clamp(num(v, 0), 0, 100)])
+              .filter(([, v]) => (v as number) > 0)
+          )
+        : {},
+    donRelations:
+      raw.donRelations && typeof raw.donRelations === 'object'
+        ? Object.fromEntries(
+            Object.entries(raw.donRelations as Record<string, Record<string, unknown>>)
+              .filter(([k, row]) => Boolean(k) && row && typeof row === 'object')
+              .map(([k, row]) => [
+                k,
+                Object.fromEntries(
+                  Object.entries(row)
+                    .filter(([k2]) => Boolean(k2) && k2 !== k)
+                    .map(([k2, v]) => [k2, clamp(Math.round(num(v, 0)), -100, 100)])
+                ),
+              ])
+          )
+        : {},
+    bloodAlliances: Array.isArray(raw.bloodAlliances)
+      ? (raw.bloodAlliances as BloodAlliance[])
+          .filter((a) => a && typeof a.actorA === 'string' && typeof a.actorB === 'string' && a.actorA !== a.actorB)
+          .map((a) => ({
+            id: typeof a.id === 'string' && a.id ? a.id : `ally-${a.actorA}-${a.actorB}`,
+            actorA: a.actorA,
+            actorB: a.actorB,
+            formedDay: Math.max(1, num(a.formedDay, 1)),
+          }))
+          .slice(0, 20)
+      : [],
+    pendingCallToArms:
+      raw.pendingCallToArms &&
+      typeof raw.pendingCallToArms.id === 'string' &&
+      typeof raw.pendingCallToArms.allyId === 'string' &&
+      typeof raw.pendingCallToArms.targetEnemyId === 'string'
+        ? ({
+            id: raw.pendingCallToArms.id,
+            allyId: raw.pendingCallToArms.allyId,
+            allyNameAr: raw.pendingCallToArms.allyNameAr || raw.pendingCallToArms.allyId,
+            allyNameEn: raw.pendingCallToArms.allyNameEn || raw.pendingCallToArms.allyId,
+            targetEnemyId: raw.pendingCallToArms.targetEnemyId,
+            targetNameAr: raw.pendingCallToArms.targetNameAr || raw.pendingCallToArms.targetEnemyId,
+            targetNameEn: raw.pendingCallToArms.targetNameEn || raw.pendingCallToArms.targetEnemyId,
+            issuedDay: Math.max(1, num(raw.pendingCallToArms.issuedDay, 1)),
+            expiresDay: Math.max(1, num(raw.pendingCallToArms.expiresDay, 3)),
+          } as CallToArmsRequest)
+        : null,
+    oathbreakerUntilDay: Math.max(0, num(raw.oathbreakerUntilDay, 0)),
+    assassinationCooldownUntil: Math.max(1, num(raw.assassinationCooldownUntil, 1)),
+    counterHitUntil:
+      raw.counterHitUntil && typeof raw.counterHitUntil === 'object'
+        ? Object.fromEntries(
+            Object.entries(raw.counterHitUntil as Record<string, unknown>)
+              .filter(([k]) => Boolean(k))
+              .map(([k, v]) => [k, Math.max(0, Math.round(num(v, 0)))])
               .filter(([, v]) => (v as number) > 0)
           )
         : {},
@@ -917,6 +979,16 @@ export function eliminateSyndicateDon(
   const nextUlt = wf.pendingUltimatum?.fromRivalId === targetId ? null : wf.pendingUltimatum;
   const nextPeaceOff: RivalPeaceOffer | null =
     wf.pendingPeaceOffer?.fromRivalId === targetId ? null : wf.pendingPeaceOffer ?? null;
+  const nextAlliances = (wf.bloodAlliances || []).filter(
+    (a) => a.actorA !== targetId && a.actorB !== targetId
+  );
+  const nextCta: CallToArmsRequest | null =
+    wf.pendingCallToArms &&
+    (wf.pendingCallToArms.allyId === targetId || wf.pendingCallToArms.targetEnemyId === targetId)
+      ? null
+      : wf.pendingCallToArms ?? null;
+  const nextCounterHit = { ...(wf.counterHitUntil || {}) };
+  delete nextCounterHit[targetId];
 
   let nextCouncil = state.council;
   if (state.council.godfatherId === targetId) {
@@ -970,6 +1042,9 @@ export function eliminateSyndicateDon(
       grievances: nextGrievances,
       pendingUltimatum: nextUlt,
       pendingPeaceOffer: nextPeaceOff,
+      bloodAlliances: nextAlliances,
+      pendingCallToArms: nextCta,
+      counterHitUntil: nextCounterHit,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
       playerEliminatedCount:
         safeNonNegInt(wf.playerEliminatedCount) + (isPlayerKill ? 1 : 0),

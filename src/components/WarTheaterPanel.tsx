@@ -35,6 +35,7 @@ interface WarTheaterPanelProps {
   onSetWarStance?: (warId: string, stance: WarStance) => void;
   onOpenPeaceTreaty?: (rivalId: string) => void;
   onRespondPeaceOffer?: (choice: 'accept' | 'reject') => void;
+  onRespondCallToArms?: (choice: 'accept' | 'decline') => void;
   onFocusDon?: (donId: string) => void;
 }
 
@@ -50,6 +51,7 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
   onSetWarStance,
   onOpenPeaceTreaty,
   onRespondPeaceOffer,
+  onRespondCallToArms,
   onFocusDon,
 }) => {
   const isAr = lang === 'ar';
@@ -73,6 +75,10 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     mode === 'player' && warfare.pendingPeaceOffer && warfare.pendingPeaceOffer.expiresDay >= state.day
       ? warfare.pendingPeaceOffer
       : null;
+  const pendingCta =
+    mode === 'player' && warfare.pendingCallToArms && warfare.pendingCallToArms.expiresDay >= state.day
+      ? warfare.pendingCallToArms
+      : null;
   const activeIndemnities = (warfare.indemnities || []).filter((x) => x.expiresDay >= state.day);
   const activeNaps = (warfare.nonAggressionPacts || []).filter(
     (p) => p.expiresDay >= state.day && (mode === 'spectator' || p.actorA === myActorId || p.actorB === myActorId)
@@ -87,6 +93,7 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     liveWars.length === 0 &&
     warHistory.length === 0 &&
     !pendingPeaceOffer &&
+    !pendingCta &&
     activeIndemnities.length === 0 &&
     activeNaps.length === 0 &&
     hotWarzones.length === 0
@@ -451,6 +458,49 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
           )}
         </div>
       </div>
+
+      {pendingCta && onRespondCallToArms && (
+        <div
+          data-war-call-to-arms={pendingCta.allyId}
+          className="rounded-xl bg-amber-950/40 border border-amber-400/60 p-3 flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="font-black text-xs text-amber-200 flex items-center gap-1.5">
+              <Swords className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>
+                {isAr
+                  ? `نداء دم (Call to Arms) من حليفك ${pendingCta.allyNameAr} ضد ${pendingCta.targetNameAr}!`
+                  : `Blood Alliance Call to Arms! ${pendingCta.allyNameEn} calls you vs ${pendingCta.targetNameEn}!`}
+              </span>
+            </div>
+            <p className="text-[11px] text-amber-100/80">
+              {isAr
+                ? `المهلة حتى اليوم ${pendingCta.expiresDay} — الوفاء يمنحك +65 شرف و+20 علاقة؛ الرفض يفسخ التحالف ويوسمك بالغادر 20 يومًا.`
+                : `Deadline Day ${pendingCta.expiresDay} — Honoring grants +65 Honor & +20 rel; declining breaks alliance & marks Oathbreaker (20d).`}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-cta-accept="true"
+              disabled={isBlocked}
+              onClick={() => onRespondCallToArms('accept')}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-35 text-zinc-950 font-black text-[11px] cursor-pointer transition"
+            >
+              {isAr ? 'الوفاء بالتحالف (+65 شرف)' : 'Honor Alliance (+65 Honor)'}
+            </button>
+            <button
+              type="button"
+              data-cta-decline="true"
+              disabled={isBlocked}
+              onClick={() => onRespondCallToArms('decline')}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 disabled:opacity-35 text-rose-200 border border-rose-500/45 font-bold text-[11px] cursor-pointer transition"
+            >
+              {isAr ? 'تخلّي (غادر)' : 'Abandon (Oathbreaker)'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {pendingPeaceOffer && onRespondPeaceOffer && (
         <div

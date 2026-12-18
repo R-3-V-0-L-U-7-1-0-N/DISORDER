@@ -27,6 +27,7 @@ import { CITIES, CITY_MAP } from '../data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { normalizeGangState } from '../data/upgrades';
 import {
+  AssassinationMode,
   AutoVoteMode,
   CommodityCategory,
   CustomUltimatumPayload,
@@ -58,11 +59,19 @@ import { safeNonNeg } from '../engine/mathGuards';
 import {
   SYMMETRIC_POLITICS_CONFIG,
   WARFARE_CONSTANTS,
-  WARFARE_DEPTH_CONFIG,
+  areBloodAllies,
   canRaidFacilityLocally,
+  getActorAllies,
+  getBloodAlliancePreview,
+  getCartelMoleCost,
+  getCommonEnemies,
   getConvoyInterceptPreview,
+  getDonEnemies,
   getDonIntelProfile,
+  getDonReconCost,
   getFieldAssassinationPreview,
+  getJointWarPactCost,
+  getPoliceLeakCost,
   getSendUltimatumPreview,
   getStrongholdStrikePreview,
   getTurfAmbushPreview,
@@ -74,7 +83,7 @@ import {
   isCommissionSanctioned,
   normalizeWarfareState,
 } from '../engine/warfare';
-import { INCITE_COUP_CONFIG, getEffectiveGodfatherDecreeCost } from '../engine/council';
+import { INCITE_COUP_CONFIG, getEffectiveGodfatherDecreeCost, getInciteCoupCost } from '../engine/council';
 import { getEffectiveLobbyCost } from '../engine/reputation';
 import {
   checkDonRequirements,
@@ -117,7 +126,7 @@ interface Props {
   onRespondUltimatum?: (choice: 'pay' | 'defy') => void;
   onSendUltimatum?: (targetRivalId: string) => void;
   onSpringTurfAmbush?: (targetRivalId: string) => void;
-  onFieldAssassination?: (targetRivalId: string) => void;
+  onFieldAssassination?: (targetRivalId: string, mode?: AssassinationMode) => void;
   onInterceptConvoy?: (targetRivalId: string) => void;
   onDemandReparations?: (rivalId: string) => void;
   onPoachVassal?: (crewId: string) => void;
@@ -132,6 +141,10 @@ interface Props {
   onAnonymousPoliceLeak?: (targetRivalId: string) => void;
   onProposeJointWarPact?: (allyDonId: string, targetDonId: string) => void;
   onRespondPeaceOffer?: (choice: 'accept' | 'reject') => void;
+  onForgeBloodAlliance?: (targetDonId: string) => void;
+  onBreakBloodAlliance?: (allyDonId: string) => void;
+  onCallAllyToArms?: (allyDonId: string, targetEnemyId: string) => void;
+  onRespondCallToArms?: (choice: 'accept' | 'decline') => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -175,6 +188,10 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onAnonymousPoliceLeak,
   onProposeJointWarPact,
   onRespondPeaceOffer,
+  onForgeBloodAlliance,
+  onBreakBloodAlliance,
+  onCallAllyToArms,
+  onRespondCallToArms,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -759,11 +776,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
               const eligibleSupport =
                 councilLegit <= INCITE_COUP_CONFIG.maxLegitimacyToIncite ||
                 friendlyCount >= INCITE_COUP_CONFIG.minFriendlySupport;
+              const coupCost = getInciteCoupCost(state);
               const canIncite =
                 !isBlocked &&
                 !layingLow &&
                 eligibleSupport &&
-                totalWithChecking >= INCITE_COUP_CONFIG.cost;
+                totalWithChecking >= coupCost;
               return (
                 <div className="pt-2 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-amber-200/85">
@@ -788,8 +806,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     <Gavel className="w-3.5 h-3.5" />
                     <span>
                       {isAr
-                        ? `تحريض على انقلاب ($${(INCITE_COUP_CONFIG.cost / 1000).toFixed(0)}K)`
-                        : `Incite Coup ($${(INCITE_COUP_CONFIG.cost / 1000).toFixed(0)}K)`}
+                        ? `تحريض على انقلاب ($${Math.round(coupCost / 1000)}K)`
+                        : `Incite Coup ($${Math.round(coupCost / 1000)}K)`}
                     </span>
                   </button>
                 </div>
@@ -1238,6 +1256,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           onDemandReparations={onDemandReparations}
           onSetWarStance={onSetWarStance}
           onRespondPeaceOffer={onRespondPeaceOffer}
+          onRespondCallToArms={onRespondCallToArms}
           onOpenPeaceTreaty={
             onExecutePeaceTreaty
               ? (donId) => setDecisionModal({ mode: 'treaty', targetRivalId: donId })
@@ -1479,42 +1498,162 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         {isAr ? donIntel.vulnerabilityAr : donIntel.vulnerabilityEn}
                       </div>
                     )}
-                    {modeCfg.allowKineticWarfare && donIntel.level < 3 && (onRunDonRecon || onPlantCartelMole) && (
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-                        {onRunDonRecon && donIntel.level < 2 && (
-                          <button
-                            type="button"
-                            data-don-recon-btn={donActor.id}
-                            disabled={isBlocked || layingLow || totalWithChecking < WARFARE_DEPTH_CONFIG.reconCost}
-                            onClick={() => onRunDonRecon(donActor.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 disabled:opacity-35 text-sky-200 border border-sky-500/40 font-bold cursor-pointer"
-                          >
-                            <Eye className="w-3 h-3" />
-                            <span>
-                              {isAr
-                                ? `استطلاع ($${Math.round(WARFARE_DEPTH_CONFIG.reconCost / 1000)}K)`
-                                : `Recon ($${Math.round(WARFARE_DEPTH_CONFIG.reconCost / 1000)}K)`}
-                            </span>
-                          </button>
-                        )}
-                        {onPlantCartelMole && (
-                          <button
-                            type="button"
-                            data-don-mole-btn={donActor.id}
-                            disabled={isBlocked || layingLow || totalWithChecking < WARFARE_DEPTH_CONFIG.moleCost}
-                            onClick={() => onPlantCartelMole(donActor.id)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 disabled:opacity-35 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer"
-                          >
-                            <Eye className="w-3 h-3" />
-                            <span>
-                              {isAr
-                                ? `زرع مخبر ($${Math.round(WARFARE_DEPTH_CONFIG.moleCost / 1000)}K • -18% دفاع)`
-                                : `Plant Mole ($${Math.round(WARFARE_DEPTH_CONFIG.moleCost / 1000)}K • -18% Def)`}
-                            </span>
-                          </button>
-                        )}
-                      </div>
-                    )}
+                    {(() => {
+                      const isBloodAlly = areBloodAllies(warfare, myActorId, donActor.id);
+                      const commonFoes = getCommonEnemies(state, donActor.id, myActorId);
+                      const donAlliesIds = getActorAllies(warfare, donActor.id).filter((id) => id !== myActorId);
+                      const donEnemyIds = getDonEnemies(state, donActor.id).slice(0, 2);
+                      const reconCost = getDonReconCost(donActor);
+                      const moleCost = getCartelMoleCost(donActor);
+                      const allyPrev = getBloodAlliancePreview(state, donActor.id, myActorId);
+                      return (
+                        <div className="space-y-1.5">
+                          {(isBloodAlly || commonFoes.length > 0 || donAlliesIds.length > 0 || donEnemyIds.length > 0) && (
+                            <div
+                              data-don-diplomacy-web={donActor.id}
+                              className="flex flex-wrap items-center gap-1 text-[9.5px] font-mono"
+                            >
+                              {isBloodAlly && (
+                                <span
+                                  data-don-blood-ally={donActor.id}
+                                  className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/55 text-emerald-200 font-black"
+                                >
+                                  {isAr ? '🤝 حليف دم' : '🤝 BLOOD ALLY'}
+                                </span>
+                              )}
+                              {!isBloodAlly && commonFoes.length > 0 && (
+                                <span
+                                  data-don-common-enemy={donActor.id}
+                                  className="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold"
+                                >
+                                  {isAr
+                                    ? `عدو مشترك: ${commonFoes[0].nameAr.split(' ')[0]} (-50% تحالف)`
+                                    : `Common Enemy: ${commonFoes[0].nameEn.split(' ')[0]} (-50% Ally)`}
+                                </span>
+                              )}
+                              {donAlliesIds.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-zinc-900 border border-emerald-500/30 text-emerald-300/90">
+                                  {isAr ? 'حلفاؤه: ' : 'Allies: '}
+                                  {donAlliesIds
+                                    .map((id) => {
+                                      const d = synWorld.dons[id];
+                                      return d ? (isAr ? d.nameAr.split(' ')[0] : d.nameEn.split(' ')[0]) : id;
+                                    })
+                                    .join('، ')}
+                                </span>
+                              )}
+                              {donEnemyIds.length > 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-zinc-900 border border-rose-500/30 text-rose-300/90">
+                                  {isAr ? 'خصومه: ' : 'Rivals: '}
+                                  {donEnemyIds
+                                    .map((id) => {
+                                      const d = synWorld.dons[id];
+                                      return d ? (isAr ? d.nameAr.split(' ')[0] : d.nameEn.split(' ')[0]) : id;
+                                    })
+                                    .join('، ')}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {modeCfg.allowKineticWarfare && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                              {donIntel.level < 2 && onRunDonRecon && (
+                                <button
+                                  type="button"
+                                  data-don-recon-btn={donActor.id}
+                                  disabled={isBlocked || layingLow || totalWithChecking < reconCost}
+                                  title={
+                                    totalWithChecking < reconCost
+                                      ? isAr
+                                        ? `تحتاج $${reconCost.toLocaleString('en-US')} (2% من ثروة الدون)`
+                                        : `Need $${reconCost.toLocaleString('en-US')} (2% of Don NW)`
+                                      : isAr
+                                      ? `استطلاع ميداني 6 أيام • -8% دفاع • يفتح الاغتيال عن بُعد`
+                                      : `6d Field Recon • -8% enemy defense • Unlocks Remote Hit`
+                                  }
+                                  onClick={() => onRunDonRecon(donActor.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 disabled:opacity-35 text-sky-200 border border-sky-500/40 font-bold cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>
+                                    {isAr
+                                      ? `استطلاع ($${Math.round(reconCost / 1000)}K)`
+                                      : `Recon ($${Math.round(reconCost / 1000)}K)`}
+                                  </span>
+                                </button>
+                              )}
+                              {donIntel.level < 3 && onPlantCartelMole && (
+                                <button
+                                  type="button"
+                                  data-don-mole-btn={donActor.id}
+                                  disabled={isBlocked || layingLow || totalWithChecking < moleCost}
+                                  title={
+                                    totalWithChecking < moleCost
+                                      ? isAr
+                                        ? `تحتاج $${moleCost.toLocaleString('en-US')} (6% من ثروة الدون)`
+                                        : `Need $${moleCost.toLocaleString('en-US')} (6% of Don NW)`
+                                      : isAr
+                                      ? `مخبر 12 يومًا • -18% دفاع • إنذار كمائن مبكر (-25% قوة كمين العدو)`
+                                      : `12d Cartel Mole • -18% def • Early ambush warning (-25% enemy ambush FP)`
+                                  }
+                                  onClick={() => onPlantCartelMole(donActor.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 disabled:opacity-35 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  <span>
+                                    {isAr
+                                      ? `زرع مخبر ($${Math.round(moleCost / 1000)}K)`
+                                      : `Plant Mole ($${Math.round(moleCost / 1000)}K)`}
+                                  </span>
+                                </button>
+                              )}
+                              {!isBloodAlly && onForgeBloodAlliance && (
+                                <button
+                                  type="button"
+                                  data-war-blood-alliance={donActor.id}
+                                  disabled={!allyPrev.eligible}
+                                  title={
+                                    allyPrev.eligible
+                                      ? isAr
+                                        ? `عقد تحالف دم ($${allyPrev.cost.toLocaleString('en-US')}) — استخبارات Lv.3 ونداء دم مجاني`
+                                        : `Seal Blood Alliance ($${allyPrev.cost.toLocaleString('en-US')}) — Lv.3 Intel & Free Call to Arms`
+                                      : isAr
+                                      ? allyPrev.lockReasonAr
+                                      : allyPrev.lockReasonEn
+                                  }
+                                  onClick={() => onForgeBloodAlliance(donActor.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 disabled:opacity-35 text-amber-200 border border-amber-500/45 font-bold cursor-pointer"
+                                >
+                                  <Handshake className="w-3 h-3" />
+                                  <span>
+                                    {isAr
+                                      ? `تحالف دم ($${Math.round(allyPrev.cost / 1000)}K)`
+                                      : `Blood Ally ($${Math.round(allyPrev.cost / 1000)}K)`}
+                                  </span>
+                                </button>
+                              )}
+                              {isBloodAlly && onBreakBloodAlliance && (
+                                <button
+                                  type="button"
+                                  data-war-break-alliance={donActor.id}
+                                  disabled={isBlocked}
+                                  title={
+                                    isAr
+                                      ? 'فسخ تحالف الدم (-45 علاقة، -100 سمعة، 12ي غادر)'
+                                      : 'Break Blood Alliance (-45 rel, -100 Standing, 12d Oathbreaker)'
+                                  }
+                                  onClick={() => onBreakBloodAlliance(donActor.id)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-zinc-900 hover:bg-rose-950/60 disabled:opacity-35 text-zinc-300 border border-zinc-700 font-bold cursor-pointer"
+                                >
+                                  <span>{isAr ? 'فسخ التحالف' : 'Break Alliance'}</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                     </div>
                     );
                   })()}
@@ -1980,7 +2119,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                       const ultPrev = !warActive ? getSendUltimatumPreview(state, r.id, myActorId) : null;
                                       const ambPrev = warActive ? getTurfAmbushPreview(state, r.id, myActorId) : null;
                                       const convPrev = getConvoyInterceptPreview(state, r.id);
-                                      const hitPrev = warActive ? getFieldAssassinationPreview(state, r.id, myActorId) : null;
+                                      const hitPrev = getFieldAssassinationPreview(state, r.id, myActorId, 'auto');
+                                      const leakCost = getPoliceLeakCost(donActor);
                                       return (
                                         <div
                                           data-symmetric-war-ops={r.id}
@@ -2041,7 +2181,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                 isBlocked ||
                                                 layingLow ||
                                                 proxyCdLeft > 0 ||
-                                                totalWithChecking < SYMMETRIC_POLITICS_CONFIG.policeLeakCost
+                                                totalWithChecking < leakCost
                                               }
                                               title={
                                                 isAr
@@ -2068,12 +2208,16 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                   ? 'تأكيد التسريب (-110 سمعة)؟'
                                                   : 'Confirm Leak (-110 UP)?'
                                                 : isAr
-                                                ? `تسريب للشرطة ($${Math.round(SYMMETRIC_POLITICS_CONFIG.policeLeakCost / 1000)}K)`
-                                                : `Police Leak ($${Math.round(SYMMETRIC_POLITICS_CONFIG.policeLeakCost / 1000)}K)`}
+                                                ? `تسريب للشرطة ($${Math.round(leakCost / 1000)}K)`
+                                                : `Police Leak ($${Math.round(leakCost / 1000)}K)`}
                                             </button>
                                           )}
 
-                                          {onProposeJointWarPact && !warActive && r.relation >= SYMMETRIC_POLITICS_CONFIG.jointWarPactMinRelation && (() => {
+                                          {(onCallAllyToArms || onProposeJointWarPact) && !warActive && (() => {
+                                            const isBloodAlly = areBloodAllies(warfare, myActorId, r.id);
+                                            if (!isBloodAlly && r.relation < SYMMETRIC_POLITICS_CONFIG.jointWarPactMinRelation) {
+                                              return null;
+                                            }
                                             const activeEnemyWar = warfare.activeWars.find(
                                               (w) =>
                                                 w.expiresDay >= state.day &&
@@ -2088,21 +2232,34 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             if (!enemyDon || enemyId === r.id || isAtWar(warfare, r.id, enemyDon.id, state.day)) {
                                               return null;
                                             }
+                                            if (isBloodAlly && onCallAllyToArms) {
+                                              return (
+                                                <button
+                                                  type="button"
+                                                  data-war-call-ally={r.id}
+                                                  disabled={isBlocked || layingLow || areBloodAllies(warfare, r.id, enemyDon.id)}
+                                                  onClick={() => onCallAllyToArms(r.id, enemyDon.id)}
+                                                  className="flex-1 min-w-[130px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border-amber-400/55"
+                                                >
+                                                  {isAr
+                                                    ? `نداء دم ضد ${enemyDon.nameAr.split(' ')[0]} (مجاني)`
+                                                    : `Call Ally vs ${enemyDon.nameEn.split(' ')[0]} (FREE)`}
+                                                </button>
+                                              );
+                                            }
+                                            if (!onProposeJointWarPact) return null;
+                                            const pactCost = getJointWarPactCost(enemyDon);
                                             return (
                                               <button
                                                 type="button"
                                                 data-war-joint-pact={r.id}
-                                                disabled={
-                                                  isBlocked ||
-                                                  layingLow ||
-                                                  totalWithChecking < SYMMETRIC_POLITICS_CONFIG.jointWarPactCost
-                                                }
+                                                disabled={isBlocked || layingLow || totalWithChecking < pactCost}
                                                 onClick={() => onProposeJointWarPact(r.id, enemyDon.id)}
                                                 className="flex-1 min-w-[130px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 border-emerald-500/45"
                                               >
                                                 {isAr
-                                                  ? `حلف حرب ضد ${enemyDon.nameAr.split(' ')[0]} ($15K)`
-                                                  : `Joint War vs ${enemyDon.nameEn.split(' ')[0]} ($15K)`}
+                                                  ? `حلف حرب ضد ${enemyDon.nameAr.split(' ')[0]} ($${Math.round(pactCost / 1000)}K)`
+                                                  : `Joint War vs ${enemyDon.nameEn.split(' ')[0]} ($${Math.round(pactCost / 1000)}K)`}
                                               </button>
                                             );
                                           })()}
@@ -2185,16 +2342,17 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             </button>
                                           )}
 
-                                          {warActive && hitPrev && activeSites.length > 0 && onFieldAssassination && (
+                                          {hitPrev && onFieldAssassination && (
                                             <button
                                               type="button"
                                               data-war-field-assassination={r.id}
+                                              data-assassination-mode={hitPrev.assassinationMode || 'direct'}
                                               disabled={!hitPrev.eligible}
                                               title={
                                                 hitPrev.eligible
                                                   ? isAr
-                                                    ? `عقد اغتيال ميداني مباشر ($${hitPrev.opCost.toLocaleString('en-US')}) • فرصة ${hitPrev.winOddsPct}% (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
-                                                    : `Direct Field Assassination ($${hitPrev.opCost.toLocaleString('en-US')}) • ${hitPrev.winOddsPct}% odds (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
+                                                    ? `${hitPrev.isCounterHit ? 'رد اغتيال (+12% فرصة!)' : hitPrev.assassinationMode === 'remote' ? 'عقد اغتيال عن بُعد (بأي مدينة)' : 'اغتيال ميداني مباشر'} • التكلفة $${hitPrev.opCost.toLocaleString('en-US')} • فرصة ${hitPrev.winOddsPct}% (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
+                                                    : `${hitPrev.isCounterHit ? 'Counter-Hit (+12% bonus!)' : hitPrev.assassinationMode === 'remote' ? 'Remote Hit Contract (Any City)' : 'Direct Field Hit'} • $${hitPrev.opCost.toLocaleString('en-US')} • ${hitPrev.winOddsPct}% odds (${hitPrev.playerFp} vs ${hitPrev.enemyFp} FP)`
                                                   : isAr
                                                   ? hitPrev.lockReasonAr
                                                   : hitPrev.lockReasonEn
@@ -2203,24 +2361,34 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                 const k = `fhit_${r.id}`;
                                                 if (confirmWarKey === k) {
                                                   setConfirmWarKey(null);
-                                                  onFieldAssassination(r.id);
+                                                  onFieldAssassination(r.id, hitPrev.assassinationMode);
                                                 } else {
                                                   setConfirmWarKey(k);
                                                 }
                                               }}
-                                              className={`flex-1 min-w-[125px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                                              className={`flex-1 min-w-[130px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
                                                 confirmWarKey === `fhit_${r.id}`
                                                   ? 'bg-rose-500 text-white border-rose-200 font-black'
+                                                  : hitPrev.isCounterHit
+                                                  ? 'bg-amber-600/35 hover:bg-amber-600/50 text-amber-100 border-amber-400/70'
                                                   : 'bg-rose-900/50 hover:bg-rose-800/65 text-rose-100 border-rose-500/55'
                                               }`}
                                             >
                                               {confirmWarKey === `fhit_${r.id}`
                                                 ? isAr
-                                                  ? 'تأكيد الاغتيال الميداني؟'
-                                                  : 'Confirm Field Hit?'
+                                                  ? 'تأكيد عقد الاغتيال؟'
+                                                  : 'Confirm Hit Contract?'
+                                                : hitPrev.isCounterHit
+                                                ? isAr
+                                                  ? `رد اغتيال (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
+                                                  : `Counter-Hit (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
+                                                : hitPrev.assassinationMode === 'remote'
+                                                ? isAr
+                                                  ? `عقد اغتيال عن بُعد (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
+                                                  : `Remote Hit (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
                                                 : isAr
-                                                ? `اغتيال ميداني (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
-                                                : `Field Hit (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`}
+                                                ? `اغتيال مباشر (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`
+                                                : `Direct Hit (${hitPrev.winOddsPct}% • $${Math.round(hitPrev.opCost / 1000)}K)`}
                                             </button>
                                           )}
                                         </div>

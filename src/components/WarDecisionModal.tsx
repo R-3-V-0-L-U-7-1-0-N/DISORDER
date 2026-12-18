@@ -31,6 +31,9 @@ import {
   getDonIntelProfile,
   getPeaceTreatyPreview,
   getPlannedStrikePreview,
+  getStrikeApproachPrepCost,
+  getTreatyDefaultDailyIndemnity,
+  getUltimatumDailyIndemnity,
   isAtWar,
 } from '../engine/warfare';
 import { ModalShell } from './ui/ModalShell';
@@ -328,9 +331,12 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                   }`}
                 >
                   <div className="font-bold">
-                    {isAr
-                      ? `جزية يومية ($${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily.toLocaleString('en-US')}/ي × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}ي)`
-                      : `Daily Indemnity ($${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily.toLocaleString('en-US')}/d × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}d)`}
+                    {(() => {
+                      const dAmt = getUltimatumDailyIndemnity(don);
+                      return isAr
+                        ? `جزية يومية ($${dAmt.toLocaleString('en-US')}/ي × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}ي)`
+                        : `Daily Indemnity ($${dAmt.toLocaleString('en-US')}/d × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}d)`;
+                    })()}
                   </div>
                   <div className="text-[10px] font-mono opacity-80">
                     {isAr ? 'وزن المطلب: +20' : 'Demand Weight: +20'}
@@ -436,7 +442,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                     { id: 'loot_burn', ar: 'حرق مصنع', en: 'Loot & Burn', reqWar: false },
                     { id: 'convoy', ar: 'اعتراض قافلة', en: 'Convoy Hit', reqWar: false },
                     { id: 'turf_ambush', ar: 'كمين إقليمي', en: 'Turf Ambush', reqWar: true },
-                    { id: 'field_assassination', ar: 'اغتيال ميداني', en: 'Field Hit', reqWar: true },
+                    { id: 'field_assassination', ar: 'اغتيال / عقد', en: 'Assassinate', reqWar: false },
                   ] as const
                 ).map((op) => {
                   const locked = op.reqWar && !atWar;
@@ -489,8 +495,8 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                   [
                     {
                       id: 'surgical',
-                      ar: 'جراحي صامت ($5K)',
-                      en: 'Surgical Silent ($5K)',
+                      ar: `جراحي صامت ($${Math.round(getStrikeApproachPrepCost(don, 'surgical') / 1000)}K)`,
+                      en: `Surgical Silent ($${Math.round(getStrikeApproachPrepCost(don, 'surgical') / 1000)}K)`,
                       descAr: '-45% حرارة و-40% مطلوبية و-30% قتلى • ضعيف ضد T3+ المحصّن',
                       descEn: '-45% Heat, -40% WP & -30% KIA • Weak vs fortified T3+ sites',
                     },
@@ -503,15 +509,15 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                     },
                     {
                       id: 'inside_job',
-                      ar: 'اختراق بالرشوة ($12K–$35K)',
-                      en: 'Inside Job Bribe ($12K–$35K)',
+                      ar: `اختراق بالرشوة ($${Math.round(getStrikeApproachPrepCost(don, 'inside_job') / 1000)}K)`,
+                      en: `Inside Job Bribe ($${Math.round(getStrikeApproachPrepCost(don, 'inside_job') / 1000)}K)`,
                       descAr: 'رشوة الحرس لقصّ دفاع العدو -35% (قاهر الحصون!) • +5% شك مالي',
                       descEn: 'Bribe guards to slash enemy defense -35% (fortress counter!) • +5% Susp',
                     },
                     {
                       id: 'false_flag',
-                      ar: 'علم زائف ($15K)',
-                      en: 'False Flag ($15K)',
+                      ar: `علم زائف ($${Math.round(getStrikeApproachPrepCost(don, 'false_flag') / 1000)}K)`,
+                      en: `False Flag ($${Math.round(getStrikeApproachPrepCost(don, 'false_flag') / 1000)}K)`,
                       descAr: 'تلبيس العملية لدون ثالث وإشعال الحرب بينهما! (مخاطرة انكشاف)',
                       descEn: 'Frame a 3rd Don to spark AI-vs-AI war! (Blowback risk if exposed)',
                     },
@@ -735,19 +741,26 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                 {isAr ? 'بنود المعاهدة الإضافية' : 'Peace Treaty Clauses'}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTreatyIndemnity((v) => (v > 0 ? 0 : 5_000))}
-                  className={`p-2 rounded-xl border text-start cursor-pointer ${
-                    treatyIndemnity > 0
-                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
-                      : 'bg-zinc-950 border-zinc-800 text-zinc-400'
-                  }`}
-                >
-                  <div className="font-bold">
-                    {isAr ? 'جزية حرب يومية ($5K/ي × 10ي)' : 'War Indemnity ($5K/d × 10d)'}
-                  </div>
-                </button>
+                {(() => {
+                  const defaultInd = getTreatyDefaultDailyIndemnity(don);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setTreatyIndemnity((v) => (v > 0 ? 0 : defaultInd))}
+                      className={`p-2 rounded-xl border text-start cursor-pointer ${
+                        treatyIndemnity > 0
+                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                          : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+                      }`}
+                    >
+                      <div className="font-bold">
+                        {isAr
+                          ? `جزية حرب يومية ($${Math.round(defaultInd / 1000)}K/ي × 10ي)`
+                          : `War Indemnity ($${Math.round(defaultInd / 1000)}K/d × 10d)`}
+                      </div>
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => setTreatyTurf((v) => !v)}

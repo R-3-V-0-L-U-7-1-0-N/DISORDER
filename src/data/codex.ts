@@ -954,12 +954,12 @@ export const CODEX_PAGES: CodexPage[] = [
         ],
         callout: {
           kind: 'tip',
-          titleAr: 'قاعدة التكافؤ الذهبية',
-          titleEn: 'The Golden Symmetry Rule',
+          titleAr: 'التكافؤ النسبي، الاغتيال عن بُعد، تحالفات الدم، والاستعلام بالضغط المطوّل',
+          titleEn: 'Ratio Economics, Remote Hits, Blood Alliances & Hold-to-Inspect',
           textAr:
-            'كل سلاح تكتيكي أو سياسي يملكه الدونز الـ AI أصبح بيدك الآن بنفس الشروط، وكل قانون اقتصادي أو أمني تخضع له (تكلفة المصانع، التسليح، الشرعية، الانقلاب، الحرارة، ومداهمات الـ FBI) يخضع له الدونز الـ AI مثلك تمامًا!',
+            'كل عمليات الحرب والدبلوماسية مبنية على نسب مئوية من الثروة لا أسعار ثابتة: يمكنك تنفيذ «اغتيال مباشر» أو «عقد اغتيال عن بُعد» (بشرط الاستطلاع/المخبر Intel Lv.2+) وحتى اغتيال استباقي أو «رد اغتيال (+12%)» بعد نجاتك، بينما يدفع الدون الـ AI نفس التكلفة والحرارة والـ WP عند محاولة اغتيالك! كما يمكنك بناء «تحالفات دم» (سقف 2 حلفاء، بخصم 50% عند وجود عدو مشترك وفق قاعدة «عدو عدوي صديقي») واستدعاء حليفك مجانًا (Call to Arms). واضغط مطوّلًا (نصف ثانية) على أي زر — حتى الأزرار المقفولة — لقراءة شرحه وتكلفته وسبب قفله فورًا!',
           textEn:
-            'Every tactical and political tool AI Dons wield is now yours under identical rules—and every economic, political, and law-enforcement constraint (CapEx, arms, legitimacy coups, Police Heat, and Federal Raids) binds AI Dons just like you!',
+            'All warfare and diplomacy costs now scale strictly by Net Worth ratios (no rigid late-game caps): execute Direct Hits, Remote Hit Contracts (anywhere with Intel Lv.2+), Preemptive Hits, or 5-day Counter-Hits (+12% odds), while AI Dons pay identical proportional fees, Heat & WP to assassinate you! Build up to 2 Blood Alliances (50% discount via Enemy-of-My-Enemy common rivals) with free Call to Arms—and press & hold (450ms) any button, even disabled ones, to inspect its role and lock reason safely!',
         },
       },
     ],

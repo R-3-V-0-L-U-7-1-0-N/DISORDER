@@ -24,6 +24,7 @@ export {
 export {
   INCITE_COUP_CONFIG,
   getEffectiveGodfatherDecreeCost,
+  getInciteCoupCost,
   inciteCommissionCoup,
   issueExpandedCouncilDecree,
   issueGodfatherDecree,

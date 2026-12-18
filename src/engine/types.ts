@@ -637,6 +637,7 @@ export type WarClashKind =
   | 'elimination';
 
 export type WarStance = 'blockade' | 'guerrilla' | 'total_war';
+export type AssassinationMode = 'direct' | 'remote';
 export type StrikeApproach = 'surgical' | 'shock_awe' | 'inside_job' | 'false_flag';
 export type StrikeRoe = 'abort_first_kia' | 'standard' | 'no_witnesses';
 export type TaskForceScale = 'light' | 'balanced' | 'all_in';
@@ -666,6 +667,25 @@ export interface ActiveWarIndemnity {
 export interface NonAggressionPact {
   actorA: string;
   actorB: string;
+  expiresDay: number;
+}
+
+export interface BloodAlliance {
+  id: string;
+  actorA: string;
+  actorB: string;
+  formedDay: number;
+}
+
+export interface CallToArmsRequest {
+  id: string;
+  allyId: string;
+  allyNameAr: string;
+  allyNameEn: string;
+  targetEnemyId: string;
+  targetNameAr: string;
+  targetNameEn: string;
+  issuedDay: number;
   expiresDay: number;
 }
 
@@ -839,6 +859,18 @@ export interface CartelWarfareState {
   pendingPeaceOffer?: RivalPeaceOffer | null;
   /** v4.9.0 City Warzone Escalation heat map (cityId -> 0..100) */
   cityWarzone?: Record<string, number>;
+  /** v5.1.0 Bilateral Don-to-Don relations matrix (-100..+100) */
+  donRelations?: Record<string, Record<string, number>>;
+  /** v5.1.0 Formal Blood Alliances (max 2 per family, symmetric for player & AI Dons) */
+  bloodAlliances?: BloodAlliance[];
+  /** v5.1.0 Interactive Call to Arms from a Blood Ally under attack */
+  pendingCallToArms?: CallToArmsRequest | null;
+  /** v5.1.0 Oathbreaker penalty expiration day (after abandoning a Blood Ally or breaking alliance) */
+  oathbreakerUntilDay?: number;
+  /** v5.1.0 Dedicated Remote Assassination Contract cooldown day (5d) */
+  assassinationCooldownUntil?: number;
+  /** v5.1.0 Counter-Hit windows (donId -> expiresDay) granted when player survives an AI assassination attempt */
+  counterHitUntil?: Record<string, number>;
 }
 
 export interface SyndicateWorldState {

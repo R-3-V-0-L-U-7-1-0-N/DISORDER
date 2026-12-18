@@ -9,6 +9,7 @@ import {
 import { AlertToastStack } from './components/AlertToastStack';
 import { GameOverModal, NewGameConfirmModal } from './components/GameOverModal';
 import { GlobalNewsCard } from './components/GlobalNewsCard';
+import { HoldInspectOverlay } from './components/HoldInspectOverlay';
 import { AchievementToast } from './components/AchievementToast';
 import { TacticalMilestoneBanner } from './components/TacticalMilestoneBanner';
 import { ACHIEVEMENT_MAP, ProfileAchievementDef } from './data/profileCatalog';
@@ -155,6 +156,27 @@ export default function App() {
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>('identity');
   const [rewindUsedInRun, setRewindUsedInRun] = useState<boolean>(() => Boolean(readAutoSave()?.state?.rewindEverUsed));
   const [uiTheme, setUiTheme] = useState<UiTheme>(() => readSavedTheme());
+  const [holdInspectEnabled, setHoldInspectEnabled] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('disorder_hold_inspect') === 'off'
+        ? false
+        : true;
+    } catch {
+      return true;
+    }
+  });
+  const handleToggleHoldInspect = useCallback(() => {
+    SFX.pager();
+    setHoldInspectEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('disorder_hold_inspect', next ? 'on' : 'off');
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  }, []);
   const [lang, setLang] = useState<Lang>(() => {
     try {
       const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('black_ledger_lang_v1') : null;
@@ -1332,6 +1354,8 @@ export default function App() {
         onOpenVictoryModal={() => setVictoryModalOpen(true)}
         uiTheme={uiTheme}
         onToggleTheme={handleToggleTheme}
+        holdInspectEnabled={holdInspectEnabled}
+        onToggleHoldInspect={handleToggleHoldInspect}
         onToggleLang={() =>
           setLang((l) => {
             const next: Lang = l === 'ar' ? 'en' : 'ar';
@@ -2072,6 +2096,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <HoldInspectOverlay enabled={holdInspectEnabled} lang={lang} />
 
       {!showMainMenu && (
         <GameOverModal

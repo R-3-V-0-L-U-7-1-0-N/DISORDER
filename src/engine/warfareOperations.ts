@@ -29,6 +29,7 @@ import { nextRand } from './prng';
 import { awardReputation } from './reputation';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import {
+  AssassinationMode,
   CartelWar,
   CartelWarfareState,
   CasusBelliRecord,
@@ -41,6 +42,12 @@ import {
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
+import {
+  DIPLOMACY_CONFIG,
+  applyDiplomaticRippleOnHostility,
+  areBloodAllies,
+  getAssassinationCost,
+} from './warfareDiplomacy';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
@@ -608,6 +615,12 @@ export function raidRivalFacility(
       : `${opEn} repelled by ${targetDon.nameEn}! Lost ${playerCasualties} enforcer(s). ${resp.responseEn}`
   );
 
+  next = applyDiplomaticRippleOnHostility(
+    next,
+    targetRivalId,
+    actorId,
+    mode === 'loot_burn' ? 'heavy' : 'light'
+  );
   return recordLedger(next, {
     category: 'gang',
     kind: mode === 'loot_burn' ? 'war_loot_burn' : 'war_smash_grab',
@@ -1355,6 +1368,9 @@ export interface TacticalStrikePreview {
   opCost: number;
   estSpoils: number;
   homeTurfBonus: boolean;
+  assassinationMode?: AssassinationMode;
+  isCounterHit?: boolean;
+  isPreemptive?: boolean;
   lockReasonAr: string;
   lockReasonEn: string;
 }
@@ -1567,11 +1583,12 @@ export function springTurfAmbushOnDon(
   );
 }
 
-/** Preview for Symmetric Field Assassination Attempt (mirrors AI Don's assassination_hit — works even while Don holds active sites, scaled fairly by site protection!). */
+/** v5.1.0 Symmetric Assassination Preview (Direct Field Hit + Remote Hit Contract + Preemptive + Counter-Hit) */
 export function getFieldAssassinationPreview(
   state: GameState,
   targetRivalId: string,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  requestedMode: 'auto' | AssassinationMode = 'auto'
 ): TacticalStrikePreview {
   const wf = normalizeWarfareState(state.warfare);
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
@@ -1579,23 +1596,66 @@ export function getFieldAssassinationPreview(
   const diff = getDifficultyConfig(state.difficulty);
   const freeEnf = getAvailableEnforcers(state);
   const playerFp = getActiveFirepower(state);
+
+  const isLocal = Boolean(don && canRaidFacilityLocally(state, don.cityId));
+  const mode: AssassinationMode =
+    requestedMode === 'auto' ? (isLocal ? 'direct' : 'remote') : requestedMode;
+
+  const isCounterHit = Boolean(
+    don && safeNonNegInt(wf.counterHitUntil?.[targetRivalId]) >= state.day
+  );
+  const atWar = Boolean(don && isAtWar(wf, actorId, targetRivalId, state.day));
+  const isPreemptive = !atWar && !isCounterHit;
+
+  const intelRec = wf.donIntel?.[targetRivalId];
+  const hasReconOrMole = Boolean(
+    intelRec &&
+      (safeNonNegInt(intelRec.reconUntilDay) >= state.day ||
+        safeNonNegInt(intelRec.moleUntilDay) >= state.day)
+  );
+  const hasMole = Boolean(intelRec && safeNonNegInt(intelRec.moleUntilDay) >= state.day);
+  const hasIntelLock = Boolean(
+    isCounterHit ||
+      hasReconOrMole ||
+      (don && (don.sponsorId === actorId || don.relation >= 15))
+  );
+
   const activeSites = don ? don.assets.filter((a) => a.sealedDaysLeft <= 0).length : 0;
   const totalSiteGarrison = don
-    ? don.assets.filter((a) => a.sealedDaysLeft <= 0).reduce((s, a) => s + safeNonNegInt(a.garrison), 0)
+    ? don.assets
+        .filter((a) => a.sealedDaysLeft <= 0)
+        .reduce((s, a) => s + safeNonNegInt(a.garrison), 0)
     : 0;
+
+  const hasLoadedSniper = Boolean(
+    state.gang?.arsenal?.sniper_50 &&
+      state.gang.arsenal.sniper_50.qty > 0 &&
+      state.gang.arsenal.sniper_50.ammo > 0
+  );
+  const modeAttMult = (mode === 'remote' ? 0.9 : 1.0) * (hasLoadedSniper ? 1.18 : 1.0);
+  const intelDefMult = hasMole ? 0.82 : hasReconOrMole ? 0.92 : 1.0;
+
+  const effectivePlayerFp = Math.max(1, Math.round(playerFp * modeAttMult));
   const enemyFp = don
     ? Math.max(
         80,
         Math.round(
           (safeNonNeg(don.firepower, 80) * 0.95 + activeSites * 95 + totalSiteGarrison * 35) *
-            diff.warAggressionMult
+            diff.warAggressionMult *
+            intelDefMult
         )
       )
     : 120;
-  const winOdds = clamp(playerFp / Math.max(1, playerFp + enemyFp * 0.95), 0.12, 0.85);
-  const opCost = don ? clamp(Math.round((safeNonNeg(don.netWorth) * 0.04) / 100) * 100, 8_000, 45_000) : 0;
-  const estSpoils = don ? Math.min(200_000, Math.round(safeNonNeg(don.cash) * 0.5)) : 0;
-  const cdLeft = Math.max(0, wf.raidCooldownUntil - state.day);
+
+  const baseOdds = effectivePlayerFp / Math.max(1, effectivePlayerFp + enemyFp * 0.95);
+  const counterBonus = isCounterHit ? DIPLOMACY_CONFIG.counterHitOddsBonusPct / 100 : 0;
+  const winOdds = clamp(baseOdds + counterBonus, 0.12, 0.88);
+
+  const opCost = don ? getAssassinationCost(state, don, mode, actorId) : 0;
+  const estSpoils = don ? Math.round(safeNonNeg(don.cash) * 0.45) : 0;
+
+  const raidCdLeft = Math.max(0, wf.raidCooldownUntil - state.day);
+  const remoteCdLeft = Math.max(0, safeNonNegInt(wf.assassinationCooldownUntil, 1) - state.day);
   const totalFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
 
   let lockReasonAr = '';
@@ -1609,44 +1669,62 @@ export function getFieldAssassinationPreview(
   } else if (!don) {
     lockReasonAr = 'الهدف غير موجود.';
     lockReasonEn = 'Target Don not found.';
-  } else if (!isAtWar(wf, actorId, targetRivalId, state.day)) {
-    lockReasonAr = 'يتطلب وجود حرب مفتوحة مع الدون.';
-    lockReasonEn = 'Requires an active Blood Feud war.';
-  } else if (cdLeft > 0) {
-    lockReasonAr = `تبريد العمليات: ${cdLeft}ي.`;
-    lockReasonEn = `Ops cooldown: ${cdLeft}d.`;
-  } else if (!canRaidFacilityLocally(state, don.cityId)) {
+  } else if (areBloodAllies(wf, actorId, targetRivalId)) {
+    lockReasonAr = 'حليف دم! افسخ التحالف أولًا قبل محاولة اغتياله.';
+    lockReasonEn = 'Blood Ally! Break your Blood Alliance first before assassinating them.';
+  } else if (
+    isCommissionGraceActive(don, state.day) &&
+    !isCounterHit &&
+    !hasValidCasusBelli(wf, actorId, targetRivalId, state.day)
+  ) {
+    lockReasonAr = 'تحت حصانة الدم للوافد الجديد (14 يومًا).';
+    lockReasonEn = 'Protected by 14-day newcomer Blood Law Grace.';
+  } else if (mode === 'direct' && raidCdLeft > 0) {
+    lockReasonAr = `تبريد العمليات: ${raidCdLeft}ي.`;
+    lockReasonEn = `Ops cooldown: ${raidCdLeft}d.`;
+  } else if (mode === 'remote' && (raidCdLeft > 0 || remoteCdLeft > 0)) {
+    const waitD = Math.max(raidCdLeft, remoteCdLeft);
+    lockReasonAr = `تبريد عقود الاغتيال عن بُعد: ${waitD}ي.`;
+    lockReasonEn = `Remote Hit Contract cooldown: ${waitD}d.`;
+  } else if (mode === 'direct' && !isLocal) {
     const cname = CITY_MAP[don.cityId];
-    lockReasonAr = `يتطلب التواجد أو مخزن في ${cname?.nameAr || don.cityId} (مدينة الدون).`;
-    lockReasonEn = `Requires presence or Stash in ${cname?.nameEn || don.cityId} (Don location).`;
+    lockReasonAr = `يتطلب التواجد أو مخزن في ${cname?.nameAr || don.cityId} (أو استخدم عقدًا عن بُعد بالاستطلاع).`;
+    lockReasonEn = `Requires presence or Stash in ${cname?.nameEn || don.cityId} (or use Remote Hit with Recon).`;
+  } else if (mode === 'remote' && !hasIntelLock) {
+    lockReasonAr = 'عقد الاغتيال عن بُعد يتطلب تثبيت موقع الدون عبر الاستطلاع (Recon) أو مخبر كارتيل (Intel Lv.2+).';
+    lockReasonEn = 'Remote Hit Contract requires locking target location via Field Recon or Cartel Mole (Intel Lv.2+).';
   } else if (freeEnf < 3) {
     lockReasonAr = `يتطلب 3+ مقاتلين أحرار (المتاح ${freeEnf}).`;
     lockReasonEn = `Needs 3+ free fighters (${freeEnf} free).`;
   } else if (totalFunds < opCost) {
-    lockReasonAr = `تحتاج $${formatUsd(opCost)} لتمويل فرقة الاغتيال.`;
-    lockReasonEn = `Need $${formatUsd(opCost)} to fund assassination hit.`;
+    lockReasonAr = `تحتاج $${formatUsd(opCost)} (نسبة من الثروة) لتمويل عقد الاغتيال.`;
+    lockReasonEn = `Need $${formatUsd(opCost)} (ratio-scaled) to fund assassination hit.`;
   }
 
   return {
     eligible: lockReasonEn === '',
     winOddsPct: Math.round(winOdds * 100),
-    playerFp,
+    playerFp: effectivePlayerFp,
     enemyFp,
     opCost,
     estSpoils,
-    homeTurfBonus: false,
+    homeTurfBonus: isLocal,
+    assassinationMode: mode,
+    isCounterHit,
+    isPreemptive,
     lockReasonAr,
     lockReasonEn,
   };
 }
 
-/** Symmetric Action #3: Direct Field Assassination Attempt on a warring Don (exact player mirror of AI assassination_hit!). */
+/** v5.1.0 Symmetric Assassination Execution (Direct / Remote / Preemptive / Counter-Hit) */
 export function executeFieldAssassination(
   state: GameState,
   targetRivalId: string,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  requestedMode: 'auto' | AssassinationMode = 'auto'
 ): GameState {
-  const prev = getFieldAssassinationPreview(state, targetRivalId, actorId);
+  const prev = getFieldAssassinationPreview(state, targetRivalId, actorId, requestedMode);
   if (!prev.eligible) return state;
 
   const paid = spendWarFunds(state, prev.opCost);
@@ -1657,6 +1735,7 @@ export function executeFieldAssassination(
   const don = world.dons[targetRivalId];
   if (!don) return state;
 
+  const mode: AssassinationMode = prev.assassinationMode ?? 'direct';
   const diff = getDifficultyConfig(state.difficulty);
   const deployment = computeCombatDeployment(state);
   const gangAfterAmmo = applyKineticAmmoWear(state.gang, deployment, {
@@ -1667,8 +1746,30 @@ export function executeFieldAssassination(
   const r = nextRand(((state.prngState ^ Math.imul(state.day + 53, 0x85ebca6b)) >>> 0) || 173);
   const victory = r.value < prev.winOddsPct / 100;
   const city = CITY_MAP[don.cityId];
-  const nextCd = state.day + WARFARE_CONFIG.raidCooldownDays;
+  const nextRaidCd = state.day + WARFARE_CONFIG.raidCooldownDays;
+  const nextAssassCd =
+    mode === 'remote'
+      ? state.day + DIPLOMACY_CONFIG.remoteAssassinationCooldownDays
+      : Math.max(safeNonNegInt(wf.assassinationCooldownUntil, 1), nextRaidCd);
   const freeEnf = getAvailableEnforcers(state);
+  const nextCounterHit = { ...(wf.counterHitUntil || {}) };
+  delete nextCounterHit[targetRivalId];
+
+  const hasJustCause =
+    Boolean(prev.isCounterHit) ||
+    hasValidCasusBelli(wf, actorId, targetRivalId, state.day) ||
+    isActorCouncilSanctioned(state.council, targetRivalId, state.day);
+
+  const labelAr = prev.isCounterHit
+    ? 'رد اغتيال انتقامي'
+    : mode === 'remote'
+    ? 'عقد اغتيال عن بُعد'
+    : 'اغتيال ميداني مباشر';
+  const labelEn = prev.isCounterHit
+    ? 'Retaliatory Counter-Hit'
+    : mode === 'remote'
+    ? 'Remote Hit Contract'
+    : 'Direct Field Assassination';
 
   if (victory) {
     const spoils = prev.estSpoils;
@@ -1678,22 +1779,46 @@ export function executeFieldAssassination(
       dirtyCash: paid.dirtyCash + spoils,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
-      heat: clamp(roundTo(safeNonNeg(state.heat) + 24 * diff.heatGainMult, 1), 0, 100),
+      heat: clamp(
+        roundTo(safeNonNeg(state.heat) + (mode === 'remote' ? 20 : 24) * diff.heatGainMult, 1),
+        0,
+        100
+      ),
       gang: gangAfterAmmo,
-      warfare: { ...wf, raidCooldownUntil: nextCd },
+      warfare: {
+        ...wf,
+        raidCooldownUntil: nextRaidCd,
+        assassinationCooldownUntil: nextAssassCd,
+        counterHitUntil: nextCounterHit,
+      },
     };
-    next = addWantedPoints(next, Math.round(130 * diff.wantedGainMult), {
+    next = addWantedPoints(next, Math.round((mode === 'remote' ? 115 : 130) * diff.wantedGainMult), {
       identifyOnAdd: true,
       frontCoverApplies: false,
       godfatherApplies: true,
       actorId,
       agency: 'fbi',
     });
+    if (prev.isCounterHit || hasJustCause) {
+      next = shiftUnderworldRep(
+        next,
+        90,
+        `${labelAr} مشروع ضد ${withDonTitleAr(don.nameAr)}`,
+        `Justified ${labelEn} on ${withDonTitleEn(don.nameEn)}`
+      );
+    } else if (prev.isPreemptive) {
+      next = shiftUnderworldRep(
+        next,
+        -220,
+        `اغتيال استباقي غادر ضد ${withDonTitleAr(don.nameAr)}`,
+        `Unprovoked preemptive assassination of ${withDonTitleEn(don.nameEn)}`
+      );
+    }
     next = awardReputation(
       next,
       140,
-      `اغتيال ميداني مباشر للدون ${don.nameAr}`,
-      `Direct Field Assassination of ${withDonTitleEn(don.nameEn)}`,
+      `${labelAr} ضد ${withDonTitleAr(don.nameAr)}`,
+      `${labelEn} of ${withDonTitleEn(don.nameEn)}`,
       { actorId, milestoneKey: `field_hit_${targetRivalId}` }
     );
     next = recordLedger(next, {
@@ -1701,25 +1826,62 @@ export function executeFieldAssassination(
       kind: 'war_field_assassination_win',
       cityId: don.cityId,
       cashDelta: spoils - prev.opCost,
-      titleAr: `اغتيال ميداني ناجح: ${don.nameAr}`,
-      titleEn: `Field Assassination Success: ${don.nameEn}`,
+      titleAr: `${labelAr} ناجح: ${don.nameAr}`,
+      titleEn: `${labelEn} Success: ${don.nameEn}`,
       detailAr: `تكلفة -$${formatUsd(prev.opCost)} • غنائم +$${formatUsd(spoils)}`,
       detailEn: `Cost -$${formatUsd(prev.opCost)} • Spoils +$${formatUsd(spoils)}`,
       severity: 'positive',
     });
+    next = applyDiplomaticRippleOnHostility(next, targetRivalId, actorId, 'heavy');
     return eliminateSyndicateDon(
       next,
       targetRivalId,
-      `اغتيال ميداني مباشر في ${city?.nameAr || don.cityId} (+$${formatUsd(spoils)})`,
-      `Direct Field Assassination in ${city?.nameEn || don.cityId} (+$${formatUsd(spoils)})`,
+      `${labelAr} في ${city?.nameAr || don.cityId} (+$${formatUsd(spoils)})`,
+      `${labelEn} in ${city?.nameEn || don.cityId} (+$${formatUsd(spoils)})`,
       actorId
     );
   }
 
-  // Assassination failed -> severe casualties & FBI heat!
   const loss = Math.min(freeEnf, Math.max(2, Math.ceil(freeEnf * 0.25)));
   const nextGang = deductCombatUnits(normalizeGangState(gangAfterAmmo), loss);
-  const updatedWars = recordWarClash(wf.activeWars, {
+  const nextWars = [...wf.activeWars];
+  const nextGrievances = [...wf.grievances];
+  if (!isAtWar(wf, actorId, targetRivalId, state.day)) {
+    nextWars.push({
+      id: `war-assass-${actorId}-${targetRivalId}-${state.day}`,
+      actorA: actorId,
+      actorB: targetRivalId,
+      startedDay: state.day,
+      expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+      aggressorId: actorId,
+      casualtiesA: loss,
+      casualtiesB: 1,
+      battlesWonA: 0,
+      battlesWonB: 1,
+      sitesBurnedA: 0,
+      sitesBurnedB: 0,
+      cashLootedA: 0,
+      cashLootedB: 0,
+      warScoreA: -18,
+      stanceA: 'guerrilla',
+      stanceB: 'total_war',
+      exhaustionA: 8,
+      exhaustionB: 4,
+      recentEvents: [],
+      lastStrikeDay: state.day,
+    });
+    nextGrievances.push({
+      id: `cb-assass-${targetRivalId}-${actorId}-${state.day}`,
+      victimId: targetRivalId,
+      againstId: actorId,
+      reasonAr: 'نجا من محاولة اغتيال فاشلة دبرتها ضده',
+      reasonEn: 'Survived a failed assassination contract you ordered',
+      createdDay: state.day,
+      expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+      consumed: false,
+    });
+  }
+  const updatedWars = recordWarClash(nextWars, {
     day: state.day,
     kind: 'stronghold',
     attackerId: actorId,
@@ -1729,10 +1891,11 @@ export function executeFieldAssassination(
     casualtiesAttacker: loss,
     casualtiesDefender: 1,
     cashLooted: 0,
-    summaryAr: `فشل عقد الاغتيال الميداني ضد ${don.nameAr} (-${loss} مقاتل)`,
-    summaryEn: `Field Assassination on ${don.nameEn} failed (-${loss} KIA)`,
+    summaryAr: `فشل ${labelAr} ضد ${don.nameAr} (-${loss} مقاتل)`,
+    summaryEn: `${labelEn} on ${don.nameEn} failed (-${loss} KIA)`,
   });
 
+  const nextRel = Math.max(-100, don.relation - 60);
   let failed: GameState = {
     ...state,
     prngState: r.nextState,
@@ -1742,8 +1905,28 @@ export function executeFieldAssassination(
     heat: clamp(roundTo(safeNonNeg(state.heat) + 20 * diff.heatGainMult, 1), 0, 100),
     gang: nextGang,
     assets: clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits),
-    warfare: { ...wf, activeWars: updatedWars, raidCooldownUntil: nextCd },
+    rivals: state.rivals.map((rv) => (rv.id === targetRivalId ? { ...rv, relation: nextRel } : rv)),
+    syndicateWorld: {
+      ...world,
+      dons: { ...world.dons, [targetRivalId]: { ...don, relation: nextRel } },
+    },
+    warfare: {
+      ...wf,
+      activeWars: updatedWars,
+      grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
+      raidCooldownUntil: nextRaidCd,
+      assassinationCooldownUntil: nextAssassCd,
+      counterHitUntil: nextCounterHit,
+    },
   };
+  if (prev.isPreemptive && !hasJustCause) {
+    failed = shiftUnderworldRep(
+      failed,
+      -150,
+      `محاولة اغتيال استباقية فاشلة ضد ${withDonTitleAr(don.nameAr)}`,
+      `Failed preemptive assassination attempt on ${withDonTitleEn(don.nameEn)}`
+    );
+  }
   failed = addWantedPoints(failed, Math.round(100 * diff.wantedGainMult), {
     identifyOnAdd: true,
     frontCoverApplies: false,
@@ -1754,20 +1937,21 @@ export function executeFieldAssassination(
   failed = appendWarLog(
     failed,
     'danger',
-    `فشل الاغتيال الميداني ضد ${don.nameAr} في ${city?.nameAr || don.cityId}! خسر فريقك ${loss} مقاتلين وارتفعت مطلوبيتك الفيدرالية (فرصة النجاح كانت ${prev.winOddsPct}%).`,
-    `FIELD ASSASSINATION FAILED vs ${don.nameEn} in ${city?.nameEn || don.cityId}! Lost ${loss} fighters & spiked FBI Wanted (odds were ${prev.winOddsPct}%).`
+    `فشل ${labelAr} ضد ${don.nameAr} في ${city?.nameAr || don.cityId}! خسر فريقك ${loss} مقاتلين واشتعلت حرب ثأر (فرصة النجاح كانت ${prev.winOddsPct}%).`,
+    `${labelEn.toUpperCase()} FAILED vs ${don.nameEn} in ${city?.nameEn || don.cityId}! Lost ${loss} fighters & sparked Blood Feud (odds were ${prev.winOddsPct}%).`
   );
-  return recordLedger(failed, {
+  failed = recordLedger(failed, {
     category: 'gang',
     kind: 'war_field_assassination_fail',
     cityId: don.cityId,
     cashDelta: -prev.opCost,
-    titleAr: `فشل اغتيال ميداني: ${don.nameAr}`,
-    titleEn: `Field Assassination Failed: ${don.nameEn}`,
+    titleAr: `فشل ${labelAr}: ${don.nameAr}`,
+    titleEn: `${labelEn} Failed: ${don.nameEn}`,
     detailAr: `خسارة -$${formatUsd(prev.opCost)} و-${loss} مقاتلين`,
     detailEn: `Lost -$${formatUsd(prev.opCost)} & -${loss} KIA`,
     severity: 'danger',
   });
+  return applyDiplomaticRippleOnHostility(failed, targetRivalId, actorId, 'light');
 }
 
 /** Preview for Intercepting a rival Don's active trade convoy in their current city. */

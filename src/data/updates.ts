@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.0.0',
+    version: 'v5.1.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ثورة الاغتيالات المتكافئة، تحالفات الدم (عدو عدوي صديقي)، التسعير النسبي، والاستعلام بالضغط المطوّل',
+    titleEn: 'v5.1.0 — Symmetric Remote Assassinations, Blood Alliances (Enemy of My Enemy), Ratio Economics & Hold-to-Inspect',
+    summaryAr:
+      'إعادة بناء جذرية لعلاقة الحرب والدبلوماسية وفق مبدأ التسعير النسبي (نسب مئوية من الثروة بلا أسقف ثابتة جامدة): إتاحة الاغتيال المباشر و«عقد الاغتيال عن بُعد» لأي مدينة (بعد كشف الموقع بالاستطلاع/المخبر) والاغتيال الاستباقي ونافذة «رد الاغتيال (+12%)» مع تقييد اغتيال الـ AI بنفس التصعيد والتكلفة والحرارة؛ وبناء شبكة علاقات ثنائية كاملة بين الدونز وتحالفات دم رسمية (سقف حليفيْن) بقاعدة «عدو عدوي صديقي» ونداء الدم التفاعلي (Call to Arms)؛ بالإضافة لميزة الاستعلام بالضغط المطوّل (450ms) باللمس والماوس على كل الأزرار بما فيها المقفولة.',
+    summaryEn:
+      'Rebuilds warfare and diplomacy around pure ratio-based economics (percentage of Net Worth, zero low flat caps): adds Direct + Remote Hit Contracts (anywhere with Intel Lv.2+), Preemptive Assassinations & 5-day Counter-Hit windows (+12% odds) while binding AI Dons to identical escalation, ratio costs, Heat & WP; introduces a bilateral Don-to-Don relations web, formal Blood Alliances (max 2), Enemy-of-My-Enemy & Ally Backlash ripples, and interactive Call to Arms; plus global 450ms Hold-to-Inspect tooltips for touch & mouse—even on disabled buttons.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'اغتيالات متكافئة (Direct + Remote + Preemptive + Counter-Hit): لم تعد محبوسًا بشرط نفس المدينة — أرسل عقد اغتيال عن بُعد لأي دون فور تثبيت موقعه (Intel Lv.2+، بميزة +18% لقناصة .50 Cal)، واحصل على نافذة رد اغتيال (+12% و+90 شرف) عند نجاتك، بينما يُمنع الدون الـ AI من اغتيالك مجانًا أو قبل التصعيد الحقيقي ويدفع نفس التكلفة النسبية و+20% Heat و+120 WP.',
+        en: 'Symmetric Assassinations (Direct, Remote, Preemptive & Counter-Hit): Dispatch Remote Hit Contracts to any city once Intel Lv.2+ locks target location (+18% .50 Cal Sniper synergy) and unlock 5-day Counter-Hits (+12% odds & +90 Honor) after surviving AI hits, while AI Dons now require real escalation and pay identical ratio fees, +20% Heat & +120 WP.',
+      },
+      {
+        kind: 'feature',
+        ar: 'نظام تحالفات الدم و«عدو عدوي صديقي» (warfareDiplomacy.ts): مصفوفة علاقات ثنائية بين الدونز، تحالفات دم رسمية (سقف حليفيْن، بخصم 50% عند وجود عدو مشترك، واستخبارات Lv.3 ونداء دم مجاني)، غضب حلفاء الضحية (-45 علاقة + Casus Belli)، وطلبات نجدة تفاعلية (Call to Arms) مع وصمة الغادر (Oathbreaker) 20 يومًا عند التخلّي.',
+        en: 'Blood Alliances & Enemy-of-My-Enemy Web: Full bilateral Don-to-Don relations matrix, formal Blood Alliances (max 2, 50% Common-Enemy discount, Lv.3 Intel & free Call to Arms), Ally Backlash (-45 rel + Casus Belli), and interactive Call to Arms with 20d Oathbreaker penalties if abandoned.',
+      },
+      {
+        kind: 'feature',
+        ar: 'الاستعلام بالضغط المطوّل (Hold-to-Inspect — 450ms) والتسعير النسبي الشامل: اضغط مطوّلًا باللمس أو الماوس على أي زر — حتى الأزرار المقفولة — لقراءة وظيفته وتكلفته النسبية وسبب قفله بدون تنفيذه بالخطأ (مع مفتاح تفعيل/إيقاف في القائمة)، وتحويل تكاليف الاستطلاع والمخبر والتسريب والحلف والانقلاب والتخطيط والاغتيال إلى نسب حقيقية من الثروة.',
+        en: 'Global Hold-to-Inspect (450ms) & Full Ratio Pricing: Press and hold touch or left-click on any button—including disabled ones—to inspect its purpose, ratio cost & lock reason safely without triggering clicks (toggleable in Menu), alongside proportional Net Worth scaling across Recon, Moles, Leaks, Pacts, Coups, Strike Planning & Assassinations.',
+      },
+    ],
+  },
+  {
+    version: 'v5.0.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'الإصدار الذهبي الخامس (v5.0 Sovereign Symmetry): تكتيكات الكمائن للـ AI، دفاع مخبر الكارتيل، تنبيهات الحرب، ومختبر 5.0',
     titleEn: 'v5.0.0 Sovereign Symmetry Milestone: AI Ambush Tactics, Cartel Mole Counter-Ambush, Live Treaties & Alerts',
     summaryAr:

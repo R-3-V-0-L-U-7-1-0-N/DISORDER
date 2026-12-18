@@ -723,10 +723,20 @@ export function issueExpandedCouncilDecree(
 
 export const INCITE_COUP_CONFIG = {
   cost: 15_000,
+  rateOfGodfatherNw: 0.05,
   legitimacyDrop: 18,
   maxLegitimacyToIncite: 65,
   minFriendlySupport: 2,
 } as const;
+
+export function getInciteCoupCost(state: GameState): number {
+  const gf = state.rivals.find((r) => r.id === state.council.godfatherId);
+  const gfNw = safeNonNeg(gf?.netWorth);
+  return Math.max(
+    INCITE_COUP_CONFIG.cost,
+    Math.round((gfNw * INCITE_COUP_CONFIG.rateOfGodfatherNw) / 100) * 100
+  );
+}
 
 /**
  * v4.8.0 Symmetric Council Politics:
@@ -752,7 +762,8 @@ export function inciteCommissionCoup(
     return state;
   }
 
-  const paid = spendCouncilCash(state, INCITE_COUP_CONFIG.cost, true);
+  const coupCost = getInciteCoupCost(state);
+  const paid = spendCouncilCash(state, coupCost, true);
   if (!paid) return state;
 
   const nextLegit = clampLegitimacy(curLegit - INCITE_COUP_CONFIG.legitimacyDrop);
@@ -786,13 +797,13 @@ export function inciteCommissionCoup(
       category: 'empire',
       kind: 'council_incite_coup',
       cityId: state.cityId,
-      cashDelta: -INCITE_COUP_CONFIG.cost,
+      cashDelta: -coupCost,
       titleAr: `تحريض على انقلاب المجلس ضد ${state.council.godfatherNameAr}`,
       titleEn: `Incited Commission Coup vs ${state.council.godfatherNameEn}`,
       detailAr: snapTriggered ? 'فُرضت انتخابات طارئة فورية!' : `شرعية العرّاب → ${nextLegit}%`,
       detailEn: snapTriggered ? 'Emergency Snap Election triggered!' : `Godfather Legitimacy → ${nextLegit}%`,
       severity: 'positive',
     },
-    { totalFinesAndBribes: INCITE_COUP_CONFIG.cost }
+    { totalFinesAndBribes: coupCost }
   );
 }

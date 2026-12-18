@@ -42,6 +42,18 @@ import {
 import { shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
 import {
+  applyDiplomaticRippleOnHostility,
+  areBloodAllies,
+  getAssassinationCost,
+  getCartelMoleCost,
+  getDonReconCost,
+  getJointWarPactCost,
+  getPoliceLeakCost,
+  getStrikeApproachPrepCost,
+  getUltimatumDailyIndemnity,
+  processDiplomacyDailyTick,
+} from './warfareDiplomacy';
+import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   addCityWarzoneHeat,
@@ -97,7 +109,7 @@ export type IntelVisibilityLevel = 0 | 1 | 2 | 3;
 export interface DonIntelProfile {
   donId: string;
   level: IntelVisibilityLevel;
-  source: 'friendly' | 'vassal' | 'mole' | 'recon' | 'neutral' | 'fog';
+  source: 'alliance' | 'friendly' | 'vassal' | 'mole' | 'recon' | 'neutral' | 'fog';
   labelAr: string;
   labelEn: string;
   exactFpVisible: boolean;
@@ -139,7 +151,10 @@ export function getDonIntelProfile(
   let level: IntelVisibilityLevel = 1;
   let source: DonIntelProfile['source'] = 'neutral';
 
-  if (don?.sponsorId === actorId) {
+  if (don && areBloodAllies(wf, actorId, don.id)) {
+    level = 3;
+    source = 'alliance';
+  } else if (don?.sponsorId === actorId) {
     level = 3;
     source = 'vassal';
   } else if (moleDaysLeft > 0) {
@@ -201,6 +216,7 @@ export function getDonIntelProfile(
   }
 
   const labels: Record<DonIntelProfile['source'], { ar: string; en: string }> = {
+    alliance: { ar: 'حليف دم (استخبارات كاملة)', en: 'Blood Ally (Full Intel)' },
     vassal: { ar: 'استخبارات كاملة (تابع)', en: 'Full Intel (Vassal)' },
     friendly: { ar: 'علاقة وثيقة (مكشوف)', en: 'Friendly Intel (Clear)' },
     mole: { ar: `مخبر مزروع (${moleDaysLeft}ي)`, en: `Cartel Mole (${moleDaysLeft}d)` },
@@ -261,7 +277,7 @@ export function runDonRecon(
   const don = world.dons[targetRivalId];
   if (!don) return state;
 
-  const cost = WARFARE_DEPTH_CONFIG.reconCost;
+  const cost = getDonReconCost(don);
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 
@@ -315,7 +331,7 @@ export function plantCartelMole(
   const don = world.dons[targetRivalId];
   if (!don) return state;
 
-  const cost = WARFARE_DEPTH_CONFIG.moleCost;
+  const cost = getCartelMoleCost(don);
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 
@@ -396,7 +412,7 @@ export function getCustomUltimatumPreview(
   const cdLeft = Math.max(0, safeNonNegInt(wf.ultimatumCooldownUntil, 1) - state.day);
   const playerFp = getActiveFirepower(state);
   const maxCashDemand = don
-    ? clamp(Math.round((safeNonNeg(don.netWorth) * 0.15) / 1_000) * 1_000, 10_000, 150_000)
+    ? Math.max(10_000, Math.round((safeNonNeg(don.netWorth) * 0.15) / 1_000) * 1_000)
     : 10_000;
   const reqCash = clamp(Math.round(safeNonNeg(payload.demandCash)), 0, maxCashDemand);
 
@@ -528,12 +544,13 @@ export function executeCustomUltimatum(
     }
 
     const nextIndemnities: ActiveWarIndemnity[] = [...(wf.indemnities || [])];
+    const ultDailyAmt = getUltimatumDailyIndemnity(don);
     if (payload.demandIndemnity) {
       nextIndemnities.push({
         id: `ind-ult-${don.id}-${state.day}`,
         payerId: don.id,
         receiverId: actorId,
-        dailyAmount: WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily,
+        dailyAmount: ultDailyAmt,
         expiresDay: state.day + WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays,
       });
     }
@@ -553,8 +570,8 @@ export function executeCustomUltimatum(
       clausesEn.push('Council vote pledged');
     }
     if (payload.demandIndemnity) {
-      clausesAr.push(`جزية $${formatUsd(WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily)}/ي × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}ي`);
-      clausesEn.push(`$${formatUsd(WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily)}/d × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}d indemnity`);
+      clausesAr.push(`جزية $${formatUsd(ultDailyAmt)}/ي × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}ي`);
+      clausesEn.push(`$${formatUsd(ultDailyAmt)}/d × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}d indemnity`);
     }
     if (releasedCrewNameEn) {
       clausesAr.push(`فك رعاية ${releasedCrewNameAr}`);
@@ -800,14 +817,15 @@ export function getPlannedStrikePreview(
   let defMult = 1 - (intel?.defenseDebuffPct ?? 0) / 100;
   let heatMult = 1.0;
   let wpMult = 1.0;
-  let prepCost = WARFARE_DEPTH_CONFIG.approachPrepCost[payload.approach] ?? 0;
+  const isAssassLocal = Boolean(don && canRaidFacilityLocally(state, don.cityId));
+  const assassMode: 'direct' | 'remote' = isAssassLocal ? 'direct' : 'remote';
+  let prepCost = getStrikeApproachPrepCost(don, payload.approach);
 
   if (payload.strikeType === 'field_assassination' && don) {
-    prepCost += clamp(Math.round((safeNonNeg(don.netWorth) * 0.04) / 100) * 100, 8_000, 45_000);
+    prepCost += getAssassinationCost(state, don, assassMode, actorId);
   }
   if (payload.approach === 'inside_job' && don) {
-    prepCost = clamp(Math.round((safeNonNeg(don.netWorth) * 0.05) / 100) * 100, 12_000, 35_000);
-    defMult *= 0.65; // Bribes neutralize 35% of enemy guards (Hard Counter to heavy fortresses!)
+    defMult *= 0.65;
     heatMult *= 0.75;
   } else if (payload.approach === 'surgical') {
     heatMult *= 0.55;
@@ -903,13 +921,20 @@ export function getPlannedStrikePreview(
   ) {
     lockReasonAr = 'لا توجد منشآت نشطة لهذا الدون.';
     lockReasonEn = 'No active facilities on this Don.';
+  } else if (payload.strikeType === 'turf_ambush' && !activeWar) {
+    lockReasonAr = 'الكمين الإقليمي يتطلب وجود حرب مفتوحة مع الدون.';
+    lockReasonEn = 'Turf Ambush requires an active Blood Feud war.';
   } else if (
-    (payload.strikeType === 'turf_ambush' || payload.strikeType === 'field_assassination') &&
-    !activeWar
+    payload.strikeType === 'field_assassination' &&
+    !canRaidFacilityLocally(state, targetCityId) &&
+    !(intel && intel.level >= 2)
   ) {
-    lockReasonAr = 'هذه العملية تتطلب وجود حرب مفتوحة مع الدون.';
-    lockReasonEn = 'This operation requires an active Blood Feud war.';
-  } else if (!canRaidFacilityLocally(state, targetCityId)) {
+    lockReasonAr = 'الاغتيال عن بُعد يتطلب كشف موقع الدون بالاستطلاع (Recon) أو مخبر كارتيل (Intel Lv.2+).';
+    lockReasonEn = 'Remote Assassination requires Intel Lv.2+ (Field Recon or Cartel Mole) to lock location.';
+  } else if (
+    payload.strikeType !== 'field_assassination' &&
+    !canRaidFacilityLocally(state, targetCityId)
+  ) {
     const cityObj = CITY_MAP[targetCityId];
     lockReasonAr = `يتطلب التواجد أو فتح مخزن في ${cityObj?.nameAr || targetCityId}.`;
     lockReasonEn = `Requires presence or Stash House in ${cityObj?.nameEn || targetCityId}.`;
@@ -1379,6 +1404,9 @@ export function executePlannedStrike(
     next = shiftUnderworldRep(next, -45, `قواعد اشتباك بلا شهود ضد ${don.nameAr}`, `No-Witnesses ROE against ${don.nameEn}`);
   }
   next = appendWarLog(next, victory || falseFlagHeld ? 'success' : 'danger', logAr, logEn);
+  if (!falseFlagHeld) {
+    next = applyDiplomaticRippleOnHostility(next, don.id, actorId, burnedSite ? 'heavy' : 'light');
+  }
   return recordLedger(next, {
     category: 'gang',
     kind: `war_planned_${payload.approach}`,
@@ -1465,8 +1493,8 @@ export function getPeaceTreatyPreview(
   );
 
   const totalFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
-  const maxDemandCash = don ? clamp(Math.round((safeNonNeg(don.cash) * 0.35) / 1_000) * 1_000, 10_000, 150_000) : 0;
-  const maxOfferCash = clamp(Math.round(totalFunds / 1_000) * 1_000, 0, 150_000);
+  const maxDemandCash = don ? Math.max(10_000, Math.round((safeNonNeg(don.cash) * 0.35) / 1_000) * 1_000) : 0;
+  const maxOfferCash = Math.max(0, Math.round((totalFunds * 0.4) / 1_000) * 1_000);
 
   let playerLeverage = 0;
   if (activeWar) {
@@ -1587,7 +1615,8 @@ export function executePeaceTreaty(
   }
 
   const nextIndemnities: ActiveWarIndemnity[] = [...(wf.indemnities || [])];
-  const dailyInd = clamp(Math.round(safeNonNeg(payload.dailyIndemnity)), 0, 15_000);
+  const maxDailyInd = Math.max(15_000, Math.round((safeNonNeg(don.netWorth) * 0.05) / 500) * 500);
+  const dailyInd = clamp(Math.round(safeNonNeg(payload.dailyIndemnity)), 0, maxDailyInd);
   if (dailyInd > 0) {
     nextIndemnities.push({
       id: `ind-tr-${don.id}-${state.day}`,
@@ -1846,7 +1875,7 @@ export function processWarDepthDailyTick(
     );
   }
 
-  return next;
+  return processDiplomacyDailyTick(next, actorId);
 }
 
 // ============================================================================
@@ -1883,7 +1912,8 @@ export function executeAnonymousPoliceLeak(
   const don = world.dons[targetRivalId];
   if (!don) return state;
 
-  const paid = spendWarFunds(state, SYMMETRIC_POLITICS_CONFIG.policeLeakCost);
+  const leakCost = getPoliceLeakCost(don);
+  const paid = spendWarFunds(state, leakCost);
   if (!paid) return state;
 
   const nextDonHeat = Math.min(100, safeNonNeg(don.heat) + SYMMETRIC_POLITICS_CONFIG.policeLeakHeatAdd);
@@ -1959,7 +1989,7 @@ export function executeAnonymousPoliceLeak(
     category: 'empire',
     kind: 'war_anonymous_leak',
     cityId: don.cityId,
-    cashDelta: -SYMMETRIC_POLITICS_CONFIG.policeLeakCost,
+    cashDelta: -leakCost,
     titleAr: `تسريب أمني ضد ${don.nameAr}`,
     titleEn: `Anonymous Police Leak vs ${don.nameEn}`,
     detailAr: `+25% حرارة للدون • -110 سمعة`,
@@ -1993,7 +2023,8 @@ export function proposeJointWarPact(
   if (isAtWar(wf, allyDonId, targetDonId, state.day)) return state;
   if (isCommissionGraceActive(target, state.day)) return state;
 
-  const paid = spendWarFunds(state, SYMMETRIC_POLITICS_CONFIG.jointWarPactCost);
+  const pactCost = getJointWarPactCost(target);
+  const paid = spendWarFunds(state, pactCost);
   if (!paid) return state;
 
   const pactWar: CartelWar = {
@@ -2021,8 +2052,8 @@ export function proposeJointWarPact(
   };
 
   const nextAllyRel = Math.min(100, ally.relation + SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain);
-  const nextAllyCash = safeNonNeg(ally.cash) + Math.round(SYMMETRIC_POLITICS_CONFIG.jointWarPactCost * 0.6);
-  const nextAllyNw = safeNonNeg(ally.netWorth) + Math.round(SYMMETRIC_POLITICS_CONFIG.jointWarPactCost * 0.6);
+  const nextAllyCash = safeNonNeg(ally.cash) + Math.round(pactCost * 0.6);
+  const nextAllyNw = safeNonNeg(ally.netWorth) + Math.round(pactCost * 0.6);
 
   let next: GameState = {
     ...state,
@@ -2070,7 +2101,7 @@ export function proposeJointWarPact(
     category: 'empire',
     kind: 'war_joint_pact',
     cityId: ally.homeCityId,
-    cashDelta: -SYMMETRIC_POLITICS_CONFIG.jointWarPactCost,
+    cashDelta: -pactCost,
     titleAr: `حلف حربي مشترك مع ${ally.nameAr}`,
     titleEn: `Joint War Pact with ${ally.nameEn}`,
     detailAr: `فتح جبهة ضد ${target.nameAr} • +${SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain} علاقة`,

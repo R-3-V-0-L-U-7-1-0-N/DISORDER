@@ -91,3 +91,32 @@ export type {
   PeaceTreatyPreview,
   PlannedStrikePreview,
 } from './warfareDepth';
+
+export {
+  DIPLOMACY_CONFIG,
+  applyDiplomaticRippleOnHostility,
+  areBloodAllies,
+  breakBloodAlliance,
+  buildFullDonRelationsMatrix,
+  callAllyToArms,
+  forgeBloodAlliance,
+  getActorAllies,
+  getAiAssassinationContractCost,
+  getAssassinationCost,
+  getBloodAllianceCost,
+  getBloodAlliancePreview,
+  getCartelMoleCost,
+  getCommonEnemies,
+  getDonEnemies,
+  getDonPairRelation,
+  getDonReconCost,
+  getJointWarPactCost,
+  getPoliceLeakCost,
+  getStrikeApproachPrepCost,
+  getTreatyDefaultDailyIndemnity,
+  getUltimatumDailyIndemnity,
+  processDiplomacyDailyTick,
+  respondToCallToArms,
+  shiftDonPairRelation,
+} from './warfareDiplomacy';
+export type { BloodAlliancePreview } from './warfareDiplomacy';

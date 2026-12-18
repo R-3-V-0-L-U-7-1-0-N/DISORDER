@@ -97,6 +97,7 @@ import {
   upgradeFront,
 } from '../engine/turnProcessor';
 import {
+  AssassinationMode,
   AssetTypeId,
   AutoVoteMode,
   BlackmailMode,
@@ -141,8 +142,11 @@ import {
   manageCompromisedMole,
 } from '../engine/wanted';
 import {
+  breakBloodAlliance,
+  callAllyToArms,
   demandSyndicateCapitulation,
   demandWarReparations,
+  forgeBloodAlliance,
   executeAnonymousPoliceLeak,
   executeCustomUltimatum,
   executeFieldAssassination,
@@ -155,6 +159,7 @@ import {
   plantCartelMole,
   proposeJointWarPact,
   raidRivalFacility,
+  respondToCallToArms,
   respondToPeaceOffer,
   resolveMafiaAmbushChoice,
   respondToUltimatum,
@@ -802,9 +807,9 @@ export function useGameActions({
         SFX.danger();
         if (!isOnline) applyLocalWithBankruptcy((s) => springTurfAmbushOnDon(s, targetRivalId, 'player'));
       },
-      onFieldAssassination: (targetRivalId: string) => {
+      onFieldAssassination: (targetRivalId: string, mode?: AssassinationMode) => {
         SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executeFieldAssassination(s, targetRivalId, 'player'));
+        if (!isOnline) applyLocalWithBankruptcy((s) => executeFieldAssassination(s, targetRivalId, 'player', mode ?? 'auto'));
       },
       onInterceptConvoy: (targetRivalId: string) => {
         SFX.danger();
@@ -861,6 +866,22 @@ export function useGameActions({
       onRespondPeaceOffer: (choice: 'accept' | 'reject') => {
         SFX.cash();
         if (!isOnline) applyLocalWithBankruptcy((s) => respondToPeaceOffer(s, choice, 'player'));
+      },
+      onForgeBloodAlliance: (targetDonId: string) => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => forgeBloodAlliance(s, targetDonId, 'player'));
+      },
+      onBreakBloodAlliance: (allyDonId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => breakBloodAlliance(s, allyDonId, 'player'));
+      },
+      onCallAllyToArms: (allyDonId: string, targetEnemyId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => callAllyToArms(s, allyDonId, targetEnemyId, 'player'));
+      },
+      onRespondCallToArms: (choice: 'accept' | 'decline') => {
+        SFX.pager();
+        if (!isOnline) applyLocalWithBankruptcy((s) => respondToCallToArms(s, choice, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]

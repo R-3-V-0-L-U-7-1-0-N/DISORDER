@@ -874,6 +874,58 @@ export function computeOperationalAlerts(
     }
   }
 
+  // v5.1.0 Operational Alert: Interactive Call to Arms from Blood Ally
+  const cta = state.warfare?.pendingCallToArms;
+  if (cta && cta.expiresDay >= state.day) {
+    alerts.push({
+      id: `call_to_arms_${cta.id}`,
+      severity: 'warn',
+      priority: 'critical',
+      channel: 'popup',
+      toneHint: 'red',
+      category: 'mafia',
+      route: 'council',
+      subView: 'families',
+      focusEntityId: 'council-families',
+      titleAr: `نداء دم من حليفك ${cta.allyNameAr}!`,
+      titleEn: `Call to Arms from Blood Ally ${cta.allyNameEn}!`,
+      detailAr: `يطلب وقوفك معه ضد ${cta.targetNameAr} قبل اليوم ${cta.expiresDay} — الوفاء يمنحك +65 شرف، والتخلّي يوسمك بالغدر 20 يومًا!`,
+      detailEn: `Asks you to join war vs ${cta.targetNameEn} by Day ${cta.expiresDay} — Honor grants +65 Honor; abandoning triggers 20d Oathbreaker!`,
+      actionAr: 'الرد على النداء',
+      actionEn: 'Respond to Ally',
+      notifyToast: true,
+    });
+  }
+
+  // v5.1.0 Operational Alert: Counter-Hit Window unlocked after surviving AI Assassination
+  const counterEntries = Object.entries(state.warfare?.counterHitUntil || {}).filter(
+    ([, exp]) => exp >= state.day
+  );
+  if (counterEntries.length > 0) {
+    const [targetId, expDay] = counterEntries[0];
+    const targetDon = state.rivals.find((rv) => rv.id === targetId);
+    if (targetDon) {
+      alerts.push({
+        id: `counter_hit_${targetId}`,
+        severity: 'info',
+        priority: 'high',
+        channel: 'wire',
+        toneHint: 'yellow',
+        category: 'mafia',
+        route: 'council',
+        subView: 'families',
+        focusEntityId: targetId,
+        titleAr: `فرصة رد اغتيال (+12%): ${targetDon.nameAr}!`,
+        titleEn: `Counter-Hit Window (+12%): ${targetDon.nameEn}!`,
+        detailAr: `انكشف موقع ${targetDon.nameAr} بعد فشل محاولة اغتيالك — نفّذ رد اغتيال مباشر أو عن بُعد قبل اليوم ${expDay}!`,
+        detailEn: `${targetDon.nameEn}'s location is locked after their failed hit — launch a Direct or Remote Counter-Hit before Day ${expDay}!`,
+        actionAr: 'رد الاغتيال',
+        actionEn: 'Counter-Hit',
+        notifyToast: false,
+      });
+    }
+  }
+
   // v5.0.0 Operational Alert: Exhausted AI Don Proactive Sit-Down Peace Offer
   const peaceOffer = state.warfare?.pendingPeaceOffer;
   if (peaceOffer && peaceOffer.expiresDay >= state.day) {
