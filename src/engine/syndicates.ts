@@ -24,6 +24,7 @@ import { computeTotalSyndicateFirepower } from './localForce';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { getNetWorth } from './market';
+import { withDonTitleAr, withDonTitleEn } from './mathGuards';
 import { nextRand } from './prng';
 import { awardReputation, getReputationEffects } from './reputation';
 import {
@@ -1000,6 +1001,19 @@ export function processDailySyndicateWorldTick(
 
     // v4.8.0 Symmetric Infrastructure: Dons pay REAL CapEx for new facilities, upgrades & garrison reinforcement!
     const activeDonAssets = don.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed);
+
+    // BUG-1 Fix: If a Don now has >=1 active facility (e.g. just unsealed today) and is not disrupted,
+    // immediately replace any stale "Zero active facilities" warning on BOTH don and rSync!
+    if (
+      activeDonAssets.length > 0 &&
+      don.disruptedDaysLeft <= 0 &&
+      don.lastActionEn.startsWith('Zero active facilities')
+    ) {
+      don.lastActionAr = 'أعاد تشغيل منشآته الإنتاجية واستأنف التوريد.';
+      don.lastActionEn = 'Facility restored — production & supply lines active again.';
+      rSync.lastActionAr = don.lastActionAr;
+      rSync.lastActionEn = don.lastActionEn;
+    }
     const expandCooldownReady = state.day >= 14 && state.day >= (don.lastExpandedDay ?? 0) + 12;
     if (activeDonAssets.length > 0 && don.disruptedDaysLeft <= 0) {
       const desiredGarrisonBase =
@@ -1061,8 +1075,8 @@ export function processDailySyndicateWorldTick(
             don.lastExpandedDay = state.day;
             logs.push({
               type: 'rival',
-              ar: `توسّع مافيا! استثمر الدون ${don.nameAr} $${realCapEx.toLocaleString('en-US')} لافتتاح منشأة إنتاج جديدة (#${don.assets.length}) في ${CITY_MAP[nextSite.cityId]?.nameAr || nextSite.cityId}!`,
-              en: `Cartel Expansion! Don ${don.nameEn} invested $${realCapEx.toLocaleString('en-US')} to open facility #${don.assets.length} in ${CITY_MAP[nextSite.cityId]?.nameEn || nextSite.cityId}!`,
+              ar: `توسّع مافيا! استثمر ${withDonTitleAr(don.nameAr)} $${realCapEx.toLocaleString('en-US')} لافتتاح منشأة إنتاج جديدة (#${don.assets.length}) في ${CITY_MAP[nextSite.cityId]?.nameAr || nextSite.cityId}!`,
+              en: `Cartel Expansion! ${withDonTitleEn(don.nameEn)} invested $${realCapEx.toLocaleString('en-US')} to open facility #${don.assets.length} in ${CITY_MAP[nextSite.cityId]?.nameEn || nextSite.cityId}!`,
             });
           }
         } else {
@@ -1118,6 +1132,11 @@ export function processDailySyndicateWorldTick(
           targetBustSite.storedQty = 0;
         }
         const bustCity = CITY_MAP[targetBustSite?.cityId || don.cityId];
+        // BUG-3 Fix: Keep live narrative synced with exact disruptedDaysLeft after a Federal Raid!
+        don.lastActionAr = `تعرّض لمداهمة فيدرالية — قوافله معطّلة (${don.disruptedDaysLeft}ي متبقية).`;
+        don.lastActionEn = `Hit by Federal Raid — supply convoys disrupted (${don.disruptedDaysLeft}d left).`;
+        rSync.lastActionAr = don.lastActionAr;
+        rSync.lastActionEn = don.lastActionEn;
         logs.push({
           type: 'rival',
           ar: `ضربة فيدرالية لدون منافس! داهمت السلطات شبكة ${don.nameAr} في ${bustCity?.nameAr || don.cityId} وصادرت $${seized.toLocaleString('en-US')}${targetBustSite ? ' وشمّعت منشأته 4 أيام' : ''}!`,
@@ -1248,8 +1267,8 @@ export function processDailySyndicateWorldTick(
         crew.enforcers += SPONSORSHIP_CONFIG.crewEnforcersBoost;
         logs.push({
           type: 'rival',
-          ar: `تحالف سفلي! دفع الدون ${richPatron.nameAr} $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} لتبنّي العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
-          en: `Underworld Alliance! Don ${richPatron.nameEn} paid $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} to sponsor Rising Crew "${crew.nameEn}".`,
+          ar: `تحالف سفلي! دفع ${withDonTitleAr(richPatron.nameAr)} $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} لتبنّي العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
+          en: `Underworld Alliance! ${withDonTitleEn(richPatron.nameEn)} paid $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} to sponsor Rising Crew "${crew.nameEn}".`,
         });
       }
     }

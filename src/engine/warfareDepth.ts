@@ -18,6 +18,8 @@ import {
   roundTo,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { applySabotageMarketShareHit } from './monopoly';
 import { nextRand } from './prng';
@@ -607,8 +609,8 @@ export function executeCustomUltimatum(
     next = appendWarLog(
       next,
       'success',
-      `رضخ الدون ${don.nameAr} لإنذارك الحربي ونفّذ مطالبك: ${clausesAr.join(' • ')}!`,
-      `ULTIMATUM ACCEPTED! Don ${don.nameEn} folded and fulfilled your terms: ${clausesEn.join(' • ')}!`
+      `رضخ ${withDonTitleAr(don.nameAr)} لإنذارك الحربي ونفّذ مطالبك: ${clausesAr.join(' • ')}!`,
+      `ULTIMATUM ACCEPTED! ${withDonTitleEn(don.nameEn)} folded and fulfilled your terms: ${clausesEn.join(' • ')}!`
     );
     return recordLedger(next, {
       category: 'empire',
@@ -692,8 +694,8 @@ export function executeCustomUltimatum(
       },
     },
     'danger',
-    `رفض الدون ${don.nameAr} مطالبك وأشعل حربًا مفتوحة لمدة ${WARFARE_CONFIG.warDurationDays} يومًا مع مبرر ثأر (Casus Belli) ضدك!`,
-    `ULTIMATUM DEFIED! Don ${don.nameEn} rejected your terms, igniting a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud with Casus Belli!`
+    `رفض ${withDonTitleAr(don.nameAr)} مطالبك وأشعل حربًا مفتوحة لمدة ${WARFARE_CONFIG.warDurationDays} يومًا مع مبرر ثأر (Casus Belli) ضدك!`,
+    `ULTIMATUM DEFIED! ${withDonTitleEn(don.nameEn)} rejected your terms, igniting a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud with Casus Belli!`
   );
 }
 
@@ -1128,6 +1130,9 @@ export function executePlannedStrike(
     const relDrop = falseFlagHeld ? 0 : burnedSite ? 45 : 30;
     const nextRel = Math.max(-100, don.relation - relDrop);
     const disruptDays = burnedSite ? 5 : 3;
+    const nextPlanDisrupt = Math.max(safeNonNegInt(don.disruptedDaysLeft), disruptDays);
+    const planActAr = `تعرّض لعملية تكتيكية — قوافله معطّلة (${nextPlanDisrupt}ي متبقية).`;
+    const planActEn = `Hit by tactical strike — supply convoys disrupted (${nextPlanDisrupt}d left).`;
 
     nextDons[don.id] = {
       ...don,
@@ -1137,11 +1142,20 @@ export function executePlannedStrike(
       cash: nextDonCash,
       netWorth: nextDonNw,
       relation: nextRel,
-      disruptedDaysLeft: Math.max(safeNonNegInt(don.disruptedDaysLeft), disruptDays),
+      disruptedDaysLeft: nextPlanDisrupt,
+      lastActionAr: planActAr,
+      lastActionEn: planActEn,
     };
     nextRivals = nextRivals.map((rv) =>
       rv.id === don.id
-        ? { ...rv, netWorth: nextDonNw, relation: nextRel, disruptedDaysLeft: nextDons[don.id].disruptedDaysLeft }
+        ? {
+            ...rv,
+            netWorth: nextDonNw,
+            relation: nextRel,
+            disruptedDaysLeft: nextPlanDisrupt,
+            lastActionAr: planActAr,
+            lastActionEn: planActEn,
+          }
         : rv
     );
   }
@@ -1191,8 +1205,8 @@ export function executePlannedStrike(
           lastStrikeDay: state.day,
         });
       }
-      logAr = `عملية علم زائف متقنة! ${victory ? `نجحت الضربة (+$${formatUsd(spoilsCash)})` : 'فشلت الضربة'} لكن الدون ${don.nameAr} ابتلع الطُعم وأعلن الحرب على ${framedDon.nameAr} بدلًا منك!`;
-      logEn = `FALSE FLAG MASTERSTROKE! ${victory ? `Strike succeeded (+$${formatUsd(spoilsCash)})` : 'Strike repelled'}, and Don ${don.nameEn} took the bait—declaring war on ${framedDon.nameEn} instead of you!`;
+      logAr = `عملية علم زائف متقنة! ${victory ? `نجحت الضربة (+$${formatUsd(spoilsCash)})` : 'فشلت الضربة'} لكن ${withDonTitleAr(don.nameAr)} ابتلع الطُعم وأعلن الحرب على ${framedDon.nameAr} بدلًا منك!`;
+      logEn = `FALSE FLAG MASTERSTROKE! ${victory ? `Strike succeeded (+$${formatUsd(spoilsCash)})` : 'Strike repelled'}, and ${withDonTitleEn(don.nameEn)} took the bait—declaring war on ${framedDon.nameEn} instead of you!`;
     } else {
       // Cover blown -> BOTH target Don and framed Don declare war on you!
       for (const foe of [don, framedDon]) {
@@ -1795,8 +1809,8 @@ export function processWarDepthDailyTick(
           reasonEn: `${enemyDon.nameEn}'s syndicate is exhausted (${enemyExh}%) and offers war reparations for peace.`,
         };
         peaceOfferLog = {
-          ar: `عرض سلام (Sit-Down)! يعرض الدون ${enemyDon.nameAr} دفع +$${formatUsd(offerCash)} ومعاهدة عدم اعتداء 15 يومًا لوقف الحرب (افتح غرفة الحرب للرد).`,
-          en: `PEACE OFFER! Exhausted Don ${enemyDon.nameEn} offers +$${formatUsd(offerCash)} reparations & a 15d Non-Aggression Pact (respond in War Theater).`,
+          ar: `عرض سلام (Sit-Down)! يعرض ${withDonTitleAr(enemyDon.nameAr)} دفع +$${formatUsd(offerCash)} ومعاهدة عدم اعتداء 15 يومًا لوقف الحرب (افتح غرفة الحرب للرد).`,
+          en: `PEACE OFFER! Exhausted ${withDonTitleEn(enemyDon.nameEn)} offers +$${formatUsd(offerCash)} reparations & a 15d Non-Aggression Pact (respond in War Theater).`,
         };
         break;
       }
@@ -1932,8 +1946,8 @@ export function executeAnonymousPoliceLeak(
   next = shiftUnderworldRep(
     next,
     SYMMETRIC_POLITICS_CONFIG.policeLeakInfamyPenalty,
-    `تسريب أمني للشرطة ضد الدون ${don.nameAr}`,
-    `Leaked Don ${don.nameEn}'s operations to Police/FBI`
+    `تسريب أمني للشرطة ضد ${withDonTitleAr(don.nameAr)}`,
+    `Leaked ${withDonTitleEn(don.nameEn)}'s operations to Police/FBI`
   );
   next = appendWarLog(
     next,
@@ -2049,8 +2063,8 @@ export function proposeJointWarPact(
   next = appendWarLog(
     next,
     'success',
-    `حلف حربي مشترك! انضم الدون ${ally.nameAr} إلى جبهتك وأعلن حربًا مفتوحة ضد ${target.nameAr} لمدة ${WARFARE_CONFIG.warDurationDays} يومًا!`,
-    `JOINT WAR PACT! Allied Don ${ally.nameEn} entered the war and declared a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud against ${target.nameEn}!`
+    `حلف حربي مشترك! انضم ${withDonTitleAr(ally.nameAr)} إلى جبهتك وأعلن حربًا مفتوحة ضد ${target.nameAr} لمدة ${WARFARE_CONFIG.warDurationDays} يومًا!`,
+    `JOINT WAR PACT! Allied ${withDonTitleEn(ally.nameEn)} entered the war and declared a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud against ${target.nameEn}!`
   );
   return recordLedger(next, {
     category: 'empire',

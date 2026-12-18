@@ -14,6 +14,8 @@ import {
   getDifficultyConfig,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { nextRand } from './prng';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
@@ -255,20 +257,20 @@ function processBloodFeudRetaliation(
 
     const reasonAr =
       kind === 'assassination_hit'
-        ? `الدون ${enemyDon.nameAr} أصدر عقد تصفية دموي مباشر لاغتيالك في ${cityAr}! هذه معركة حياة أو موت.`
+        ? `${withDonTitleAr(enemyDon.nameAr)} أصدر عقد تصفية دموي مباشر لاغتيالك في ${cityAr}! هذه معركة حياة أو موت.`
         : kind === 'facility_siege'
         ? `فرقة مسلحة من عائلة ${enemyDon.nameAr} تحاصر منشأتك في ${cityAr} لنهبها وإحراقها!`
         : kind === 'stash_raid'
-        ? `رجال الدون ${enemyDon.nameAr} اقتحموا مخزنك السري في ${cityAr} لنهب بضاعتك!`
+        ? `رجال ${withDonTitleAr(enemyDon.nameAr)} اقتحموا مخزنك السري في ${cityAr} لنهب بضاعتك!`
         : `فرقة اغتيال تابعة للدون ${enemyDon.nameAr} نصبت لك كمينًا مسلحًا في شوارع ${cityAr}!`;
     const reasonEn =
       kind === 'assassination_hit'
-        ? `Don ${enemyDon.nameEn} issued a lethal execution contract to assassinate you in ${cityEn}! Life or death.`
+        ? `${withDonTitleEn(enemyDon.nameEn)} issued a lethal execution contract to assassinate you in ${cityEn}! Life or death.`
         : kind === 'facility_siege'
-        ? `Don ${enemyDon.nameEn}'s armed crew is storming your facility in ${cityEn} to loot & torch it!`
+        ? `${withDonTitleEn(enemyDon.nameEn)}'s armed crew is storming your facility in ${cityEn} to loot & torch it!`
         : kind === 'stash_raid'
-        ? `Don ${enemyDon.nameEn}'s crew breached your Stash House in ${cityEn} to seize stored cargo!`
-        : `Don ${enemyDon.nameEn}'s hit squad boxed you into a street ambush in ${cityEn}!`;
+        ? `${withDonTitleEn(enemyDon.nameEn)}'s crew breached your Stash House in ${cityEn} to seize stored cargo!`
+        : `${withDonTitleEn(enemyDon.nameEn)}'s hit squad boxed you into a street ambush in ${cityEn}!`;
 
     const encounter = createMafiaAmbushEncounter({
       state,
@@ -369,8 +371,8 @@ function processAiVsAiWarfare(
         cur = appendWarLog(
           { ...cur, warfare: wf },
           'danger',
-          `حرب كارتيلات بين العائلات! أعلن الدون ${aggressor.nameAr} حربًا مفتوحة ضد ${defender.nameAr}!`,
-          `AI CARTEL WAR! Don ${aggressor.nameEn} declared an open Blood Feud against ${defender.nameEn}!`
+          `حرب كارتيلات بين العائلات! أعلن ${withDonTitleAr(aggressor.nameAr)} حربًا مفتوحة ضد ${defender.nameAr}!`,
+          `AI CARTEL WAR! ${withDonTitleEn(aggressor.nameEn)} declared an open Blood Feud against ${defender.nameEn}!`
         );
       }
     }
@@ -422,8 +424,8 @@ function processAiVsAiWarfare(
             cash: safeNonNeg(attacker.cash) + spoils,
             netWorth: safeNonNeg(attacker.netWorth) + spoils,
             influence: attacker.influence + 10,
-            lastActionAr: `صفّى مقر الدون ${defender.nameAr} نهائيًا!`,
-            lastActionEn: `Assassinated Don ${defender.nameEn}'s stronghold!`,
+            lastActionAr: `صفّى مقر ${withDonTitleAr(defender.nameAr)} نهائيًا!`,
+            lastActionEn: `Assassinated ${withDonTitleEn(defender.nameEn)}'s stronghold!`,
           },
         };
         const preElim: GameState = {
@@ -458,8 +460,8 @@ function processAiVsAiWarfare(
           cur = appendWarLog(
             { ...cur, gameOver: false, victory: false, endReasonAr: '', endReasonEn: '' },
             'success',
-            `تُوّج الدون ${champ?.nameAr || attacker.nameAr} حاكمًا أوحد للعالم السفلي كالناجي الأخير في اليوم ${cur.day}!`,
-            `SUPREME DON CROWNED! Don ${champ?.nameEn || attacker.nameEn} stands as Last Don Standing on Day ${cur.day}!`
+            `تُوّج ${withDonTitleAr(champ?.nameAr || attacker.nameAr)} حاكمًا أوحد للعالم السفلي كالناجي الأخير في اليوم ${cur.day}!`,
+            `SUPREME DON CROWNED! ${withDonTitleEn(champ?.nameEn || attacker.nameEn)} stands as Last Don Standing on Day ${cur.day}!`
           );
         }
         continue;
@@ -510,6 +512,10 @@ function processAiVsAiWarfare(
         const nextAttCash = safeNonNeg(attacker.cash) + lootCash;
         const nextAttNw = safeNonNeg(attacker.netWorth) + lootCash;
 
+        const nextDefDisrupt = Math.max(safeNonNegInt(defender.disruptedDaysLeft), 3);
+        // BUG-3 Fix: Always update defender lastActionAr/En to match the live disruptedDaysLeft badge!
+        const defRaidActAr = `تعرّض لغارة من ${attacker.nameAr} — قوافله معطّلة (${nextDefDisrupt}ي متبقية).`;
+        const defRaidActEn = `Raided by ${attacker.nameEn} — supply convoys disrupted (${nextDefDisrupt}d left).`;
         const nextDons = {
           ...liveWorld.dons,
           [attacker.id]: { ...attacker, cash: nextAttCash, netWorth: nextAttNw },
@@ -520,7 +526,9 @@ function processAiVsAiWarfare(
             enforcers: Math.max(1, Math.round(nextDefFp / 32)),
             cash: nextDefCash,
             netWorth: nextDefNw,
-            disruptedDaysLeft: Math.max(safeNonNegInt(defender.disruptedDaysLeft), 3),
+            disruptedDaysLeft: nextDefDisrupt,
+            lastActionAr: defRaidActAr,
+            lastActionEn: defRaidActEn,
           },
         };
         cur = appendWarLog(
@@ -530,7 +538,13 @@ function processAiVsAiWarfare(
               r.id === attacker.id
                 ? { ...r, netWorth: nextAttNw }
                 : r.id === defender.id
-                ? { ...r, netWorth: nextDefNw, disruptedDaysLeft: nextDons[defender.id].disruptedDaysLeft }
+                ? {
+                    ...r,
+                    netWorth: nextDefNw,
+                    disruptedDaysLeft: nextDefDisrupt,
+                    lastActionAr: defRaidActAr,
+                    lastActionEn: defRaidActEn,
+                  }
                 : r
             ),
             syndicateWorld: { ...liveWorld, dons: nextDons },

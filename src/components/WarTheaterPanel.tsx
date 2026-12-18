@@ -135,7 +135,9 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
 
     const momentum = getWarMomentumStatus(w, perspectiveId);
     const barLeftPct = Math.max(8, Math.min(92, Math.round((momentum.score + 100) / 2)));
-    const daysLeft = Math.max(1, w.expiresDay - state.day);
+    // BUG-2 Fix: Active wars are inclusive of expiresDay (expiresDay >= state.day), so remaining days = expiresDay - day + 1
+    // (smooth monotonic countdown: 3d -> 2d -> 1d -> removed, never repeating 1d twice!).
+    const daysLeft = Math.max(1, w.expiresDay - state.day + 1);
     const events = w.recentEvents || [];
     const expanded = expandedWarId === w.id;
     const truceCost = isPlayerInvolved ? getWarTruceCost(state, rightId, myActorId) : 0;

@@ -809,7 +809,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       key={ad.id}
                       className="text-[10px] font-mono bg-amber-500/15 border border-amber-500/40 text-amber-100 px-2 py-1 rounded-lg"
                     >
-                      ⚖ {isAr ? ad.titleAr : ad.titleEn} ({Math.max(1, ad.expiresDay - state.day)}d)
+                      ⚖ {isAr ? ad.titleAr : ad.titleEn} ({Math.max(1, ad.expiresDay - state.day + 1)}d)
                     </span>
                   ))}
                 </div>
@@ -1705,7 +1705,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           );
                           const warActive = Boolean(activeWarObj) || isAtWar(warfare, myActorId, r.id, state.day);
                           const warMom = activeWarObj ? getWarMomentumStatus(activeWarObj, myActorId) : null;
-                          const warDaysLeft = activeWarObj ? Math.max(1, activeWarObj.expiresDay - state.day) : 0;
+                          const warDaysLeft = activeWarObj ? Math.max(1, activeWarObj.expiresDay - state.day + 1) : 0;
                           const hasCb = hasValidCasusBelli(warfare, myActorId, r.id, state.day);
                           const activeSites = donActor.assets.filter((a) => a.sealedDaysLeft <= 0);
                           const truceCost = getWarTruceCost(state, r.id, myActorId);

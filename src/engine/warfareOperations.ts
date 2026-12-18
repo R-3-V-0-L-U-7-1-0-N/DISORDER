@@ -21,6 +21,8 @@ import {
   roundTo,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { applySabotageMarketShareHit } from './monopoly';
 import { nextRand } from './prng';
@@ -1254,14 +1256,14 @@ export function sendWarUltimatumToDon(
     next = shiftUnderworldRep(
       next,
       -45,
-      `إنذار حرب وابتزاز ضد الدون ${don.nameAr}`,
-      `Issued War Ultimatum to Don ${don.nameEn}`
+      `إنذار حرب وابتزاز ضد ${withDonTitleAr(don.nameAr)}`,
+      `Issued War Ultimatum to ${withDonTitleEn(don.nameEn)}`
     );
     next = appendWarLog(
       next,
       'success',
-      `رضخ الدون ${don.nameAr} لإنذارك الحربي ودفع إتاوة $${formatUsd(payout)} لتفادي المواجهة!`,
-      `Don ${don.nameEn} folded to your War Ultimatum and paid $${formatUsd(payout)} tribute!`
+      `رضخ ${withDonTitleAr(don.nameAr)} لإنذارك الحربي ودفع إتاوة $${formatUsd(payout)} لتفادي المواجهة!`,
+      `${withDonTitleEn(don.nameEn)} folded to your War Ultimatum and paid $${formatUsd(payout)} tribute!`
     );
     return recordLedger(next, {
       category: 'empire',
@@ -1340,8 +1342,8 @@ export function sendWarUltimatumToDon(
       },
     },
     'danger',
-    `تحدّى الدون ${don.nameAr} إنذارك الحربي! اندلعت حرب مفتوحة لـ ${WARFARE_CONFIG.warDurationDays} يومًا وحصل على مبرر ثأر (Casus Belli) ضدك!`,
-    `Don ${don.nameEn} DEFIED your War Ultimatum! A ${WARFARE_CONFIG.warDurationDays}-day Blood Feud erupted and they gained valid Casus Belli!`
+    `تحدّى ${withDonTitleAr(don.nameAr)} إنذارك الحربي! اندلعت حرب مفتوحة لـ ${WARFARE_CONFIG.warDurationDays} يومًا وحصل على مبرر ثأر (Casus Belli) ضدك!`,
+    `${withDonTitleEn(don.nameEn)} DEFIED your War Ultimatum! A ${WARFARE_CONFIG.warDurationDays}-day Blood Feud erupted and they gained valid Casus Belli!`
   );
 }
 
@@ -1476,23 +1478,34 @@ export function springTurfAmbushOnDon(
       heat: clamp(roundTo(safeNonNeg(state.heat) + 10 * diff.heatGainMult, 1), 0, 100),
       gang: nextGang,
       assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
-      rivals: state.rivals.map((rv) =>
-        rv.id === targetRivalId
-          ? { ...rv, netWorth: nextDonNw, disruptedDaysLeft: Math.max(safeNonNegInt(rv.disruptedDaysLeft), 3) }
-          : rv
-      ),
+      rivals: state.rivals.map((rv) => {
+        if (rv.id !== targetRivalId) return rv;
+        const dLeft = Math.max(safeNonNegInt(rv.disruptedDaysLeft), 3);
+        return {
+          ...rv,
+          netWorth: nextDonNw,
+          disruptedDaysLeft: dLeft,
+          lastActionAr: `وقع في كمين إقليمي — قوافله معطّلة (${dLeft}ي متبقية).`,
+          lastActionEn: `Caught in Turf Ambush — supply convoys disrupted (${dLeft}d left).`,
+        };
+      }),
       syndicateWorld: {
         ...world,
         dons: {
           ...world.dons,
-          [targetRivalId]: {
-            ...don,
-            firepower: nextDonFp,
-            enforcers: Math.max(1, Math.round(nextDonFp / 32)),
-            cash: nextDonCash,
-            netWorth: nextDonNw,
-            disruptedDaysLeft: Math.max(safeNonNegInt(don.disruptedDaysLeft), 3),
-          },
+          [targetRivalId]: (() => {
+            const dLeft = Math.max(safeNonNegInt(don.disruptedDaysLeft), 3);
+            return {
+              ...don,
+              firepower: nextDonFp,
+              enforcers: Math.max(1, Math.round(nextDonFp / 32)),
+              cash: nextDonCash,
+              netWorth: nextDonNw,
+              disruptedDaysLeft: dLeft,
+              lastActionAr: `وقع في كمين إقليمي — قوافله معطّلة (${dLeft}ي متبقية).`,
+              lastActionEn: `Caught in Turf Ambush — supply convoys disrupted (${dLeft}d left).`,
+            };
+          })(),
         },
       },
       warfare: { ...wf, activeWars: updatedWars, raidCooldownUntil: nextCd },
@@ -1507,7 +1520,7 @@ export function springTurfAmbushOnDon(
     next = appendWarLog(
       next,
       'success',
-      `كمين إقليمي ناجح! أوقعتَ رجال الدون ${don.nameAr} في فخ بـ ${city?.nameAr || don.cityId} (-22% قوة نارية، تعطيل 3 أيام، وغنمت $${formatUsd(spoils)})!`,
+      `كمين إقليمي ناجح! أوقعتَ رجال ${withDonTitleAr(don.nameAr)} في فخ بـ ${city?.nameAr || don.cityId} (-22% قوة نارية، تعطيل 3 أيام، وغنمت $${formatUsd(spoils)})!`,
       `TURF AMBUSH SUCCESS! Boxed ${don.nameEn}'s crew in ${city?.nameEn || don.cityId} (-22% FP, disrupted 3d, +$${formatUsd(spoils)} spoils)!`
     );
     return recordLedger(next, {
@@ -1549,7 +1562,7 @@ export function springTurfAmbushOnDon(
       warfare: { ...wf, activeWars: updatedWars, raidCooldownUntil: nextCd },
     },
     'danger',
-    `انقلب الكمين ضدك! صدّ حرس الدون ${don.nameAr} الهجوم في ${city?.nameAr || don.cityId} وخسرت ${loss} مقاتلين.`,
+    `انقلب الكمين ضدك! صدّ حرس ${withDonTitleAr(don.nameAr)} الهجوم في ${city?.nameAr || don.cityId} وخسرت ${loss} مقاتلين.`,
     `TURF AMBUSH REPELLED! ${don.nameEn}'s escort fought out of your trap in ${city?.nameEn || don.cityId} (-${loss} KIA).`
   );
 }
@@ -1680,7 +1693,7 @@ export function executeFieldAssassination(
       next,
       140,
       `اغتيال ميداني مباشر للدون ${don.nameAr}`,
-      `Direct Field Assassination of Don ${don.nameEn}`,
+      `Direct Field Assassination of ${withDonTitleEn(don.nameEn)}`,
       { actorId, milestoneKey: `field_hit_${targetRivalId}` }
     );
     next = recordLedger(next, {
@@ -1903,27 +1916,42 @@ export function interceptDonConvoy(
     inventory: nextInventory,
     gang: nextGang,
     assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
-    rivals: state.rivals.map((rv) =>
-      rv.id === targetRivalId
-        ? {
-            ...rv,
-            netWorth: nextDonNw,
-            relation: nextRel,
-            disruptedDaysLeft: victory ? Math.max(safeNonNegInt(rv.disruptedDaysLeft), 2) : rv.disruptedDaysLeft,
-          }
-        : rv
-    ),
+    rivals: state.rivals.map((rv) => {
+      if (rv.id !== targetRivalId) return rv;
+      const dLeft = victory ? Math.max(safeNonNegInt(rv.disruptedDaysLeft), 2) : rv.disruptedDaysLeft;
+      return {
+        ...rv,
+        netWorth: nextDonNw,
+        relation: nextRel,
+        disruptedDaysLeft: dLeft,
+        ...(victory
+          ? {
+              lastActionAr: `تعرّض لاعتراض قافلة — قوافله معطّلة (${dLeft}ي متبقية).`,
+              lastActionEn: `Convoy intercepted — supply convoys disrupted (${dLeft}d left).`,
+            }
+          : {}),
+      };
+    }),
     syndicateWorld: {
       ...world,
       dons: {
         ...world.dons,
-        [targetRivalId]: {
-          ...don,
-          cash: nextDonCash,
-          netWorth: nextDonNw,
-          relation: nextRel,
-          disruptedDaysLeft: victory ? Math.max(safeNonNegInt(don.disruptedDaysLeft), 2) : don.disruptedDaysLeft,
-        },
+        [targetRivalId]: (() => {
+          const dLeft = victory ? Math.max(safeNonNegInt(don.disruptedDaysLeft), 2) : don.disruptedDaysLeft;
+          return {
+            ...don,
+            cash: nextDonCash,
+            netWorth: nextDonNw,
+            relation: nextRel,
+            disruptedDaysLeft: dLeft,
+            ...(victory
+              ? {
+                  lastActionAr: `تعرّض لاعتراض قافلة — قوافله معطّلة (${dLeft}ي متبقية).`,
+                  lastActionEn: `Convoy intercepted — supply convoys disrupted (${dLeft}d left).`,
+                }
+              : {}),
+          };
+        })(),
       },
     },
     warfare: {
@@ -2050,15 +2078,15 @@ export function demandWarReparations(
   next = awardReputation(
     next,
     75,
-    `فرض تعويضات حرب على الدون ${don.nameAr}`,
-    `Imposed War Reparations on Don ${don.nameEn}`,
+    `فرض تعويضات حرب على ${withDonTitleAr(don.nameAr)}`,
+    `Imposed War Reparations on ${withDonTitleEn(don.nameEn)}`,
     { actorId, milestoneKey: `reparations_${rivalId}_${state.day}` }
   );
   next = appendWarLog(
     next,
     'success',
-    `سلام بفرض القوة! استسلم الدون ${don.nameAr} لشروطك ودفع تعويضات حرب +$${formatUsd(actualPaid)} وتنازل عن حصة سوقية في معقله!`,
-    `VICTOR'S PEACE! Don ${don.nameEn} paid +$${formatUsd(actualPaid)} in War Reparations & surrendered home-turf market share!`
+    `سلام بفرض القوة! استسلم ${withDonTitleAr(don.nameAr)} لشروطك ودفع تعويضات حرب +$${formatUsd(actualPaid)} وتنازل عن حصة سوقية في معقله!`,
+    `VICTOR'S PEACE! ${withDonTitleEn(don.nameEn)} paid +$${formatUsd(actualPaid)} in War Reparations & surrendered home-turf market share!`
   );
   return recordLedger(next, {
     category: 'empire',
@@ -2129,6 +2157,9 @@ export function orderVassalProxyStrike(
     });
   }
 
+  const nextProxyDisrupt = Math.max(safeNonNegInt(targetDon.disruptedDaysLeft), 2);
+  const proxyTargetActAr = `تعرّض لضربة بالوكالة — قوافله معطّلة (${nextProxyDisrupt}ي متبقية).`;
+  const proxyTargetActEn = `Hit by Proxy Strike — supply convoys disrupted (${nextProxyDisrupt}d left).`;
   const nextDons = {
     ...world.dons,
     [targetDonId]: {
@@ -2137,7 +2168,9 @@ export function orderVassalProxyStrike(
       enforcers: Math.max(1, Math.round(nextTargetFp / 32)),
       cash: nextTargetCash,
       netWorth: nextTargetNw,
-      disruptedDaysLeft: Math.max(safeNonNegInt(targetDon.disruptedDaysLeft), 2),
+      disruptedDaysLeft: nextProxyDisrupt,
+      lastActionAr: proxyTargetActAr,
+      lastActionEn: proxyTargetActEn,
     },
     ...(!isRising ? { [vassalId]: nextVassal } : {}),
   };
@@ -2156,7 +2189,9 @@ export function orderVassalProxyStrike(
           ? {
               ...rv,
               netWorth: nextTargetNw,
-              disruptedDaysLeft: Math.max(safeNonNegInt(rv.disruptedDaysLeft), 2),
+              disruptedDaysLeft: nextProxyDisrupt,
+              lastActionAr: proxyTargetActAr,
+              lastActionEn: proxyTargetActEn,
             }
           : rv.id === vassalId && !isRising
           ? { ...rv, netWorth: nextVassal.netWorth }

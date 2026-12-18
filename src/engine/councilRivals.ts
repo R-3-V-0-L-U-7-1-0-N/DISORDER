@@ -26,6 +26,8 @@ import {
   isActionCrisisLocked,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { nextRand } from './prng';
 import {
@@ -539,10 +541,24 @@ function tickSingleRival(params: {
       (rivalNw * c.passiveWealthRate * taper + c.passiveWealthFlat) * Math.min(aiProf.passiveMultCap, mm);
     const overhead = rivalNw * c.passiveOverheadRate + c.passiveOverheadFlat;
     const netPassive = Math.round(grossPassive - overhead);
+    // BUG-1 Fix: Never leave stale zero-active-facilities or convoy-disruption warnings on a healthy passive turn!
+    const hasStaleWarning =
+      rival.lastActionEn.startsWith('Zero active facilities') ||
+      rival.lastActionEn.startsWith('Supply convoys disrupted') ||
+      rival.lastActionEn.startsWith('Just restored') ||
+      rival.lastActionEn.startsWith('Raided by');
+    const passiveCityAr = CITY_MAP[rival.cityId]?.nameAr || rival.cityId;
+    const passiveCityEn = CITY_MAP[rival.cityId]?.nameEn || rival.cityId;
     return {
       nextRival: {
         ...rival,
         netWorth: Math.min(c.maxRivalNetWorth, Math.max(floorNw, rivalNw + netPassive)),
+        ...(hasStaleWarning
+          ? {
+              lastActionAr: `يدير خطوط إمداده بهدوء في ${passiveCityAr}.`,
+              lastActionEn: `Quietly managing supply lines in ${passiveCityEn}.`,
+            }
+          : {}),
       },
       saturation: nextSaturation,
       thirst: nextThirst,
@@ -1127,13 +1143,13 @@ export function processRivalsAndCouncilTurn(
         electionDeadlineTs: null,
         nextElectionDay: state.day + ELECTION_CYCLE_DAYS,
         legitimacy: COUNCIL_V2_CONFIG.initialLegitimacy,
-        lastElectionSummaryAr: `انتُخب الدون ${aiWinner.nameAr} عرّابًا للمجلس (${aiWinner.votes}/${nextRivals.length} صوتًا).`,
-        lastElectionSummaryEn: `Don ${aiWinner.nameEn} was elected Commission Godfather (${aiWinner.votes}/${nextRivals.length} votes).`,
+        lastElectionSummaryAr: `انتُخب ${withDonTitleAr(aiWinner.nameAr)} عرّابًا للمجلس (${aiWinner.votes}/${nextRivals.length} صوتًا).`,
+        lastElectionSummaryEn: `${withDonTitleEn(aiWinner.nameEn)} was elected Commission Godfather (${aiWinner.votes}/${nextRivals.length} votes).`,
       };
       logs.push({
         type: 'rival',
-        ar: `انتخابات المجلس (مشاهد): فاز الدون ${aiWinner.nameAr} بكرسي العرّاب (${aiWinner.votes}/${nextRivals.length} أصوات)!`,
-        en: `Commission Election (Spectator): Don ${aiWinner.nameEn} claimed the Godfather Chair (${aiWinner.votes}/${nextRivals.length} votes)!`,
+        ar: `انتخابات المجلس (مشاهد): فاز ${withDonTitleAr(aiWinner.nameAr)} بكرسي العرّاب (${aiWinner.votes}/${nextRivals.length} أصوات)!`,
+        en: `Commission Election (Spectator): ${withDonTitleEn(aiWinner.nameEn)} claimed the Godfather Chair (${aiWinner.votes}/${nextRivals.length} votes)!`,
       });
     } else if (nextRivals.length === 0) {
       nextCouncil = {

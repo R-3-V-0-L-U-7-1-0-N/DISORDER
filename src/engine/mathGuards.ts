@@ -92,3 +92,17 @@ export function getDifficultyConfig(difficulty?: DifficultyLevel | null): Diffic
 export function formatUsd(amount: number): string {
   return Math.round(safeFinite(amount, 0)).toLocaleString('en-US');
 }
+
+/** Prepends "Don " only if the name does not already begin with "Don" (prevents "Don Don Salvatore Morelli"). */
+export function withDonTitleEn(name: string): string {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return 'Don';
+  return /^don\b/i.test(trimmed) ? trimmed : `Don ${trimmed}`;
+}
+
+/** Prepends "الدون " only if the Arabic name does not already begin with "الدون" or "دون". */
+export function withDonTitleAr(name: string): string {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return 'الدون';
+  return /^(?:ال)?دون\s/.test(trimmed) ? trimmed : `الدون ${trimmed}`;
+}
