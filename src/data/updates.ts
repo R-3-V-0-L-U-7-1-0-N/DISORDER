@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.3.0',
+    version: 'v5.3.2',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'مراجعة الطوارئ الشاملة لمنظومة المافيا والحروب (Mafia & Warfare Emergency Integrity Seal)',
+    titleEn: 'v5.3.2 — Mafia & Warfare Emergency Integrity Seal (12 Deep Engine & UI Fixes)',
+    summaryAr:
+      'إغلاق 12 ثغرة حرجة وتضاربًا عميقًا اكتُشفت عبر مراجعة جراحية كاملة لكل ملفات المافيا والحروب الـ 18: القضاء نهائيًا على انفصام البيانات بين state.rivals وsyndicateWorld.dons عبر دالة مزامنة مركزية (rivalSync.ts)، إصلاح الفشل الصامت لـ FBI Tip-Off، توحيد معادلة الأصوات الانتخابية المضمونة (بشمل حلفاء الدم والتابعين واستبعاد الخائنين)، تعميم حماية حلفاء الدم ومعاهدات عدم الاعتداء عبر كل العمليات وإنذارات الـ AI، استعادة حفظ كل شارات الكمائن الجديدة في saveManager، وتطبيق التكافؤ المرن على مراسيم العرّاب الـ AI وإتاوات التوابع والابتزاز.',
+    summaryEn:
+      'Surgical emergency audit across all 18 Mafia, Council & Warfare modules fixing 12 deep engine/UI defects: eliminates Split-Brain Desync between state.rivals and syndicateWorld.dons via a pure central sync layer (rivalSync.ts); fixes silent FBI Tip-Off failures; unifies Guaranteed Election Votes (including Blood Allies & Vassal Dons while excluding betrayed rivals) across Engine, CouncilTab & ElectionModal; enforces Blood Ally & NAP guards across all 9 remaining hostile operations & AI ultimatums; preserves v5.0/v5.3 ambush telemetry across save/load; and brings AI Godfather Decrees, Family Extort, Vassal Tributes & AI Stronghold spoils to full elastic symmetry.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'القضاء التام على انفصام البيانات (Split-Brain Desync — rivalSync.ts): مزامنة فورية لـ state.rivals ↔ syndicateWorld.dons في هدايا العائلات، تخريب القوافل، توزيعات الشرف، شراء الأصوات (Lobby)، نتائج الانتخابات، التحريض على الانقلاب، وكل مراسيم العرّاب — لتتحدث العلاقات وضباب الحرب وحالة التعطيل في نفس اللحظة.',
+        en: 'Zero Split-Brain Desync (rivalSync.ts): Atomically syncs state.rivals ↔ syndicateWorld.dons across Family Gifts, Sabotage, Honor Tributes, Lobbying, Elections, Incite Coup & all Godfather Decrees so relations, Fog of War, Blood Alliances & disruption reflect instantaneously.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح الفشل الصامت لـ FBI Tip-Off + حفظ كامل لشارات الكمائن + توحيد الأصوات المضمونة: تمرير الدون المستهدف لحساب تكلفة بلاغ الـ FBI في الواجهة، الحفاظ على شارات المخبر وحليف الدم والعقيدة والإرهاق داخل saveManager عند إعادة التحميل، وتوحيد حساب الأصوات المضمونة (بما يشمل حلفاء الدم والتابعين مع استبعاد من خُنتهم) بين المحرك وCouncilTab وElectionModal، مع دعم الدفع من الحساب الجاري لشراء الأصوات (Lobby).',
+        en: 'Silent FBI Tip-Off Fix, Ambush Save Hydration & Unified Election Votes: Passes targetRivalId to FBI Tip-Off UI pricing, preserves Mole/Ally/Stance/Exhaustion ambush telemetry in saveManager, unifies guaranteed vote logic (Blood Allies & Vassal Dons included, betrayed Dons excluded) across Engine/UI, and enables Checking funds for Lobbying.',
+      },
+      {
+        kind: 'fix',
+        ar: 'حماية حلفاء الدم ومعاهدات عدم الاعتداء عبر كل العمليات + تكافؤ مراسيم العرّاب الـ AI والاقتصاد المرن: منع استهداف حليف الدم في الغارات، الإنذارات، القوافل، تصفية المقر، ضربات الوكالة، التسريب الأمني، التخريب، وبلاغات/عقوبات العرّاب، ومنع إنذارات الـ AI ضد حلفاء الدم ومعاهدات عدم الاعتداء، مع تحويل مراسيم العرّاب الـ AI والابتزاز وإتاوات التوابع ومصادرات الـ AI إلى التسعير المرن وتحديث شرائح الإنذار المخصّص وبطاقة ضريبة السوق وتنبيه الانقلاب.',
+        en: 'Universal Blood Ally & NAP Protection + Full Elastic AI Symmetry: Blocks friendly-fire against Blood Allies across all 9 hostile operations and guards AI Ultimatums against Blood Allies & NAPs; upgrades AI Godfather Decrees, Family Extort, Vassal Tributes, AI Federal Seizures & AI Stronghold Spoils to elastic ratios; and syncs live elastic telemetry on Market Tax, Ultimatum presets & Coup alerts.',
+      },
+    ],
+  },
+  {
+    version: 'v5.3.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'محرّك الحرب 3.0 (War Engine 3.0): توحيد القرارات التكتيكية، اغتيال العلم الزائف، أثر الإرهاق الحربي، ودعم حلفاء الدم',
     titleEn: 'v5.3.0 — War Engine 3.0: Decision-First Warfare, False Flag Assassinations, Real Exhaustion Attrition & Blood Ally Overwatch',
     summaryAr:

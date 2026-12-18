@@ -23,7 +23,7 @@ import { getActiveFirepower } from './combat';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
-import { computeElasticWealthCost } from './elasticEconomics';
+import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { getNetWorth } from './market';
 import { safeNonNeg, withDonTitleAr, withDonTitleEn } from './mathGuards';
 import { nextRand } from './prng';
@@ -1203,7 +1203,7 @@ export function processDailySyndicateWorldTick(
     if (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0) {
       const bustChance = nextDonHeat >= 80 ? 0.3 : 0.16;
       if (rLaw.value < bustChance) {
-        const seized = Math.min(180_000, Math.round(don.cash * 0.18));
+        const seized = Math.min(don.cash, computeElasticProgressiveValue(don.cash, 0.18, { floor: 0, roundStep: 100 }));
         don.cash = Math.max(2_000, don.cash - seized);
         don.netWorth = Math.max(2_000, don.netWorth - seized);
         rSync.netWorth = don.netWorth;
@@ -1236,7 +1236,7 @@ export function processDailySyndicateWorldTick(
 
     if (don.sponsorId === actorId) {
       const rate = don.tributeRate ?? 0.12;
-      const dailyTribute = Math.min(15_000, Math.max(400, Math.round(don.netWorth * 0.008 * rate)));
+      const dailyTribute = computeElasticProgressiveValue(don.netWorth, 0.008 * rate, { floor: 400, roundStep: 100 });
       tributeDirtyCashDelta += dailyTribute;
 
       let loy = don.sponsorLoyalty ?? 70;
@@ -1405,7 +1405,7 @@ export function processDailySyndicateWorldTick(
 
     if (crew.sponsorId === actorId) {
       const rate = crew.tributeRate ?? 0.12;
-      const trib = Math.min(8_000, Math.max(250, Math.round(dailyProfit * rate)));
+      const trib = Math.max(250, Math.round(dailyProfit * rate));
       tributeDirtyCashDelta += trib;
       crew.cash = Math.max(5_000, crew.cash - trib);
 
@@ -1443,7 +1443,7 @@ export function processDailySyndicateWorldTick(
     } else if (crew.sponsorId && nextDons[crew.sponsorId]) {
       // v4.6.0 Symmetric AI Vassal Economics & Breakaway Risk
       const aiPatron = nextDons[crew.sponsorId];
-      const trib = Math.min(8_000, Math.max(250, Math.round(dailyProfit * (crew.tributeRate ?? 0.12))));
+      const trib = Math.max(250, Math.round(dailyProfit * (crew.tributeRate ?? 0.12)));
       crew.cash = Math.max(5_000, crew.cash - trib);
       aiPatron.cash += trib;
       aiPatron.netWorth += trib;

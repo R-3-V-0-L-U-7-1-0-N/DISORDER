@@ -16,6 +16,7 @@ import {
 } from './elasticEconomics';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
+import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import { getNetWorth } from './market';
 import { clamp, getDifficultyConfig, isActionCrisisLocked, roundTo, safeNonNeg } from './mathGuards';
 import { awardReputation } from './reputation';
@@ -49,6 +50,7 @@ function applyMarketTaxDecree(state: GameState, myActorId: string, nextCooldown:
     {
       ...state,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals),
       council: {
         ...state.council,
         decreeCooldownUntil: nextCooldown,
@@ -182,6 +184,7 @@ function applyMartialLawDecree(state: GameState): GameState {
       ...state,
       heat: nextHeat,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals),
       council: {
         ...state.council,
         decreeCooldownUntil: state.day + c.martialLawCooldownDays,
@@ -220,7 +223,7 @@ function applyFbiTipoffDecree(
 ): GameState {
   if (!targetRivalId) return state;
   const target = state.rivals.find((r) => r.id === targetRivalId);
-  if (!target) return state;
+  if (!target || hasBloodAllianceBetween(state.warfare, myActorId, targetRivalId)) return state;
 
   const c = COUNCIL_CONSTANTS;
   const cost = getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId, targetRivalId);
@@ -382,6 +385,7 @@ function applyMarketEmbargoDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecre
       ...paid,
       thirst: nextThirst,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
       council: {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
@@ -432,6 +436,7 @@ function applyPriceFloorDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecreePa
     {
       ...paid,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
       council: {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
@@ -477,6 +482,7 @@ function applyPrecursorQuotaDecree(ctx: ExpandedDecreeCtx): GameState {
     {
       ...paid,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
       council: {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
@@ -527,6 +533,7 @@ function applyCustomsCorridorDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDec
     {
       ...paid,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
       council: {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
@@ -575,6 +582,7 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
     {
       ...paid,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
       warfare: nextWarfare,
       council: {
         ...paid.council,
@@ -613,7 +621,7 @@ function applyCouncilSanctionDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDec
   const target = payload.targetRivalId
     ? paid.rivals.find((r) => r.id === payload.targetRivalId)
     : undefined;
-  if (!target) return origState;
+  if (!target || hasBloodAllianceBetween(origState.warfare, myActorId, target.id)) return origState;
 
   const decree: ActiveCouncilDecree = {
     id: `dec-sanction-${origState.day}-${target.id}`,
@@ -834,7 +842,7 @@ export function inciteCommissionCoup(
   };
 
   const next = appendCouncilLog(
-    { ...paid, rivals: nextRivals, council: nextCouncil },
+    { ...paid, rivals: nextRivals, syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals), council: nextCouncil },
     snapTriggered ? 'success' : 'info',
     snapTriggered
       ? `انقلاب ناجح ضد العرّاب ${state.council.godfatherNameAr}! سقطت شرعيته إلى ${nextLegit}% وفُرضت انتخابات طارئة فورية!`

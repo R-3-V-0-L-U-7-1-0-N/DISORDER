@@ -18,7 +18,8 @@ import {
   selectCoalitionChampion,
 } from './donStrategyAI';
 import { DIFFICULTY_MARKET_MAKER_MULT, adjustCityThirst } from './economy';
-import { computeElasticProgressiveValue } from './elasticEconomics';
+import { computeElasticProgressiveValue, computeElasticWealthCost, getRegimeInstabilityMultiplier } from './elasticEconomics';
+import { isRivalAutoSupportingPlayer, syncRivalsToSyndicateWorld } from './rivalSync';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
@@ -202,6 +203,17 @@ export function spendCouncilCash(
  * Smooth diminishing-returns taper for Market Maker Dons so they remain strong cartels
  * early/mid-game while plateauing realistically ($20M–$150M, hard cap $250M) instead of $100B runaway.
  */
+/** v5.3.2 Live Elastic Market Tax Daily Tribute Estimator (used identically by engine & UI). */
+export function getEstimatedMarketTaxDailyTribute(state: Pick<GameState, 'rivals'>): number {
+  const totalRivalWealth = (state.rivals || []).reduce((s, r) => s + safeNonNeg(r.netWorth), 0);
+  return computeElasticProgressiveValue(totalRivalWealth, COUNCIL_CONSTANTS.marketTaxTributeRate, {
+    floor: 0,
+    midBreak: 10_000_000,
+    ultraBreak: 80_000_000,
+    roundStep: 100,
+  });
+}
+
 export function getRivalGrowthTaper(netWorth: number): number {
   const nw = safeNonNeg(netWorth);
   const c = COUNCIL_CONSTANTS;
@@ -798,12 +810,23 @@ function maybeIssueHostileAiEmbargo(params: {
     paxAlreadyActive: isPaxMafiosaActive(nextCouncil, state.day),
   });
 
-  // v4.8.0 Symmetric Decree Economics: AI Godfather pays REAL cash cost & REAL Council Legitimacy shifts!
+  // v5.3.2 Symmetric Elastic Decree Economics: AI Godfather pays the EXACT same elastic cost & legitimacy curve as Player!
   const curGfLegit = getCouncilLegitimacy(nextCouncil);
+  const aiInstabilityMult = getRegimeInstabilityMultiplier(curGfLegit);
+  const gfNw = safeNonNeg(gfRival.netWorth);
+  const computeAiDecreeFee = (floor: number, baseRate: number) =>
+    computeElasticWealthCost(gfNw, {
+      floor,
+      graceThreshold: 350_000,
+      baseRate,
+      contextMult: aiInstabilityMult,
+      roundStep: 500,
+    });
 
   if (choice.kind === 'pax_mafiosa') {
     const cfgPax = COUNCIL_V2_CONFIG.decrees.pax_mafiosa;
-    if (safeNonNeg(gfRival.netWorth) < cfgPax.cost + 8_000) {
+    const paxFee = computeAiDecreeFee(cfgPax.cost, 0.013);
+    if (gfNw < paxFee + 8_000) {
       return { ...empty, nextPrng: rAiDec.nextState };
     }
     const aiDecree: ActiveCouncilDecree = {
@@ -826,20 +849,25 @@ function maybeIssueHostileAiEmbargo(params: {
       heatDelta: 0,
       wpDelta: 0,
       sanctionPlayerUntilDay: 0,
-      gfCostPaid: cfgPax.cost,
+      gfCostPaid: paxFee,
       gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
       log: {
         type: 'rival',
-        ar: `مناورة ذكية من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(cfgPax.cost)} وأعلن «هدنة المجلس العليا» لحماية إمبراطوريته!`,
-        en: `STRATEGIC GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(cfgPax.cost)} to invoke Pax Mafiosa Ceasefire!`,
+        ar: `مناورة ذكية من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(paxFee)} وأعلن «هدنة المجلس العليا» لحماية إمبراطوريته!`,
+        en: `STRATEGIC GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(paxFee)} to invoke Pax Mafiosa Ceasefire!`,
       },
     };
   }
 
   if (choice.kind === 'fbi_tipoff_player') {
-    const tipCost = c.fbiTipoffCost;
-    if (safeNonNeg(gfRival.netWorth) < tipCost + 8_000) {
+    const tipCost = computeElasticWealthCost(Math.max(gfNw, getNetWorth(state, actorId)), {
+      floor: c.fbiTipoffCost,
+      graceThreshold: 500_000,
+      baseRate: 0.014,
+      roundStep: 500,
+    });
+    if (gfNw < tipCost + 8_000) {
       return { ...empty, nextPrng: rAiDec.nextState };
     }
     const heatAdd = aiProf.tier === 'ruthless' ? 14 : 10;
@@ -867,7 +895,8 @@ function maybeIssueHostileAiEmbargo(params: {
 
   if (choice.kind === 'council_sanction') {
     const cfgSanc = COUNCIL_V2_CONFIG.decrees.council_sanction;
-    if (safeNonNeg(gfRival.netWorth) < cfgSanc.cost + 8_000) {
+    const sancFee = computeAiDecreeFee(cfgSanc.cost, 0.019);
+    if (gfNw < sancFee + 8_000) {
       return { ...empty, nextPrng: rAiDec.nextState };
     }
     const expDay = state.day + cfgSanc.durationDays;
@@ -892,13 +921,13 @@ function maybeIssueHostileAiEmbargo(params: {
       heatDelta: 0,
       wpDelta: 0,
       sanctionPlayerUntilDay: expDay,
-      gfCostPaid: cfgSanc.cost,
+      gfCostPaid: sancFee,
       gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
       log: {
         type: 'danger',
-        ar: `عقوبة مجلس المافيا! دفع العرّاب ${gfRival.nameAr} $${formatUsd(cfgSanc.cost)} (-18 شرعية) لإهدار حمايتك لـ ${cfgSanc.durationDays} أيام!`,
-        en: `COMMISSION SANCTION! Godfather ${gfRival.nameEn} paid $${formatUsd(cfgSanc.cost)} (-18 Legitimacy) to place a ${cfgSanc.durationDays}-day Sanction on YOU!`,
+        ar: `عقوبة مجلس المافيا! دفع العرّاب ${gfRival.nameAr} $${formatUsd(sancFee)} (-18 شرعية) لإهدار حمايتك لـ ${cfgSanc.durationDays} أيام!`,
+        en: `COMMISSION SANCTION! Godfather ${gfRival.nameEn} paid $${formatUsd(sancFee)} (-18 Legitimacy) to place a ${cfgSanc.durationDays}-day Sanction on YOU!`,
       },
     };
   }
@@ -906,7 +935,8 @@ function maybeIssueHostileAiEmbargo(params: {
   const cityObj = CITY_MAP[choice.cityId];
   const commObj = COMMODITY_MAP[choice.commodityId];
   const cfgEmb = COUNCIL_V2_CONFIG.decrees.market_embargo;
-  if (!cityObj || !commObj || safeNonNeg(gfRival.netWorth) < cfgEmb.cost + 8_000) {
+  const embFee = computeAiDecreeFee(cfgEmb.cost, 0.018);
+  if (!cityObj || !commObj || gfNw < embFee + 8_000) {
     return { ...empty, nextPrng: rAiDec.nextState };
   }
 
@@ -932,13 +962,13 @@ function maybeIssueHostileAiEmbargo(params: {
     heatDelta: 0,
     wpDelta: 0,
     sanctionPlayerUntilDay: 0,
-    gfCostPaid: cfgEmb.cost,
+    gfCostPaid: embFee,
     gfId: gfRival.id,
     nextPrng: rAiDec.nextState,
     log: {
       type: 'rival',
-      ar: `مرسوم معادٍ من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(cfgEmb.cost)} (-12 شرعية) لفرض حظر سوق على ${commObj.nameAr} في ${cityObj.nameAr}!`,
-      en: `HOSTILE GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(cfgEmb.cost)} (-12 Legitimacy) to embargo ${commObj.nameEn} in ${cityObj.nameEn}!`,
+      ar: `مرسوم معادٍ من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(embFee)} (-12 شرعية) لفرض حظر سوق على ${commObj.nameAr} في ${cityObj.nameAr}!`,
+      en: `HOSTILE GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(embFee)} (-12 Legitimacy) to embargo ${commObj.nameEn} in ${cityObj.nameEn}!`,
     },
   };
 }
@@ -1277,7 +1307,7 @@ export function castElectionVote(state: GameState, candidateId: string): GameSta
   const coalitionCtx = { championId: coalitionChampionId, boost: aiProf.coalitionBoost };
 
   const nextRivals = state.rivals.map((voter) => {
-    if (voter.bribedForElection || (voter.relation >= c.voteFriendlyAutoSupportRel && !voter.betrayedByPlayer)) {
+    if (isRivalAutoSupportingPlayer(state, voter, { friendlyThreshold: c.voteFriendlyAutoSupportRel })) {
       candidates[0].votes += 1;
     } else {
       const pick = pickBotVoteTarget(voter, candidates, rng, coalitionCtx);
@@ -1315,7 +1345,7 @@ export function castElectionVote(state: GameState, candidateId: string): GameSta
   };
 
   let next = appendCouncilLog(
-    { ...state, prngState: rng, rivals: nextRivals, council: nextCouncil },
+    { ...state, prngState: rng, rivals: nextRivals, syndicateWorld: syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals), council: nextCouncil },
     winner.id === 'player' ? 'success' : 'rival',
     `نتيجة الانتخابات: ${nextCouncil.lastElectionSummaryAr}`,
     `Election Result: ${nextCouncil.lastElectionSummaryEn}`
@@ -1460,7 +1490,7 @@ export function lobbyRival(
     betrayedByPlayer: rival.betrayedByPlayer,
     relation: rival.relation,
   });
-  const paid = spendCouncilCash(state, cost, false);
+  const paid = spendCouncilCash(state, cost, true);
   if (!paid) return state;
 
   const c = COUNCIL_CONSTANTS;
@@ -1471,7 +1501,7 @@ export function lobbyRival(
   );
 
   const nextState = appendCouncilLog(
-    { ...paid, rivals: nextRivals },
+    { ...paid, rivals: nextRivals, syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals) },
     'success',
     `دفعت رشوة سياسية ($${formatUsd(cost)}) لـ ${rival.nameAr} — ضمنت صوته في الانتخابات القادمة!`,
     `Lobbied ${rival.nameEn} ($${formatUsd(cost)}) — secured their vote for the next election!`

@@ -170,6 +170,31 @@ function sanitizeMafiaAmbushEncounter(raw: unknown): MafiaAmbushEncounter | null
     severity: clampInt(raw.severity, 1, 10, 5),
     isLethal: Boolean(raw.isLethal),
     inHostileTurf: Boolean(raw.inHostileTurf),
+    ...(raw.aiApproach === 'surgical' ||
+    raw.aiApproach === 'shock_awe' ||
+    raw.aiApproach === 'inside_job' ||
+    raw.aiApproach === 'false_flag'
+      ? { aiApproach: raw.aiApproach }
+      : {}),
+    ...(raw.moleCountered ? { moleCountered: true } : {}),
+    ...(typeof raw.allySupportNameAr === 'string' && raw.allySupportNameAr.trim()
+      ? { allySupportNameAr: raw.allySupportNameAr.slice(0, 100) }
+      : {}),
+    ...(typeof raw.allySupportNameEn === 'string' && raw.allySupportNameEn.trim()
+      ? { allySupportNameEn: raw.allySupportNameEn.slice(0, 100) }
+      : {}),
+    ...(raw.attackerStance === 'blockade' || raw.attackerStance === 'guerrilla' || raw.attackerStance === 'total_war'
+      ? { attackerStance: raw.attackerStance }
+      : {}),
+    ...(raw.defenderStance === 'blockade' || raw.defenderStance === 'guerrilla' || raw.defenderStance === 'total_war'
+      ? { defenderStance: raw.defenderStance }
+      : {}),
+    ...(typeof raw.attackerExhaustionPenaltyPct === 'number' && raw.attackerExhaustionPenaltyPct > 0
+      ? { attackerExhaustionPenaltyPct: clampInt(raw.attackerExhaustionPenaltyPct, 1, 50, 10) }
+      : {}),
+    ...(typeof raw.defenderExhaustionPenaltyPct === 'number' && raw.defenderExhaustionPenaltyPct > 0
+      ? { defenderExhaustionPenaltyPct: clampInt(raw.defenderExhaustionPenaltyPct, 1, 50, 10) }
+      : {}),
     fightWinChance: clampInt(raw.fightWinChance, 0, 100, 0),
     escapeChance: clampInt(raw.escapeChance, 0, 100, 35),
     tributeCost: clampInt(raw.tributeCost, 5_000, 50_000_000, 20_000),

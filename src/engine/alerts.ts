@@ -11,6 +11,7 @@ import {
 } from '../data/upgrades';
 import { getAssetDailyOpEx, getAssetMaxStorage, isAssetStorageStandby } from './assets';
 import { PLAYER_LENDING_CONFIG } from './bankingOverhaul';
+import { getInciteCoupCost } from './council';
 import { getCouncilLegitimacy } from './councilDecrees';
 import { getAssetPhysicsKind, getPrecursorsPerBatch } from './economy';
 import { HEAT_OPS_CONFIG, isLayingLow } from './heatOps';
@@ -865,8 +866,8 @@ export function computeOperationalAlerts(
         focusEntityId: 'council-header',
         titleAr: `فرصة عزل العرّاب الـ AI! (شرعية ${aiLeg}%)`,
         titleEn: `AI Godfather Coup Window! (${aiLeg}% Legitimacy)`,
-        detailAr: `شرعية ${state.council.godfatherNameAr} متداعية — استخدم «تحريض على انقلاب ($15K)» لإسقاطه في انتخابات طارئة فورية!`,
-        detailEn: `${state.council.godfatherNameEn}'s legitimacy is collapsing — use "Incite Coup ($15K)" to trigger an Emergency Snap Election!`,
+        detailAr: `شرعية ${state.council.godfatherNameAr} متداعية — استخدم «تحريض على انقلاب ($${getInciteCoupCost(state).toLocaleString('en-US')})» لإسقاطه في انتخابات طارئة فورية!`,
+        detailEn: `${state.council.godfatherNameEn}'s legitimacy is collapsing — use "Incite Coup ($${getInciteCoupCost(state).toLocaleString('en-US')})" to trigger an Emergency Snap Election!`,
         actionAr: 'تحريض على انقلاب',
         actionEn: 'Incite Coup',
         notifyToast: false,

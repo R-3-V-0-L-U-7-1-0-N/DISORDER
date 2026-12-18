@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AutoVoteMode, GameState, Lang } from '../engine/types';
 import { ELECTION_WINDOW_SECONDS, pickAutoVoteTarget } from '../engine/council';
+import { isRivalAutoSupportingPlayer } from '../engine/rivalSync';
 import { formatMoney } from '../utils/format';
 import { ModalShell } from './ui';
 
@@ -145,7 +146,7 @@ export const ElectionModal: React.FC<Props> = ({
     : [];
   const totalSeats = isSharedMp ? sharedCandidates!.length : 1 + state.rivals.length;
   const assuredVotes =
-    1 + state.rivals.filter((r) => r.bribedForElection || r.relation >= 45).length;
+    1 + state.rivals.filter((r) => isRivalAutoSupportingPlayer(state, r, { isOnline: isSharedMp, actorId: myActorId })).length;
 
   const votedCount = electionStatus?.votedPlayerIds.length ?? 0;
   const totalHumans = electionStatus?.totalHumans ?? humanCandidates.length;

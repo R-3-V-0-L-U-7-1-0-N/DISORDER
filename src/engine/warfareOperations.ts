@@ -292,6 +292,7 @@ export function raidRivalFacility(
 
   const wf = normalizeWarfareState(state.warfare);
   if (state.day < wf.raidCooldownUntil) return state;
+  if (areBloodAllies(wf, actorId, targetRivalId)) return state;
 
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const targetDon = world.dons[targetRivalId];
@@ -661,6 +662,7 @@ export function demandSyndicateCapitulation(
 
   const wf = normalizeWarfareState(state.warfare);
   if (state.day < wf.raidCooldownUntil) return state;
+  if (areBloodAllies(wf, actorId, targetRivalId)) return state;
 
   const c = WARFARE_CONSTANTS;
   const playerFp = getActiveFirepower(state);
@@ -793,8 +795,8 @@ export function getStrongholdStrikePreview(
     c.strongholdWinMaxOdds
   );
   const estSpoils = Math.min(
-    c.strongholdWinSpoilsMax,
-    Math.round(safeNonNeg(don.cash) * c.strongholdWinSpoilsShare)
+    safeNonNeg(don.cash),
+    computeElasticProgressiveValue(safeNonNeg(don.cash), c.strongholdWinSpoilsShare, { floor: 0, roundStep: 100 })
   );
   const freeEnforcers = getAvailableEnforcers(state);
   const failLossMax =
@@ -840,6 +842,7 @@ export function executeStrongholdElimination(
   const wf = normalizeWarfareState(state.warfare);
   // BUG-004 Fix: Enforce raidCooldownUntil on Stronghold Elimination attempts
   if (state.day < wf.raidCooldownUntil) return state;
+  if (areBloodAllies(wf, actorId, targetRivalId)) return state;
   const sanctionedTarget = isActorCouncilSanctioned(state.council, targetRivalId, state.day);
   const hasJustCause =
     sanctionedTarget || hasValidCasusBelli(wf, actorId, targetRivalId, state.day);
@@ -1154,7 +1157,7 @@ export function getSendUltimatumPreview(
   const cdLeft = Math.max(0, safeNonNegInt(wf.ultimatumCooldownUntil, 1) - state.day);
   const playerFp = getActiveFirepower(state);
   const demandCash = don
-    ? clamp(Math.round((safeNonNeg(don.netWorth) * 0.06) / 100) * 100, 10_000, 120_000)
+    ? computeElasticProgressiveValue(safeNonNeg(don.netWorth), 0.06, { floor: 10_000, roundStep: 100 })
     : 0;
 
   const powerRatio = don ? playerFp / Math.max(40, safeNonNeg(don.firepower, 80)) : 0;
@@ -1177,6 +1180,9 @@ export function getSendUltimatumPreview(
   } else if (!don) {
     lockReasonAr = 'الهدف غير موجود.';
     lockReasonEn = 'Target Don not found.';
+  } else if (areBloodAllies(wf, actorId, targetRivalId)) {
+    lockReasonAr = 'لا يمكنك إرسال إنذار حربي لحليف الدم — افسخ التحالف أولًا.';
+    lockReasonEn = 'Cannot send a War Ultimatum to your Blood Ally — break the alliance first.';
   } else if (isAtWar(wf, actorId, targetRivalId, state.day)) {
     lockReasonAr = 'أنتم بالفعل في حالة حرب مفتوحة.';
     lockReasonEn = 'Already at open war with this Don.';
@@ -2002,6 +2008,9 @@ export function getConvoyInterceptPreview(
   } else if (!don) {
     lockReasonAr = 'الهدف غير موجود.';
     lockReasonEn = 'Target Don not found.';
+  } else if (areBloodAllies(wf, actorId, targetRivalId)) {
+    lockReasonAr = 'لا يمكنك اعتراض قوافل حليف الدم — افسخ التحالف أولًا.';
+    lockReasonEn = 'Cannot intercept your Blood Ally’s convoys — break the alliance first.';
   } else if (safeNonNegInt(don.disruptedDaysLeft) > 0) {
     lockReasonAr = 'قوافل الدون متوقفة حاليًا (معطّل).';
     lockReasonEn = 'Don convoys halted (disrupted).';
@@ -2336,6 +2345,7 @@ export function orderVassalProxyStrike(
   const vassal = isRising ? world.risingCrews[vassalId] : world.dons[vassalId];
   const targetDon = world.dons[targetDonId];
   if (!vassal || vassal.sponsorId !== actorId || !targetDon) return state;
+  if (areBloodAllies(wf, actorId, targetDonId)) return state;
   if (isCommissionGraceActive(targetDon, state.day)) return state;
 
   const cost = getProxyStrikeCost(targetDon);

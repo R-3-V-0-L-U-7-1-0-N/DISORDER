@@ -3,6 +3,7 @@ import { deductWalletFunds } from './assetEconomics';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
+import { syncRivalsToSyndicateWorld } from './rivalSync';
 import { LOCAL_FORCE_CONSTANTS, canDeployHeavyWeapons } from './localForce';
 import {
   clamp,
@@ -537,6 +538,7 @@ function executeHonorTribute(state: GameState, cur: NormalizedUnderworldRepState
   let next: GameState = {
     ...paid,
     rivals: nextRivals,
+    syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals),
     underworldRep: {
       ...cur,
       washCooldownUntil: state.day + UNDERWORLD_WASH_CONFIG.washCooldownDays,
@@ -665,9 +667,10 @@ export function getFamilyExtortPayout(rivalNetWorth: number): number {
   const nw = safeNonNeg(rivalNetWorth);
   const surplus = Math.max(0, Math.floor(nw - MIN_RIVAL_EXTORT_FLOOR));
   if (surplus <= 0) return 0;
-  const target =
-    Math.round(clamp(nw * c.extortWealthRate, c.extortMinTarget, c.extortMaxTarget) / c.roundStep) *
-    c.roundStep;
+  const target = computeElasticProgressiveValue(nw, c.extortWealthRate, {
+    floor: c.extortMinTarget,
+    roundStep: c.roundStep,
+  });
   return Math.min(surplus, target);
 }
 
@@ -686,13 +689,13 @@ export function executeFamilyGift(state: GameState, rivalId: string): GameState 
   const nextRivals = paid.rivals.map((r) =>
     r.id === rivalId ? { ...r, relation: Math.min(100, r.relation + c.giftRelationBoost) } : r
   );
-  let nextSyndicateWorld = paid.syndicateWorld;
-  const giftedDon = paid.syndicateWorld?.dons?.[rivalId];
-  if (paid.syndicateWorld && giftedDon && giftedDon.sponsorId) {
+  let nextSyndicateWorld = syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals);
+  const giftedDon = nextSyndicateWorld?.dons?.[rivalId];
+  if (nextSyndicateWorld && giftedDon && giftedDon.sponsorId) {
     nextSyndicateWorld = {
-      ...paid.syndicateWorld,
+      ...nextSyndicateWorld,
       dons: {
-        ...paid.syndicateWorld.dons,
+        ...nextSyndicateWorld.dons,
         [rivalId]: {
           ...giftedDon,
           sponsorLoyalty: Math.min(100, (giftedDon.sponsorLoyalty ?? 70) + 15),

@@ -21,7 +21,7 @@ import {
 import { nextRand } from './prng';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
-import { processWarDepthDailyTick } from './warfareDepth';
+import { hasActiveNonAggressionPact, processWarDepthDailyTick } from './warfareDepth';
 import {
   areBloodAllies,
   buildFullDonRelationsMatrix,
@@ -122,23 +122,19 @@ function maybeIssueRivalUltimatum(
       d.relation <= c.ultimatumHostileRelMax &&
       safeNonNegInt(d.disruptedDaysLeft) <= 0 &&
       safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, playerFp * aiProf.ultimatumPlayerFpRatio) &&
-      !isAtWar(curWf, actorId, d.id, state.day)
+      !isAtWar(curWf, actorId, d.id, state.day) &&
+      !areBloodAllies(curWf, actorId, d.id) &&
+      !hasActiveNonAggressionPact(curWf, actorId, d.id, state.day)
   );
   if (!candidate) {
     return { nextState: state, nextPrng: rng };
   }
 
-  const dynamicUltCap =
-    aiProf.tier === 'ruthless'
-      ? 250_000
-      : aiProf.tier === 'tactical'
-      ? 150_000
-      : c.ultimatumDemandMax;
-  const demandCash = clamp(
-    Math.round(playerNw * c.ultimatumDemandNwRate * (aiProf.tier === 'ruthless' ? 1.2 : 1.0)),
-    c.ultimatumDemandMin,
-    dynamicUltCap
-  );
+  const ultRate = c.ultimatumDemandNwRate * (aiProf.tier === 'ruthless' ? 1.2 : 1.0);
+  const demandCash = computeElasticProgressiveValue(playerNw, ultRate, {
+    floor: c.ultimatumDemandMin,
+    roundStep: 500,
+  });
   const ult: RivalUltimatum = {
     id: `ult-${candidate.id}-${state.day}`,
     fromRivalId: candidate.id,
@@ -351,7 +347,6 @@ function processAiVsAiWarfare(
   rngStart: number,
   opts?: { maxConcurrent?: number; minDay?: number; decScale?: number; preserveFinalTwo?: boolean }
 ): { nextState: GameState; nextPrng: number } {
-  const c = WARFARE_CONSTANTS;
   const maxConcurrent = opts?.maxConcurrent ?? 3;
   const minDay = opts?.minDay ?? 6;
   const decScale = opts?.decScale ?? 1.0;
@@ -466,7 +461,7 @@ function processAiVsAiWarfare(
       const rHit = nextRand(rng);
       rng = rHit.nextState;
       if (rHit.value < winOdds) {
-        const spoils = Math.min(c.strongholdWinSpoilsMax, Math.round(safeNonNeg(defender.cash) * 0.55));
+        const spoils = Math.min(safeNonNeg(defender.cash), computeElasticProgressiveValue(safeNonNeg(defender.cash), 0.55, { floor: 0, roundStep: 100 }));
         const boostedDons = {
           ...liveWorld.dons,
           [attacker.id]: {

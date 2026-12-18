@@ -117,9 +117,11 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
 
   const donName = isAr ? don.nameAr : don.nameEn;
 
+  const maxUltCashBound = Math.max(25_000, Math.round((don.netWorth * 0.15) / 1_000) * 1_000);
+  const clampedUltCash = Math.min(ultCash, maxUltCashBound);
   const ultPayload: CustomUltimatumPayload = {
     targetRivalId,
-    demandCash: ultCash,
+    demandCash: clampedUltCash,
     demandTurfShare: ultTurf,
     demandCouncilVote: ultVote,
     demandIndemnity: ultIndemnity,
@@ -260,8 +262,14 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                 className="w-full accent-amber-500 cursor-pointer"
               />
               <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                {[0, 15_000, 35_000, 75_000, ultPrev.maxCashDemand]
-                  .filter((v, idx, arr) => v <= ultPrev.maxCashDemand && arr.indexOf(v) === idx)
+                {[
+                  0,
+                  Math.round((ultPrev.maxCashDemand * 0.25) / 1_000) * 1_000,
+                  Math.round((ultPrev.maxCashDemand * 0.5) / 1_000) * 1_000,
+                  Math.round((ultPrev.maxCashDemand * 0.75) / 1_000) * 1_000,
+                  ultPrev.maxCashDemand,
+                ]
+                  .filter((v, idx, arr) => v >= 0 && v <= ultPrev.maxCashDemand && arr.indexOf(v) === idx)
                   .map((amt) => (
                     <button
                       key={amt}

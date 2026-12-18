@@ -84,7 +84,8 @@ import {
   isCommissionSanctioned,
   normalizeWarfareState,
 } from '../engine/warfare';
-import { INCITE_COUP_CONFIG, getEffectiveExpandedDecreeCost, getEffectiveGodfatherDecreeCost, getInciteCoupCost } from '../engine/council';
+import { INCITE_COUP_CONFIG, getEffectiveExpandedDecreeCost, getEffectiveGodfatherDecreeCost, getEstimatedMarketTaxDailyTribute, getInciteCoupCost } from '../engine/council';
+import { hasBloodAllianceBetween, isRivalAutoSupportingPlayer } from '../engine/rivalSync';
 import { getRivalSabotageCost } from '../engine/economy';
 import { getEffectiveLobbyCost } from '../engine/reputation';
 import {
@@ -260,7 +261,9 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const totalSeats = state.council.candidates?.length || 1 + state.rivals.length;
   const expectedVotes =
     1 +
-    state.rivals.filter((r) => r.bribedForElection || (!isOnline && r.relation >= 45)).length;
+    state.rivals.filter((r) =>
+      isRivalAutoSupportingPlayer(state, r, { isOnline, actorId: myActorId })
+    ).length;
 
   const uwState = normalizeUnderworldRepState(state.underworldRep);
   const uwAlign = getPlayerUnderworldAlignment(state);
@@ -913,9 +916,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   {isAr ? '1. ضريبة السوق (إتاوة 5 أيام)' : '1. Market Tax (5d Tribute)'}
                 </div>
                 <div className="text-[11px] text-zinc-400">
-                  {isAr
-                    ? 'إتاوة يومية من المنافسين (حتى $25K/يوم) • مجاني • -15 علاقات'
-                    : 'Daily tribute from rivals (up to $25K/d) • Free • -15 Council relations'}
+                  {(() => {
+                    const estTax = getEstimatedMarketTaxDailyTribute(state);
+                    return isAr
+                      ? `إتاوة يومية مرنة من المنافسين (~$${estTax.toLocaleString('en-US')}/يوم) • مجاني • -15 علاقات`
+                      : `Elastic daily tribute from rivals (~$${estTax.toLocaleString('en-US')}/d) • Free • -15 Council relations`;
+                  })()}
                 </div>
               </button>
 
@@ -961,8 +967,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 <div className="font-bold text-rose-400 flex items-center gap-1">
                   <Siren className="w-3.5 h-3.5" />
                   {isAr
-                    ? `4. بلاغ FBI ضد منافس ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId).toLocaleString('en-US')})`
-                    : `4. FBI Tip-Off Strike ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId).toLocaleString('en-US')})`}
+                    ? `4. بلاغ FBI ضد منافس ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId, effectiveTargetId).toLocaleString('en-US')})`
+                    : `4. FBI Tip-Off Strike ($${getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId, effectiveTargetId).toLocaleString('en-US')})`}
                 </div>
                 <div className="flex flex-col sm:flex-row gap-1.5 min-w-0">
                   <select
@@ -982,8 +988,9 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       isBlocked ||
                       !isGodfather ||
                       cooldownLeft > 0 ||
-                      totalWithChecking < getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId) ||
-                      !effectiveTargetId
+                      totalWithChecking < getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId, effectiveTargetId) ||
+                      !effectiveTargetId ||
+                      hasBloodAllianceBetween(warfare, myActorId, effectiveTargetId)
                     }
                     onClick={() => onDecree('fbi_tipoff', effectiveTargetId)}
                     className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold cursor-pointer"
@@ -1188,7 +1195,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           </select>
                           <button
                             type="button"
-                            disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < sanctionCost || !effectiveTargetId}
+                            disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < sanctionCost || !effectiveTargetId || hasBloodAllianceBetween(warfare, myActorId, effectiveTargetId)}
                             onClick={() => onExpandedDecree('council_sanction', { targetRivalId: effectiveTargetId })}
                             className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold text-xs cursor-pointer"
                           >
@@ -1734,7 +1741,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-mono text-[11px] ${
-                          r.bribedForElection || (!isOnline && r.relation >= 45)
+                          isRivalAutoSupportingPlayer(state, r, { isOnline, actorId: myActorId })
                             ? 'text-emerald-400 font-bold'
                             : r.relation < 0
                             ? 'text-rose-400'
@@ -1801,7 +1808,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       {onSabotage && (
                         <button
                           type="button"
-                          disabled={isBlocked || layingLow || disrupted || totalWithChecking < sabotageCost}
+                          disabled={isBlocked || layingLow || disrupted || totalWithChecking < sabotageCost || hasBloodAllianceBetween(warfare, myActorId, r.id)}
                           onClick={() => {
                             const k = `sabotage_${r.id}`;
                             if (confirmWarKey === k) {
@@ -1832,7 +1839,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
                       <button
                         type="button"
-                        disabled={isBlocked || r.bribedForElection || totalCash < lobbyCost}
+                        disabled={isBlocked || r.bribedForElection || totalWithChecking < lobbyCost}
                         onClick={() => onLobby(r.id)}
                         className="min-h-[34px] flex items-center justify-center gap-1 bg-sky-600 hover:bg-sky-500 disabled:opacity-30 text-white px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]"
                       >
@@ -2131,7 +2138,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                     {(onSendCustomUltimatum || onExecutePlannedStrike || onAnonymousPoliceLeak || onProposeJointWarPact || onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
                                       const ultPrev = !warActive ? getSendUltimatumPreview(state, r.id, myActorId) : null;
                                       const ambPrev = warActive ? getTurfAmbushPreview(state, r.id, myActorId) : null;
-                                      const convPrev = getConvoyInterceptPreview(state, r.id);
+                                      const convPrev = getConvoyInterceptPreview(state, r.id, myActorId);
                                       const hitPrev = getFieldAssassinationPreview(state, r.id, myActorId, 'auto');
                                       const leakCost = getPoliceLeakCost(donActor);
                                       return (
@@ -2194,7 +2201,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                 isBlocked ||
                                                 layingLow ||
                                                 proxyCdLeft > 0 ||
-                                                totalWithChecking < leakCost
+                                                totalWithChecking < leakCost ||
+                                                hasBloodAllianceBetween(warfare, myActorId, r.id)
                                               }
                                               title={
                                                 isAr
@@ -2982,7 +2990,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
       {/* v4.7.0 Interactive Strategic Decision Builder (Ultimatum / Strike Planner / Sit-Down Treaty) */}
       {decisionModal && (
         <WarDecisionModal
-          key={`${decisionModal.mode}-${decisionModal.targetRivalId}`}
+          key={`${decisionModal.mode}-${decisionModal.targetRivalId}-${decisionModal.strikeType || ''}`}
           open
           mode={decisionModal.mode}
           targetRivalId={decisionModal.targetRivalId}

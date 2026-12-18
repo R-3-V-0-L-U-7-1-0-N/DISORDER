@@ -463,6 +463,9 @@ export function getCustomUltimatumPreview(
   } else if (!don) {
     lockReasonAr = 'الهدف غير موجود.';
     lockReasonEn = 'Target Don not found.';
+  } else if (areBloodAllies(wf, actorId, payload.targetRivalId)) {
+    lockReasonAr = 'لا يمكنك توجيه إنذار حربي لحليف الدم — افسخ التحالف أولًا.';
+    lockReasonEn = 'Cannot issue an ultimatum to your Blood Ally — break the alliance first.';
   } else if (isAtWar(wf, actorId, payload.targetRivalId, state.day)) {
     lockReasonAr = 'أنتم بالفعل في حرب مفتوحة — استخدم طاولة السلام للتفاوض.';
     lockReasonEn = 'Already at war — use Sit-Down Peace Treaty instead.';
@@ -2210,7 +2213,7 @@ export function executeAnonymousPoliceLeak(
 
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const don = world.dons[targetRivalId];
-  if (!don) return state;
+  if (!don || areBloodAllies(wf, actorId, targetRivalId)) return state;
 
   const leakCost = getPoliceLeakCost(don);
   const paid = spendWarFunds(state, leakCost);

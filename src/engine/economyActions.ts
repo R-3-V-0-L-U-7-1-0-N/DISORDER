@@ -27,6 +27,7 @@ import {
 } from './economyCore';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
+import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import {
   applyTradeSaturation,
   getCargoCapacity,
@@ -1175,6 +1176,7 @@ export function sabotageRivalSupply(
   if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
   const rival = state.rivals.find((r) => r.id === rivalId);
   if (!rival || safeNonNeg(rival.disruptedDaysLeft) > 0) return state;
+  if (hasBloodAllianceBetween(state.warfare, actorId, rivalId)) return state;
 
   const ec = ECONOMY_CONSTANTS;
   const cost = getRivalSabotageCost(state, rival);
@@ -1220,6 +1222,7 @@ export function sabotageRivalSupply(
       bank: { ...state.bank, checking: paid.checking },
       heat: nextSabHeat,
       rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals),
       thirst: nextThirst,
       wholesaleListings: nextListings,
       marketControl: nextMarketControl,

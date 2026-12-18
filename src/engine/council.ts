@@ -12,6 +12,7 @@ export {
   castElectionVote,
   createInitialCouncil,
   createInitialRivals,
+  getEstimatedMarketTaxDailyTribute,
   getRivalGrowthTaper,
   lobbyRival,
   pickAutoVoteTarget,
