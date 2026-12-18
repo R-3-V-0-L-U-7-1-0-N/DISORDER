@@ -417,14 +417,27 @@ export function normalizeSyndicateWorldState(
         }
       : null;
 
-  // Auto-heal stale "ballot active now" status text on crews whose petition already expired/closed
+  // Auto-heal stale "ballot active now" or contradictory "Independent" text on sponsored crews
   for (const rc of Object.values(risingCrews)) {
-    if (
+    const isStaleBallot =
       pendingPetition?.crewId !== rc.id &&
-      (rc.lastActionEn.includes('ballot active now') || rc.lastActionAr.includes('قيد التصويت الآن'))
-    ) {
-      rc.lastActionAr = 'عصابة صاعدة مستقلة تبني نفوذها للجولة القادمة من تصويت المجلس.';
-      rc.lastActionEn = 'Independent rising crew building leverage for the next Commission vote.';
+      (rc.lastActionEn.includes('ballot active now') || rc.lastActionAr.includes('قيد التصويت الآن'));
+    const isWrongIndependent =
+      Boolean(rc.sponsorId) &&
+      (rc.lastActionEn.startsWith('Independent rising crew') || rc.lastActionAr.startsWith('عصابة صاعدة مستقلة'));
+
+    if (isStaleBallot || isWrongIndependent) {
+      if (rc.sponsorId === 'player') {
+        rc.lastActionAr = 'تعمل تحت رعايتك وتبني نفوذها للجولة القادمة من تصويت المجلس.';
+        rc.lastActionEn = 'Operating under your patronage while building leverage for the next Commission vote.';
+      } else if (rc.sponsorId && dons[rc.sponsorId]) {
+        const pat = dons[rc.sponsorId];
+        rc.lastActionAr = `تعمل تحت رعاية ${pat.nameAr} وتبني نفوذها للجولة القادمة من تصويت المجلس.`;
+        rc.lastActionEn = `Operating under ${pat.nameEn}'s patronage while building leverage for the next Commission vote.`;
+      } else {
+        rc.lastActionAr = 'عصابة صاعدة مستقلة تبني نفوذها للجولة القادمة من تصويت المجلس.';
+        rc.lastActionEn = 'Independent rising crew building leverage for the next Commission vote.';
+      }
     }
   }
 
