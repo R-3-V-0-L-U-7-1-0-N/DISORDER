@@ -1790,99 +1790,115 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5">
-                      {onFamilyGift && (
-                        <button
-                          type="button"
-                          disabled={isBlocked || familyCdLeft > 0 || totalWithChecking < giftCost}
-                          onClick={() => onFamilyGift(r.id)}
-                          className="min-h-[34px] flex items-center justify-center gap-1 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-30 text-emerald-300 border border-emerald-500/35 px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]"
-                        >
-                          <Gift className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
-                            {isAr
-                              ? `هدية ($${giftCost.toLocaleString('en-US')})`
-                              : `Gift ($${giftCost.toLocaleString('en-US')})`}
-                          </span>
-                        </button>
-                      )}
+                      {(() => {
+                        const showSabotageBtn = Boolean(
+                          onSabotage && (!modeCfg.allowKineticWarfare || !onExecutePlannedStrike)
+                        );
+                        const preLobbyBtnCount =
+                          (onFamilyGift ? 1 : 0) +
+                          (onFamilyExtort ? 1 : 0) +
+                          (showSabotageBtn ? 1 : 0);
+                        const lobbySpanFull = preLobbyBtnCount % 2 === 0;
+                        return (
+                          <>
+                            {onFamilyGift && (
+                              <button
+                                type="button"
+                                disabled={isBlocked || familyCdLeft > 0 || totalWithChecking < giftCost}
+                                onClick={() => onFamilyGift(r.id)}
+                                className="min-h-[34px] flex items-center justify-center gap-1 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-30 text-emerald-300 border border-emerald-500/35 px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]"
+                              >
+                                <Gift className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                  {isAr
+                                    ? `هدية ($${giftCost.toLocaleString('en-US')})`
+                                    : `Gift ($${giftCost.toLocaleString('en-US')})`}
+                                </span>
+                              </button>
+                            )}
 
-                      {onFamilyExtort && (
-                        <button
-                          type="button"
-                          disabled={isBlocked || layingLow || familyCdLeft > 0 || enforcersCount < 2 || extortPayout <= 0}
-                          onClick={() => {
-                            const k = `extort_${r.id}`;
-                            if (confirmWarKey === k) {
-                              setConfirmWarKey(null);
-                              onFamilyExtort(r.id);
-                            } else {
-                              setConfirmWarKey(k);
-                            }
-                          }}
-                          className={`min-h-[40px] sm:min-h-[34px] flex items-center justify-center gap-1 disabled:opacity-30 border px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px] transition active:scale-[0.98] ${
-                            confirmWarKey === `extort_${r.id}`
-                              ? 'bg-amber-500 text-zinc-950 border-amber-200 font-black'
-                              : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/35'
-                          }`}
-                        >
-                          <Skull className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
-                            {confirmWarKey === `extort_${r.id}`
-                              ? isAr
-                                ? 'تأكيد الخاوة؟'
-                                : 'Confirm Extort?'
-                              : isAr
-                              ? `خاوة (+$${extortPayout.toLocaleString('en-US')})`
-                              : `Extort (+$${extortPayout.toLocaleString('en-US')})`}
-                          </span>
-                        </button>
-                      )}
+                            {onFamilyExtort && (
+                              <button
+                                type="button"
+                                disabled={isBlocked || layingLow || familyCdLeft > 0 || enforcersCount < 2 || extortPayout <= 0}
+                                onClick={() => {
+                                  const k = `extort_${r.id}`;
+                                  if (confirmWarKey === k) {
+                                    setConfirmWarKey(null);
+                                    onFamilyExtort(r.id);
+                                  } else {
+                                    setConfirmWarKey(k);
+                                  }
+                                }}
+                                className={`min-h-[40px] sm:min-h-[34px] flex items-center justify-center gap-1 disabled:opacity-30 border px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px] transition active:scale-[0.98] ${
+                                  confirmWarKey === `extort_${r.id}`
+                                    ? 'bg-amber-500 text-zinc-950 border-amber-200 font-black'
+                                    : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/35'
+                                }`}
+                              >
+                                <Skull className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                  {confirmWarKey === `extort_${r.id}`
+                                    ? isAr
+                                      ? 'تأكيد الخاوة؟'
+                                      : 'Confirm Extort?'
+                                    : isAr
+                                    ? `خاوة (+$${extortPayout.toLocaleString('en-US')})`
+                                    : `Extort (+$${extortPayout.toLocaleString('en-US')})`}
+                                </span>
+                              </button>
+                            )}
 
-                      {onSabotage && (!modeCfg.allowKineticWarfare || !onExecutePlannedStrike) && (
-                        <button
-                          type="button"
-                          disabled={isBlocked || layingLow || disrupted || totalWithChecking < sabotageCost || hasBloodAllianceBetween(warfare, myActorId, r.id)}
-                          onClick={() => {
-                            const k = `sabotage_${r.id}`;
-                            if (confirmWarKey === k) {
-                              setConfirmWarKey(null);
-                              onSabotage(r.id);
-                            } else {
-                              setConfirmWarKey(k);
-                            }
-                          }}
-                          className={`min-h-[40px] sm:min-h-[34px] flex items-center justify-center gap-1 disabled:opacity-30 border px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px] transition active:scale-[0.98] ${
-                            confirmWarKey === `sabotage_${r.id}`
-                              ? 'bg-rose-600 text-white border-rose-300 font-black'
-                              : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/35'
-                          }`}
-                        >
-                          <Flame className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
-                            {confirmWarKey === `sabotage_${r.id}`
-                              ? isAr
-                                ? 'تأكيد التخريب؟'
-                                : 'Confirm Sabotage?'
-                              : isAr
-                              ? `تخريب ($${sabotageCost.toLocaleString('en-US')})`
-                              : `Sabotage ($${sabotageCost.toLocaleString('en-US')})`}
-                          </span>
-                        </button>
-                      )}
+                            {showSabotageBtn && onSabotage && (
+                              <button
+                                type="button"
+                                disabled={isBlocked || layingLow || disrupted || totalWithChecking < sabotageCost || hasBloodAllianceBetween(warfare, myActorId, r.id)}
+                                onClick={() => {
+                                  const k = `sabotage_${r.id}`;
+                                  if (confirmWarKey === k) {
+                                    setConfirmWarKey(null);
+                                    onSabotage(r.id);
+                                  } else {
+                                    setConfirmWarKey(k);
+                                  }
+                                }}
+                                className={`min-h-[40px] sm:min-h-[34px] flex items-center justify-center gap-1 disabled:opacity-30 border px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px] transition active:scale-[0.98] ${
+                                  confirmWarKey === `sabotage_${r.id}`
+                                    ? 'bg-rose-600 text-white border-rose-300 font-black'
+                                    : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border-rose-500/35'
+                                }`}
+                              >
+                                <Flame className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                  {confirmWarKey === `sabotage_${r.id}`
+                                    ? isAr
+                                      ? 'تأكيد التخريب؟'
+                                      : 'Confirm Sabotage?'
+                                    : isAr
+                                    ? `تخريب ($${sabotageCost.toLocaleString('en-US')})`
+                                    : `Sabotage ($${sabotageCost.toLocaleString('en-US')})`}
+                                </span>
+                              </button>
+                            )}
 
-                      <button
-                        type="button"
-                        disabled={isBlocked || r.bribedForElection || totalWithChecking < lobbyCost}
-                        onClick={() => onLobby(r.id)}
-                        className="min-h-[34px] flex items-center justify-center gap-1 bg-sky-600 hover:bg-sky-500 disabled:opacity-30 text-white px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]"
-                      >
-                        <Handshake className="w-3 h-3 shrink-0" />
-                        <span className="truncate">
-                          {isAr
-                            ? `شراء صوت ($${lobbyCost.toLocaleString('en-US')})`
-                            : `Lobby ($${lobbyCost.toLocaleString('en-US')})`}
-                        </span>
-                      </button>
+                            <button
+                              type="button"
+                              disabled={isBlocked || r.bribedForElection || totalWithChecking < lobbyCost}
+                              onClick={() => onLobby(r.id)}
+                              className={`${
+                                lobbySpanFull ? 'col-span-2 ' : ''
+                              }min-h-[34px] flex items-center justify-center gap-1 bg-sky-600 hover:bg-sky-500 disabled:opacity-30 text-white px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]`}
+                            >
+                              <Handshake className="w-3 h-3 shrink-0" />
+                              <span className="truncate">
+                                {isAr
+                                  ? `شراء صوت ($${lobbyCost.toLocaleString('en-US')})`
+                                  : `Lobby ($${lobbyCost.toLocaleString('en-US')})`}
+                              </span>
+                            </button>
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* Phase 4: Cartel Warfare Operations (Active in Domination / Cartel War Mode) */}
