@@ -612,6 +612,14 @@ export interface MafiaAmbushEncounter {
   aiApproach?: StrikeApproach;
   /** v5.0.0 True when player's planted Cartel Mole warned ahead of time (-25% enemy FP, +15% escape) */
   moleCountered?: boolean;
+  /** v5.3.0 Blood Ally Turf Overwatch: Allied Don operating in ambush city (+12% defense FP, +10% escape) */
+  allySupportNameAr?: string;
+  allySupportNameEn?: string;
+  /** v5.3.0 Active War Stances & War Exhaustion combat modifiers reflected in live ambushes */
+  attackerStance?: WarStance;
+  defenderStance?: WarStance;
+  attackerExhaustionPenaltyPct?: number;
+  defenderExhaustionPenaltyPct?: number;
   fightWinChance: number; // 0..96
   escapeChance: number; // 8..88
   tributeCost: number;

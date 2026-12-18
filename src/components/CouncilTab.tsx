@@ -2292,6 +2292,14 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                   : convPrev.lockReasonEn
                                               }
                                               onClick={() => {
+                                                if (onExecutePlannedStrike) {
+                                                  setDecisionModal({
+                                                    mode: 'strike',
+                                                    targetRivalId: r.id,
+                                                    strikeType: 'convoy',
+                                                  });
+                                                  return;
+                                                }
                                                 const k = `conv_${r.id}`;
                                                 if (confirmWarKey === k) {
                                                   setConfirmWarKey(null);
@@ -2331,6 +2339,14 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                   : ambPrev.lockReasonEn
                                               }
                                               onClick={() => {
+                                                if (onExecutePlannedStrike) {
+                                                  setDecisionModal({
+                                                    mode: 'strike',
+                                                    targetRivalId: r.id,
+                                                    strikeType: 'turf_ambush',
+                                                  });
+                                                  return;
+                                                }
                                                 const k = `amb_${r.id}`;
                                                 if (confirmWarKey === k) {
                                                   setConfirmWarKey(null);
@@ -2371,6 +2387,14 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                                   : hitPrev.lockReasonEn
                                               }
                                               onClick={() => {
+                                                if (onExecutePlannedStrike) {
+                                                  setDecisionModal({
+                                                    mode: 'strike',
+                                                    targetRivalId: r.id,
+                                                    strikeType: 'field_assassination',
+                                                  });
+                                                  return;
+                                                }
                                                 const k = `fhit_${r.id}`;
                                                 if (confirmWarKey === k) {
                                                   setConfirmWarKey(null);

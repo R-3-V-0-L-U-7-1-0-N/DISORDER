@@ -624,6 +624,92 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
               </div>
             </div>
 
+            {/* v5.3.0 War Engine 3.0 Active Tactical Modifiers & Conditions Strip */}
+            {(strikePrev.assassinationMode ||
+              strikePrev.sniperBonusPct ||
+              strikePrev.rpgBonusPct ||
+              strikePrev.isCounterHit ||
+              strikePrev.intelBonusPct > 0 ||
+              strikePrev.myStance ||
+              strikePrev.myExhaustionPenaltyPct ||
+              strikePrev.enemyExhaustionPenaltyPct ||
+              strikePrev.warzonePct) && (
+              <div
+                data-strike-modifiers-strip="true"
+                className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]"
+              >
+                {strikePrev.assassinationMode && (
+                  <span className="px-2 py-0.5 rounded-md bg-rose-950/75 border border-rose-500/45 text-rose-200 font-bold">
+                    {strikePrev.assassinationMode === 'remote'
+                      ? isAr
+                        ? 'وضع التنفيذ: عقد عن بُعد (Remote -10% FP)'
+                        : 'Mode: Remote Contract (-10% FP)'
+                      : isAr
+                      ? 'وضع التنفيذ: اغتيال مباشر (Direct)'
+                      : 'Mode: Direct Field Hit'}
+                  </span>
+                )}
+                {strikePrev.isCounterHit && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/60 text-amber-200 font-black">
+                    {isAr ? 'رد اغتيال مشروع (+12% فرصة • +90 شرف)' : 'Counter-Hit (+12% Odds • +90 Honor)'}
+                  </span>
+                )}
+                {(strikePrev.sniperBonusPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">
+                    {isAr ? `قناصة .50 Cal (+${strikePrev.sniperBonusPct}% FP)` : `.50 Cal Sniper (+${strikePrev.sniperBonusPct}% FP)`}
+                  </span>
+                )}
+                {(strikePrev.rpgBonusPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">
+                    {isAr ? `RPG-7 (+${strikePrev.rpgBonusPct}% ضد المصنع)` : `RPG-7 (+${strikePrev.rpgBonusPct}% vs Site)`}
+                  </span>
+                )}
+                {strikePrev.intelBonusPct > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold">
+                    {isAr ? `اختراق استخباراتي (-${strikePrev.intelBonusPct}% دفاع العدو)` : `Intel Lock (-${strikePrev.intelBonusPct}% Enemy Def)`}
+                  </span>
+                )}
+                {strikePrev.myStance && (
+                  <span className="px-2 py-0.5 rounded-md bg-fuchsia-500/15 border border-fuchsia-400/45 text-fuchsia-200 font-bold">
+                    {strikePrev.myStance === 'total_war'
+                      ? isAr
+                        ? 'عقيدة: حرب شاملة (+16% FP)'
+                        : 'Stance: Total War (+16% FP)'
+                      : strikePrev.myStance === 'blockade'
+                      ? isAr
+                        ? 'عقيدة: حصار (+14% قوافل)'
+                        : 'Stance: Blockade (+14% Convoy)'
+                      : isAr
+                      ? 'عقيدة: عصابات (-35% قتلى)'
+                      : 'Stance: Guerrilla (-35% KIA)'}
+                  </span>
+                )}
+                {(strikePrev.enemyExhaustionPenaltyPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">
+                    {isAr ? `إرهاق العدو (-${strikePrev.enemyExhaustionPenaltyPct}% دفاعه)` : `Enemy Exhausted (-${strikePrev.enemyExhaustionPenaltyPct}% Def)`}
+                  </span>
+                )}
+                {(strikePrev.myExhaustionPenaltyPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/50 text-rose-200 font-bold">
+                    {isAr ? `إرهاق رجالك (-${strikePrev.myExhaustionPenaltyPct}% قوتك)` : `Your Exhaustion (-${strikePrev.myExhaustionPenaltyPct}% FP)`}
+                  </span>
+                )}
+                {(strikePrev.warzonePct ?? 0) >= 65 && (
+                  <span className="px-2 py-0.5 rounded-md bg-orange-500/20 border border-orange-400/50 text-orange-200 font-bold">
+                    {isAr ? `منطقة حرب ${strikePrev.warzonePct}% (+20% حرارة)` : `Warzone ${strikePrev.warzonePct}% (+20% Heat)`}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {strikeType === 'field_assassination' && approach === 'false_flag' && (
+              <div className="rounded-lg bg-fuchsia-950/40 border border-fuchsia-500/40 px-2.5 py-1.5 text-[10.5px] text-fuchsia-200">
+                {isAr
+                  ? `اغتيال علم زائف (${strikePrev.falseFlagCoverPct}% ستر): إذا نجح الستر يُصفّى الهدف وتُشعل حربًا بين حلفائه والدون المُلفَّق له دون أي غضب دبلوماسي عليك!`
+                  : `False Flag Assassination (${strikePrev.falseFlagCoverPct}% cover): If cover holds, target is eliminated and their allies blame & wage war on the framed Don with ZERO diplomatic backlash on you!`}
+              </div>
+            )}
+
             {/* Live Mission Telemetry Strip */}
             <div className="rounded-xl bg-zinc-950 border border-rose-500/30 p-3 grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-[10.5px]">
               <div>

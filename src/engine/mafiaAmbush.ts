@@ -40,13 +40,15 @@ import {
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
-import { DIPLOMACY_CONFIG } from './warfareDiplomacy';
+import { DIPLOMACY_CONFIG, getActorAllies } from './warfareDiplomacy';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
   appendWarLog,
   applyKineticAmmoWear,
   archiveResolvedWar,
+  getActiveWarBetween,
+  getWarExhaustionCombatMult,
   hasValidCasusBelli,
   normalizeWarfareState,
   recordWarClash,
@@ -141,6 +143,48 @@ export function createMafiaAmbushEncounter(params: {
   const moleRec = state.warfare?.donIntel?.[attacker.id];
   const moleCountered = Boolean(moleRec && safeNonNegInt(moleRec.moleUntilDay) >= state.day);
 
+  // v5.3.0 War Engine 3.0: Live War Stance, War Exhaustion & Blood Ally Turf Overwatch!
+  const wfLive = normalizeWarfareState(state.warfare);
+  const ambushCityId = targetAsset?.cityId || state.cityId;
+  const activeWar = getActiveWarBetween(wfLive, actorId, attacker.id, state.day);
+  const attackerIsWarA = Boolean(activeWar && activeWar.actorA === attacker.id);
+  const attackerStance = activeWar
+    ? attackerIsWarA
+      ? activeWar.stanceA || 'guerrilla'
+      : activeWar.stanceB || 'guerrilla'
+    : undefined;
+  const defenderStance = activeWar
+    ? attackerIsWarA
+      ? activeWar.stanceB || 'guerrilla'
+      : activeWar.stanceA || 'guerrilla'
+    : undefined;
+  const attackerExh = activeWar
+    ? attackerIsWarA
+      ? safeNonNegInt(activeWar.exhaustionA)
+      : safeNonNegInt(activeWar.exhaustionB)
+    : 0;
+  const defenderExh = activeWar
+    ? attackerIsWarA
+      ? safeNonNegInt(activeWar.exhaustionB)
+      : safeNonNegInt(activeWar.exhaustionA)
+    : 0;
+  const attackerExhMult = getWarExhaustionCombatMult(attackerExh);
+  const defenderExhMult = getWarExhaustionCombatMult(defenderExh);
+  const stanceAttMult =
+    (attackerStance === 'total_war' ? 1.12 : 1.0) * (defenderStance === 'guerrilla' ? 0.9 : 1.0);
+
+  const synWorldLive = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const allyIds = getActorAllies(wfLive, actorId);
+  const backingAlly = allyIds
+    .map((id) => synWorldLive.dons[id])
+    .find(
+      (d) =>
+        Boolean(d) &&
+        d.id !== attacker.id &&
+        (d.cityId === ambushCityId || d.homeCityId === ambushCityId)
+    );
+  const allyDefMult = backingAlly ? 1.12 : 1.0;
+
   const approachFpMult =
     aiApproach === 'shock_awe' ? 1.12 : aiApproach === 'surgical' ? 0.92 : 1.0;
   const moleFpMult = moleCountered ? 0.75 : 1.0;
@@ -153,12 +197,12 @@ export function createMafiaAmbushEncounter(params: {
         diff.warAggressionMult *
         turfMult *
         approachFpMult *
-        moleFpMult
+        moleFpMult *
+        stanceAttMult *
+        attackerExhMult
     )
   );
 
-  // For facility_siege, local active squad AND the facility's stationed garrison defend together!
-  // AI Inside Job bribes weaken stationed garrison by 25% (unless countered by player's Cartel Mole!)
   const garrisonInsideMult = aiApproach === 'inside_job' && !moleCountered ? 0.75 : 1.0;
   const garrisonSupportFp =
     isFacilitySiege && targetAsset
@@ -168,7 +212,9 @@ export function createMafiaAmbushEncounter(params: {
             garrisonInsideMult
         )
       : 0;
-  const playerDefenseFp = deployment.totalFirepower + garrisonSupportFp;
+  const playerDefenseFp = Math.round(
+    (deployment.totalFirepower + garrisonSupportFp) * defenderExhMult * allyDefMult
+  );
   const totalDefenders =
     deployment.totalFighters + (isFacilitySiege && targetAsset ? safeNonNegInt(targetAsset.garrison) : 0);
 
@@ -189,7 +235,13 @@ export function createMafiaAmbushEncounter(params: {
   const turfPenalty = inHostileTurf ? 10 : 0;
   const surgicalPenalty = aiApproach === 'surgical' ? 5 : 0;
   const moleEscapeBonus = moleCountered ? 15 : 0;
-  const escapeChance = clamp(baseEsc - turfPenalty - surgicalPenalty + moleEscapeBonus, 8, 92);
+  const guerrillaEscapeBonus = defenderStance === 'guerrilla' ? 12 : 0;
+  const allyEscapeBonus = backingAlly ? 10 : 0;
+  const escapeChance = clamp(
+    baseEsc - turfPenalty - surgicalPenalty + moleEscapeBonus + guerrillaEscapeBonus + allyEscapeBonus,
+    8,
+    92
+  );
 
   const severity = clamp(
     Math.round(
@@ -241,6 +293,11 @@ export function createMafiaAmbushEncounter(params: {
     inHostileTurf,
     ...(aiApproach ? { aiApproach } : {}),
     ...(moleCountered ? { moleCountered: true } : {}),
+    ...(backingAlly ? { allySupportNameAr: backingAlly.nameAr, allySupportNameEn: backingAlly.nameEn } : {}),
+    ...(attackerStance ? { attackerStance } : {}),
+    ...(defenderStance ? { defenderStance } : {}),
+    ...(attackerExhMult < 1 ? { attackerExhaustionPenaltyPct: Math.round((1 - attackerExhMult) * 100) } : {}),
+    ...(defenderExhMult < 1 ? { defenderExhaustionPenaltyPct: Math.round((1 - defenderExhMult) * 100) } : {}),
     fightWinChance,
     escapeChance,
     tributeCost,

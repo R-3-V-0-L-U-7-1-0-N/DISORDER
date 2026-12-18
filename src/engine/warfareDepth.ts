@@ -7,6 +7,7 @@ import { computeCombatDeployment, getActiveFirepower } from './combat';
 import { isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { adjustCityThirst } from './economy';
 import { getSafeItemWeight } from './economyCore';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { getCargoCapacity, getCargoUsed } from './market';
@@ -42,8 +43,10 @@ import {
 import { shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
 import {
+  DIPLOMACY_CONFIG,
   applyDiplomaticRippleOnHostility,
   areBloodAllies,
+  getActorAllies,
   getAssassinationCost,
   getCartelMoleCost,
   getDonReconCost,
@@ -63,6 +66,8 @@ import {
   archiveResolvedWar,
   canRaidFacilityLocally,
   eliminateSyndicateDon,
+  getActiveWarBetween,
+  getWarExhaustionCombatMult,
   getWarMomentumStatus,
   hasValidCasusBelli,
   isAtWar,
@@ -732,6 +737,15 @@ export interface PlannedStrikePreview {
   falseFlagCoverPct: number;
   intelBonusPct: number;
   fogWarning: boolean;
+  /** v5.3.0 War Engine 3.0 Tactical Modifiers Telemetry */
+  assassinationMode?: 'direct' | 'remote';
+  sniperBonusPct?: number;
+  rpgBonusPct?: number;
+  isCounterHit?: boolean;
+  myStance?: WarStance;
+  myExhaustionPenaltyPct?: number;
+  enemyExhaustionPenaltyPct?: number;
+  warzonePct?: number;
   lockReasonAr: string;
   lockReasonEn: string;
 }
@@ -763,19 +777,26 @@ export function getPlannedStrikePreview(
     all_in: 1.25,
   };
 
-  // Check active war stance bonus
-  const activeWar = wf.activeWars.find(
-    (w) =>
-      w.expiresDay >= state.day &&
-      ((w.actorA === actorId && w.actorB === payload.targetRivalId) ||
-        (w.actorB === actorId && w.actorA === payload.targetRivalId))
-  );
-  const myStance: WarStance =
-    activeWar
-      ? activeWar.actorA === actorId
-        ? activeWar.stanceA || 'guerrilla'
-        : activeWar.stanceB || 'guerrilla'
-      : 'guerrilla';
+  // Check active war stance & exhaustion combat modifiers
+  const activeWar = getActiveWarBetween(wf, actorId, payload.targetRivalId, state.day);
+  const isPlayerWarA = Boolean(activeWar && activeWar.actorA === actorId);
+  const myStance: WarStance = activeWar
+    ? isPlayerWarA
+      ? activeWar.stanceA || 'guerrilla'
+      : activeWar.stanceB || 'guerrilla'
+    : 'guerrilla';
+  const myWarExh = activeWar
+    ? isPlayerWarA
+      ? safeNonNegInt(activeWar.exhaustionA)
+      : safeNonNegInt(activeWar.exhaustionB)
+    : 0;
+  const enemyWarExh = activeWar
+    ? isPlayerWarA
+      ? safeNonNegInt(activeWar.exhaustionB)
+      : safeNonNegInt(activeWar.exhaustionA)
+    : 0;
+  const myExhMult = getWarExhaustionCombatMult(myWarExh);
+  const enemyExhMult = getWarExhaustionCombatMult(enemyWarExh);
 
   const targetSite =
     payload.facilityId && don
@@ -819,10 +840,34 @@ export function getPlannedStrikePreview(
   let wpMult = 1.0;
   const isAssassLocal = Boolean(don && canRaidFacilityLocally(state, don.cityId));
   const assassMode: 'direct' | 'remote' = isAssassLocal ? 'direct' : 'remote';
-  let prepCost = getStrikeApproachPrepCost(don, payload.approach);
+  const isCounterHit = Boolean(
+    payload.strikeType === 'field_assassination' &&
+      don &&
+      safeNonNegInt(wf.counterHitUntil?.[don.id]) >= state.day
+  );
+  const hasLoadedSniper = Boolean(
+    state.gang?.arsenal?.sniper_50 &&
+      state.gang.arsenal.sniper_50.qty > 0 &&
+      state.gang.arsenal.sniper_50.ammo > 0 &&
+      state.gang.arsenal.sniper_50.condition >= 20
+  );
+  const hasLoadedRpg = Boolean(
+    state.gang?.arsenal?.rpg_7 &&
+      state.gang.arsenal.rpg_7.qty > 0 &&
+      state.gang.arsenal.rpg_7.ammo > 0 &&
+      state.gang.arsenal.rpg_7.condition >= 20
+  );
+  const sniperBonusPct = payload.strikeType === 'field_assassination' && hasLoadedSniper ? 18 : 0;
+  const rpgBonusPct = payload.strikeType === 'loot_burn' && hasLoadedRpg ? 35 : 0;
 
+  let prepCost = getStrikeApproachPrepCost(don, payload.approach);
   if (payload.strikeType === 'field_assassination' && don) {
     prepCost += getAssassinationCost(state, don, assassMode, actorId);
+    if (assassMode === 'remote') attMult *= 0.9;
+    if (sniperBonusPct > 0) attMult *= 1 + sniperBonusPct / 100;
+  }
+  if (rpgBonusPct > 0) {
+    attMult *= 1 + rpgBonusPct / 100;
   }
   if (payload.approach === 'inside_job' && don) {
     defMult *= 0.65;
@@ -844,16 +889,18 @@ export function getPlannedStrikePreview(
     wpMult *= 0.65;
   }
 
-  // Stance bonuses
+  // Stance & War Exhaustion combat impact (Symmetric attrition!)
   if (myStance === 'total_war') attMult *= 1.16;
   if (myStance === 'blockade' && payload.strikeType === 'convoy') attMult *= 1.14;
+  attMult *= myExhMult;
+  defMult *= enemyExhMult;
 
-  // ROE modifiers
-  let roeOddsShift = 0;
+  // ROE + Counter-Hit modifiers
+  let roeOddsShift = isCounterHit ? DIPLOMACY_CONFIG.counterHitOddsBonusPct / 100 : 0;
   if (payload.roe === 'abort_first_kia') {
-    roeOddsShift = -0.07;
+    roeOddsShift -= 0.07;
   } else if (payload.roe === 'no_witnesses') {
-    roeOddsShift = 0.08;
+    roeOddsShift += 0.08;
     wpMult *= 0.7;
   }
 
@@ -900,6 +947,11 @@ export function getPlannedStrikePreview(
 
   const falseFlagCoverPct = intel && intel.level >= 2 ? 88 : 68;
   const minEnfReq = payload.strikeType === 'field_assassination' ? 3 : 2;
+  const assassCdLeft =
+    payload.strikeType === 'field_assassination'
+      ? Math.max(0, safeNonNegInt(wf.assassinationCooldownUntil, 1) - state.day)
+      : 0;
+  const isTargetBloodAlly = Boolean(don && areBloodAllies(wf, actorId, don.id));
 
   let lockReasonAr = '';
   let lockReasonEn = '';
@@ -912,9 +964,15 @@ export function getPlannedStrikePreview(
   } else if (!don) {
     lockReasonAr = 'الهدف غير موجود.';
     lockReasonEn = 'Target Don not found.';
+  } else if (isTargetBloodAlly) {
+    lockReasonAr = 'لا يمكنك شن عملية ضد حليف الدم الخاص بك — افسخ التحالف أولًا.';
+    lockReasonEn = 'Cannot launch operations against your Blood Ally — break the alliance first.';
   } else if (cdLeft > 0) {
     lockReasonAr = `تبريد العمليات: متبقٍ ${cdLeft} يوم.`;
     lockReasonEn = `Ops cooldown: ${cdLeft}d remaining.`;
+  } else if (assassCdLeft > 0) {
+    lockReasonAr = `تبريد عقود الاغتيال: متبقٍ ${assassCdLeft} يوم.`;
+    lockReasonEn = `Assassination cooldown: ${assassCdLeft}d remaining.`;
   } else if (
     (payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') &&
     !targetSite
@@ -927,6 +985,7 @@ export function getPlannedStrikePreview(
   } else if (
     payload.strikeType === 'field_assassination' &&
     !canRaidFacilityLocally(state, targetCityId) &&
+    !isCounterHit &&
     !(intel && intel.level >= 2)
   ) {
     lockReasonAr = 'الاغتيال عن بُعد يتطلب كشف موقع الدون بالاستطلاع (Recon) أو مخبر كارتيل (Intel Lv.2+).';
@@ -966,6 +1025,14 @@ export function getPlannedStrikePreview(
     falseFlagCoverPct,
     intelBonusPct: intel?.defenseDebuffPct ?? 0,
     fogWarning: Boolean(intel && intel.level === 0),
+    ...(payload.strikeType === 'field_assassination' ? { assassinationMode: assassMode } : {}),
+    ...(sniperBonusPct > 0 ? { sniperBonusPct } : {}),
+    ...(rpgBonusPct > 0 ? { rpgBonusPct } : {}),
+    ...(isCounterHit ? { isCounterHit: true } : {}),
+    ...(activeWar ? { myStance } : {}),
+    ...(myExhMult < 1 ? { myExhaustionPenaltyPct: Math.round((1 - myExhMult) * 100) } : {}),
+    ...(enemyExhMult < 1 ? { enemyExhaustionPenaltyPct: Math.round((1 - enemyExhMult) * 100) } : {}),
+    ...(cityWz >= 40 ? { warzonePct: cityWz } : {}),
     lockReasonAr,
     lockReasonEn,
   };
@@ -1044,8 +1111,118 @@ export function executePlannedStrike(
   // Apply operation effects on victory
   if (victory) {
     if (payload.strikeType === 'field_assassination') {
-      spoilsCash = Math.min(200_000, Math.round(safeNonNeg(don.cash) * 0.5));
+      // v5.3.0 War Engine 3.0: Complete Assassination Resolution (Elastic Spoils, False Flag Framing,
+      // Counter-Hit Honor, Diplomatic Ripple, Assassination Cooldown, Warzone Escalation & +140 RP!)
+      spoilsCash = Math.min(
+        safeNonNeg(don.cash),
+        computeElasticProgressiveValue(safeNonNeg(don.cash), 0.45, { floor: 15_000, roundStep: 500 })
+      );
       nextDirtyCash += spoilsCash;
+      const nextCounterMap = { ...(wf.counterHitUntil || {}) };
+      delete nextCounterMap[don.id];
+      const nextAssassCd = state.day + DIPLOMACY_CONFIG.remoteAssassinationCooldownDays;
+      const isCounter = Boolean(prev.isCounterHit);
+
+      let assassWars = [...nextWars];
+      let assassRivals = [...nextRivals];
+      const assassDons = { ...nextDons };
+      let ffLogAr = '';
+      let ffLogEn = '';
+
+      if (isFalseFlag && framedDon) {
+        if (falseFlagHeld) {
+          const victimAllies = getActorAllies(wf, don.id).filter(
+            (id) => id !== actorId && id !== framedDon.id && Boolean(assassDons[id])
+          );
+          const avengerId =
+            victimAllies[0] ||
+            Object.values(assassDons)
+              .filter((d) => d.id !== don.id && d.id !== framedDon.id)
+              .sort((a, b) => b.relation - a.relation)[0]?.id;
+          if (avengerId && assassDons[avengerId] && !isAtWar({ ...wf, activeWars: assassWars }, avengerId, framedDon.id, state.day)) {
+            assassWars.push({
+              id: `war-ffkill-${avengerId}-${framedDon.id}-${state.day}`,
+              actorA: avengerId,
+              actorB: framedDon.id,
+              startedDay: state.day,
+              expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+              aggressorId: avengerId,
+              casualtiesA: 0,
+              casualtiesB: 0,
+              warScoreA: 0,
+              stanceA: 'total_war',
+              stanceB: 'guerrilla',
+              exhaustionA: 5,
+              exhaustionB: 10,
+              recentEvents: [
+                {
+                  day: state.day,
+                  kind: 'false_flag',
+                  attackerId: framedDon.id,
+                  defenderId: don.id,
+                  winnerId: framedDon.id,
+                  cityId: targetCityId,
+                  casualtiesAttacker: 0,
+                  casualtiesDefender: 1,
+                  cashLooted: spoilsCash,
+                  summaryAr: `اغتيال علم زائف لـ ${don.nameAr} أُلصِق بـ ${framedDon.nameAr}!`,
+                  summaryEn: `False Flag assassination of ${don.nameEn} pinned on ${framedDon.nameEn}!`,
+                },
+              ],
+              lastStrikeDay: state.day,
+            });
+            ffLogAr = `اغتيال علم زائف أسطوري! سقط ${don.nameAr} وأُلصقت التهمة بـ ${framedDon.nameAr} فأعلن ${assassDons[avengerId].nameAr} الحرب عليه بدلًا منك!`;
+            ffLogEn = `FALSE FLAG ASSASSINATION MASTERSTROKE! ${don.nameEn} eliminated and pinned on ${framedDon.nameEn} — ${assassDons[avengerId].nameEn} declared war on them instead of you!`;
+          } else {
+            ffLogAr = `اغتيال علم زائف ناجح! سقط ${don.nameAr} وأُلصقت التهمة بـ ${framedDon.nameAr} دون أي ارتداد دبلوماسي عليك!`;
+            ffLogEn = `FALSE FLAG ASSASSINATION! ${don.nameEn} eliminated and pinned on ${framedDon.nameEn} with zero diplomatic backlash on you!`;
+          }
+        } else {
+          if (!isAtWar({ ...wf, activeWars: assassWars }, actorId, framedDon.id, state.day)) {
+            assassWars.push({
+              id: `war-ffkill-blown-${framedDon.id}-${state.day}`,
+              actorA: framedDon.id,
+              actorB: actorId,
+              startedDay: state.day,
+              expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+              aggressorId: actorId,
+              casualtiesA: 0,
+              casualtiesB: playerKia,
+              warScoreA: 10,
+              stanceA: 'total_war',
+              stanceB: 'guerrilla',
+              exhaustionA: 0,
+              exhaustionB: 8,
+              recentEvents: [],
+              lastStrikeDay: state.day,
+            });
+          }
+          assassDons[framedDon.id] = {
+            ...assassDons[framedDon.id],
+            relation: Math.max(-100, assassDons[framedDon.id].relation - 50),
+          };
+          assassRivals = assassRivals.map((rv) =>
+            rv.id === framedDon.id ? { ...rv, relation: assassDons[framedDon.id].relation } : rv
+          );
+          ffLogAr = `نجح الاغتيال لكن انكشف العلم الزائف! علم ${framedDon.nameAr} بمؤامرة التلفيق وأعلن الحرب عليك!`;
+          ffLogEn = `Target eliminated, but FALSE FLAG WAS BLOWN! ${framedDon.nameEn} discovered the framing plot and declared war on YOU!`;
+        }
+      }
+
+      const brokePactKill = !falseFlagHeld && hasActiveNonAggressionPact(wf, actorId, don.id, state.day);
+      const nextPactsKill = brokePactKill
+        ? (wf.nonAggressionPacts || []).filter(
+            (p) => !((p.actorA === actorId && p.actorB === don.id) || (p.actorA === don.id && p.actorB === actorId))
+          )
+        : wf.nonAggressionPacts || [];
+      const sanctionedKill = isActorCouncilSanctioned(state.council, don.id, state.day);
+      const justKill = isCounter || sanctionedKill || hasValidCasusBelli(wf, actorId, don.id, state.day);
+      const brokePaxKill = !falseFlagHeld && !isCounter && isPaxMafiosaActive(state.council, state.day) && !sanctionedKill;
+      const brokeGraceKill = !falseFlagHeld && !isCounter && isCommissionGraceActive(don, state.day) && !justKill;
+      const nextSancKill = brokeGraceKill
+        ? Math.max(wf.sanctionedUntilDay, state.day + WARFARE_CONFIG.graceBreakSanctionDays)
+        : wf.sanctionedUntilDay;
+
       let killState: GameState = {
         ...state,
         prngState: rFf.nextState,
@@ -1060,18 +1237,68 @@ export function executePlannedStrike(
         ),
         gang: nextGang,
         assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
-        warfare: { ...wf, raidCooldownUntil: nextCd },
+        rivals: assassRivals,
+        syndicateWorld: { ...world, dons: assassDons },
+        warfare: {
+          ...wf,
+          activeWars: assassWars,
+          nonAggressionPacts: nextPactsKill,
+          raidCooldownUntil: nextCd,
+          assassinationCooldownUntil: nextAssassCd,
+          counterHitUntil: nextCounterMap,
+          sanctionedUntilDay: nextSancKill,
+          cityWarzone: addCityWarzoneHeat(wf.cityWarzone, targetCityId, 26),
+        },
       };
+      if (!falseFlagHeld) {
+        if (isCounter) {
+          killState = shiftUnderworldRep(
+            killState,
+            90,
+            `رد اغتيال مشروع ضد ${don.nameAr}`,
+            `Justified Counter-Hit elimination of ${don.nameEn}`
+          );
+        } else {
+          killState = applyWarfareUnderworldStanding(killState, {
+            brokePax: brokePaxKill,
+            brokeGrace: brokeGraceKill,
+            hasJustCause: justKill,
+            unprovokedDelta: -180,
+            paxAr: `خرق هدنة المجلس باغتيال ${don.nameAr}`,
+            paxEn: `Broke Pax Mafiosa via assassination of ${don.nameEn}`,
+            graceAr: `خرق حصانة الدم باغتيال ${don.nameAr}`,
+            graceEn: `Violated Blood Law Grace by assassinating ${don.nameEn}`,
+            honorAr: `اغتيال مشروع ضد ${don.nameAr}`,
+            honorEn: `Justified elimination of ${don.nameEn}`,
+            unprovokedAr: `اغتيال مخطّط ضد ${don.nameAr}`,
+            unprovokedEn: `Planned assassination of ${don.nameEn}`,
+          });
+        }
+        if (brokePactKill) {
+          killState = shiftUnderworldRep(killState, -180, `خرق معاهدة عدم الاعتداء باغتيال ${don.nameAr}`, `Broke NAP by assassinating ${don.nameEn}`);
+        }
+        killState = applyDiplomaticRippleOnHostility(killState, don.id, actorId, 'heavy');
+      }
       if (payload.roe === 'no_witnesses') {
         killState = shiftUnderworldRep(killState, -45, `اغتيال بلا شهود ضد ${don.nameAr}`, `No-Witnesses assassination of ${don.nameEn}`);
       }
+      killState = awardReputation(
+        killState,
+        140,
+        `تصفية مخطّطة للدون ${don.nameAr}`,
+        `Planned assassination of Don ${don.nameEn}`,
+        { actorId }
+      );
       killState = addWantedPoints(killState, prev.estWpGain, {
-        identifyOnAdd: true,
+        identifyOnAdd: !falseFlagHeld,
         frontCoverApplies: false,
         godfatherApplies: true,
         actorId,
         agency: 'fbi',
       });
+      if (ffLogAr) {
+        killState = appendWarLog(killState, falseFlagHeld ? 'success' : 'danger', ffLogAr, ffLogEn);
+      }
       killState = recordLedger(killState, {
         category: 'gang',
         kind: 'war_planned_assassination_win',
@@ -1079,8 +1306,8 @@ export function executePlannedStrike(
         cashDelta: spoilsCash - prev.prepCost,
         titleAr: `عملية اغتيال مخطّطة (${payload.approach}): ${don.nameAr}`,
         titleEn: `Planned Assassination (${payload.approach}): ${don.nameEn}`,
-        detailAr: `غنائم +$${formatUsd(spoilsCash)} • تكلفة -$${formatUsd(prev.prepCost)}`,
-        detailEn: `Spoils +$${formatUsd(spoilsCash)} • Prep -$${formatUsd(prev.prepCost)}`,
+        detailAr: `غنائم +$${formatUsd(spoilsCash)} • تكلفة -$${formatUsd(prev.prepCost)}${falseFlagHeld ? ' • علم زائف متقن' : ''}`,
+        detailEn: `Spoils +$${formatUsd(spoilsCash)} • Prep -$${formatUsd(prev.prepCost)}${falseFlagHeld ? ' • False Flag Held' : ''}`,
         severity: 'positive',
       });
       return eliminateSyndicateDon(
@@ -1123,9 +1350,9 @@ export function executePlannedStrike(
           };
         }
       }
-      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * (burnedSite ? 0.16 : 0.1)), 5_000, 75_000);
+      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), burnedSite ? 0.16 : 0.1, { floor: 5_000, roundStep: 100 });
     } else if (payload.strikeType === 'convoy') {
-      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * 0.1), 4_000, 55_000);
+      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.1, { floor: 4_000, roundStep: 100 });
       const specId = don.specialtyCommodities?.[0] || 'cocaine';
       const spec = COMMODITY_MAP[specId];
       if (spec) {
@@ -1143,7 +1370,7 @@ export function executePlannedStrike(
         }
       }
     } else {
-      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * 0.12), 5_000, 65_000);
+      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.12, { floor: 5_000, roundStep: 100 });
     }
 
     spoilsCash = Math.min(spoilsCash, safeNonNeg(don.cash));
@@ -1366,6 +1593,7 @@ export function executePlannedStrike(
       grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
       nonAggressionPacts: nextPacts,
       raidCooldownUntil: nextCd,
+      ...(payload.strikeType === 'field_assassination' ? { assassinationCooldownUntil: state.day + DIPLOMACY_CONFIG.remoteAssassinationCooldownDays } : {}),
       sanctionedUntilDay: nextSanctionedUntil,
       cityWarzone: addCityWarzoneHeat(
         wf.cityWarzone,
@@ -1739,7 +1967,9 @@ export function processWarDepthDailyTick(
     }
   }
 
-  // 2. Daily War Exhaustion, Blockade cash drain & AI Stance adaptation
+  // 2. Daily War Exhaustion, Symmetric Elastic Blockade & Exhaustion Attrition (v5.3.0)
+  let playerBlockadeDrainTotal = 0;
+  let playerSevereExhaustionActive = false;
   const nextWars = wf.activeWars.map((w) => {
     if (w.expiresDay < state.day) return w;
     const stA: WarStance = w.stanceA || 'guerrilla';
@@ -1747,35 +1977,79 @@ export function processWarDepthDailyTick(
     const exhAddA = (stA === 'total_war' ? 6 : stA === 'blockade' ? 2 : 3) + (stB === 'guerrilla' ? 3 : 0);
     const exhAddB = (stB === 'total_war' ? 6 : stB === 'blockade' ? 2 : 3) + (stA === 'guerrilla' ? 3 : 0);
 
-    // Blockade drains opposing Don's daily liquidity
-    if (stA === 'blockade' && nextDons[w.actorB]) {
-      const drain = Math.min(6_000, Math.round(safeNonNeg(nextDons[w.actorB].cash) * 0.02));
-      nextDons[w.actorB] = {
-        ...nextDons[w.actorB],
-        cash: Math.max(0, nextDons[w.actorB].cash - drain),
-        netWorth: Math.max(0, nextDons[w.actorB].netWorth - drain),
-      };
+    if (stA === 'blockade') {
+      if (nextDons[w.actorB]) {
+        const drain = Math.min(
+          safeNonNeg(nextDons[w.actorB].cash),
+          computeElasticProgressiveValue(safeNonNeg(nextDons[w.actorB].cash), 0.015, { floor: 0, roundStep: 100 })
+        );
+        nextDons[w.actorB] = {
+          ...nextDons[w.actorB],
+          cash: Math.max(0, nextDons[w.actorB].cash - drain),
+          netWorth: Math.max(0, nextDons[w.actorB].netWorth - drain),
+        };
+      } else if (w.actorB === actorId && !state.spectatorMode && nextDirtyCash > 0) {
+        const drain = Math.min(
+          nextDirtyCash,
+          computeElasticProgressiveValue(nextDirtyCash, 0.015, { floor: 0, roundStep: 100 })
+        );
+        if (drain > 0) {
+          nextDirtyCash = Math.max(0, nextDirtyCash - drain);
+          playerBlockadeDrainTotal += drain;
+        }
+      }
     }
-    if (stB === 'blockade' && nextDons[w.actorA]) {
-      const drain = Math.min(6_000, Math.round(safeNonNeg(nextDons[w.actorA].cash) * 0.02));
-      nextDons[w.actorA] = {
-        ...nextDons[w.actorA],
-        cash: Math.max(0, nextDons[w.actorA].cash - drain),
-        netWorth: Math.max(0, nextDons[w.actorA].netWorth - drain),
-      };
+    if (stB === 'blockade') {
+      if (nextDons[w.actorA]) {
+        const drain = Math.min(
+          safeNonNeg(nextDons[w.actorA].cash),
+          computeElasticProgressiveValue(safeNonNeg(nextDons[w.actorA].cash), 0.015, { floor: 0, roundStep: 100 })
+        );
+        nextDons[w.actorA] = {
+          ...nextDons[w.actorA],
+          cash: Math.max(0, nextDons[w.actorA].cash - drain),
+          netWorth: Math.max(0, nextDons[w.actorA].netWorth - drain),
+        };
+      } else if (w.actorA === actorId && !state.spectatorMode && nextDirtyCash > 0) {
+        const drain = Math.min(
+          nextDirtyCash,
+          computeElasticProgressiveValue(nextDirtyCash, 0.015, { floor: 0, roundStep: 100 })
+        );
+        if (drain > 0) {
+          nextDirtyCash = Math.max(0, nextDirtyCash - drain);
+          playerBlockadeDrainTotal += drain;
+        }
+      }
     }
 
-    // Rational AI Stance Adaptation every 5 days
+    const nextExhA = clamp(safeNonNegInt(w.exhaustionA) + exhAddA, 0, 100);
+    const nextExhB = clamp(safeNonNegInt(w.exhaustionB) + exhAddB, 0, 100);
+
+    if (nextExhA >= 80) {
+      if (nextDons[w.actorA]) {
+        nextDons[w.actorA] = { ...nextDons[w.actorA], firepower: Math.max(25, safeNonNeg(nextDons[w.actorA].firepower) - 4) };
+      } else if (w.actorA === actorId && !state.spectatorMode) {
+        playerSevereExhaustionActive = true;
+      }
+    }
+    if (nextExhB >= 80) {
+      if (nextDons[w.actorB]) {
+        nextDons[w.actorB] = { ...nextDons[w.actorB], firepower: Math.max(25, safeNonNeg(nextDons[w.actorB].firepower) - 4) };
+      } else if (w.actorB === actorId && !state.spectatorMode) {
+        playerSevereExhaustionActive = true;
+      }
+    }
+
     let nextStA = stA;
     let nextStB = stB;
     if (state.day % 5 === 0) {
       if (w.actorA !== actorId && nextDons[w.actorA]) {
         const momA = getWarMomentumStatus(w, w.actorA).score;
-        nextStA = momA <= -20 ? 'guerrilla' : nextDons[w.actorA].archetype === 'whale' ? 'blockade' : 'total_war';
+        nextStA = momA <= -20 || nextExhA >= 75 ? 'guerrilla' : nextDons[w.actorA].archetype === 'whale' ? 'blockade' : 'total_war';
       }
       if (w.actorB !== actorId && nextDons[w.actorB]) {
         const momB = getWarMomentumStatus(w, w.actorB).score;
-        nextStB = momB <= -20 ? 'guerrilla' : nextDons[w.actorB].archetype === 'whale' ? 'blockade' : 'total_war';
+        nextStB = momB <= -20 || nextExhB >= 75 ? 'guerrilla' : nextDons[w.actorB].archetype === 'whale' ? 'blockade' : 'total_war';
       }
     }
 
@@ -1783,8 +2057,8 @@ export function processWarDepthDailyTick(
       ...w,
       stanceA: nextStA,
       stanceB: nextStB,
-      exhaustionA: clamp(safeNonNegInt(w.exhaustionA) + exhAddA, 0, 100),
-      exhaustionB: clamp(safeNonNegInt(w.exhaustionB) + exhAddB, 0, 100),
+      exhaustionA: nextExhA,
+      exhaustionB: nextExhB,
     };
   });
 
@@ -1820,10 +2094,9 @@ export function processWarDepthDailyTick(
       const enemyExh = isPlayerA ? safeNonNegInt(w.exhaustionB) : safeNonNegInt(w.exhaustionA);
       const playerMom = getWarMomentumStatus(w, actorId).score;
       if (enemyExh >= 65 && playerMom >= 20) {
-        const offerCash = clamp(
-          Math.round((safeNonNeg(enemyDon.cash) * 0.2) / 1_000) * 1_000,
-          10_000,
-          95_000
+        const offerCash = Math.min(
+          Math.max(10_000, safeNonNeg(enemyDon.cash)),
+          computeElasticProgressiveValue(safeNonNeg(enemyDon.cash), 0.2, { floor: 10_000, roundStep: 1_000 })
         );
         nextPeaceOffer = {
           id: `poff-${enemyId}-${state.day}`,
@@ -1846,9 +2119,17 @@ export function processWarDepthDailyTick(
     }
   }
 
+  const nextGangAfterExh = playerSevereExhaustionActive
+    ? normalizeGangState({
+        ...normalizeGangState(state.gang),
+        loyalty: Math.max(0, safeNonNeg(state.gang?.loyalty, 80) - 3),
+      })
+    : state.gang;
+
   let next: GameState = {
     ...state,
     dirtyCash: nextDirtyCash,
+    gang: nextGangAfterExh,
     rivals: nextRivals.map((rv) =>
       nextDons[rv.id] ? { ...rv, netWorth: nextDons[rv.id].netWorth } : rv
     ),
@@ -1866,6 +2147,25 @@ export function processWarDepthDailyTick(
     next = appendWarLog(next, 'info', peaceOfferLog.ar, peaceOfferLog.en);
   }
 
+  if (playerBlockadeDrainTotal > 0) {
+    next = appendWarLog(
+      next,
+      'danger',
+      `حصار العدو استنزف -$${formatUsd(playerBlockadeDrainTotal)} من سيولتك اليومية! غيّر العقيدة أو اضرب قوافله.`,
+      `ENEMY BLOCKADE drained -$${formatUsd(playerBlockadeDrainTotal)} from your daily liquidity! Counter-strike or break the blockade.`
+    );
+    next = recordLedger(next, {
+      category: 'gang',
+      kind: 'war_enemy_blockade_drain',
+      cityId: state.cityId,
+      cashDelta: -playerBlockadeDrainTotal,
+      titleAr: 'استنزاف حصار العدو اليومي',
+      titleEn: 'Enemy Blockade Liquidity Drain',
+      detailAr: 'عقيدة الحصار المطبّقة عليك في الحرب المفتوحة',
+      detailEn: 'Active rival Blockade stance during open war',
+      severity: 'danger',
+    });
+  }
   if (indemnityReceivedTotal > 0) {
     next = appendWarLog(
       next,

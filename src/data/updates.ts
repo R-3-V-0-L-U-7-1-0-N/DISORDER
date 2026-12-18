@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.2.0',
+    version: 'v5.3.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'محرّك الحرب 3.0 (War Engine 3.0): توحيد القرارات التكتيكية، اغتيال العلم الزائف، أثر الإرهاق الحربي، ودعم حلفاء الدم',
+    titleEn: 'v5.3.0 — War Engine 3.0: Decision-First Warfare, False Flag Assassinations, Real Exhaustion Attrition & Blood Ally Overwatch',
+    summaryAr:
+      'ترقية شاملة لمنظومة الحروب والاغتيالات لتعتمد بالكامل على قراراتك التكتيكية وتقفل كل الثغرات الميكانيكية: توجيه أزرار الاغتيال المباشر/عن بُعد واعتراض القوافل والكمين الإقليمي مباشرةً إلى مُصمّم العمليات (WarDecisionModal) مع شريط المزايا التكتيكية الحية، تفعيل اغتيال العلم الزائف (False Flag Assassination) ودمج قناصة .50 Cal (+18%) وRPG-7 (+35%) ورد الاغتيال (+12%)، تحويل الإرهاق الحربي إلى سلاح ميداني فعلي (-10%/-22% قوة نارية واستنزاف ولاء/قوة)، تحقيق التكافؤ الكامل لعقائد الحرب والحصار المرن (1.5%/يوم) داخل المعارك والكمائن الحية، وإضافة دعم حلفاء الدم (+12% دفاع و+10% هروب) مع غنائم وعروض سلام مرنة بلا أسقف جامدة.',
+    summaryEn:
+      'Complete tactical warfare overhaul unifying every military strike under decision-first customization and closing all mechanical gaps: routes Direct/Remote Hit, Convoy Intercept & Turf Ambush straight into WarDecisionModal with a live Tactical Modifiers Strip; unlocks full False Flag Assassinations (eliminating a Don and pinning the hit on a 3rd Don to ignite proxy retaliation) alongside .50 Cal (+18%), RPG-7 (+35%) & Counter-Hit (+12% / +90 Honor); activates War Exhaustion as a genuine combat attrition weapon (-10%/-22% FP & loyalty/FP decay at 80%+); makes Blockade (1.5% elastic/day) & Stances symmetric across strikes and live ambushes; adds Blood Ally Turf Overwatch (+12% Defense FP, +10% Escape); and removes remaining flat ceilings on war spoils & AI Peace Offers.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'حرب قائمة على القرارات (Decision-First Warfare + شريط المزايا الحية): الضغط على اغتيال مباشر/عن بُعد أو اعتراض قافلة أو كمين إقليمي يفتح WarDecisionModal مضبوطًا تلقائيًا على العملية لتخصيص الأسلوب (جراحي / صدمة / اختراق بالرشوة / علم زائف) وحجم الفرقة وقواعد الاشتباك، مع عرض مباشر لكل بونص وعقوبة مؤثرة قبل الإطلاق.',
+        en: 'Decision-First Warfare & Live Modifiers Strip: Clicking Direct/Remote Hit, Convoy Intercept, or Turf Ambush opens WarDecisionModal pre-configured for that strike type with a live strip displaying Direct/Remote mode, .50 Cal (+18%), RPG-7 (+35%), Counter-Hit (+12%), Cartel Mole (-18% Def), Stance, War Exhaustion & City Warzone.',
+      },
+      {
+        kind: 'feature',
+        ar: 'اغتيال العلم الزائف (False Flag Assassination) وقفل حلفاء الدم: نجاح اغتيال العلم الزائف يُسقط الدون المستهدف ويخفي بصمتك الدبلوماسية ويدفع حلفاء القتيل لإعلان الحرب على الدون المُلفَّق له بدلًا منك — مع تفعيل تبريد الاغتيال (5 أيام) والموجة الدبلوماسية و+140 RP ومنع ضرب حلفاء الدم بالخطأ.',
+        en: 'False Flag Assassinations & Blood Ally Guard: Successful False Flag hits eliminate the target with zero diplomatic backlash on you and provoke the victim’s allies to wage war on the framed Don—plus unified 5d assassination cooldown, diplomatic ripple, +140 RP & strict Blood Ally friendly-fire lock.',
+      },
+      {
+        kind: 'feature',
+        ar: 'أثر الإرهاق الحربي القتالي + تكافؤ العقائد والحصار المرن + دعم حلفاء الدم في الكمائن: الإرهاق ≥50%/≥80% يخصم -10%/-22% من القوة النارية للطرفين (ومع ≥80% يتآكل الولاء/القوة يوميًا)، الحصار يستنزف 1.5% مرن يوميًا من اللاعب والـ AI على السواء، العقائد تؤثر في الكمائن الحية (Guerrilla +12% هروب و-10% قوة الكمين)، وحليف الدم في نفس المدينة يدعمك بـ +12% دفاع و+10% هروب!',
+        en: 'Real Exhaustion Attrition, Symmetric Blockade/Stances & Blood Ally Overwatch: Exhaustion ≥50%/≥80% cuts combat FP -10%/-22% for both sides (plus daily loyalty/FP erosion at ≥80%), Blockade drains an elastic 1.5%/day symmetrically from AI and Player alike, Stances now shape live Mafia Ambushes, and Blood Allies in the ambush city provide +12% Defense FP & +10% Escape!',
+      },
+      {
+        kind: 'improvement',
+        ar: 'إلغاء كل الأسقف الثابتة المتبقية في غنائم الحروب وعروض السلام: تحويل غنائم الاغتيالات، الغارات، القوافل، الكمائن، ضربات الوكالة، حروب الـ AI، وعروض السلام المبادَرة من الدونز المنهكين إلى نسب مرنة تتناسب مع ثروة الدونز في أواخر الحملة.',
+        en: 'Uncapped Elastic War Spoils & AI Peace Offers: Replaces remaining flat $35K–$200K ceilings across Planned Strikes, Assassinations, Convoys, Ambushes, Proxy Strikes, AI-vs-AI Raids & exhausted AI Peace Offers with progressive elastic ratios.',
+      },
+    ],
+  },
+  {
+    version: 'v5.2.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'الاقتصاد النسبي المرن الشامل (Elastic Contextual Economics) وتغطية 100% لنظام الاستعلام بالضغط المطوّل',
     titleEn: 'v5.2.0 — Universal Elastic Contextual Economics & 100% Hold-to-Inspect Button Coverage',
     summaryAr:

@@ -715,6 +715,35 @@ export function archiveResolvedWar(
   };
 }
 
+/**
+ * v5.3.0 War Exhaustion Combat Multiplier (Symmetric for Player & AI Dons):
+ * - 0%–49%: 1.00× full combat effectiveness
+ * - 50%–79%: 0.90× (-10% combat FP attrition)
+ * - 80%–100%: 0.78× (-22% severe combat FP collapse)
+ */
+export function getWarExhaustionCombatMult(exhaustionPct: number): number {
+  const exh = clamp(safeNonNeg(exhaustionPct, 0), 0, 100);
+  if (exh >= 80) return 0.78;
+  if (exh >= 50) return 0.9;
+  return 1.0;
+}
+
+/** Returns the active unexpired CartelWar between two actors (if any). */
+export function getActiveWarBetween(
+  wf: CartelWarfareState | undefined,
+  actorA: string,
+  actorB: string,
+  day: number
+): CartelWar | undefined {
+  if (!wf || !wf.activeWars?.length) return undefined;
+  return wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= day &&
+      ((w.actorA === actorA && w.actorB === actorB) ||
+        (w.actorB === actorA && w.actorA === actorB))
+  );
+}
+
 export function isAtWar(
   warfare: CartelWarfareState | undefined,
   actorA: string,

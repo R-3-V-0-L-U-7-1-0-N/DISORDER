@@ -126,7 +126,7 @@ export const MafiaAmbushModal: React.FC<Props> = ({
           data-ambush-lethal={ambush.isLethal ? 'true' : 'false'}
           className="space-y-3"
         >
-          {(ambush.isLethal || ambush.inHostileTurf || ambush.targetSiteNameEn || ambush.moleCountered || ambush.aiApproach) && (
+          {(ambush.isLethal || ambush.inHostileTurf || ambush.targetSiteNameEn || ambush.moleCountered || ambush.aiApproach || ambush.allySupportNameEn || ambush.attackerStance || ambush.defenderExhaustionPenaltyPct || ambush.attackerExhaustionPenaltyPct) && (
             <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
               {ambush.isLethal && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600/35 border border-rose-400/70 text-rose-100 font-black">
@@ -174,6 +174,32 @@ export const MafiaAmbushModal: React.FC<Props> = ({
                   {isAr
                     ? 'مخبرك حذّرك مسبقًا! (-25% قوة العدو • +15% هروب)'
                     : 'CARTEL MOLE WARNING! (-25% Enemy FP • +15% Escape)'}
+                </span>
+              )}
+              {ambush.allySupportNameEn && (
+                <span
+                  data-ambush-ally-support="true"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-950/85 border border-sky-400/65 text-sky-200 font-black"
+                >
+                  <Swords className="w-3 h-3 shrink-0 text-sky-300" />
+                  {isAr
+                    ? `دعم حليف الدم (${ambush.allySupportNameAr}): +12% دفاع • +10% هروب`
+                    : `BLOOD ALLY OVERWATCH (${ambush.allySupportNameEn}): +12% Def • +10% Escape`}
+                </span>
+              )}
+              {ambush.defenderStance === 'guerrilla' && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/70 border border-emerald-500/45 text-emerald-200 font-bold">
+                  {isAr ? 'عقيدتك: عصابات (-10% قوة الكمين • +12% هروب)' : 'Guerrilla Stance (-10% Enemy FP • +12% Escape)'}
+                </span>
+              )}
+              {(ambush.attackerExhaustionPenaltyPct ?? 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/70 border border-emerald-500/45 text-emerald-200 font-bold">
+                  {isAr ? `العدو منهك (-${ambush.attackerExhaustionPenaltyPct}% FP)` : `Enemy Exhausted (-${ambush.attackerExhaustionPenaltyPct}% FP)`}
+                </span>
+              )}
+              {(ambush.defenderExhaustionPenaltyPct ?? 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-950/70 border border-rose-500/45 text-rose-200 font-bold">
+                  {isAr ? `إرهاقك الحربي (-${ambush.defenderExhaustionPenaltyPct}% دفاع)` : `War Exhaustion (-${ambush.defenderExhaustionPenaltyPct}% Def)`}
                 </span>
               )}
             </div>

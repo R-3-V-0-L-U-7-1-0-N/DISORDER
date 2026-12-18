@@ -1,3 +1,4 @@
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { CITY_MAP } from '../data/cities';
 import { getModeConfig } from '../data/modes';
 import { getActiveFirepower } from './combat';
@@ -531,7 +532,7 @@ function processAiVsAiWarfare(
 
       const nextWf = normalizeWarfareState(cur.warfare);
       const raidWon = rRaid.value < winOdds;
-      const lootCash = raidWon ? Math.min(85_000, Math.round(safeNonNeg(defender.cash) * 0.14)) : 0;
+      const lootCash = raidWon ? Math.min(safeNonNeg(defender.cash), computeElasticProgressiveValue(safeNonNeg(defender.cash), 0.14, { floor: 0, roundStep: 100 })) : 0;
       const stampedWars = recordWarClash(nextWf.activeWars, {
         day: cur.day,
         kind: raidWon ? 'burn' : 'raid',

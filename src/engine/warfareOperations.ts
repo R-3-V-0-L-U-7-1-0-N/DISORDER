@@ -59,6 +59,8 @@ import {
   canRaidFacilityLocally,
   eliminateSyndicateDon,
   evaluateRivalWarResponse,
+  getActiveWarBetween,
+  getWarExhaustionCombatMult,
   getWarMomentumStatus,
   getWarReparationsAmount,
   getWarTruceCost,
@@ -1392,10 +1394,16 @@ export function getTurfAmbushPreview(
       ((state.assets || []).some((a) => a.cityId === don.cityId && a.sealedDaysLeft <= 0 && !a.mothballed) ||
         Boolean(state.stashHouses?.[don.cityId]))
   );
-  const effPlayerFp = Math.round(basePlayerFp * (hasOwnedTurf ? 1.2 : 1.0));
-  const enemyFp = don ? Math.max(45, Math.round(safeNonNeg(don.firepower, 80) * 0.85)) : 80;
+  const ambWar = getActiveWarBetween(wf, actorId, targetRivalId, state.day);
+  const ambIsA = Boolean(ambWar && ambWar.actorA === actorId);
+  const ambMyExh = ambWar ? (ambIsA ? safeNonNegInt(ambWar.exhaustionA) : safeNonNegInt(ambWar.exhaustionB)) : 0;
+  const ambEnExh = ambWar ? (ambIsA ? safeNonNegInt(ambWar.exhaustionB) : safeNonNegInt(ambWar.exhaustionA)) : 0;
+  const effPlayerFp = Math.max(1, Math.round(basePlayerFp * (hasOwnedTurf ? 1.2 : 1.0) * getWarExhaustionCombatMult(ambMyExh)));
+  const enemyFp = don ? Math.max(45, Math.round(safeNonNeg(don.firepower, 80) * 0.85 * getWarExhaustionCombatMult(ambEnExh))) : 80;
   const winOdds = clamp(effPlayerFp / Math.max(1, effPlayerFp + enemyFp * 0.9), 0.2, 0.9);
-  const estSpoils = don ? clamp(Math.round(safeNonNeg(don.cash) * 0.12), 4_000, 65_000) : 0;
+  const estSpoils = don
+    ? Math.min(safeNonNeg(don.cash), computeElasticProgressiveValue(safeNonNeg(don.cash), 0.12, { floor: 4_000, roundStep: 100 }))
+    : 0;
   const cdLeft = Math.max(0, wf.raidCooldownUntil - state.day);
 
   let lockReasonAr = '';
@@ -1636,14 +1644,19 @@ export function getFieldAssassinationPreview(
   const modeAttMult = (mode === 'remote' ? 0.9 : 1.0) * (hasLoadedSniper ? 1.18 : 1.0);
   const intelDefMult = hasMole ? 0.82 : hasReconOrMole ? 0.92 : 1.0;
 
-  const effectivePlayerFp = Math.max(1, Math.round(playerFp * modeAttMult));
+  const hitWar = getActiveWarBetween(wf, actorId, targetRivalId, state.day);
+  const hitIsA = Boolean(hitWar && hitWar.actorA === actorId);
+  const hitMyExh = hitWar ? (hitIsA ? safeNonNegInt(hitWar.exhaustionA) : safeNonNegInt(hitWar.exhaustionB)) : 0;
+  const hitEnExh = hitWar ? (hitIsA ? safeNonNegInt(hitWar.exhaustionB) : safeNonNegInt(hitWar.exhaustionA)) : 0;
+  const effectivePlayerFp = Math.max(1, Math.round(playerFp * modeAttMult * getWarExhaustionCombatMult(hitMyExh)));
   const enemyFp = don
     ? Math.max(
         80,
         Math.round(
           (safeNonNeg(don.firepower, 80) * 0.95 + activeSites * 95 + totalSiteGarrison * 35) *
             diff.warAggressionMult *
-            intelDefMult
+            intelDefMult *
+            getWarExhaustionCombatMult(hitEnExh)
         )
       )
     : 120;
@@ -1958,16 +1971,24 @@ export function executeFieldAssassination(
 /** Preview for Intercepting a rival Don's active trade convoy in their current city. */
 export function getConvoyInterceptPreview(
   state: GameState,
-  targetRivalId: string
+  targetRivalId: string,
+  actorId: string = 'player'
 ): TacticalStrikePreview {
   const wf = normalizeWarfareState(state.warfare);
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const don = world.dons[targetRivalId];
   const freeEnf = getAvailableEnforcers(state);
   const playerFp = getActiveFirepower(state);
-  const enemyFp = don ? Math.max(50, Math.round(safeNonNeg(don.firepower, 80) * 0.55)) : 60;
-  const winOdds = clamp((playerFp / Math.max(1, playerFp + enemyFp)) * 1.15, 0.2, 0.9);
-  const estSpoils = don ? clamp(Math.round(safeNonNeg(don.cash) * 0.09), 3_000, 50_000) : 0;
+  const convWar = getActiveWarBetween(wf, actorId, targetRivalId, state.day);
+  const convIsA = Boolean(convWar && convWar.actorA === actorId);
+  const convMyExh = convWar ? (convIsA ? safeNonNegInt(convWar.exhaustionA) : safeNonNegInt(convWar.exhaustionB)) : 0;
+  const convEnExh = convWar ? (convIsA ? safeNonNegInt(convWar.exhaustionB) : safeNonNegInt(convWar.exhaustionA)) : 0;
+  const effConvPlayerFp = Math.max(1, Math.round(playerFp * getWarExhaustionCombatMult(convMyExh)));
+  const enemyFp = don ? Math.max(50, Math.round(safeNonNeg(don.firepower, 80) * 0.55 * getWarExhaustionCombatMult(convEnExh))) : 60;
+  const winOdds = clamp((effConvPlayerFp / Math.max(1, effConvPlayerFp + enemyFp)) * 1.15, 0.2, 0.9);
+  const estSpoils = don
+    ? Math.min(safeNonNeg(don.cash), computeElasticProgressiveValue(safeNonNeg(don.cash), 0.09, { floor: 3_000, roundStep: 100 }))
+    : 0;
   const cdLeft = Math.max(0, wf.raidCooldownUntil - state.day);
 
   let lockReasonAr = '';
@@ -2321,7 +2342,7 @@ export function orderVassalProxyStrike(
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 
-  const cashDrain = Math.min(35_000, Math.round(safeNonNeg(targetDon.cash) * 0.08));
+  const cashDrain = Math.min(safeNonNeg(targetDon.cash), computeElasticProgressiveValue(safeNonNeg(targetDon.cash), 0.08, { floor: 0, roundStep: 100 }));
   const nextTargetFp = Math.max(25, Math.round(safeNonNeg(targetDon.firepower) * 0.86));
   const nextTargetCash = Math.max(0, safeNonNeg(targetDon.cash) - cashDrain);
   const nextTargetNw = Math.max(0, safeNonNeg(targetDon.netWorth) - cashDrain);

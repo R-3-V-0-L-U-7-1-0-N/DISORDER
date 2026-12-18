@@ -852,6 +852,7 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Seven distinct AI rivals roam the global map every day, shifting city saturation through bulk dumps/buyouts and compounding their own fortunes:',
         bulletsAr: [
+          'محرّك الحرب 3.0 القائم على القرارات (War Engine 3.0 — v5.3): أزرار الاغتيال المباشر/عن بُعد واعتراض القوافل والكمين الإقليمي تفتح مُصمّم العمليات مباشرةً لتختار الأسلوب (جراحي / صدمة / اختراق بالرشوة / علم زائف يلبّس الاغتيال لدون ثالث)، حجم الفرقة، وقواعد الاشتباك، مع شريط المزايا النشطة (.50 Cal +18% • RPG-7 +35% • رد الاغتيال +12% • الإرهاق الحربي -10%/-22% • حصار مرن 1.5% للطرفين • دعم حلفاء الدم في الكمائن +12% دفاع و+10% هروب).',
           'فيتو كاستيلّانو — «قيصر الأرصفة» (Vito Castellano): بارون حاويات الميناء المحلي؛ مضارب ضخم يضغط تشبّع الأسواق بأسرع معدل نمو.',
           'نقولا ديميتروف — «شبح صوفيا» (Nikolai Dimitrov): صراف ظل حذر يدير خطوط قنب الشفشاون السرية.',
           'فاليريا فورونوفا — «الأرملة البيضاء» (Valeria Voronova): سيدة معامل البراتفا في براغ للمنشطات والمهلوسات الفائقة.',
@@ -862,6 +863,7 @@ export const CODEX_PAGES: CodexPage[] = [
           'العصابات الصاعدة المتجددة (14 عصابة): كل جولة جديدة تسحب عشوائيًا (بحسب seed الجولة) 3 عصابات صاعدة مختلفة من أصل 14 عصابة مافيا وكارتيل وياكوزا وكامورا وترياد وبراتفا.',
         ],
         bulletsEn: [
+          'War Engine 3.0 — Decision-First Warfare (v5.3): Direct/Remote Hit, Convoy Intercept & Turf Ambush open the Tactical Strike Planner directly so every strike is customized (Surgical / Shock & Awe / Inside Job / False Flag Assassination framing a 3rd Don + Task Force + ROE), backed by live combat telemetry (.50 Cal +18%, RPG-7 +35%, Counter-Hit +12%, symmetric War Exhaustion -10%/-22% FP, symmetric 1.5% elastic Blockade, and Blood Ally Turf Overwatch +12% Def & +10% Escape in ambushes).',
           'Vito Castellano ("The Dockmaster"): Ironfisted Local Docks container baron shifting saturation twice as hard with top wealth growth.',
           'Nikolai Dimitrov ("Ghost of Sofia"): Stealthy shadow financier managing silent Chefchaouen–Bronx hashish corridors.',
           'Valeria Voronova ("The White Widow"): Bratva master chemist ruling Prague’s apex synthetics & hallucinogens.',
