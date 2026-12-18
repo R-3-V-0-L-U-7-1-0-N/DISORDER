@@ -2081,7 +2081,12 @@ export default function App() {
           isOnline={isOnline}
           profile={effectiveProfile}
           pureIronman={!sandboxEverUsed && !rewindUsedInRun && !localState.rewindEverUsed}
-          onContinueEndless={onContinueEndless}
+          onContinueEndless={() => {
+            // v4.9.0 Fix: Commit victory Hall of Fame, Career XP & Pure Ironman into profile BEFORE clearing gameOver!
+            setProfile(effectiveProfile);
+            writeSavedProfile(effectiveProfile);
+            onContinueEndless();
+          }}
           onEnterSpectatorMode={onEnterSpectatorMode}
           onRestartOrLeave={() => {
             if (mpRoom) handleLeaveRoom();

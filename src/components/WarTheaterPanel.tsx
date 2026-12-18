@@ -34,6 +34,7 @@ interface WarTheaterPanelProps {
   onDemandReparations?: (rivalId: string) => void;
   onSetWarStance?: (warId: string, stance: WarStance) => void;
   onOpenPeaceTreaty?: (rivalId: string) => void;
+  onRespondPeaceOffer?: (choice: 'accept' | 'reject') => void;
   onFocusDon?: (donId: string) => void;
 }
 
@@ -48,6 +49,7 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
   onDemandReparations,
   onSetWarStance,
   onOpenPeaceTreaty,
+  onRespondPeaceOffer,
   onFocusDon,
 }) => {
   const isAr = lang === 'ar';
@@ -67,8 +69,12 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
   });
 
   const warHistory = warfare.warHistory || [];
+  const pendingPeaceOffer =
+    mode === 'player' && warfare.pendingPeaceOffer && warfare.pendingPeaceOffer.expiresDay >= state.day
+      ? warfare.pendingPeaceOffer
+      : null;
 
-  if (mode === 'player' && liveWars.length === 0 && warHistory.length === 0) {
+  if (mode === 'player' && liveWars.length === 0 && warHistory.length === 0 && !pendingPeaceOffer) {
     return null;
   }
 
@@ -427,6 +433,47 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
           )}
         </div>
       </div>
+
+      {pendingPeaceOffer && onRespondPeaceOffer && (
+        <div
+          data-war-peace-offer={pendingPeaceOffer.fromRivalId}
+          className="rounded-xl bg-emerald-950/35 border border-emerald-400/55 p-3 flex flex-wrap items-center justify-between gap-2.5"
+        >
+          <div className="space-y-0.5 min-w-0">
+            <div className="font-black text-xs text-emerald-200 flex items-center gap-1.5">
+              <Handshake className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                {isAr
+                  ? `عرض سلام (Sit-Down) من ${pendingPeaceOffer.fromNameAr} (+$${pendingPeaceOffer.offerCash.toLocaleString('en-US')} • عدم اعتداء ${pendingPeaceOffer.nonAggressionDays}ي)`
+                  : `Sit-Down Peace Offer from ${pendingPeaceOffer.fromNameEn} (+$${pendingPeaceOffer.offerCash.toLocaleString('en-US')} • ${pendingPeaceOffer.nonAggressionDays}d NAP)`}
+              </span>
+            </div>
+            <p className="text-[11px] text-emerald-100/80">
+              {isAr ? pendingPeaceOffer.reasonAr : pendingPeaceOffer.reasonEn}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-peace-offer-accept="true"
+              disabled={isBlocked}
+              onClick={() => onRespondPeaceOffer('accept')}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-zinc-950 font-black text-[11px] cursor-pointer transition"
+            >
+              {isAr ? 'قبول التعويضات' : 'Accept Peace'}
+            </button>
+            <button
+              type="button"
+              data-peace-offer-reject="true"
+              disabled={isBlocked}
+              onClick={() => onRespondPeaceOffer('reject')}
+              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 disabled:opacity-35 text-rose-200 border border-rose-500/45 font-bold text-[11px] cursor-pointer transition"
+            >
+              {isAr ? 'رفض (مواصلة الحرب)' : 'Reject'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {liveWars.length === 0 ? (
         <div className="rounded-xl bg-zinc-900/60 border border-white/[0.05] p-3 text-xs text-zinc-400">

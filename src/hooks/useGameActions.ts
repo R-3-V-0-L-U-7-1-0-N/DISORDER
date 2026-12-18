@@ -155,6 +155,7 @@ import {
   plantCartelMole,
   proposeJointWarPact,
   raidRivalFacility,
+  respondToPeaceOffer,
   resolveMafiaAmbushChoice,
   respondToUltimatum,
   runDonRecon,
@@ -856,6 +857,10 @@ export function useGameActions({
       onProposeJointWarPact: (allyDonId: string, targetDonId: string) => {
         SFX.cash();
         if (!isOnline) applyLocalWithBankruptcy((s) => proposeJointWarPact(s, allyDonId, targetDonId, 'player'));
+      },
+      onRespondPeaceOffer: (choice: 'accept' | 'reject') => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => respondToPeaceOffer(s, choice, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CouncilTab } from '../../components/CouncilTab';
 import { CODEX_PAGES } from '../../data/codex';
-import { LATEST_GAME_UPDATE } from '../../data/updates';
+import { GAME_UPDATES, LATEST_GAME_UPDATE } from '../../data/updates';
 import { TUTORIAL_CHAPTER_MAP } from '../../tutorial/curriculum';
 import { INCITE_COUP_CONFIG, inciteCommissionCoup, processRivalsAndCouncilTurn } from '../council';
 import { processDailyMonopolyTick } from '../monopoly';
@@ -202,7 +202,7 @@ describe('v4.8.0 — Grand Symmetry Seal: Political, Economic, Industrial & Law 
     expect(html).toContain('72%');
     expect(html).toContain('data-war-police-leak="marco"');
     expect(html).toContain('data-war-joint-pact="viktor"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.8.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.9.0');
     // Verify Codex Ch.12, Codex Ch.16 FAQs, Academy Ch.5 & Updates are 100% synced with v4.6–v4.8
     const ch12 = CODEX_PAGES.find((p) => p.id === 'council')!;
     expect(ch12.sections.some((s) => s.headingEn.includes('Grand Symmetry'))).toBe(true);
@@ -211,6 +211,6 @@ describe('v4.8.0 — Grand Symmetry Seal: Political, Economic, Industrial & Law 
     expect(TUTORIAL_CHAPTER_MAP.sovereign.steps.length).toBe(8);
     expect(TUTORIAL_CHAPTER_MAP.sovereign.steps[5].titleEn).toContain('Strike Planner');
     expect(TUTORIAL_CHAPTER_MAP.sovereign.steps[5].bodyEn).toContain('Plan Strike...');
-    expect(LATEST_GAME_UPDATE.highlights.some((h) => h.en.includes('Codex & Academy'))).toBe(true);
+    expect(GAME_UPDATES.find((u) => u.version === 'v4.8.0')!.highlights.some((h) => h.en.includes('Codex & Academy'))).toBe(true);
   });
 });

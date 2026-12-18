@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.8.0',
+    version: 'v4.9.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'عروض السلام التلقائية للـ AI، تصعيد مناطق الحرب بالمدن، وختم صقل تجربة اللعب (UX Seal)',
+    titleEn: 'Proactive AI Peace Offers, City Warzones & Playtest UX Perfection Seal',
+    summaryAr:
+      'استكمال العالم الحي المتكافئ بإضافة «عروض السلام التلقائية (AI Sit-Down Offers)» حين يبلغ إرهاق الدون المنافس ≥ 65% ونظام «تصعيد منطقة الحرب بالمدن (City Warzone)» الذي يرفع الضغط الأمني ضد الطرفين في المدن المشتعلة، إلى جانب إغلاق جميع ملاحظات تجربة اللعب الـ 8 من تقارير الاختبار الاستكشافية (تثبيت الفوز في قاعة المشاهير قبل Continue Playing، مطابقة نسبة ملء Cartel Bulk بالنقاء الفعلي، معاينة الاستلام الجزئي للمصانع، تمييز أزرار بيع المصفوفة، تنبيهات الغسيل الزائد وChecking ONLY وClean/Checking ومصاريف السفر).',
+    summaryEn:
+      'Completes the living symmetric underworld with proactive AI Don Sit-Down Peace Offers (triggered at ≥65% enemy War Exhaustion) and per-city Warzone escalation (+20% combat Heat & AI heat pressure at ≥65%), alongside all 8 remaining playtest UX perfection seals: preserving Hall of Fame & Pure Ironman credit before Continue Playing, real weighted-purity Cartel Bulk fill previews, smart partial Collect counts, distinct Matrix Sell/No-Demand labels, excess Laundering Suspicion previews, Checking-only credit notices, Offshore wallet clarity, and Travel upkeep estimates.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'عروض السلام التلقائية وتصعيد مناطق الحرب (warfareDepth.ts + WarTheaterPanel + TravelTab): يبادر الدون المنهك (إرهاق ≥ 65%) بعرض تعويضات نقدية وعدم اعتداء 15 يومًا لوقف الحرب، كما يرفع القتال المتكرر عداد «منطقة الحرب (City Warzone)» في المدينة ليزيد حرارة العمليات (+20%) ويضغط على الدونز المتواجدين فيها.',
+        en: 'AI Proactive Peace Offers & City Warzones: Exhausted AI Dons (≥65% exhaustion) proactively offer cash reparations & 15d Non-Aggression Pacts in War Theater, while heavy fighting escalates local City Warzone ratings (+20% combat Heat & AI scrutiny at ≥65%).',
+      },
+      {
+        kind: 'fix',
+        ar: 'تثبيت سجل الانتصار ودقة بورصة الكارتيل (App.tsx + bulkMarket.ts): حفظ سجل الفوز وXP وPure Ironman في قاعة المشاهير فورًا قبل التحول إلى Continue Playing (Free Endless)، وحساب النقاء الفعلي المرجّح في معاينة Cartel Bulk لتطابق البطاقة المنشورة 100%.',
+        en: 'Hall of Fame Victory Commit & Bulk Purity Parity: Permanently commits Hall of Fame, Career XP & Pure Ironman credit before Continue Playing switches to Endless, and uses real local weighted purity in Cartel Bulk previews so odds match posted cards 1:1.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'صقل وضوح القرارات عبر 5 تبويبات (Assets / Market / Bank / Travel / Council): عرض الكمية القابلة للاستلام الجزئي (Collect 122/230)، استبدال All بزر Sell N وNo Demand، معاينة الشك المالي الزائد قبل الغسيل وتوضيح Checking ONLY وClean/Checking وسبب قفل Street Hustle، عرض مصاريف التشغيل أثناء السفر في الـ Atlas، وتوضيح Vote Yes/No في العصابات الصاعدة.',
+        en: 'Decision-Time UX Polish Across 5 Tabs: Partial Collect previews (Collect 122/230), clear Matrix Sell N & No Demand states, live excess-launder Suspicion warnings, Checking-only maturity & Clean/Checking Offshore notices, explicit Street Hustle lock reasons, Atlas travel upkeep estimates, and clear Vote Yes/No petition labels.',
+      },
+    ],
+  },
+  {
+    version: 'v4.8.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم التكافؤ الشامل (Grand Symmetry Seal): تكافؤ السياسة والمجلس والاقتصاد والصناعة والقانون للـ AI',
     titleEn: 'Grand Symmetry Seal: Full Political, Economic, Industrial & Law Enforcement Parity',
     summaryAr:

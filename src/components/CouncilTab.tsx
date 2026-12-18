@@ -131,6 +131,7 @@ interface Props {
   onInciteCoup?: () => void;
   onAnonymousPoliceLeak?: (targetRivalId: string) => void;
   onProposeJointWarPact?: (allyDonId: string, targetDonId: string) => void;
+  onRespondPeaceOffer?: (choice: 'accept' | 'reject') => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -173,6 +174,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onInciteCoup,
   onAnonymousPoliceLeak,
   onProposeJointWarPact,
+  onRespondPeaceOffer,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -1235,6 +1237,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           onNegotiateTruce={onNegotiateTruce}
           onDemandReparations={onDemandReparations}
           onSetWarStance={onSetWarStance}
+          onRespondPeaceOffer={onRespondPeaceOffer}
           onOpenPeaceTreaty={
             onExecutePeaceTreaty
               ? (donId) => setDecisionModal({ mode: 'treaty', targetRivalId: donId })
@@ -2430,7 +2433,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       className="min-h-[36px] flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 text-white font-bold text-xs cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      {isAr ? 'موافقة (قبول)' : 'Approve Seat'}
+                      {isAr ? 'تصويت: موافقة (قبول)' : 'Vote Yes (Approve Seat)'}
                     </button>
                     <button
                       type="button"
@@ -2439,7 +2442,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       className="min-h-[36px] flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white font-bold text-xs cursor-pointer"
                     >
                       <XCircle className="w-3.5 h-3.5" />
-                      {isAr ? 'رفض (15ي)' : 'Reject (15d)'}
+                      {isAr ? 'تصويت: رفض' : 'Vote No (Reject)'}
                     </button>
                   </div>
                 )}

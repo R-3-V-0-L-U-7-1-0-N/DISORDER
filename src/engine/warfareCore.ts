@@ -24,6 +24,7 @@ import {
   GameState,
   NonAggressionPact,
   PagerMessage,
+  RivalPeaceOffer,
   SyndicateActor,
   WarArchiveEntry,
   WarArchiveOutcome,
@@ -168,6 +169,8 @@ export function createInitialWarfareState(): CartelWarfareState {
     donIntel: {},
     indemnities: [],
     nonAggressionPacts: [],
+    pendingPeaceOffer: null,
+    cityWarzone: {},
   };
 }
 
@@ -307,6 +310,48 @@ export function normalizeWarfareState(
           }))
           .slice(0, 16)
       : [],
+    pendingPeaceOffer:
+      raw.pendingPeaceOffer &&
+      typeof raw.pendingPeaceOffer.id === 'string' &&
+      typeof raw.pendingPeaceOffer.fromRivalId === 'string'
+        ? {
+            id: raw.pendingPeaceOffer.id,
+            fromRivalId: raw.pendingPeaceOffer.fromRivalId,
+            fromNameAr: raw.pendingPeaceOffer.fromNameAr || raw.pendingPeaceOffer.fromRivalId,
+            fromNameEn: raw.pendingPeaceOffer.fromNameEn || raw.pendingPeaceOffer.fromRivalId,
+            offerCash: Math.max(0, num(raw.pendingPeaceOffer.offerCash, 10_000)),
+            nonAggressionDays: clamp(num(raw.pendingPeaceOffer.nonAggressionDays, 15), 0, 30),
+            issuedDay: Math.max(1, num(raw.pendingPeaceOffer.issuedDay, 1)),
+            expiresDay: Math.max(1, num(raw.pendingPeaceOffer.expiresDay, 3)),
+            reasonAr: raw.pendingPeaceOffer.reasonAr || '',
+            reasonEn: raw.pendingPeaceOffer.reasonEn || '',
+          }
+        : null,
+    cityWarzone:
+      raw.cityWarzone && typeof raw.cityWarzone === 'object'
+        ? Object.fromEntries(
+            Object.entries(raw.cityWarzone as Record<string, unknown>)
+              .filter(([cid]) => Boolean(CITY_MAP[cid]))
+              .map(([cid, v]) => [cid, clamp(num(v, 0), 0, 100)])
+              .filter(([, v]) => (v as number) > 0)
+          )
+        : {},
+  };
+}
+
+/** Increments local City Warzone escalation (0..100) after kinetic clashes. */
+export function addCityWarzoneHeat(
+  current: Record<string, number> | undefined,
+  cityId: string,
+  delta: number
+): Record<string, number> {
+  if (!CITY_MAP[cityId] || !Number.isFinite(delta) || delta <= 0) {
+    return current ? { ...current } : {};
+  }
+  const prev = safeNonNeg(current?.[cityId]);
+  return {
+    ...(current || {}),
+    [cityId]: clamp(Math.round(prev + delta), 0, 100),
   };
 }
 
@@ -864,6 +909,8 @@ export function eliminateSyndicateDon(
     (g) => g.victimId !== targetId && g.againstId !== targetId
   );
   const nextUlt = wf.pendingUltimatum?.fromRivalId === targetId ? null : wf.pendingUltimatum;
+  const nextPeaceOff: RivalPeaceOffer | null =
+    wf.pendingPeaceOffer?.fromRivalId === targetId ? null : wf.pendingPeaceOffer ?? null;
 
   let nextCouncil = state.council;
   if (state.council.godfatherId === targetId) {
@@ -898,6 +945,7 @@ export function eliminateSyndicateDon(
       activeWars: nextWars,
       grievances: nextGrievances,
       pendingUltimatum: nextUlt,
+      pendingPeaceOffer: nextPeaceOff,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
       warHistory: nextWarHistory,
     },

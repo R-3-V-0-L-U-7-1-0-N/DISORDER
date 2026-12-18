@@ -8,6 +8,7 @@
 export {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
+  addCityWarzoneHeat,
   applyKineticAmmoWear,
   applyWarfareUnderworldStanding,
   archiveResolvedWar,
@@ -79,6 +80,7 @@ export {
   plantCartelMole,
   processWarDepthDailyTick,
   proposeJointWarPact,
+  respondToPeaceOffer,
   runDonRecon,
   setWarStance,
 } from './warfareDepth';

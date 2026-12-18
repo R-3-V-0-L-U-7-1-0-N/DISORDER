@@ -663,6 +663,19 @@ export interface NonAggressionPact {
   expiresDay: number;
 }
 
+export interface RivalPeaceOffer {
+  id: string;
+  fromRivalId: string;
+  fromNameAr: string;
+  fromNameEn: string;
+  offerCash: number;
+  nonAggressionDays: number;
+  issuedDay: number;
+  expiresDay: number;
+  reasonAr: string;
+  reasonEn: string;
+}
+
 export interface CustomUltimatumPayload {
   targetRivalId: string;
   demandCash: number;
@@ -814,6 +827,10 @@ export interface CartelWarfareState {
   indemnities?: ActiveWarIndemnity[];
   /** v4.7.0 Binding Non-Aggression Pacts signed via Sit-Down Peace Treaties */
   nonAggressionPacts?: NonAggressionPact[];
+  /** v4.9.0 Exhausted AI Don proactive Sit-Down Peace Offer */
+  pendingPeaceOffer?: RivalPeaceOffer | null;
+  /** v4.9.0 City Warzone Escalation heat map (cityId -> 0..100) */
+  cityWarzone?: Record<string, number>;
 }
 
 export interface SyndicateWorldState {

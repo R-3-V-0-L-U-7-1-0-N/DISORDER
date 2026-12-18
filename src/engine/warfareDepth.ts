@@ -32,6 +32,7 @@ import {
   NonAggressionPact,
   PeaceTreatyPayload,
   PlannedStrikePayload,
+  RivalPeaceOffer,
   StrikeApproach,
   TaskForceScale,
   WarStance,
@@ -41,6 +42,7 @@ import { addWantedPoints } from './wanted';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
+  addCityWarzoneHeat,
   appendWarLog,
   applyKineticAmmoWear,
   applyWarfareUnderworldStanding,
@@ -854,7 +856,9 @@ export function getPlannedStrikePreview(
       : payload.strikeType === 'loot_burn'
       ? 90
       : 45;
-  const estHeatGain = Math.min(40, Math.round(baseHeat * heatMult * diff.heatGainMult));
+  const cityWz = safeNonNeg(wf.cityWarzone?.[targetCityId]);
+  const warzoneHeatMult = cityWz >= 65 ? 1.2 : 1.0;
+  const estHeatGain = Math.min(45, Math.round(baseHeat * heatMult * warzoneHeatMult * diff.heatGainMult));
   const estWpGain = Math.round(baseWp * wpMult * diff.wantedGainMult);
 
   let maxPlayerKia = Math.min(
@@ -1323,6 +1327,11 @@ export function executePlannedStrike(
       nonAggressionPacts: nextPacts,
       raidCooldownUntil: nextCd,
       sanctionedUntilDay: nextSanctionedUntil,
+      cityWarzone: addCityWarzoneHeat(
+        wf.cityWarzone,
+        targetCityId,
+        burnedSite || payload.approach === 'shock_awe' ? 28 : 18
+      ),
     },
   };
   next = addWantedPoints(next, prev.estWpGain, {
@@ -1737,6 +1746,62 @@ export function processWarDepthDailyTick(
 
   const livePacts = (wf.nonAggressionPacts || []).filter((p) => p.expiresDay >= state.day);
 
+  // 3. v4.9.0 City Warzone Decay (-6/day) & Symmetric Warzone Heat on AI Dons operating in >=65% Warzones
+  const nextCityWarzone: Record<string, number> = {};
+  for (const [cid, val] of Object.entries(wf.cityWarzone || {})) {
+    const decayed = Math.max(0, Math.round(val - 6));
+    if (decayed > 0) nextCityWarzone[cid] = decayed;
+  }
+  for (const [did, d] of Object.entries(nextDons)) {
+    if ((nextCityWarzone[d.cityId] ?? 0) >= 65) {
+      nextDons[did] = { ...d, heat: Math.min(100, safeNonNeg(d.heat) + 4) };
+    }
+  }
+
+  // 4. v4.9.0 Proactive AI Don Sit-Down Peace Offer when exhausted (>=65%) & losing (player momentum >= +20)
+  let nextPeaceOffer: RivalPeaceOffer | null =
+    wf.pendingPeaceOffer && wf.pendingPeaceOffer.expiresDay >= state.day
+      ? wf.pendingPeaceOffer
+      : null;
+  let peaceOfferLog: { ar: string; en: string } | null = null;
+  if (!state.spectatorMode && !nextPeaceOffer) {
+    for (const w of nextWars) {
+      if (w.expiresDay < state.day) continue;
+      const isPlayerA = w.actorA === actorId;
+      const isPlayerB = w.actorB === actorId;
+      if (!isPlayerA && !isPlayerB) continue;
+      const enemyId = isPlayerA ? w.actorB : w.actorA;
+      const enemyDon = nextDons[enemyId];
+      if (!enemyDon) continue;
+      const enemyExh = isPlayerA ? safeNonNegInt(w.exhaustionB) : safeNonNegInt(w.exhaustionA);
+      const playerMom = getWarMomentumStatus(w, actorId).score;
+      if (enemyExh >= 65 && playerMom >= 20) {
+        const offerCash = clamp(
+          Math.round((safeNonNeg(enemyDon.cash) * 0.2) / 1_000) * 1_000,
+          10_000,
+          95_000
+        );
+        nextPeaceOffer = {
+          id: `poff-${enemyId}-${state.day}`,
+          fromRivalId: enemyId,
+          fromNameAr: enemyDon.nameAr,
+          fromNameEn: enemyDon.nameEn,
+          offerCash,
+          nonAggressionDays: 15,
+          issuedDay: state.day,
+          expiresDay: state.day + 3,
+          reasonAr: `أنهكت الحرب عائلة ${enemyDon.nameAr} (إرهاق ${enemyExh}%) ويعرض عليك تعويضات لإنهاء القتال.`,
+          reasonEn: `${enemyDon.nameEn}'s syndicate is exhausted (${enemyExh}%) and offers war reparations for peace.`,
+        };
+        peaceOfferLog = {
+          ar: `عرض سلام (Sit-Down)! يعرض الدون ${enemyDon.nameAr} دفع +$${formatUsd(offerCash)} ومعاهدة عدم اعتداء 15 يومًا لوقف الحرب (افتح غرفة الحرب للرد).`,
+          en: `PEACE OFFER! Exhausted Don ${enemyDon.nameEn} offers +$${formatUsd(offerCash)} reparations & a 15d Non-Aggression Pact (respond in War Theater).`,
+        };
+        break;
+      }
+    }
+  }
+
   let next: GameState = {
     ...state,
     dirtyCash: nextDirtyCash,
@@ -1749,8 +1814,13 @@ export function processWarDepthDailyTick(
       activeWars: nextWars,
       indemnities: liveIndemnities,
       nonAggressionPacts: livePacts,
+      pendingPeaceOffer: nextPeaceOffer,
+      cityWarzone: nextCityWarzone,
     },
   };
+  if (peaceOfferLog) {
+    next = appendWarLog(next, 'info', peaceOfferLog.ar, peaceOfferLog.en);
+  }
 
   if (indemnityReceivedTotal > 0) {
     next = appendWarLog(
@@ -1990,6 +2060,125 @@ export function proposeJointWarPact(
     titleEn: `Joint War Pact with ${ally.nameEn}`,
     detailAr: `فتح جبهة ضد ${target.nameAr} • +${SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain} علاقة`,
     detailEn: `Opened war front vs ${target.nameEn} • +${SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain} relation`,
+    severity: 'positive',
+  });
+}
+
+/**
+ * v4.9.0 Respond to an exhausted AI Don's proactive Sit-Down Peace Offer ('accept' or 'reject').
+ */
+export function respondToPeaceOffer(
+  state: GameState,
+  choice: 'accept' | 'reject',
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state)) return state;
+  const wf = normalizeWarfareState(state.warfare);
+  const offer = wf.pendingPeaceOffer;
+  if (!offer) return state;
+
+  if (choice === 'reject') {
+    const nextWars = wf.activeWars.map((w) => {
+      if (
+        (w.actorA === actorId && w.actorB === offer.fromRivalId) ||
+        (w.actorB === actorId && w.actorA === offer.fromRivalId)
+      ) {
+        const enemyIsB = w.actorB === offer.fromRivalId;
+        return enemyIsB
+          ? { ...w, exhaustionB: clamp(safeNonNegInt(w.exhaustionB) + 10, 0, 100) }
+          : { ...w, exhaustionA: clamp(safeNonNegInt(w.exhaustionA) + 10, 0, 100) };
+      }
+      return w;
+    });
+    return appendWarLog(
+      {
+        ...state,
+        warfare: { ...wf, activeWars: nextWars, pendingPeaceOffer: null },
+      },
+      'warn',
+      `رفضت عرض السلام من ${offer.fromNameAr}! استمرت الحرب وارتفع إرهاق العدو (+10%).`,
+      `Rejected ${offer.fromNameEn}'s peace offer! War continues and enemy Exhaustion rose (+10%).`
+    );
+  }
+
+  // Accept -> Settle reparations + Non-Aggression Pact + Archive war!
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[offer.fromRivalId];
+  const paidCash = don ? Math.min(offer.offerCash, Math.max(4_000, safeNonNeg(don.cash))) : offer.offerCash;
+  const matchingWars = wf.activeWars.filter(
+    (w) =>
+      (w.actorA === actorId && w.actorB === offer.fromRivalId) ||
+      (w.actorB === actorId && w.actorA === offer.fromRivalId)
+  );
+  const archived = matchingWars.map((w) => archiveResolvedWar(state, w, 'reparations', actorId, actorId));
+  const nextWars = wf.activeWars.filter(
+    (w) =>
+      !(
+        (w.actorA === actorId && w.actorB === offer.fromRivalId) ||
+        (w.actorB === actorId && w.actorA === offer.fromRivalId)
+      )
+  );
+  const nextPacts: NonAggressionPact[] = [
+    ...(wf.nonAggressionPacts || []),
+    ...(offer.nonAggressionDays > 0
+      ? [{ actorA: actorId, actorB: offer.fromRivalId, expiresDay: state.day + offer.nonAggressionDays }]
+      : []),
+  ].slice(-16);
+
+  const nextDonCash = don ? Math.max(0, safeNonNeg(don.cash) - paidCash) : 0;
+  const nextDonNw = don ? Math.max(0, safeNonNeg(don.netWorth) - paidCash) : 0;
+
+  let next: GameState = {
+    ...state,
+    dirtyCash: safeNonNeg(state.dirtyCash) + paidCash,
+    rivals: state.rivals.map((rv) =>
+      rv.id === offer.fromRivalId
+        ? {
+            ...rv,
+            netWorth: nextDonNw,
+            lastActionAr: `دفع +$${formatUsd(paidCash)} تعويضات سلام وأنهى الحرب.`,
+            lastActionEn: `Paid +$${formatUsd(paidCash)} peace reparations & ended the war.`,
+          }
+        : rv
+    ),
+    syndicateWorld: don
+      ? {
+          ...world,
+          dons: {
+            ...world.dons,
+            [offer.fromRivalId]: {
+              ...don,
+              cash: nextDonCash,
+              netWorth: nextDonNw,
+              lastActionAr: `دفع +$${formatUsd(paidCash)} تعويضات سلام وأنهى الحرب.`,
+              lastActionEn: `Paid +$${formatUsd(paidCash)} peace reparations & ended the war.`,
+            },
+          },
+        }
+      : state.syndicateWorld,
+    warfare: {
+      ...wf,
+      activeWars: nextWars,
+      pendingPeaceOffer: null,
+      nonAggressionPacts: nextPacts,
+      warHistory: [...archived, ...(wf.warHistory || [])].slice(0, 16),
+    },
+  };
+  next = appendWarLog(
+    next,
+    'success',
+    `قبلت عرض السلام من ${offer.fromNameAr}! استلمت +$${formatUsd(paidCash)} تعويضات ومعاهدة عدم اعتداء لـ ${offer.nonAggressionDays} يومًا.`,
+    `PEACE OFFER ACCEPTED! Received +$${formatUsd(paidCash)} reparations from ${offer.fromNameEn} & a ${offer.nonAggressionDays}d Non-Aggression Pact.`
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'war_peace_offer_accepted',
+    cityId: don?.homeCityId || state.cityId,
+    cashDelta: paidCash,
+    titleAr: `قبول عرض سلام من ${offer.fromNameAr}`,
+    titleEn: `Accepted Peace Offer from ${offer.fromNameEn}`,
+    detailAr: `تعويضات +$${formatUsd(paidCash)} • عدم اعتداء ${offer.nonAggressionDays}ي`,
+    detailEn: `+$${formatUsd(paidCash)} reparations • ${offer.nonAggressionDays}d NAP`,
     severity: 'positive',
   });
 }

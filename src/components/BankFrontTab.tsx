@@ -539,12 +539,33 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             <button
               type="button"
               disabled={isCrisis || safeMaxLaunder <= 0}
+              title={
+                isAr
+                  ? 'يغسل الحد الآمن المتبقي فورًا (0% شك مالي)'
+                  : 'Instantly launders remaining safe allowance (0% Suspicion)'
+              }
               onClick={() => onLaunder(safeMaxLaunder)}
               className="min-h-[42px] md:min-h-0 bg-emerald-600/20 hover:bg-emerald-600/40 disabled:opacity-30 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg font-bold cursor-pointer"
             >
-              {isAr ? 'الحد الآمن' : 'Safe Max'}
+              {isAr ? 'الحد الآمن (فوري)' : 'Safe Max'}
             </button>
           </div>
+          {launderAmt > safeRemaining && launderAmt <= state.dirtyCash && (() => {
+            const nextTot = state.launderedToday + launderAmt;
+            const excessRatio = (nextTot - effectiveDailyCap) / Math.max(1, effectiveDailyCap);
+            const citySuspMult = CITY_MAP[state.cityId]?.traits?.launderSuspMult ?? 1.0;
+            const estSuspAdd = Math.round((8 + excessRatio * 18) * citySuspMult * diff.suspicionMult);
+            return (
+              <div
+                data-bank-excess-launder-warn="true"
+                className="rounded-lg bg-amber-950/45 border border-amber-500/45 px-2.5 py-1.5 text-[10.5px] font-mono text-amber-200"
+              >
+                {isAr
+                  ? `تحذير تجاوز السقف الآمن: هذه العملية سترفع الشك المالي بنحو +${estSuspAdd}% فورًا!`
+                  : `Over Safe Cap Warning: This wash will add ~+${estSuspAdd}% Audit Suspicion immediately!`}
+              </div>
+            );
+          })()}
 
           {/* v4.4.0 Live Safe Launder & Audit Suspicion Telemetry */}
           <div
@@ -832,9 +853,19 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                 {isAr ? loanStatus.lockReasonAr : loanStatus.lockReasonEn}
               </div>
             )}
-            {diff.allowStreetHustle && !canStreetHustle && (
+            {!diff.allowStreetHustle ? (
               <div className="text-[10px] text-zinc-500 leading-snug">
                 {isAr
+                  ? 'شغلانة الشارع: معطّلة في صعوبة Hard / Legendary.'
+                  : 'Street Hustle: disabled on Hard & Legendary difficulties.'}
+              </div>
+            ) : !canStreetHustle && (
+              <div className="text-[10px] text-zinc-500 leading-snug">
+                {state.hustledToday
+                  ? isAr
+                    ? 'شغلانة الشارع: استُخدمت بالفعل اليوم (مرة واحدة يوميًا).'
+                    : 'Street Hustle: already used today (once per day).'
+                  : isAr
                   ? 'شغلانة الشارع: تتطلب أقل من $500 إجمالي سيولة (كاش + جاري + أوفشور) و0 بضائع/مصانع.'
                   : 'Street Hustle: requires under $500 total funds (Cash + Checking + Offshore) and zero cargo/facilities.'}
               </div>
@@ -968,8 +999,8 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                   <Lock className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {isAr
-                      ? `فتح الحساب ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')})`
-                      : `Unlock ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')})`}
+                      ? `فتح الأوفشور ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')} نظيف/جاري)`
+                      : `Unlock ($${OFFSHORE_UNLOCK_COST.toLocaleString('en-US')} Clean/Checking)`}
                   </span>
                 </button>
               ) : (
@@ -1160,7 +1191,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                         </span>
                       </span>
                       <span className="text-[10px] text-zinc-400">
-                        {isAr ? `استحقاق ي${loan.dueDay}` : `Due D${loan.dueDay}`}
+                        {isAr ? `استحقاق ي${loan.dueDay} (من الجاري فقط)` : `Due D${loan.dueDay} (Checking ONLY)`}
                       </span>
                     </div>
                     <label

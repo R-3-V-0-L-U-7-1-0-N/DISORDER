@@ -559,9 +559,13 @@ export const MarketMatrixView: React.FC<Props> = ({
                 onClick={() => onSell(c.id, maxSell)}
                 className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 disabled:opacity-30 text-zinc-950 font-sans font-black cursor-pointer"
               >
-                {isAr
-                  ? `الكل${maxSell > 0 ? ` (${maxSell})` : ''}`
-                  : `All${maxSell > 0 ? ` (${maxSell})` : ''}`}
+                {ownedQty > 0 && demand === 0
+                  ? isAr
+                    ? 'لا طلب'
+                    : 'No Demand'
+                  : isAr
+                  ? `بيع الكل${maxSell > 0 ? ` (${maxSell})` : ''}`
+                  : `Sell All${maxSell > 0 ? ` (${maxSell})` : ''}`}
               </button>
             </div>
 
@@ -850,7 +854,13 @@ export const MarketMatrixView: React.FC<Props> = ({
                   onClick={() => onSell(c.id, maxSell)}
                   className="min-h-[42px] rounded-xl bg-amber-500 active:bg-amber-400 disabled:opacity-30 text-zinc-950 font-sans font-black cursor-pointer"
                 >
-                  {isAr ? `الكل (${maxSell})` : `All (${maxSell})`}
+                  {ownedQty > 0 && demand === 0
+                    ? isAr
+                      ? 'لا طلب'
+                      : 'No Demand'
+                    : isAr
+                    ? `بيع الكل (${maxSell})`
+                    : `Sell All (${maxSell})`}
                 </button>
               </div>
             </div>

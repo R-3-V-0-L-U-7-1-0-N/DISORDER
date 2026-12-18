@@ -28,6 +28,8 @@ import {
 import { isLayingLow } from '../engine/heatOps';
 import { getCouncilCustomsModifiers } from '../engine/councilDecrees';
 import { getHostileWarDonsInCity } from '../engine/warfare';
+import { DIFFICULTY_CONFIGS } from '../data/difficulty';
+import { CARGO_UPGRADES, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
 import { isMoleCustomsCorridorActive, isWantedNoFlyActive } from '../engine/wanted';
 import {
   estimateCargoPayoutInCity,
@@ -343,6 +345,15 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const cityEv = getActiveCityEvent(activeEvents, city.id);
                 const hostileWarDons = getHostileWarDonsInCity(state, city.id, myActorId);
                 const isHostileTurf = hostileWarDons.length > 0;
+                const cityWarzonePct = state.warfare?.cityWarzone?.[city.id] ?? 0;
+                const diffCfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'];
+                const estDailyBurn = Math.round(
+                  ((FRONT_UPGRADES[state.frontLevel]?.dailyUpkeep ?? 100) +
+                    (CARGO_UPGRADES[state.cargoLevel]?.dailyUpkeep ?? 0) +
+                    getGangDailyWages(state.gang)) *
+                    diffCfg.upkeepMult
+                );
+                const estTripUpkeep = estDailyBurn * city.travelDays;
                 const corridorActive = getCouncilCustomsModifiers(state.council, state.cityId, city.id, state.day).corridorActive;
                 const cargoPreview =
                   !isHere && cargoUsed > 0
@@ -377,14 +388,45 @@ export const TravelTab: React.FC<Props> = React.memo(({
                             ({isAr ? city.regionAr : city.regionEn})
                           </span>
                         </div>
-                        <span className="font-mono text-zinc-300 bg-zinc-950/80 border border-zinc-800 rounded-md px-1.5 py-0.5 text-[11px] shrink-0">
+                        <span
+                          title={
+                            isAr
+                              ? `مصاريف تشغيل متوقعة أثناء السفر: ~$${estTripUpkeep.toLocaleString('en-US')}`
+                              : `Est. operating upkeep during travel: ~$${estTripUpkeep.toLocaleString('en-US')}`
+                          }
+                          className="font-mono text-zinc-300 bg-zinc-950/80 border border-zinc-800 rounded-md px-1.5 py-0.5 text-[11px] shrink-0"
+                        >
                           {city.travelDays}d • ${city.travelCost.toLocaleString('en-US')}
+                          {!isHere && estTripUpkeep > 0 && (
+                            <span className="text-zinc-500">
+                              {' '}(~-${estTripUpkeep.toLocaleString('en-US')})
+                            </span>
+                          )}
                         </span>
                       </div>
 
                       {/* Trait Badge + Active Global Event Pill + Council Customs Corridor + Hostile Turf War Warning */}
-                      {(city.traits || cityEv || corridorActive || isHostileTurf) && (
+                      {(city.traits || cityEv || corridorActive || isHostileTurf || cityWarzonePct >= 40) && (
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {cityWarzonePct >= 40 && (
+                            <span
+                              data-city-warzone-badge={city.id}
+                              className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
+                                cityWarzonePct >= 65
+                                  ? 'bg-rose-950/85 border-rose-400/70 text-rose-200'
+                                  : 'bg-amber-950/60 border-amber-500/45 text-amber-200'
+                              }`}
+                            >
+                              <Flame className="w-3 h-3 shrink-0" />
+                              {cityWarzonePct >= 65
+                                ? isAr
+                                  ? `منطقة حرب ${cityWarzonePct}% (+20% حرارة عمليات)`
+                                  : `Warzone ${cityWarzonePct}% (+20% Op Heat)`
+                                : isAr
+                                ? `توتر شوارع ${cityWarzonePct}%`
+                                : `Street Tension ${cityWarzonePct}%`}
+                            </span>
+                          )}
                           {isHostileTurf && (
                             <span
                               data-hostile-turf-badge={city.id}

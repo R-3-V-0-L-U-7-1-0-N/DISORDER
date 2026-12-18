@@ -318,6 +318,10 @@ export const AssetsTab: React.FC<Props> = React.memo(({
               const methodCooldown = Math.max(0, asset.methodCooldownUntil - state.day);
               const isSealed = asset.sealedDaysLeft > 0;
               const canFitCargo = item ? freeCargo >= item.weight : false;
+              const fittableUnits =
+                item && item.weight > 0
+                  ? Math.min(asset.storedQty, Math.floor(freeCargo / item.weight))
+                  : asset.storedQty;
               const liqInfo = getAssetLiquidationBreakdown(asset);
 
               return (
@@ -495,6 +499,10 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                           ? isAr
                             ? 'شنطتك ممتلئة (حرّر مساحة)'
                             : 'Cargo Full (Free Space)'
+                          : fittableUnits < asset.storedQty
+                          ? isAr
+                            ? `استلام ${fittableUnits} / ${asset.storedQty}`
+                            : `Collect ${fittableUnits} / ${asset.storedQty}`
                           : isAr
                           ? `استلام (${asset.storedQty})`
                           : `Collect (${asset.storedQty})`}

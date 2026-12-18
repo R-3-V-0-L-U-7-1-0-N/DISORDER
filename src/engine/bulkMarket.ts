@@ -1369,8 +1369,34 @@ export function getGlobalBulkPostPreview(
   ).length;
   const liquidFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
   const totalUpfrontCash = escrowRequired + escortFee;
+  // v4.9.0 Fix: Use actual local stock weighted purity so Preview Fill % matches Posted Card 1:1!
+  let previewPurity = 1;
+  if (item && side === 'sell') {
+    let pSum = 0;
+    let qSum = 0;
+    for (const a of state.assets || []) {
+      if (a.cityId === state.cityId && a.commodityId === commodityId && safeNonNegInt(a.storedQty) > 0) {
+        const q = safeNonNegInt(a.storedQty);
+        pSum += q * (a.storedPurity ?? 1);
+        qSum += q;
+      }
+    }
+    const stashSlot = state.stashHouses?.[state.cityId]?.items?.[commodityId];
+    if (stashSlot && safeNonNegInt(stashSlot.qty) > 0) {
+      const q = safeNonNegInt(stashSlot.qty);
+      pSum += q * (stashSlot.purity ?? 1);
+      qSum += q;
+    }
+    const pocketSlot = state.inventory?.[commodityId];
+    if (pocketSlot && safeNonNegInt(pocketSlot.qty) > 0) {
+      const q = safeNonNegInt(pocketSlot.qty);
+      pSum += q * (pocketSlot.purity ?? 1);
+      qSum += q;
+    }
+    if (qSum > 0) previewPurity = roundTo(pSum / qSum, 3);
+  }
   const estFillChancePct = item
-    ? Math.round(estimateGlobalBulkFillChance(state, commodityId, state.cityId, unitPrice, 1, side) * 100)
+    ? Math.round(estimateGlobalBulkFillChance(state, commodityId, state.cityId, unitPrice, previewPurity, side) * 100)
     : 0;
 
   let lockReasonAr = '';
