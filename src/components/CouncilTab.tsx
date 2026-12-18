@@ -40,6 +40,7 @@ import {
   PeaceTreatyPayload,
   PlannedStrikePayload,
   PlannedStrikeType,
+  UltimatumResponseChoice,
   WarStance,
 } from '../engine/types';
 import {
@@ -76,6 +77,7 @@ import {
   getSendUltimatumPreview,
   getStrongholdStrikePreview,
   getTurfAmbushPreview,
+  getUltimatumResponsePreview,
   getWarMomentumStatus,
   getWarReparationsAmount,
   getWarTruceCost,
@@ -129,7 +131,7 @@ interface Props {
   onDemandCapitulation?: (targetRivalId: string) => void;
   onStrongholdEliminate?: (targetRivalId: string) => void;
   onNegotiateTruce?: (rivalId: string) => void;
-  onRespondUltimatum?: (choice: 'pay' | 'defy') => void;
+  onRespondUltimatum?: (choice: UltimatumResponseChoice) => void;
   onSendUltimatum?: (targetRivalId: string) => void;
   onSpringTurfAmbush?: (targetRivalId: string) => void;
   onFieldAssassination?: (targetRivalId: string, mode?: AssassinationMode) => void;
@@ -1231,28 +1233,59 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     {isAr ? warfare.pendingUltimatum.reasonAr : warfare.pendingUltimatum.reasonEn}
                   </p>
                 </div>
-                {onRespondUltimatum && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isBlocked || totalWithChecking < warfare.pendingUltimatum.demandCash}
-                      onClick={() => onRespondUltimatum('pay')}
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-35 text-white font-bold text-xs cursor-pointer"
-                    >
-                      {isAr
-                        ? `دفع ($${warfare.pendingUltimatum.demandCash.toLocaleString('en-US')})`
-                        : `Pay ($${warfare.pendingUltimatum.demandCash.toLocaleString('en-US')})`}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isBlocked}
-                      onClick={() => onRespondUltimatum('defy')}
-                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white font-bold text-xs cursor-pointer"
-                    >
-                      {isAr ? 'تحدّي (حرب + Casus Belli)' : 'Defy (War + Casus Belli)'}
-                    </button>
-                  </div>
-                )}
+                {onRespondUltimatum && (() => {
+                  const ultPrev = getUltimatumResponsePreview(state, myActorId);
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isBlocked || !(ultPrev ? ultPrev.canAffordAccept : totalWithChecking >= warfare.pendingUltimatum!.demandCash)}
+                        onClick={() => onRespondUltimatum('pay')}
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-35 text-zinc-950 font-black text-[11px] cursor-pointer"
+                      >
+                        {warfare.pendingUltimatum!.demandCash > 0
+                          ? isAr
+                            ? `قبول ($${warfare.pendingUltimatum!.demandCash.toLocaleString('en-US')} • 12ي سلام)`
+                            : `Settle ($${warfare.pendingUltimatum!.demandCash.toLocaleString('en-US')} • 12d NAP)`
+                          : isAr
+                          ? 'قبول المطلب (12ي سلام)'
+                          : 'Accept (12d NAP)'}
+                      </button>
+                      {ultPrev && (
+                        <button
+                          type="button"
+                          disabled={isBlocked || !ultPrev.canAffordCounter}
+                          onClick={() => onRespondUltimatum('counter_offer')}
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-sky-600/30 hover:bg-sky-600/45 disabled:opacity-35 text-sky-100 border border-sky-400/50 font-bold text-[11px] cursor-pointer"
+                        >
+                          {isAr
+                            ? `عرض مضاد $${Math.round(ultPrev.counterOfferCash / 1000)}K (${ultPrev.counterAcceptChancePct}%)`
+                            : `Counter $${Math.round(ultPrev.counterOfferCash / 1000)}K (${ultPrev.counterAcceptChancePct}%)`}
+                        </button>
+                      )}
+                      {ultPrev && (
+                        <button
+                          type="button"
+                          disabled={isBlocked}
+                          onClick={() => onRespondUltimatum('call_bluff')}
+                          className="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 disabled:opacity-35 text-emerald-100 border border-emerald-400/50 font-bold text-[11px] cursor-pointer"
+                        >
+                          {isAr
+                            ? `كشف الخدعة (${ultPrev.bluffBackdownChancePct}%)`
+                            : `Call Bluff (${ultPrev.bluffBackdownChancePct}%)`}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={isBlocked}
+                        onClick={() => onRespondUltimatum('defy')}
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white font-bold text-[11px] cursor-pointer"
+                      >
+                        {isAr ? 'حرب (+Casus Belli)' : 'Defy (War)'}
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -1805,7 +1838,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         </button>
                       )}
 
-                      {onSabotage && (
+                      {onSabotage && (!modeCfg.allowKineticWarfare || !onExecutePlannedStrike) && (
                         <button
                           type="button"
                           disabled={isBlocked || layingLow || disrupted || totalWithChecking < sabotageCost || hasBloodAllianceBetween(warfare, myActorId, r.id)}
@@ -1900,7 +1933,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                 </div>
                               </div>
 
-                              {activeSites.length > 0 && onRaidFacility && (
+                              {activeSites.length > 0 && (onExecutePlannedStrike || onRaidFacility) && (
                                 <div className="space-y-1.5">
                                   {activeSites.map((site) => {
                                     const bp = ASSET_BLUEPRINT_MAP[site.typeId];
@@ -1931,19 +1964,21 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                           ? `مقفل: تحتاج ${minRaidEnf}+ مقاتلين أحرار (المتاح: ${freeEnforcersCount}).`
                                           : `Locked: Need ${minRaidEnf}+ free fighters (${freeEnforcersCount} free).`
                                         : '';
+                                    const useUnifiedPlanner = Boolean(onExecutePlannedStrike);
                                     return (
                                       <div
                                         key={site.id}
-                                        className="bg-zinc-950/90 border border-white/[0.06] rounded-lg p-2 space-y-1.5"
+                                        className="bg-zinc-950/90 border border-white/[0.06] rounded-lg px-2.5 py-1.5 space-y-1.5"
                                       >
                                         <div className="flex items-center justify-between text-[10px] font-mono text-zinc-300">
                                           <span className="truncate font-bold">
                                             {isAr ? bp?.nameAr : bp?.nameEn} ({isAr ? siteCity?.nameAr : siteCity?.nameEn})
                                           </span>
                                           <span className="text-amber-300 shrink-0">
-                                            {site.storedQty}u • {site.garrison}G
+                                            T{site.tier} • {site.storedQty}u • {site.garrison}G
                                           </span>
                                         </div>
+                                        {!useUnifiedPlanner && onRaidFacility && (
                                         <div className="grid grid-cols-2 gap-1.5">
                                           <button
                                             type="button"
@@ -2010,7 +2045,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                               : 'Loot & Burn'}
                                           </button>
                                         </div>
-                                        {raidLockNote && (
+                                        )}
+                                        {!useUnifiedPlanner && raidLockNote && (
                                           <div className="text-[10px] text-amber-300/90 leading-snug">
                                             {raidLockNote}
                                           </div>
@@ -2177,19 +2213,49 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             <button
                                               type="button"
                                               data-war-strike-planner={r.id}
-                                              disabled={isBlocked || layingLow || raidCdLeft > 0}
+                                              disabled={isBlocked || layingLow || raidCdLeft > 0 || hasBloodAllianceBetween(warfare, myActorId, r.id)}
                                               onClick={() =>
                                                 setDecisionModal({
                                                   mode: 'strike',
                                                   targetRivalId: r.id,
-                                                  strikeType: activeSites.length > 0 ? 'loot_burn' : 'convoy',
+                                                  strikeType: hitPrev?.isCounterHit
+                                                    ? 'field_assassination'
+                                                    : activeSites.length > 0
+                                                    ? 'smash_grab'
+                                                    : 'convoy',
                                                   facilityId: activeSites[0]?.id,
                                                 })
                                               }
-                                              className="flex-1 min-w-[120px] min-h-[34px] inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 bg-fuchsia-600/20 hover:bg-fuchsia-600/35 text-fuchsia-200 border-fuchsia-500/45"
+                                              className={`flex-1 min-w-[130px] min-h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg border font-black text-[11px] cursor-pointer transition disabled:opacity-35 ${
+                                                hitPrev?.isCounterHit
+                                                  ? 'bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 border-amber-400/70'
+                                                  : 'bg-rose-600/25 hover:bg-rose-600/40 text-rose-100 border-rose-500/50'
+                                              }`}
                                             >
-                                              <Crosshair className="w-3 h-3 shrink-0" />
-                                              <span>{isAr ? 'تخطيط عملية...' : 'Plan Strike...'}</span>
+                                              <Crosshair className="w-3.5 h-3.5 shrink-0" />
+                                              <span>
+                                                {hitPrev?.isCounterHit
+                                                  ? isAr
+                                                    ? '⚡ عملية / رد اغتيال...'
+                                                    : '⚡ Plan Strike / Counter-Hit...'
+                                                  : isAr
+                                                  ? 'تنفيذ عملية عسكرية...'
+                                                  : 'Plan Strike...'}
+                                              </span>
+                                            </button>
+                                          )}
+
+                                          {warActive && onExecutePeaceTreaty && (
+                                            <button
+                                              type="button"
+                                              data-war-sit-down-treaty={r.id}
+                                              disabled={isBlocked}
+                                              onClick={() =>
+                                                setDecisionModal({ mode: 'treaty', targetRivalId: r.id })
+                                              }
+                                              className="flex-1 min-w-[120px] min-h-[36px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg border font-bold text-[11px] cursor-pointer transition disabled:opacity-35 bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border-amber-500/45"
+                                            >
+                                              <span>{isAr ? 'طاولة السلام (Sit-Down)...' : 'Sit-Down Peace...'}</span>
                                             </button>
                                           )}
 
@@ -2285,7 +2351,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             );
                                           })()}
 
-                                          {onInterceptConvoy && (
+                                          {!onExecutePlannedStrike && onInterceptConvoy && (
                                             <button
                                               type="button"
                                               data-war-intercept-convoy={r.id}
@@ -2332,7 +2398,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             </button>
                                           )}
 
-                                          {warActive && ambPrev && onSpringTurfAmbush && (
+                                          {!onExecutePlannedStrike && warActive && ambPrev && onSpringTurfAmbush && (
                                             <button
                                               type="button"
                                               data-war-turf-ambush={r.id}
@@ -2379,7 +2445,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                             </button>
                                           )}
 
-                                          {hitPrev && onFieldAssassination && (
+                                          {!onExecutePlannedStrike && hitPrev && onFieldAssassination && (
                                             <button
                                               type="button"
                                               data-war-field-assassination={r.id}
@@ -2441,7 +2507,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                     })()}
 
                                     <div className="flex flex-wrap gap-1.5">
-                                      {warActive && warMom?.band === 'dominant' && onDemandReparations && (() => {
+                                      {!onExecutePlannedStrike && warActive && warMom?.band === 'dominant' && onDemandReparations && (() => {
                                         const repAmt = getWarReparationsAmount(state, r.id, myActorId);
                                         if (repAmt <= 0) return null;
                                         return (
@@ -2458,7 +2524,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                           </button>
                                         );
                                       })()}
-                                      {warActive && onNegotiateTruce && (
+                                      {!onExecutePlannedStrike && warActive && onNegotiateTruce && (
                                         <button
                                           type="button"
                                           disabled={isBlocked || totalWithChecking < truceCost}

@@ -852,6 +852,7 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Seven distinct AI rivals roam the global map every day, shifting city saturation through bulk dumps/buyouts and compounding their own fortunes:',
         bulletsAr: [
+          'توحيد قيادة الحرب والإنذارات الذكية (v5.4): أُلغيت الأزرار المكررة من بطاقة الدون ليصبح زر «تنفيذ عملية عسكرية» المدخل الموحد لكل الضربات بتوازن حقيقي بين النهب السريع (أعلى غنيمة: 90% بضاعة + 16% كاش و+10% قوة) والحرق (أرض محروقة + RPG-7 وتدمير T2+)، وأصبحت إنذارات الـ AI عقلانية ومتنوعة (كاش / تنازل سوقي / تعهد انتخابي / فك رعاية تابع) مع 4 قرارات: قبول (+12ي عدم اعتداء)، عرض مضاد 50%، كشف الخدعة وترهيب العدو للتراجع (+35 RP بلا حرب)، أو التحدي للحرب.',
           'محرّك الحرب 3.0 القائم على القرارات (War Engine 3.0 — v5.3): أزرار الاغتيال المباشر/عن بُعد واعتراض القوافل والكمين الإقليمي تفتح مُصمّم العمليات مباشرةً لتختار الأسلوب (جراحي / صدمة / اختراق بالرشوة / علم زائف يلبّس الاغتيال لدون ثالث)، حجم الفرقة، وقواعد الاشتباك، مع شريط المزايا النشطة (.50 Cal +18% • RPG-7 +35% • رد الاغتيال +12% • الإرهاق الحربي -10%/-22% • حصار مرن 1.5% للطرفين • دعم حلفاء الدم في الكمائن +12% دفاع و+10% هروب).',
           'فيتو كاستيلّانو — «قيصر الأرصفة» (Vito Castellano): بارون حاويات الميناء المحلي؛ مضارب ضخم يضغط تشبّع الأسواق بأسرع معدل نمو.',
           'نقولا ديميتروف — «شبح صوفيا» (Nikolai Dimitrov): صراف ظل حذر يدير خطوط قنب الشفشاون السرية.',
@@ -863,6 +864,7 @@ export const CODEX_PAGES: CodexPage[] = [
           'العصابات الصاعدة المتجددة (14 عصابة): كل جولة جديدة تسحب عشوائيًا (بحسب seed الجولة) 3 عصابات صاعدة مختلفة من أصل 14 عصابة مافيا وكارتيل وياكوزا وكامورا وترياد وبراتفا.',
         ],
         bulletsEn: [
+          'Unified Warfare UX & Smart AI Ultimatums 2.0 (v5.4): Removed redundant outer raid/war buttons from Don cards so Plan Strike is the single command deck with a genuine Smash & Grab (Max Loot: 90% cargo + 16% cash, +10% FP) vs Loot & Burn (Scorched Earth + RPG-7 T2+ demolition) dilemma, while AI Ultimatums now avoid suicidal multi-front/petty-cash wars, issue archetype-driven demands (Cash / Market Concession / Election Pledge / Vassal Release), and offer 4 choices: Accept (+12d NAP), 50% Counter-Offer, Call Bluff (force AI stand-down +35 RP without war), or Defy.',
           'War Engine 3.0 — Decision-First Warfare (v5.3): Direct/Remote Hit, Convoy Intercept & Turf Ambush open the Tactical Strike Planner directly so every strike is customized (Surgical / Shock & Awe / Inside Job / False Flag Assassination framing a 3rd Don + Task Force + ROE), backed by live combat telemetry (.50 Cal +18%, RPG-7 +35%, Counter-Hit +12%, symmetric War Exhaustion -10%/-22% FP, symmetric 1.5% elastic Blockade, and Blood Ally Turf Overwatch +12% Def & +10% Escape in ambushes).',
           'Vito Castellano ("The Dockmaster"): Ironfisted Local Docks container baron shifting saturation twice as hard with top wealth growth.',
           'Nikolai Dimitrov ("Ghost of Sofia"): Stealthy shadow financier managing silent Chefchaouen–Bronx hashish corridors.',

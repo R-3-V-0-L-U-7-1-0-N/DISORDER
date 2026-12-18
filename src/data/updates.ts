@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.3.2',
+    version: 'v5.4.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'توحيد واجهة الحرب (Zero Clutter) + نظام الإنذارات الذكي 2.0 (Smart AI Ultimatums)',
+    titleEn: 'v5.4.0 — Unified Warfare Command Deck & Smart AI Ultimatums 2.0',
+    summaryAr:
+      'نقلة نوعية في تصميم المافيا والحروب: تقليص بطاقة الدون من 22 زرًا مزدحمًا ومكررًا إلى لوحة قيادة نظيفة (إزالة أزرار Smash & Grab وLoot & Burn وConvoy وTurf Ambush وDirect Hit وTruce وReparations المكررة خارجيًا، وتخصيص التخريب لوضع Tycoon فقط)، إعادة توازن جذرية بين Smash & Grab (أعلى غنيمة: 90% بضاعة فعلية + 16% كاش و+10% قوة) وLoot & Burn (أرض محروقة + تدمير T2+ بـ RPG-7)، وبناء نظام الإنذارات الذكي 2.0 بعقلانية الـ AI وتنوع مطالبه وأربعة قرارات حقيقية (قبول +12ي عدم اعتداء، عرض مضاد 50%، كشف الخدعة وإجبار الدون على التراجع، أو إعلان الحرب).',
+    summaryEn:
+      'Major warfare UX & diplomatic AI overhaul: declutters Don cards from 22 overlapping buttons into a clean unified command deck (removing duplicate outer Smash/Burn/Convoy/Ambush/Direct Hit/Truce/Reparations buttons and gating Sabotage to Tycoon mode); rebalances Smash & Grab (Max Loot: 90% physical cargo + 16% cash, +10% FP) vs Loot & Burn (Scorched Earth + RPG-7 T2+ demolition, 35% cargo + 8% cash); and introduces Smart AI Ultimatums 2.0 with non-suicidal AI gating, archetype-driven demands (Cash / Market Concession / Election Pledge / Vassal Release), guaranteed 12d NAP on settlement, 50% Counter-Offers, and Call Bluff intimidation.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'تنظيف جذري لبطاقة الدون وتوحيد القتال في «تنفيذ عملية عسكرية»: إلغاء كل أزرار الغارات والضربات المكررة خارجيًا وتحويل قائمة مصانع الدون إلى معلومات استخباراتية نظيفة، مع تحويل زر الإنذار تلقائيًا إلى «طاولة السلام (Sit-Down)» أثناء الحرب المفتوحة وشارة ⚡ لرد الاغتيال.',
+        en: 'Zero-Clutter Don Card & Unified Plan Strike Deck: Eliminated duplicate outer Smash/Burn, Convoy, Ambush, Direct Hit, Truce & Reparations buttons; facilities display clean intel while Plan Strike & Ultimatum/Sit-Down serve as the crisp 2-button warfare deck (with ⚡ Counter-Hit indicator).',
+      },
+      {
+        kind: 'feature',
+        ar: 'معضلة تكتيكية حقيقية بين Smash & Grab وLoot & Burn داخل Plan Strike: النهب السريع يمنحك الآن أعلى عائد (90% من بضاعة المصنع لشنطتك/مخزنك + 16% كاش + 10% قوة هجومية وحرارة منخفضة مع إبقاء المصنع شغالًا)، بينما الحرق يعطي غنيمة أقل (35% بضاعة + 8% كاش) مقابل تدمير المصنع نهائيًا بالـ RPG-7 أو Shock & Awe وضرب السوق والزخم الحربي (+24).',
+        en: 'True Smash & Grab vs Loot & Burn Dilemma: Smash & Grab is now the premier heist (90% physical cargo looted to bag/stash + 16% cash, +10% FP, low Heat, site stays open), while Loot & Burn is Scorched Earth (35% cargo + 8% cash, RPG-7 +35% FP & permanent T2+ demolition, +28 Thirst & +24 War Score).',
+      },
+      {
+        kind: 'feature',
+        ar: 'نظام الإنذارات الذكي 2.0 (Smart AI Ultimatums): لم يعد الدون الـ AI ينتحر في حروب متعددة الجبهات أو يفتح حربًا من أجل فكّة، بل يختار مطالبه حسب شخصيته (إتاوة نقدية / تنازل سوقي / تعهد انتخابي / فك رعاية تابع) — وأمامك الآن 4 قرارات ذكية: القبول (+12 يوم عدم اعتداء مضمون)، عرض مضاد 50%، كشف الخدعة وترهيب العدو للتراجع (+35 RP بدون حرب)، أو التحدي وإشعال الحرب.',
+        en: 'Smart AI Ultimatums 2.0: AI Dons refuse suicidal multi-front or petty-cash wars and issue archetype-driven demands (Cash / Market Concession / Election Pledge / Vassal Release), giving you 4 live responses: Accept & Settle (guaranteed 12d NAP), 50% Counter-Offer, Call Bluff (force AI stand-down for +35 RP & zero war), or Defy into War.',
+      },
+    ],
+  },
+  {
+    version: 'v5.3.2',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'مراجعة الطوارئ الشاملة لمنظومة المافيا والحروب (Mafia & Warfare Emergency Integrity Seal)',
     titleEn: 'v5.3.2 — Mafia & Warfare Emergency Integrity Seal (12 Deep Engine & UI Fixes)',
     summaryAr:

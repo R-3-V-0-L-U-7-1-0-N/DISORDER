@@ -28,6 +28,7 @@ import {
 import { applySabotageMarketShareHit } from './monopoly';
 import { nextRand } from './prng';
 import { awardReputation } from './reputation';
+import { syncRivalsToSyndicateWorld } from './rivalSync';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import {
   AssassinationMode,
@@ -37,16 +38,20 @@ import {
   City,
   FacilityRaidMode,
   GameState,
+  NonAggressionPact,
   ProductionAsset,
   RivalUltimatum,
   SyndicateActor,
+  UltimatumDemandKind,
+  UltimatumResponseChoice,
 } from './types';
-import { shiftUnderworldRep } from './underworld';
+import { normalizeUnderworldRepState, shiftUnderworldRep } from './underworld';
 import { addWantedPoints } from './wanted';
 import {
   DIPLOMACY_CONFIG,
   applyDiplomaticRippleOnHostility,
   areBloodAllies,
+  getActorAllies,
   getAssassinationCost,
 } from './warfareDiplomacy';
 import {
@@ -1088,44 +1093,376 @@ export function escalateUltimatumToWar(
   );
 }
 
-/** Respond to a Rival Don's Ultimatum ('pay' tribute for peace, or 'defy' to trigger Blood Feud + Casus Belli!). */
+export interface UltimatumResponsePreview {
+  demandKind: UltimatumDemandKind;
+  acceptCashCost: number;
+  counterOfferCash: number;
+  counterAcceptChancePct: number;
+  bluffBackdownChancePct: number;
+  napDaysOnPeace: number;
+  canAffordAccept: boolean;
+  canAffordCounter: boolean;
+  counterAttempted: boolean;
+  playerFp: number;
+  donFp: number;
+  allyCount: number;
+}
+
+/**
+ * v5.4.0 Smart AI Ultimatum 2.0 Preview:
+ * Computes transparent, rational AI acceptance odds for Counter-Offer (50% settlement)
+ * and Bluff Backdown odds for Call Bluff (intimidation without war) based on real power balance,
+ * Blood Allies, Underworld Dread, and the Don's archetype!
+ */
+export function getUltimatumResponsePreview(
+  state: GameState,
+  actorId: string = 'player'
+): UltimatumResponsePreview | null {
+  const wf = normalizeWarfareState(state.warfare);
+  const ult = wf.pendingUltimatum;
+  if (!ult) return null;
+
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[ult.fromRivalId];
+  const demandKind: UltimatumDemandKind = ult.demandKind || 'cash_tribute';
+  const acceptCashCost = safeNonNeg(ult.demandCash);
+  const counterOfferCash =
+    acceptCashCost > 0
+      ? Math.max(2_500, Math.round((acceptCashCost * 0.5) / 500) * 500)
+      : Math.max(8_000, Math.round((safeNonNeg(don?.netWorth, 150_000) * 0.025) / 500) * 500);
+
+  const playerFp = getActiveFirepower(state);
+  const donFp = safeNonNeg(don?.firepower, 100);
+  const fpRatio = playerFp / Math.max(40, donFp);
+  const allyCount = getActorAllies(wf, actorId).length;
+  const uwScore = normalizeUnderworldRepState(state.underworldRep).score;
+  const dreadBonus = uwScore <= -600 ? 18 : uwScore <= -250 ? 10 : 0;
+  const disruptBonus = safeNonNegInt(don?.disruptedDaysLeft) > 0 ? 15 : 0;
+
+  const archCounterShift =
+    don?.archetype === 'whale' || don?.archetype === 'ghost'
+      ? 14
+      : don?.archetype === 'enforcer'
+      ? -15
+      : 4;
+  const archBluffShift =
+    don?.archetype === 'ghost' || don?.archetype === 'snitch' || don?.archetype === 'whale'
+      ? 12
+      : don?.archetype === 'enforcer'
+      ? -18
+      : 0;
+
+  const counterAcceptChancePct = clamp(
+    Math.round(30 + (fpRatio - 0.7) * 42 + allyCount * 10 + archCounterShift + disruptBonus),
+    15,
+    92
+  );
+  const bluffBackdownChancePct = clamp(
+    Math.round(18 + (fpRatio - 0.8) * 52 + allyCount * 12 + dreadBonus + archBluffShift + disruptBonus),
+    10,
+    90
+  );
+
+  const totalFunds =
+    safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
+
+  return {
+    demandKind,
+    acceptCashCost,
+    counterOfferCash,
+    counterAcceptChancePct,
+    bluffBackdownChancePct,
+    napDaysOnPeace: 12,
+    canAffordAccept: totalFunds >= acceptCashCost,
+    canAffordCounter: totalFunds >= counterOfferCash && !ult.counterAttempted,
+    counterAttempted: Boolean(ult.counterAttempted),
+    playerFp,
+    donFp,
+    allyCount,
+  };
+}
+
+/**
+ * v5.4.0 Smart AI Ultimatum 2.0 Response Engine:
+ * Supports 4 distinct strategic choices:
+ * - 'pay': Accept & settle the exact demand (Cash / Market Concession / Election Pledge / Vassal Release) + guaranteed 12d NAP!
+ * - 'counter_offer': Propose 50% cash compromise (rational AI accept/reject without instant suicide war!)
+ * - 'call_bluff': Intimidate the Don using FP, Blood Allies & Dread — AI rationally backs down (+35 RP, 0 war) or escalates!
+ * - 'defy': Immediate defiance & Blood Feud war with valid Casus Belli.
+ */
 export function respondToUltimatum(
   state: GameState,
-  choice: 'pay' | 'defy',
+  choice: UltimatumResponseChoice,
   actorId: string = 'player'
 ): GameState {
-  if (choice !== 'pay' && choice !== 'defy') return state;
+  if (
+    choice !== 'pay' &&
+    choice !== 'counter_offer' &&
+    choice !== 'call_bluff' &&
+    choice !== 'defy'
+  ) {
+    return state;
+  }
   if (isActionCrisisLocked(state)) return state;
   const wf = normalizeWarfareState(state.warfare);
   const ult = wf.pendingUltimatum;
   if (!ult) return state;
 
+  const prev = getUltimatumResponsePreview(state, actorId);
+  if (!prev) return state;
+
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[ult.fromRivalId];
+
+  const makeNapList = (days: number): NonAggressionPact[] => {
+    const cleaned = (wf.nonAggressionPacts || []).filter(
+      (p) =>
+        !(
+          (p.actorA === actorId && p.actorB === ult.fromRivalId) ||
+          (p.actorA === ult.fromRivalId && p.actorB === actorId)
+        )
+    );
+    return [
+      ...cleaned,
+      {
+        id: `nap-ult-${actorId}-${ult.fromRivalId}-${state.day}`,
+        actorA: actorId,
+        actorB: ult.fromRivalId,
+        startedDay: state.day,
+        expiresDay: state.day + days,
+      },
+    ].slice(-16);
+  };
+
   if (choice === 'pay') {
-    const paid = spendWarFunds(state, ult.demandCash);
+    const paid =
+      prev.acceptCashCost > 0
+        ? spendWarFunds(state, prev.acceptCashCost)
+        : {
+            dirtyCash: safeNonNeg(state.dirtyCash),
+            cleanCash: safeNonNeg(state.cleanCash),
+            checking: safeNonNeg(state.bank?.checking),
+          };
     if (!paid) return state;
+
+    let nextMarketControl = state.marketControl;
+    const nextRising = { ...world.risingCrews };
+    const nextDons = { ...world.dons };
+    let nextRivals = [...state.rivals];
+    let settlementAr = `دفعت $${formatUsd(prev.acceptCashCost)} لتسوية إنذار ${ult.fromNameAr}`;
+    let settlementEn = `Paid $${formatUsd(prev.acceptCashCost)} to settle ${ult.fromNameEn}'s ultimatum`;
+
+    if (prev.demandKind === 'market_concession') {
+      const commId = ult.demandCommodityId || don?.specialtyCommodities?.[0] || 'cocaine';
+      nextMarketControl = applySabotageMarketShareHit(
+        nextMarketControl,
+        ult.cityId,
+        [commId],
+        actorId,
+        ult.fromRivalId
+      );
+      settlementAr = `تنازلت عن حصة سوقية${prev.acceptCashCost > 0 ? ` + $${formatUsd(prev.acceptCashCost)}` : ''} لتسوية إنذار ${ult.fromNameAr}`;
+      settlementEn = `Conceded market share${prev.acceptCashCost > 0 ? ` + $${formatUsd(prev.acceptCashCost)}` : ''} to settle ${ult.fromNameEn}'s ultimatum`;
+    } else if (prev.demandKind === 'vassal_release' && ult.demandVassalId) {
+      if (nextRising[ult.demandVassalId]?.sponsorId === actorId) {
+        nextRising[ult.demandVassalId] = {
+          ...nextRising[ult.demandVassalId],
+          sponsorId: null,
+          lastActionAr: `فككت رعايتها استجابةً لإنذار ${ult.fromNameAr}.`,
+          lastActionEn: `Released from your patronage under ${ult.fromNameEn}'s ultimatum.`,
+        };
+      } else if (nextDons[ult.demandVassalId]?.sponsorId === actorId) {
+        nextDons[ult.demandVassalId] = {
+          ...nextDons[ult.demandVassalId],
+          sponsorId: null,
+        };
+      }
+      settlementAr = `أطلقت سراح التابع (${ult.demandVassalNameAr || ult.demandVassalId}) لتسوية إنذار ${ult.fromNameAr}`;
+      settlementEn = `Released vassal (${ult.demandVassalNameEn || ult.demandVassalId}) to settle ${ult.fromNameEn}'s ultimatum`;
+    } else if (prev.demandKind === 'election_pledge') {
+      settlementAr = `قدّمت تعهدًا سياسيًا لعدم منافسة ${ult.fromNameAr} في المجلس`;
+      settlementEn = `Granted political non-interference pledge to ${ult.fromNameEn}`;
+    }
+
+    if (don) {
+      const relBoost = 12;
+      const inflBoost = prev.demandKind === 'election_pledge' ? 10 : 0;
+      const updatedNw = safeNonNeg(don.netWorth) + prev.acceptCashCost;
+      const updatedRel = Math.min(100, don.relation + relBoost);
+      nextDons[don.id] = {
+        ...nextDons[don.id],
+        cash: safeNonNeg(don.cash) + prev.acceptCashCost,
+        netWorth: updatedNw,
+        relation: updatedRel,
+        influence: don.influence + inflBoost,
+      };
+      nextRivals = nextRivals.map((rv) =>
+        rv.id === don.id
+          ? { ...rv, netWorth: updatedNw, relation: updatedRel, influence: rv.influence + inflBoost }
+          : rv
+      );
+    }
+
     const next = appendWarLog(
       {
         ...state,
         dirtyCash: paid.dirtyCash,
         cleanCash: paid.cleanCash,
         bank: { ...state.bank, checking: paid.checking },
-        warfare: { ...wf, pendingUltimatum: null },
+        marketControl: nextMarketControl,
+        rivals: nextRivals,
+        syndicateWorld: { ...world, dons: nextDons, risingCrews: nextRising },
+        warfare: {
+          ...wf,
+          pendingUltimatum: null,
+          nonAggressionPacts: makeNapList(prev.napDaysOnPeace),
+        },
       },
       'info',
-      `دفعت $${formatUsd(ult.demandCash)} لتسوية إنذار ${ult.fromNameAr} وتجنّبت اندلاع حرب مفتوحة.`,
-      `Paid $${formatUsd(ult.demandCash)} to settle ${ult.fromNameEn}'s ultimatum and avert open war.`
+      `${settlementAr} وتجنّبت الحرب مع معاهدة عدم اعتداء مضمونة لـ ${prev.napDaysOnPeace} يومًا (+12 علاقة).`,
+      `${settlementEn} and averted war with a guaranteed ${prev.napDaysOnPeace}d Non-Aggression Pact (+12 relation).`
     );
     return recordLedger(next, {
       category: 'empire',
       kind: 'ultimatum_paid',
       cityId: ult.cityId,
-      cashDelta: -ult.demandCash,
+      ...(prev.acceptCashCost > 0 ? { cashDelta: -prev.acceptCashCost } : {}),
       titleAr: `تسوية إنذار: ${ult.fromNameAr}`,
       titleEn: `Settled Ultimatum: ${ult.fromNameEn}`,
-      detailAr: `دفع -$${formatUsd(ult.demandCash)} لتفادي الحرب`,
-      detailEn: `Paid -$${formatUsd(ult.demandCash)} to avert war`,
+      detailAr: `${prev.acceptCashCost > 0 ? `دفع -$${formatUsd(prev.acceptCashCost)} • ` : ''}عدم اعتداء ${prev.napDaysOnPeace}ي`,
+      detailEn: `${prev.acceptCashCost > 0 ? `Paid -$${formatUsd(prev.acceptCashCost)} • ` : ''}${prev.napDaysOnPeace}d NAP`,
       severity: 'warn',
     });
+  }
+
+  if (choice === 'counter_offer') {
+    if (ult.counterAttempted || !prev.canAffordCounter) return state;
+    const r = nextRand(((state.prngState ^ Math.imul(state.day + 53, 0x85ebca6b)) >>> 0) || 409);
+    const accepted = r.value < prev.counterAcceptChancePct / 100;
+
+    if (accepted) {
+      const paid = spendWarFunds(state, prev.counterOfferCash);
+      if (!paid) return state;
+      const nextRivals = state.rivals.map((rv) =>
+        rv.id === ult.fromRivalId
+          ? {
+              ...rv,
+              netWorth: safeNonNeg(rv.netWorth) + prev.counterOfferCash,
+              relation: Math.min(100, rv.relation + 6),
+            }
+          : rv
+      );
+      const nextWorld = syncRivalsToSyndicateWorld(
+        don
+          ? {
+              ...world,
+              dons: {
+                ...world.dons,
+                [don.id]: { ...don, cash: safeNonNeg(don.cash) + prev.counterOfferCash },
+              },
+            }
+          : world,
+        nextRivals
+      );
+      const next = appendWarLog(
+        {
+          ...state,
+          prngState: r.nextState,
+          dirtyCash: paid.dirtyCash,
+          cleanCash: paid.cleanCash,
+          bank: { ...state.bank, checking: paid.checking },
+          rivals: nextRivals,
+          syndicateWorld: nextWorld,
+          warfare: {
+            ...wf,
+            pendingUltimatum: null,
+            nonAggressionPacts: makeNapList(10),
+          },
+        },
+        'success',
+        `صفقة تفاوض ذكية! قبل ${ult.fromNameAr} عرضك المضاد ($${formatUsd(prev.counterOfferCash)}) ووقّع عدم اعتداء لـ 10 أيام بدل الحرب!`,
+        `COUNTER-OFFER ACCEPTED! ${ult.fromNameEn} took your $${formatUsd(prev.counterOfferCash)} compromise and signed a 10d Non-Aggression Pact!`
+      );
+      return recordLedger(next, {
+        category: 'empire',
+        kind: 'ultimatum_counter_accepted',
+        cityId: ult.cityId,
+        cashDelta: -prev.counterOfferCash,
+        titleAr: `تسوية تفاوضية مع ${ult.fromNameAr}`,
+        titleEn: `Negotiated Counter-Offer with ${ult.fromNameEn}`,
+        detailAr: `دفع مخفّض -$${formatUsd(prev.counterOfferCash)} • عدم اعتداء 10ي`,
+        detailEn: `Reduced settlement -$${formatUsd(prev.counterOfferCash)} • 10d NAP`,
+        severity: 'positive',
+      });
+    }
+
+    const nextRivals = state.rivals.map((rv) =>
+      rv.id === ult.fromRivalId ? { ...rv, relation: Math.max(-100, rv.relation - 5) } : rv
+    );
+    return appendWarLog(
+      {
+        ...state,
+        prngState: r.nextState,
+        rivals: nextRivals,
+        syndicateWorld: syncRivalsToSyndicateWorld(world, nextRivals),
+        warfare: {
+          ...wf,
+          pendingUltimatum: { ...ult, counterAttempted: true },
+        },
+      },
+      'warn',
+      `رفض ${ult.fromNameAr} عرضك المضاد ($${formatUsd(prev.counterOfferCash)})! لا يزال أمامك القبول أو كشف الخدعة أو إعلان الحرب.`,
+      `${ult.fromNameEn} rejected your $${formatUsd(prev.counterOfferCash)} counter-offer! Choose to Settle, Call Bluff, or Defy into War.`
+    );
+  }
+
+  if (choice === 'call_bluff') {
+    const r = nextRand(((state.prngState ^ Math.imul(state.day + 79, 0x9e3779b9)) >>> 0) || 613);
+    const backsDown = r.value < prev.bluffBackdownChancePct / 100;
+    if (backsDown) {
+      const nextRivals = state.rivals.map((rv) =>
+        rv.id === ult.fromRivalId
+          ? {
+              ...rv,
+              influence: Math.max(5, rv.influence - 8),
+              lastActionAr: 'تراجع وابتلع إنذاره الحربي أمام قوتك!',
+              lastActionEn: 'Backed down and swallowed their ultimatum facing your power!',
+            }
+          : rv
+      );
+      let next: GameState = {
+        ...state,
+        prngState: r.nextState,
+        rivals: nextRivals,
+        syndicateWorld: syncRivalsToSyndicateWorld(world, nextRivals),
+        warfare: {
+          ...wf,
+          pendingUltimatum: null,
+          nonAggressionPacts: makeNapList(10),
+        },
+      };
+      next = awardReputation(
+        next,
+        35,
+        `كشف خدعة وإجبار ${ult.fromNameAr} على التراجع`,
+        `Called ${ult.fromNameEn}'s bluff and forced a stand-down`,
+        { actorId }
+      );
+      next = shiftUnderworldRep(
+        next,
+        30,
+        `هيبة الردع أمام إنذار ${ult.fromNameAr}`,
+        `Deterred ${ult.fromNameEn}'s extortion ultimatum without bloodshed`
+      );
+      return appendWarLog(
+        next,
+        'success',
+        `كشفت خدعته! تراجع ${ult.fromNameAr} وابتلع تهديده أمام قوتك وحلفائك (+35 RP • عدم اعتداء 10 أيام بدون حرب)!`,
+        `BLUFF CALLED! ${ult.fromNameEn} backed down in front of your power & allies (+35 RP • 10d NAP, zero war)!`
+      );
+    }
+
+    return escalateUltimatumToWar({ ...state, prngState: r.nextState }, wf, ult, actorId);
   }
 
   return escalateUltimatumToWar(state, wf, ult, actorId);

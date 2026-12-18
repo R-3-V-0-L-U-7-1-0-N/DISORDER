@@ -90,8 +90,8 @@ export const WARFARE_CONSTANTS = {
   raidFbiPoliceMultMin: 1.5,
   raidVictoryCasualtyRollRatio: 0.55,
   raidLossCasualtyRatio: 0.25,
-  lootFracBurn: 0.8,
-  lootFracSmash: 0.65,
+  lootFracBurn: 0.35,
+  lootFracSmash: 0.9,
   burnAssetHeatReset: 75,
   burnThirstSpike: 28,
   smashAssetHeatGain: 20,
@@ -250,24 +250,50 @@ export function normalizeWarfareState(
         }))
     : [];
 
+  const rawUlt = raw.pendingUltimatum;
+  const rawDemandKind =
+    rawUlt &&
+    (rawUlt.demandKind === 'cash_tribute' ||
+      rawUlt.demandKind === 'market_concession' ||
+      rawUlt.demandKind === 'election_pledge' ||
+      rawUlt.demandKind === 'vassal_release')
+      ? rawUlt.demandKind
+      : undefined;
+  const isNonCashUlt = rawDemandKind === 'vassal_release' || rawDemandKind === 'election_pledge';
   const pendingUltimatum =
-    raw.pendingUltimatum &&
-    typeof raw.pendingUltimatum.id === 'string' &&
-    typeof raw.pendingUltimatum.fromRivalId === 'string'
+    rawUlt &&
+    typeof rawUlt.id === 'string' &&
+    typeof rawUlt.fromRivalId === 'string'
       ? {
-          id: raw.pendingUltimatum.id,
-          fromRivalId: raw.pendingUltimatum.fromRivalId,
-          fromNameAr: raw.pendingUltimatum.fromNameAr || raw.pendingUltimatum.fromRivalId,
-          fromNameEn: raw.pendingUltimatum.fromNameEn || raw.pendingUltimatum.fromRivalId,
-          cityId: CITY_MAP[raw.pendingUltimatum.cityId] ? raw.pendingUltimatum.cityId : 'bronx',
-          demandCash: Math.max(
-            WARFARE_CONSTANTS.minUltimatumDemand,
-            num(raw.pendingUltimatum.demandCash, WARFARE_CONSTANTS.defaultUltimatumDemand)
-          ),
-          issuedDay: Math.max(1, num(raw.pendingUltimatum.issuedDay, 1)),
-          deadlineDay: Math.max(1, num(raw.pendingUltimatum.deadlineDay, 3)),
-          reasonAr: raw.pendingUltimatum.reasonAr || '',
-          reasonEn: raw.pendingUltimatum.reasonEn || '',
+          id: rawUlt.id,
+          fromRivalId: rawUlt.fromRivalId,
+          fromNameAr: rawUlt.fromNameAr || rawUlt.fromRivalId,
+          fromNameEn: rawUlt.fromNameEn || rawUlt.fromRivalId,
+          cityId: CITY_MAP[rawUlt.cityId] ? rawUlt.cityId : 'bronx',
+          demandCash: isNonCashUlt
+            ? Math.max(0, num(rawUlt.demandCash, 0))
+            : Math.max(
+                WARFARE_CONSTANTS.minUltimatumDemand,
+                num(rawUlt.demandCash, WARFARE_CONSTANTS.defaultUltimatumDemand)
+              ),
+          ...(rawDemandKind ? { demandKind: rawDemandKind } : {}),
+          ...(typeof rawUlt.demandCommodityId === 'string' && rawUlt.demandCommodityId.trim()
+            ? { demandCommodityId: rawUlt.demandCommodityId }
+            : {}),
+          ...(typeof rawUlt.demandVassalId === 'string' && rawUlt.demandVassalId.trim()
+            ? { demandVassalId: rawUlt.demandVassalId }
+            : {}),
+          ...(typeof rawUlt.demandVassalNameAr === 'string'
+            ? { demandVassalNameAr: rawUlt.demandVassalNameAr }
+            : {}),
+          ...(typeof rawUlt.demandVassalNameEn === 'string'
+            ? { demandVassalNameEn: rawUlt.demandVassalNameEn }
+            : {}),
+          ...(rawUlt.counterAttempted ? { counterAttempted: true } : {}),
+          issuedDay: Math.max(1, num(rawUlt.issuedDay, 1)),
+          deadlineDay: Math.max(1, num(rawUlt.deadlineDay, 3)),
+          reasonAr: rawUlt.reasonAr || '',
+          reasonEn: rawUlt.reasonEn || '',
         }
       : null;
 

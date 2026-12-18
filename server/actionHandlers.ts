@@ -788,7 +788,10 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
       return true;
     }
     case 'warfare_respond_ultimatum': {
-      const choice = p.choice === 'pay' ? 'pay' : p.choice === 'defy' ? 'defy' : null;
+      const choice =
+        p.choice === 'pay' || p.choice === 'counter_offer' || p.choice === 'call_bluff' || p.choice === 'defy'
+          ? p.choice
+          : null;
       if (choice) {
         slot.state = respondToUltimatum(slot.state, choice, slot.playerId);
         syncWorldAndWarfareToRoom(room, slot);

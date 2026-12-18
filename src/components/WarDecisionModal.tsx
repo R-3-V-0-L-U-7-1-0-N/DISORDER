@@ -472,6 +472,28 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                 })}
               </div>
 
+              <div className="rounded-lg bg-zinc-950/90 border border-white/[0.06] px-2.5 py-1.5 text-[10.5px] text-zinc-300 leading-snug">
+                {strikeType === 'smash_grab'
+                  ? isAr
+                    ? 'نهب سريع (أعلى غنيمة): يستولي على 90% من بضاعة المصنع + 16% كاش بفرصة +10% وحرارة منخفضة — والمصنع يظل شغالًا لتنهبه مجددًا.'
+                    : 'Smash & Grab (MAX LOOT): Seizes 90% of site cargo + 16% cash with +10% attack bonus & low Heat — site stays open to milk again.'
+                  : strikeType === 'loot_burn'
+                  ? isAr
+                    ? 'أرض محروقة (تدمير اقتصادي): يُدمّر المصنع (مع T1 أو RPG-7 أو صدمة) أو يُشمّعه 12ي، +28 عطش سوق و+24 زخم حرب • غنيمة أقل (35% بضاعة + 8% كاش).'
+                    : 'Loot & Burn (SCORCHED EARTH): Destroys/seals site 12d (RPG-7 +35% FP & destroys T2+), +28 Thirst & +24 War Score • Lower loot (35% cargo + 8% cash).'
+                  : strikeType === 'convoy'
+                  ? isAr
+                    ? 'اعتراض قافلة (هدف سهل): أضعف دفاع للعدو (55% FP) • ينهب 10% كاش + حتى 18 وحدة سلعة ويُعطّل الدون 3 أيام (+14% مع عقيدة الحصار).'
+                    : 'Convoy Hit (SOFT TARGET): Weakest enemy defense (55% FP) • Loots 10% cash + up to 18u cargo & disrupts Don 3d (+14% with Blockade stance).'
+                  : strikeType === 'turf_ambush'
+                  ? isAr
+                    ? 'كمين إقليمي (حرب مفتوحة): بونص +20% على أرضك (مصنع/مخزن)، يكسر قوة الدون -25% ويرفع إرهاقه الحربي بشدة.'
+                    : 'Turf Ambush (OPEN WAR): +20% Home Turf bonus, slashes enemy firepower -25% & inflicts heavy War Exhaustion.'
+                  : isAr
+                    ? 'تصفية نهائية (اغتيال): يُخرج الدون من الخريطة نهائيًا • مباشر أو عن بُعد (Intel Lv.2+)، يستفيد من قناصة .50 Cal (+18%) وعلم زائف.'
+                    : 'Assassination (ELIMINATION): Permanently removes Don • Direct or Remote (Intel Lv.2+), boosted by .50 Cal (+18%) & False Flag framing.'}
+              </div>
+
               {(strikeType === 'smash_grab' || strikeType === 'loot_burn') && activeSites.length > 0 && (
                 <select
                   aria-label={isAr ? 'اختر المنشأة المستهدفة' : 'Select target facility'}
@@ -636,6 +658,8 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
             {(strikePrev.assassinationMode ||
               strikePrev.sniperBonusPct ||
               strikePrev.rpgBonusPct ||
+              strikePrev.smashBonusPct ||
+              strikePrev.homeTurfBonusPct ||
               strikePrev.isCounterHit ||
               strikePrev.intelBonusPct > 0 ||
               strikePrev.myStance ||
@@ -669,7 +693,17 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                 )}
                 {(strikePrev.rpgBonusPct ?? 0) > 0 && (
                   <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">
-                    {isAr ? `RPG-7 (+${strikePrev.rpgBonusPct}% ضد المصنع)` : `RPG-7 (+${strikePrev.rpgBonusPct}% vs Site)`}
+                    {isAr ? `RPG-7 (+${strikePrev.rpgBonusPct}% وتدمير T2+)` : `RPG-7 (+${strikePrev.rpgBonusPct}% & Destroys T2+)`}
+                  </span>
+                )}
+                {(strikePrev.smashBonusPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold">
+                    {isAr ? `خطف سريع (+${strikePrev.smashBonusPct}% FP • 90% بضاعة)` : `Fast Heist (+${strikePrev.smashBonusPct}% FP • 90% Cargo)`}
+                  </span>
+                )}
+                {(strikePrev.homeTurfBonusPct ?? 0) > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-bold">
+                    {isAr ? `كمين أرضك (+${strikePrev.homeTurfBonusPct}% FP)` : `Home Turf (+${strikePrev.homeTurfBonusPct}% FP)`}
                   </span>
                 )}
                 {strikePrev.intelBonusPct > 0 && (

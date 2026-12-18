@@ -124,6 +124,7 @@ import {
   PlannedStrikePayload,
   ProductionMethod,
   StashItemRules,
+  UltimatumResponseChoice,
   WarStance,
   WholesalePriceTier,
 } from '../engine/types';
@@ -794,7 +795,7 @@ export function useGameActions({
         if (isOnline) emitMp('warfare_negotiate_truce', { rivalId });
         else applyLocalWithBankruptcy((s) => negotiateWarTruce(s, rivalId, 'player'));
       },
-      onRespondUltimatum: (choice: 'pay' | 'defy') => {
+      onRespondUltimatum: (choice: UltimatumResponseChoice) => {
         SFX.pager();
         if (isOnline) emitMp('warfare_respond_ultimatum', { choice });
         else applyLocalWithBankruptcy((s) => respondToUltimatum(s, choice, 'player'));

@@ -826,6 +826,18 @@ export interface CasusBelliRecord {
   consumed: boolean;
 }
 
+export type UltimatumDemandKind =
+  | 'cash_tribute'
+  | 'market_concession'
+  | 'election_pledge'
+  | 'vassal_release';
+
+export type UltimatumResponseChoice =
+  | 'pay'
+  | 'counter_offer'
+  | 'call_bluff'
+  | 'defy';
+
 export interface RivalUltimatum {
   id: string;
   fromRivalId: string;
@@ -833,6 +845,16 @@ export interface RivalUltimatum {
   fromNameEn: string;
   cityId: string;
   demandCash: number;
+  /** v5.4.0 Smart AI Ultimatum 2.0: Diverse demand kind (default 'cash_tribute') */
+  demandKind?: UltimatumDemandKind;
+  /** Commodity targeted for 'market_concession' */
+  demandCommodityId?: string;
+  /** Player vassal ID demanded to be freed for 'vassal_release' */
+  demandVassalId?: string;
+  demandVassalNameAr?: string;
+  demandVassalNameEn?: string;
+  /** True once player already attempted a 50% Counter-Offer on this ultimatum */
+  counterAttempted?: boolean;
   issuedDay: number;
   deadlineDay: number;
   reasonAr: string;

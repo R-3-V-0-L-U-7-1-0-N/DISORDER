@@ -59,7 +59,7 @@ export const DON_AI_CONFIG: Record<DifficultyLevel, DonAiDifficultyProfile> = {
     coalitionBoost: 1.0,
     opportunisticBonus: 0,
     sponsorRisingChance: 0,
-    ultimatumPlayerFpRatio: 0.92,
+    ultimatumPlayerFpRatio: 1.05,
   },
   medium: {
     tier: 'competitive',
@@ -76,7 +76,7 @@ export const DON_AI_CONFIG: Record<DifficultyLevel, DonAiDifficultyProfile> = {
     coalitionBoost: 1.75,
     opportunisticBonus: 0.08,
     sponsorRisingChance: 0.04,
-    ultimatumPlayerFpRatio: 0.88,
+    ultimatumPlayerFpRatio: 0.95,
   },
   hard: {
     tier: 'tactical',
@@ -93,7 +93,7 @@ export const DON_AI_CONFIG: Record<DifficultyLevel, DonAiDifficultyProfile> = {
     coalitionBoost: 3.2,
     opportunisticBonus: 0.18,
     sponsorRisingChance: 0.1,
-    ultimatumPlayerFpRatio: 0.72,
+    ultimatumPlayerFpRatio: 0.85,
   },
   legendary: {
     tier: 'ruthless',
@@ -110,7 +110,7 @@ export const DON_AI_CONFIG: Record<DifficultyLevel, DonAiDifficultyProfile> = {
     coalitionBoost: 4.8,
     opportunisticBonus: 0.28,
     sponsorRisingChance: 0.18,
-    ultimatumPlayerFpRatio: 0.58,
+    ultimatumPlayerFpRatio: 0.78,
   },
 };
 

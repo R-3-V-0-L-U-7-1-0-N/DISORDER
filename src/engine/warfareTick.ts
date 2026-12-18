@@ -20,7 +20,9 @@ import {
 } from './mathGuards';
 import { nextRand } from './prng';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
-import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
+import { COMMODITY_MAP } from '../data/commodities';
+import { getActorMarketShare } from './monopoly';
+import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor, UltimatumDemandKind } from './types';
 import { hasActiveNonAggressionPact, processWarDepthDailyTick } from './warfareDepth';
 import {
   areBloodAllies,
@@ -117,12 +119,15 @@ function maybeIssueRivalUltimatum(
   }
 
   const curWorld = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const isBusyInAnyWar = (donId: string) =>
+    curWf.activeWars.some((w) => w.expiresDay >= state.day && (w.actorA === donId || w.actorB === donId));
+
   const candidate = Object.values(curWorld.dons).find(
     (d) =>
       d.relation <= c.ultimatumHostileRelMax &&
       safeNonNegInt(d.disruptedDaysLeft) <= 0 &&
       safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, playerFp * aiProf.ultimatumPlayerFpRatio) &&
-      !isAtWar(curWf, actorId, d.id, state.day) &&
+      !isBusyInAnyWar(d.id) &&
       !areBloodAllies(curWf, actorId, d.id) &&
       !hasActiveNonAggressionPact(curWf, actorId, d.id, state.day)
   );
@@ -131,10 +136,64 @@ function maybeIssueRivalUltimatum(
   }
 
   const ultRate = c.ultimatumDemandNwRate * (aiProf.tier === 'ruthless' ? 1.2 : 1.0);
-  const demandCash = computeElasticProgressiveValue(playerNw, ultRate, {
+  const baseCashDemand = computeElasticProgressiveValue(playerNw, ultRate, {
     floor: c.ultimatumDemandMin,
     roundStep: 500,
   });
+
+  const playerVassal = [
+    ...Object.values(curWorld.risingCrews || {}),
+    ...Object.values(curWorld.dons),
+  ].find((v) => v.sponsorId === actorId && v.id !== candidate.id);
+
+  const specCommId = candidate.specialtyCommodities?.[0] || 'cocaine';
+  const playerCityShare = getActorMarketShare(state, candidate.homeCityId, specCommId, actorId);
+  const daysToElection = Math.max(0, (state.council?.nextElectionDay ?? state.day + 30) - state.day);
+  const isCashTrivialForDon = baseCashDemand < Math.round(safeNonNeg(candidate.netWorth) * 0.035);
+
+  let demandKind: UltimatumDemandKind = 'cash_tribute';
+  let demandCash = baseCashDemand;
+  let demandCommodityId: string | undefined;
+  let demandVassalId: string | undefined;
+  let demandVassalNameAr: string | undefined;
+  let demandVassalNameEn: string | undefined;
+  let reasonAr = 'يرى توسّعك تهديدًا لنفوذه ويطالب بإتاوة تهدئة مقابل عدم اعتداء 12 يومًا.';
+  let reasonEn = 'Views your expansion as a turf threat and demands tribute for a 12d Non-Aggression Pact.';
+
+  if (
+    playerVassal &&
+    (candidate.archetype === 'ghost' || candidate.archetype === 'snitch' || candidate.archetype === 'shark' || isCashTrivialForDon)
+  ) {
+    demandKind = 'vassal_release';
+    demandCash = 0;
+    demandVassalId = playerVassal.id;
+    demandVassalNameAr = playerVassal.nameAr;
+    demandVassalNameEn = playerVassal.nameEn;
+    reasonAr = `يرى رعايتك لـ «${playerVassal.nameAr}» تطويقًا لنفوذه ويطالبك بفك رعايتهم فورًا مقابل سلام 12 يومًا!`;
+    reasonEn = `Views your patronage of "${playerVassal.nameEn}" as encirclement and demands you release them for 12d peace!`;
+  } else if (
+    playerCityShare >= 12 &&
+    (candidate.archetype === 'whale' || candidate.archetype === 'shark' || candidate.archetype === 'smuggler')
+  ) {
+    const commObj = COMMODITY_MAP[specCommId];
+    const cityObj = CITY_MAP[candidate.homeCityId];
+    demandKind = 'market_concession';
+    demandCommodityId = specCommId;
+    demandCash = Math.max(c.minUltimatumDemand, Math.round((baseCashDemand * 0.4) / 500) * 500);
+    reasonAr = `يطالبك بالانسحاب من حصته في ${commObj?.nameAr || specCommId} بـ ${cityObj?.nameAr || candidate.homeCityId} + $${formatUsd(demandCash)} مقابل سلام 12 يومًا!`;
+    reasonEn = `Demands you cede ${commObj?.nameEn || specCommId} market share in ${cityObj?.nameEn || candidate.homeCityId} + $${formatUsd(demandCash)} for 12d peace!`;
+  } else if (
+    (candidate.archetype === 'ghost' || candidate.archetype === 'snitch' || candidate.archetype === 'whale') &&
+    (daysToElection <= 18 || isCashTrivialForDon)
+  ) {
+    demandKind = 'election_pledge';
+    demandCash = 0;
+    reasonAr = 'يطالبك بتعهد سياسي بعدم عرقلة نفوذه في مجلس العرّاب القادم مقابل معاهدة عدم اعتداء 12 يومًا!';
+    reasonEn = 'Demands a political non-interference pledge ahead of the Commission vote in exchange for 12d peace!';
+  } else if (isCashTrivialForDon) {
+    return { nextState: state, nextPrng: rng };
+  }
+
   const ult: RivalUltimatum = {
     id: `ult-${candidate.id}-${state.day}`,
     fromRivalId: candidate.id,
@@ -142,17 +201,37 @@ function maybeIssueRivalUltimatum(
     fromNameEn: candidate.nameEn,
     cityId: candidate.homeCityId,
     demandCash,
+    demandKind,
+    ...(demandCommodityId ? { demandCommodityId } : {}),
+    ...(demandVassalId ? { demandVassalId, demandVassalNameAr, demandVassalNameEn } : {}),
     issuedDay: state.day,
     deadlineDay: state.day + WARFARE_CONFIG.ultimatumWindowDays,
-    reasonAr: 'يرى توسّعك تهديدًا لنفوذه ويطالب بإتاوة تهدئة قبل شن غارة.',
-    reasonEn: 'Views your expansion as a turf threat and demands tribute before striking.',
+    reasonAr,
+    reasonEn,
   };
+
+  const logSummaryAr =
+    demandKind === 'vassal_release'
+      ? `يطالب بفك رعاية «${demandVassalNameAr}»`
+      : demandKind === 'market_concession'
+      ? `يطالب بتنازل سوقي + $${formatUsd(demandCash)}`
+      : demandKind === 'election_pledge'
+      ? 'يطالب بتعهد سياسي في المجلس'
+      : `يطالب بـ $${formatUsd(demandCash)}`;
+  const logSummaryEn =
+    demandKind === 'vassal_release'
+      ? `demands releasing "${demandVassalNameEn}"`
+      : demandKind === 'market_concession'
+      ? `demands turf concession + $${formatUsd(demandCash)}`
+      : demandKind === 'election_pledge'
+      ? 'demands a Commission political pledge'
+      : `demands $${formatUsd(demandCash)}`;
 
   const nextState = appendWarLog(
     { ...state, warfare: { ...curWf, pendingUltimatum: ult } },
     'danger',
-    `إنذار من ${candidate.nameAr}! يطالب بـ $${formatUsd(demandCash)} خلال يومين وإلا سيعلن الحرب ويضرب مصانعك!`,
-    `ULTIMATUM from ${candidate.nameEn}! Demands $${formatUsd(demandCash)} within 2 days or war breaks out!`
+    `إنذار من ${candidate.nameAr}! ${logSummaryAr} خلال يومين — يمكنك التسوية أو العرض المضاد أو كشف الخدعة!`,
+    `ULTIMATUM from ${candidate.nameEn}! ${logSummaryEn} within 2d — Settle, Counter-Offer, Call Bluff, or Defy!`
   );
   return { nextState, nextPrng: rng };
 }

@@ -44,6 +44,7 @@ export {
   getSendUltimatumPreview,
   getStrongholdStrikePreview,
   getTurfAmbushPreview,
+  getUltimatumResponsePreview,
   interceptDonConvoy,
   negotiateWarTruce,
   orderVassalProxyStrike,
@@ -56,6 +57,7 @@ export type {
   SendUltimatumPreview,
   StrongholdStrikePreview,
   TacticalStrikePreview,
+  UltimatumResponsePreview,
 } from './warfareOperations';
 
 export {

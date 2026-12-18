@@ -5,7 +5,7 @@ import { deductCombatUnits, normalizeGangState } from '../data/upgrades';
 import { clampAssetGarrisons, getAvailableEnforcers } from './assets';
 import { computeCombatDeployment, getActiveFirepower } from './combat';
 import { isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
-import { adjustCityThirst } from './economy';
+import { adjustCityThirst, getStashUsedWeight } from './economy';
 import { getSafeItemWeight } from './economyCore';
 import { computeElasticProgressiveValue } from './elasticEconomics';
 import { isLayingLow } from './heatOps';
@@ -744,6 +744,8 @@ export interface PlannedStrikePreview {
   assassinationMode?: 'direct' | 'remote';
   sniperBonusPct?: number;
   rpgBonusPct?: number;
+  smashBonusPct?: number;
+  homeTurfBonusPct?: number;
   isCounterHit?: boolean;
   myStance?: WarStance;
   myExhaustionPenaltyPct?: number;
@@ -862,6 +864,13 @@ export function getPlannedStrikePreview(
   );
   const sniperBonusPct = payload.strikeType === 'field_assassination' && hasLoadedSniper ? 18 : 0;
   const rpgBonusPct = payload.strikeType === 'loot_burn' && hasLoadedRpg ? 35 : 0;
+  const smashBonusPct = payload.strikeType === 'smash_grab' ? 10 : 0;
+  const hasOwnedHomeTurf = Boolean(
+    payload.strikeType === 'turf_ambush' &&
+      ((state.assets || []).some((a) => a.cityId === targetCityId && a.sealedDaysLeft <= 0 && !a.mothballed) ||
+        Boolean(state.stashHouses?.[targetCityId]))
+  );
+  const homeTurfBonusPct = hasOwnedHomeTurf ? 20 : 0;
 
   let prepCost = getStrikeApproachPrepCost(don, payload.approach);
   if (payload.strikeType === 'field_assassination' && don) {
@@ -871,6 +880,12 @@ export function getPlannedStrikePreview(
   }
   if (rpgBonusPct > 0) {
     attMult *= 1 + rpgBonusPct / 100;
+  }
+  if (smashBonusPct > 0) {
+    attMult *= 1 + smashBonusPct / 100;
+  }
+  if (homeTurfBonusPct > 0) {
+    attMult *= 1 + homeTurfBonusPct / 100;
   }
   if (payload.approach === 'inside_job' && don) {
     defMult *= 0.65;
@@ -1031,6 +1046,8 @@ export function getPlannedStrikePreview(
     ...(payload.strikeType === 'field_assassination' ? { assassinationMode: assassMode } : {}),
     ...(sniperBonusPct > 0 ? { sniperBonusPct } : {}),
     ...(rpgBonusPct > 0 ? { rpgBonusPct } : {}),
+    ...(smashBonusPct > 0 ? { smashBonusPct } : {}),
+    ...(homeTurfBonusPct > 0 ? { homeTurfBonusPct } : {}),
     ...(isCounterHit ? { isCounterHit: true } : {}),
     ...(activeWar ? { myStance } : {}),
     ...(myExhMult < 1 ? { myExhaustionPenaltyPct: Math.round((1 - myExhMult) * 100) } : {}),
@@ -1074,9 +1091,12 @@ export function executePlannedStrike(
 
   const deployment = computeCombatDeployment(state);
   const ammoFrac = payload.approach === 'shock_awe' ? 0.7 : payload.approach === 'surgical' ? 0.35 : 0.5;
+  const usedRpgInBurn = payload.strikeType === 'loot_burn' && (prev.rpgBonusPct ?? 0) > 0;
   const gangAfterAmmo = applyKineticAmmoWear(state.gang, deployment, {
     ammoFraction: ammoFrac,
     conditionWear: payload.approach === 'shock_awe' ? 8 : 5,
+    extraRpgShot: usedRpgInBurn,
+    extraRpgWear: WARFARE_CONSTANTS.rpgExtraWear,
   });
 
   const r = nextRand(((state.prngState ^ Math.imul(state.day + 97, 0x85ebca6b)) >>> 0) || 223);
@@ -1104,12 +1124,14 @@ export function executePlannedStrike(
   let nextRivals = [...state.rivals];
   let nextDirtyCash = paid.dirtyCash;
   const nextInventory = { ...state.inventory };
+  const nextStashHouses = state.stashHouses ? { ...state.stashHouses } : {};
+  let cargoLootedUnits = 0;
   let nextThirst = state.thirst || {};
   let nextMarketControl = state.marketControl;
   let spoilsCash = 0;
   let burnedSite = false;
 
-  const extraExhaustion = payload.approach === 'shock_awe' ? 12 : 4;
+  const extraExhaustion = (payload.approach === 'shock_awe' ? 12 : 4) + (payload.strikeType === 'turf_ambush' ? 8 : 0);
 
   // Apply operation effects on victory
   if (victory) {
@@ -1325,10 +1347,59 @@ export function executePlannedStrike(
     const updatedAssets = don.assets.map((a) => ({ ...a }));
     if ((payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') && targetSite) {
       const idx = updatedAssets.findIndex((a) => a.id === targetSite.id);
+      const isBurnOp = payload.strikeType === 'loot_burn';
+      const storedQty = safeNonNegInt(targetSite.storedQty);
+      const cargoFrac = isBurnOp ? WARFARE_CONSTANTS.lootFracBurn : WARFARE_CONSTANTS.lootFracSmash;
+      const rawCargoLoot = Math.min(storedQty, Math.max(storedQty > 0 ? 1 : 0, Math.round(storedQty * cargoFrac)));
+      const comm = COMMODITY_MAP[targetSite.commodityId];
+      let fencedCargoCash = 0;
+      if (rawCargoLoot > 0 && comm) {
+        const uw = getSafeItemWeight(comm.weight);
+        const purity = safeNonNeg(targetSite.storedPurity, 1) || 1;
+        let rem = rawCargoLoot;
+        if (state.cityId === targetSite.cityId) {
+          const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(nextInventory));
+          const fit = Math.min(rem, Math.floor(freeW / Math.max(0.1, uw)));
+          if (fit > 0) {
+            const ex = nextInventory[comm.id];
+            const pq = safeNonNegInt(ex?.qty);
+            nextInventory[comm.id] = {
+              qty: pq + fit,
+              avgCost: pq > 0 ? Math.max(1, Math.round((safeNonNeg(ex?.avgCost) * pq) / (pq + fit))) : 1,
+              purity: pq > 0 ? roundTo((pq * (ex?.purity ?? 1) + fit * purity) / (pq + fit), 2) : purity,
+            };
+            cargoLootedUnits += fit;
+            rem -= fit;
+          }
+        }
+        const localStash = nextStashHouses[targetSite.cityId];
+        if (rem > 0 && localStash) {
+          const stFreeW = Math.max(0, safeNonNeg(localStash.capacity) - getStashUsedWeight(localStash));
+          const fitSt = Math.min(rem, Math.floor(stFreeW / Math.max(0.1, uw)));
+          if (fitSt > 0) {
+            const stItems = { ...localStash.items };
+            const ex = stItems[comm.id];
+            const pq = safeNonNegInt(ex?.qty);
+            stItems[comm.id] = {
+              ...(ex ?? { qty: 0, avgCost: 1, purity, dripEnabled: false }),
+              qty: pq + fitSt,
+              avgCost: pq > 0 ? Math.max(1, Math.round((safeNonNeg(ex?.avgCost) * pq) / (pq + fitSt))) : 1,
+              purity: pq > 0 ? roundTo((pq * (ex?.purity ?? 1) + fitSt * purity) / (pq + fitSt), 2) : purity,
+            };
+            nextStashHouses[targetSite.cityId] = { ...localStash, items: stItems };
+            cargoLootedUnits += fitSt;
+            rem -= fitSt;
+          }
+        }
+        if (rem > 0) {
+          fencedCargoCash = Math.round(rem * comm.basePrice * 0.75);
+        }
+      }
+
       if (idx !== -1) {
-        if (payload.strikeType === 'loot_burn') {
+        if (isBurnOp) {
           burnedSite = true;
-          if (targetSite.tier <= 1 || payload.approach === 'shock_awe') {
+          if (targetSite.tier <= 1 || payload.approach === 'shock_awe' || usedRpgInBurn) {
             updatedAssets.splice(idx, 1);
           } else {
             updatedAssets[idx] = {
@@ -1349,11 +1420,17 @@ export function executePlannedStrike(
         } else {
           updatedAssets[idx] = {
             ...updatedAssets[idx],
-            storedQty: Math.round(updatedAssets[idx].storedQty * 0.35),
+            storedQty: Math.max(0, storedQty - rawCargoLoot),
+            garrison: safeNonNegInt(updatedAssets[idx].garrison) + 1,
           };
         }
       }
-      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), burnedSite ? 0.16 : 0.1, { floor: 5_000, roundStep: 100 });
+      const treasuryShare = isBurnOp ? 0.08 : 0.16;
+      const treasuryLoot = Math.min(
+        safeNonNeg(don.cash),
+        computeElasticProgressiveValue(safeNonNeg(don.cash), treasuryShare, { floor: isBurnOp ? 3_000 : 6_000, roundStep: 100 })
+      );
+      spoilsCash = treasuryLoot + fencedCargoCash;
     } else if (payload.strikeType === 'convoy') {
       spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.1, { floor: 4_000, roundStep: 100 });
       const specId = don.specialtyCommodities?.[0] || 'cocaine';
@@ -1376,12 +1453,19 @@ export function executePlannedStrike(
       spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.12, { floor: 5_000, roundStep: 100 });
     }
 
-    spoilsCash = Math.min(spoilsCash, safeNonNeg(don.cash));
+    const donTreasuryDrain = Math.min(spoilsCash, safeNonNeg(don.cash));
     nextDirtyCash += spoilsCash;
-    const fpFactor = payload.approach === 'shock_awe' ? 0.74 : burnedSite ? 0.78 : 0.85;
+    const fpFactor =
+      payload.strikeType === 'turf_ambush'
+        ? 0.75
+        : payload.approach === 'shock_awe'
+        ? 0.74
+        : burnedSite
+        ? 0.78
+        : 0.88;
     const nextDonFp = Math.max(25, Math.round(safeNonNeg(don.firepower) * fpFactor));
-    const nextDonCash = Math.max(0, safeNonNeg(don.cash) - spoilsCash);
-    const nextDonNw = Math.max(0, safeNonNeg(don.netWorth) - spoilsCash);
+    const nextDonCash = Math.max(0, safeNonNeg(don.cash) - donTreasuryDrain);
+    const nextDonNw = Math.max(0, safeNonNeg(don.netWorth) - donTreasuryDrain);
     const relDrop = falseFlagHeld ? 0 : burnedSite ? 45 : 30;
     const nextRel = Math.max(-100, don.relation - relDrop);
     const disruptDays = burnedSite ? 5 : 3;
@@ -1548,10 +1632,10 @@ export function executePlannedStrike(
       return w;
     });
     logAr = victory
-      ? `نجحت العملية المخطّطة (${payload.approach}) ضد ${don.nameAr} في ${city?.nameAr || targetCityId}! (+$${formatUsd(spoilsCash)} غنائم${playerKia > 0 ? ` • -${playerKia} قتلى` : ' • 0 خسائر'}).`
+      ? `نجحت العملية المخطّطة (${payload.approach}) ضد ${don.nameAr} في ${city?.nameAr || targetCityId}! (+$${formatUsd(spoilsCash)} كاش${cargoLootedUnits > 0 ? ` + ${cargoLootedUnits}u بضاعة` : ''}${playerKia > 0 ? ` • -${playerKia} قتلى` : ' • 0 خسائر'}).`
       : `صدّ رجال ${don.nameAr} عمليتك المخطّطة (${payload.approach}) في ${city?.nameAr || targetCityId} (-${playerKia} مقاتلين).`;
     logEn = victory
-      ? `PLANNED OP (${payload.approach}) SUCCEEDED vs ${don.nameEn} in ${city?.nameEn || targetCityId}! (+$${formatUsd(spoilsCash)} spoils${playerKia > 0 ? ` • -${playerKia} KIA` : ' • 0 KIA'}).`
+      ? `PLANNED OP (${payload.approach}) SUCCEEDED vs ${don.nameEn} in ${city?.nameEn || targetCityId}! (+$${formatUsd(spoilsCash)} cash${cargoLootedUnits > 0 ? ` + ${cargoLootedUnits}u cargo` : ''}${playerKia > 0 ? ` • -${playerKia} KIA` : ' • 0 KIA'}).`
       : `PLANNED OP (${payload.approach}) REPELLED by ${don.nameEn} in ${city?.nameEn || targetCityId} (-${playerKia} KIA).`;
   }
 
@@ -1584,6 +1668,7 @@ export function executePlannedStrike(
       100
     ),
     inventory: nextInventory,
+    stashHouses: nextStashHouses,
     gang: nextGang,
     assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
     rivals: nextRivals,

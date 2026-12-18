@@ -14,15 +14,15 @@ import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { normalizeGangState } from '../data/upgrades';
 import { computeCombatDeployment } from '../engine/combat';
-import { GameState, Lang, MafiaAmbushChoice } from '../engine/types';
-import { WARFARE_CONSTANTS } from '../engine/warfare';
+import { GameState, Lang, MafiaAmbushChoice, UltimatumResponseChoice } from '../engine/types';
+import { WARFARE_CONSTANTS, getUltimatumResponsePreview } from '../engine/warfare';
 import { ModalShell } from './ui';
 
 interface Props {
   state: GameState;
   lang: Lang;
   onChoice: (choice: MafiaAmbushChoice) => void;
-  onRespondUltimatum?: (choice: 'pay' | 'defy') => void;
+  onRespondUltimatum?: (choice: UltimatumResponseChoice) => void;
 }
 
 export const MafiaAmbushModal: React.FC<Props> = ({
@@ -415,8 +415,26 @@ export const MafiaAmbushModal: React.FC<Props> = ({
     onRespondUltimatum &&
     dismissedUltId !== ultimatum.id
   ) {
-    const canAffordUlt = totalFunds >= ultimatum.demandCash;
+    const ultPrev = getUltimatumResponsePreview(state);
+    const canAffordUlt = ultPrev ? ultPrev.canAffordAccept : totalFunds >= ultimatum.demandCash;
     const daysLeft = Math.max(0, ultimatum.deadlineDay - state.day);
+    const dKind = ultPrev?.demandKind || ultimatum.demandKind || 'cash_tribute';
+    const demandBadgeAr =
+      dKind === 'vassal_release'
+        ? `مطلب: فك رعاية (${ultimatum.demandVassalNameAr || 'تابع'})`
+        : dKind === 'market_concession'
+        ? `مطلب: تنازل سوقي + $${ultimatum.demandCash.toLocaleString('en-US')}`
+        : dKind === 'election_pledge'
+        ? 'مطلب: تعهد سياسي في المجلس ($0)'
+        : `إتاوة نقدية: $${ultimatum.demandCash.toLocaleString('en-US')}`;
+    const demandBadgeEn =
+      dKind === 'vassal_release'
+        ? `Demand: Release Vassal (${ultimatum.demandVassalNameEn || 'Vassal'})`
+        : dKind === 'market_concession'
+        ? `Demand: Turf Concession + $${ultimatum.demandCash.toLocaleString('en-US')}`
+        : dKind === 'election_pledge'
+        ? 'Demand: Commission Political Pledge ($0)'
+        : `Cash Tribute: $${ultimatum.demandCash.toLocaleString('en-US')}`;
 
     return (
       <ModalShell
@@ -426,26 +444,37 @@ export const MafiaAmbushModal: React.FC<Props> = ({
         variant="dialog"
         size="md"
         tone="gold"
-        eyebrow={isAr ? 'إنذار حرب عاجل // CARTEL ULTIMATUM' : 'WAR ALERT // CARTEL ULTIMATUM'}
+        eyebrow={isAr ? 'إنذار حرب عاجل // SMART CARTEL ULTIMATUM' : 'WAR ALERT // SMART CARTEL ULTIMATUM'}
         title={
           isAr
-            ? `إنذار ابتزاز من الدون ${ultimatum.fromNameAr}!`
+            ? `إنذار من الدون ${ultimatum.fromNameAr}!`
             : `WAR ULTIMATUM FROM ${ultimatum.fromNameEn}!`
         }
         subtitle={isAr ? ultimatum.reasonAr : ultimatum.reasonEn}
         icon={<ShieldAlert className="w-6 h-6 animate-pulse text-amber-300" />}
       >
-        <div data-mafia-ultimatum-modal="true" className="space-y-3">
-          <div className="bg-zinc-900/85 border border-amber-500/35 rounded-lg px-3 py-2 flex flex-wrap justify-between gap-2 text-[11px] font-mono text-zinc-200">
-            <span>
-              {isAr ? 'المبلغ المطلوب:' : 'Demanded Tribute:'}{' '}
-              <strong className="text-amber-300">
-                ${ultimatum.demandCash.toLocaleString('en-US')}
-              </strong>
-            </span>
-            <span>
-              {isAr ? `المهلة: ${daysLeft} يوم` : `Deadline: ${daysLeft}d left`}
-            </span>
+        <div data-mafia-ultimatum-modal="true" data-ultimatum-kind={dKind} className="space-y-3">
+          <div className="bg-zinc-900/85 border border-amber-500/35 rounded-lg px-3 py-2 space-y-1 text-[11px] font-mono text-zinc-200">
+            <div className="flex flex-wrap justify-between gap-2">
+              <strong className="text-amber-300">{isAr ? demandBadgeAr : demandBadgeEn}</strong>
+              <span className="text-zinc-400">
+                {isAr ? `المهلة: ${daysLeft} يوم` : `Deadline: ${daysLeft}d left`}
+              </span>
+            </div>
+            {ultPrev && (
+              <div className="flex flex-wrap justify-between gap-2 text-[10px] text-zinc-400 border-t border-zinc-800 pt-1">
+                <span>
+                  {isAr
+                    ? `ميزان القوة: ${ultPrev.playerFp} FP مقابل ${ultPrev.donFp} FP`
+                    : `Power Balance: ${ultPrev.playerFp} FP vs ${ultPrev.donFp} FP`}
+                </span>
+                {ultPrev.allyCount > 0 && (
+                  <span className="text-sky-300 font-bold">
+                    {isAr ? `حلفاء دم: ${ultPrev.allyCount}` : `Blood Allies: ${ultPrev.allyCount}`}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -454,21 +483,75 @@ export const MafiaAmbushModal: React.FC<Props> = ({
               data-ultimatum-choice="pay"
               disabled={!canAffordUlt}
               onClick={() => onRespondUltimatum('pay')}
-              className="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-zinc-950 font-black text-xs cursor-pointer transition"
+              className="px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-zinc-950 font-black text-xs cursor-pointer transition text-start"
             >
-              {isAr
-                ? `ادفع الإتاوة ($${ultimatum.demandCash.toLocaleString('en-US')}) — سلام`
-                : `Pay Tribute ($${ultimatum.demandCash.toLocaleString('en-US')}) — Peace`}
+              <div>
+                {dKind === 'cash_tribute'
+                  ? isAr
+                    ? `قبول ودفع ($${ultimatum.demandCash.toLocaleString('en-US')})`
+                    : `Accept & Pay ($${ultimatum.demandCash.toLocaleString('en-US')})`
+                  : isAr
+                  ? 'قبول المطلب وتسوية'
+                  : 'Accept Demand & Settle'}
+              </div>
+              <div className="text-[10px] opacity-80 font-mono font-bold">
+                {isAr ? 'ضمان عدم اعتداء 12 يومًا (+12 علاقة)' : 'Guaranteed 12d NAP (+12 relation)'}
+              </div>
             </button>
+
+            {ultPrev && (
+              <button
+                type="button"
+                data-ultimatum-choice="counter_offer"
+                disabled={!ultPrev.canAffordCounter}
+                onClick={() => onRespondUltimatum('counter_offer')}
+                className="px-3 py-2.5 rounded-xl bg-sky-600/25 hover:bg-sky-600/40 disabled:opacity-35 text-sky-100 border border-sky-400/50 font-bold text-xs cursor-pointer transition text-start"
+              >
+                <div>
+                  {ultPrev.counterAttempted
+                    ? isAr
+                      ? 'تم رفض العرض المضاد'
+                      : 'Counter-Offer Rejected'
+                    : isAr
+                    ? `عرض مضاد ($${ultPrev.counterOfferCash.toLocaleString('en-US')})`
+                    : `Counter-Offer ($${ultPrev.counterOfferCash.toLocaleString('en-US')})`}
+                </div>
+                <div className="text-[10px] text-sky-300 font-mono">
+                  {isAr
+                    ? `فرصة قبول الـ AI: ${ultPrev.counterAcceptChancePct}% • 10ي سلام`
+                    : `AI Accept Odds: ${ultPrev.counterAcceptChancePct}% • 10d NAP`}
+                </div>
+              </button>
+            )}
+
+            {ultPrev && (
+              <button
+                type="button"
+                data-ultimatum-choice="call_bluff"
+                onClick={() => onRespondUltimatum('call_bluff')}
+                className="px-3 py-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-100 border border-emerald-400/55 font-bold text-xs cursor-pointer transition text-start"
+              >
+                <div>
+                  {isAr ? 'كشف الخدعة / ترهيب' : 'Call Bluff / Intimidate'}
+                </div>
+                <div className="text-[10px] text-emerald-300 font-mono">
+                  {isAr
+                    ? `احتمال تراجع العدو: ${ultPrev.bluffBackdownChancePct}% (+35 RP بلا حرب)`
+                    : `AI Backdown Odds: ${ultPrev.bluffBackdownChancePct}% (+35 RP, No War)`}
+                </div>
+              </button>
+            )}
+
             <button
               type="button"
               data-ultimatum-choice="defy"
               onClick={() => onRespondUltimatum('defy')}
-              className="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer transition"
+              className="px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer transition text-start"
             >
-              {isAr
-                ? 'تحدّاه وأعلن الحرب (+ثأر شريف)'
-                : 'Defy & Declare Open War (+Casus Belli)'}
+              <div>{isAr ? 'تحدّي وإعلان الحرب' : 'Defy & Declare Open War'}</div>
+              <div className="text-[10px] text-rose-100/85 font-mono font-normal">
+                {isAr ? 'حرب مفتوحة فورية + حق ثأر شريف' : 'Instant open war + Casus Belli'}
+              </div>
             </button>
           </div>
 

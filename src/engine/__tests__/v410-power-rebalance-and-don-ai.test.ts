@@ -256,6 +256,6 @@ describe('v4.1.0 — Grand Mafia/Law Power Rebalance & Strategic Don Utility AI'
     expect(turnA).toEqual(turnB);
     expect(Number.isFinite(turnA.wpDelta)).toBe(true);
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.3.2');
+    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.0');
   });
 });
