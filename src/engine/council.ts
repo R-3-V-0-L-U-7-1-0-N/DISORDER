@@ -22,7 +22,9 @@ export {
 } from './councilRivals';
 
 export {
+  INCITE_COUP_CONFIG,
   getEffectiveGodfatherDecreeCost,
+  inciteCommissionCoup,
   issueExpandedCouncilDecree,
   issueGodfatherDecree,
 } from './councilActions';

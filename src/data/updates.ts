@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.7.0',
+    version: 'v4.8.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم التكافؤ الشامل (Grand Symmetry Seal): تكافؤ السياسة والمجلس والاقتصاد والصناعة والقانون للـ AI',
+    titleEn: 'Grand Symmetry Seal: Full Political, Economic, Industrial & Law Enforcement Parity',
+    summaryAr:
+      'إغلاق جميع اختلالات التكافؤ المتبقية في اللعبة بين اللاعب والدونز الـ AI: مراسيم العرّاب الـ AI أصبحت تُخصم فعليًا من خزينته وتُفقد المجلس الشرعية مع تفعيل الانقلاب الطارئ (Commission Coup) وإمكانية التحريض على انقلاب ضد العرّاب الـ AI ($15K)، وإضافة التسريب الأمني المتبادل ($5K) والحلف الحربي المشترك ($15K)، وإلزام الدونز الـ AI بدفع رأس مال حقيقي عند بناء وترقية المصانع والتسليح والحاميات وتكاليف السفر وكسر الاحتكار ($3.5K)، مع نظام حرارة ومطلوبية ومداهمات شرطة وFBI حقيقية ضد مصانع وخزائن الدونز الـ AI.',
+    summaryEn:
+      'Closes all remaining Player-vs-AI asymmetries across Politics, Economy, Industry, and Law Enforcement: AI Godfather decrees now spend real cash and legitimacy with full Commission Coup vulnerability + player Incite Coup ($15K), adds Symmetric Anonymous Police Leaks ($5K) and Joint War Pacts ($15K), enforces real CapEx/upgrade/arms/garrison/travel/counter-dumping costs on AI Dons, and gives every AI Don live Police Heat & Wanted Points subject to genuine Federal Raids & site seals.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'تكافؤ السياسة ومجلس العرّاب (councilRivals.ts + councilActions.ts): العرّاب الـ AI يدفع التكلفة الكاملة والشرعية لمراسيمه ويواجه الانقلاب الطارئ عند انهيار الشرعية (≤30%) مع زر «تحريض على انقلاب ($15K)» للاعب، بالإضافة إلى «تسريب أمني متبادل ($5K)» و«حلف حربي مشترك ($15K)» مع الدونز الودودين.',
+        en: 'Political & Council Symmetry: AI Godfathers pay real decree costs & legitimacy penalties, face Commission Coups at ≤30% legitimacy + player Incite Coup ($15K), alongside Symmetric Police Leaks ($5K) & Joint War Pacts ($15K) with friendly Dons.',
+      },
+      {
+        kind: 'feature',
+        ar: 'تكافؤ القانون والمداهمات ضد الدونز (syndicates.ts + CouncilTab): كل دون يمتلك حرارة ومطلوبية حقيقية (Heat / WP) ترتفع من مصانعه وحروبه والتسريبات وتعرضه لمداهمات فيدرالية حقيقية تصادر 18% من كاشه وتشمّع مصنعه 4 أيام وتظهر في بطاقته عند كشف الاستخبارات.',
+        en: 'Symmetric Law Enforcement on AI Dons: Every Don tracks live Police Heat & Wanted Points, suffering real Federal Raids that seize 18% cash & seal facilities for 4 days—visible on their card once Intel Lv.2+ is active.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'اقتصاد وصناعة حقيقية للـ AI (syndicates.ts + monopoly.ts + councilRivals.ts): الدونز يدفعون رأس مال فعلي لبناء وترقية المصانع وتقوية التسليح والحاميات ورسوم السفر بين المدن ودعم كسر الاحتكار ($3,500) بدل الحصول عليها مجانًا من العدم.',
+        en: 'Real AI Industrial & Market Economics: AI Dons pay genuine CapEx for facility builds/upgrades, arms/garrison upkeep, inter-city travel fares, and a $3,500 subsidy on monopoly counter-dumping.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تحديث الموسوعة (Codex) والأكاديمية (Command Academy): إضافة قسم شامل في الفصل 12 وإجابات الفصل 16 وتحديث منهج الفصل الخامس (Sovereign 2.0) لتغطية ضباب الحرب، مصمّم الإنذار والعمليات، معاهدات السلام، والتكافؤ الشامل بالكامل.',
+        en: 'Codex & Academy Sync: Added a full Section 5 in Codex Ch. 12, updated Ch. 16 FAQs, and refreshed Command Academy Ch. 5 (Sovereign 2.0) to teach Fog of War, Custom Ultimatums, Strike Planning, Sit-Down Treaties & Grand Symmetry.',
+      },
+    ],
+  },
+  {
+    version: 'v4.7.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'عمق الحرب ونظام القرارات الاستراتيجية (War Depth 2.0 + ضباب الحرب المنطقي + مفاوضات السلام)',
     titleEn: 'War Depth 2.0: Strategic Decision Builders, Relation-Driven Fog of War & Sit-Down Treaties',
     summaryAr:

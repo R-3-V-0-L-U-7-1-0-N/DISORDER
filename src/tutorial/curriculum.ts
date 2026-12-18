@@ -704,23 +704,23 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     badgeEn: 'LEVEL 5 • SOVEREIGN 2.0',
     titleAr: 'الاحتكار، حروب الكارتيلات، ومجلس العرّاب 2.0',
     titleEn: 'DISORDER Mastery: Monopoly, Cartel War & Council 2.0',
-    subtitleAr: 'التمويه الجمركي، قفل البدائل، العصابات الصاعدة، غارات Loot & Burn ومراسيم العرّاب العليا',
-    subtitleEn: 'Cargo Masking, Monopoly & Category Lock, Rising Crews, Loot & Burn Raids, and Council 2.0 Decrees',
+    subtitleAr: 'الاحتكار، ضباب الحرب، مصمّم العمليات والإنذارات، معاهدات السلام، والتكافؤ الشامل',
+    subtitleEn: 'Monopolies, Fog of War, Strike & Ultimatum Builders, Sit-Down Treaties & Grand Symmetry',
     briefingAr:
-      'في هذا التدريب المتقدم على أنظمة DISORDER المتقدمة: تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا سياسات المدن والاحتكار، التصويت على العصابات الصاعدة، شن غارة مسلحة، وإصدار مراسيم السوق والحرب.',
+      'في هذا التدريب المتقدم على أنظمة DISORDER الشاملة (v4.8): تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا أوامر المخزن الذكية، الرعاية وحروب الوكالة، ضباب الحرب ومصمّم العمليات والإنذارات وغرفة الحرب الحية، ومراسيم العرّاب والانقلابات المتكافئة.',
     briefingEn:
-      'Welcome to DISORDER Advanced Mastery! You enter as a seated Godfather in Cartel War mode. You will hands-on test Per-City Policies, Commission admission votes, kinetic facility raids, and Council 2.0 Decrees.',
+      'Welcome to DISORDER Grand Mastery (v4.8)! You enter as a seated Godfather in Cartel War mode to hands-on master Stash Smart Orders, Symmetric Vassal Patronage & Proxy Strikes, Fog of War, Custom Ultimatums, the Tactical Strike Planner, War Theater 2.0 & Sit-Down Treaties, and Council 2.0 governance.',
     masteryTakeawaysAr: [
-      'فهم نمطي اللعب (Tycoon بأهداف فوز اختيارية vs Cartel War الناجي الأخير) ومركز التنبيهات',
-      'التآزر الصناعي (Pharma & Cannabis) والتكرار المرن والتمويه الجمركي الصريح',
-      'بناء الاحتكار المحلي (75%+) وقفل البدائل عبر سياسات التسعير لكل مدينة',
-      'إدارة العصابات الصاعدة، غارات Smash & Grab / Loot & Burn، ومراسيم العرّاب 2.0 وشرعية المجلس',
+      'إتقان أنماط اللعب (Tycoon وCartel War ووضع المشاهد AI vs AI) وأوامر المخزن الذكية',
+      'ضباب الحرب المنطقي (الاستطلاع ومخبر الكارتيل) ومصمّم الإنذار الحربي ومصمّم العمليات (بما فيها Inside Job وFalse Flag)',
+      'غرفة الحرب الحية (War Theater 2.0)، عقائد الحرب، الإرهاق الحربي، وطاولة مفاوضات السلام (Sit-Down)',
+      'التكافؤ الشامل: رعاية العصابات، التحريض على الانشقاق، الضربات بالوكالة، الانقلاب ضد العرّاب الـ AI، ومداهمات القانون للدونز',
     ],
     masteryTakeawaysEn: [
-      'Master both Game Modes (Tycoon + optional Victory Goals vs Cartel War) & Operational Alerts',
-      'Leverage Industrial Synergies (Pharma & Cannabis), Duplicate Scaling & Cargo Masking',
-      'Capture 75%+ Local Monopolies & Category Locks using per-city Cartel Policies',
-      'Vote on Rising Crews, launch Loot & Burn raids, and govern with Council 2.0 Decrees & Legitimacy',
+      'Master all modes (Tycoon, Cartel War & AI-vs-AI Spectator) and Market-Driven Stash Smart Orders',
+      'Command Relation-Driven Fog of War (Recon & Cartel Moles), Custom Ultimatums & the Tactical Strike Planner (Inside Job & False Flag)',
+      'Read War Theater 2.0 Momentum, War Stances, Exhaustion & negotiate custom Sit-Down Peace Treaties',
+      'Leverage Grand Symmetry: Vassal Poaching, 0-Heat Proxy Strikes, AI Godfather Coups, Police Leaks & Joint War Pacts',
     ],
     accentColor: 'rose',
     createPreset: createSovereignV2Preset,
@@ -809,9 +809,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '5. العصابات الصاعدة وتصويت الأغلبية الصارمة (>50%)',
         titleEn: '5. Rising Street Crews & Strict Majority (>50%) Vote',
         bodyAr:
-          'لا تترقى أي عصابة صاعدة إلى Don تلقائيًا؛ بل بعد استيفاء 4 شروط ثم تصويت أغلبية صارمة في المجلس (مع حصانة 14 يومًا للمقبول). افتح تبويب «العصابات الصاعدة» وصوّت على الطلب المعلّق أو ارعَ عصابة!',
+          'لا تترقى أي عصابة صاعدة تلقائيًا؛ بل بعد 4 شروط وتصويت أغلبية صارمة (>50%). كما يخضع الدونز الـ AI لنفس تكلفة الرعاية ($35K) وسقف تابعيْن، وتستطيع تحريض تابعيهم على الانشقاق (Poach $20K) أو أمر تابعك بضربة بالوكالة (0% حرارة عليك). افتح «العصابات الصاعدة» وصوّت الآن أو ارعَ عصابة!',
         bodyEn:
-          'No Rising Crew auto-promotes—they must meet 4 Don requirements and win a >50% Commission vote (earning 14d Blood Law grace). Open "Rising Crews" and vote on the pending petition or sponsor a crew!',
+          'Rising Crews must meet 4 Don requirements and win a >50% vote. Under Grand Symmetry, AI Dons pay the same $35K fee & 2-vassal cap—and you can Poach their vassals ($20K) or order your own vassals to execute 0-Heat Proxy Strikes ($10K). Open "Rising Crews" and vote or sponsor a crew now!',
         actionPromptAr: 'صوّت بالموافقة أو الرفض على طلب الانضمام للمجلس (أو ارعَ عصابة صاعدة).',
         actionPromptEn: 'Approve or Reject the pending Commission petition (or Sponsor a crew).',
         isCompleted: (state, baseline) => {
@@ -828,16 +828,18 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         mode: 'action',
         target: 'council-rivals',
         requiredTab: 'council',
-        titleAr: '6. حروب الكارتيلات: الغارات والضربة القاضية للمقر',
-        titleEn: '6. Cartel War Raids & Final Stronghold Strike',
+        titleAr: '6. عمق الحرب: الاستطلاع، مصمّم العمليات، والغارات الحية',
+        titleEn: '6. War Depth: Fog of War, Strike Planner & Live Cartel Raids',
         bodyAr:
-          'في نمط حروب الكارتيلات يمكنك نهب مخزون مصنع منافس (Smash & Grab) أو حرقه لتدمير العرض العالمي (Loot & Burn بميزة +35% لـ RPG-7) — وعند تصفية كل مصانع الدون يظهر زر «الضربة القاضية للمقر» مع معاينة حية لنسبة النجاح (Win Odds %) وقوتك النارية مقابل حراسة المقر. نفّذ غارة على منشأة «فيتو كاستيلّانو» الآن!',
+          'في حروب الكارتيلات المتطورة (War Depth 2.0)، تحجب العلاقات المتدهورة قوة الدون خلف «ضباب حرب» تكشفه بالاستطلاع ($6K) أو زرع مخبر ($18K • −18% دفاع). يمكنك صياغة «إنذار حربي مخصّص» بمطالبك، أو فتح «تخطيط عملية...» لاختيار أسلوب التنفيذ (جراحي / صدمة / اختراق بالرشوة / علم زائف False Flag)، أو شن غارة Smash & Grab / Loot & Burn مباشرةً ومتابعة الزخم ومفاوضات السلام في War Theater 2.0! نفّذ غارة أو عملية مخطّطة أو إنذارًا ضد «فيتو كاستيلّانو» الآن.',
         bodyEn:
-          'In Cartel War mode you can loot stored goods (Smash & Grab) or loot and burn rival facilities (Loot & Burn with +35% RPG-7 bonus) — and once a Don has 0 active sites, Final Stronghold Hit unlocks with a live Win Odds % & Guard FP preview. Launch a raid on Vito Castellano’s local facility now!',
-        actionPromptAr: 'نفّذ عملية Smash & Grab أو Loot & Burn ضد منشأة منافس في مدينتك.',
-        actionPromptEn: 'Execute a Smash & Grab or Loot & Burn raid on a local rival site.',
+          'In War Depth 2.0, hostile Dons hide behind Relation-Driven Fog of War—lift it via Recon ($6K) or a Cartel Mole ($18K, −18% defense). Compose Custom Ultimatums, open "Plan Strike..." (Surgical / Shock & Awe / Inside Job / False Flag), or run a direct Smash & Grab / Loot & Burn raid and manage stances & Sit-Down Treaties in War Theater 2.0! Launch a raid, planned strike, or custom ultimatum on Vito Castellano now.',
+        actionPromptAr: 'نفّذ غارة (Smash / Burn)، أو «تخطيط عملية...»، أو «صياغة إنذار حربي...» ضد منافس.',
+        actionPromptEn: 'Launch a raid (Smash/Burn), Planned Strike, or Custom Ultimatum against a rival Don.',
         isCompleted: (state, baseline) =>
-          (state.warfare?.raidCooldownUntil ?? 1) > (baseline.warfare?.raidCooldownUntil ?? 1),
+          (state.warfare?.raidCooldownUntil ?? 1) > (baseline.warfare?.raidCooldownUntil ?? 1) ||
+          (state.warfare?.ultimatumCooldownUntil ?? 1) > (baseline.warfare?.ultimatumCooldownUntil ?? 1) ||
+          (state.warfare?.proxyStrikeCooldownUntil ?? 1) > (baseline.warfare?.proxyStrikeCooldownUntil ?? 1),
       },
       {
         id: 'sov-7-council-v2',
@@ -848,9 +850,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '7. مراسيم العرّاب العليا وشرعية المجلس (Council 2.0)',
         titleEn: '7. Godfather Council 2.0 Decrees & Legitimacy',
         bodyAr:
-          'كعرّاب حالي، يمكنك تشغيل مرسومين استراتيجيين معًا (حظر سوق، تثبيت سعر فئة، توجيه السلائف، ممر جمركي، هدنة Pax Mafiosa، أو عقوبة مجلس) — لكن احذر انهيار الشرعية إلى 20% وإلا انقلب عليك المجلس! أصدر أي مرسوم Council 2.0 الآن.',
+          'كعرّاب حالي، شغّل حتى مرسومين استراتيجيين معًا (حظر سوق، تثبيت سعر، توجيه سلائف، ممر جمركي، Pax Mafiosa، أو عقوبة مجلس) مع الحفاظ على الشرعية فوق 20% لتجنّب الانقلاب — ونفس القاعدة تنطبق على العرّاب الـ AI حيث يمكنك التحريض على عزله بـ «تحريض على انقلاب ($15K)» أو عقد «حلف حربي مشترك ($15K)»! أصدر أي مرسوم Council 2.0 الآن.',
         bodyEn:
-          'As Godfather, run up to 2 concurrent strategic decrees (Embargo, Price Floor, Precursor Quota, Customs Corridor, Pax Mafiosa, or Commission Sanction) — while protecting Legitimacy from a snap Coup! Enact any Council 2.0 Decree now.',
+          'As Godfather, run up to 2 concurrent strategic decrees (Embargo, Price Floor, Precursor Quota, Customs Corridor, Pax Mafiosa, or Sanction) while keeping Legitimacy above 20%—and symmetrically, AI Godfathers pay real decree costs and can be ousted via "Incite Coup ($15K)"! Enact any Council 2.0 Decree now.',
         actionPromptAr: 'أصدر أي مرسوم من قسم «مراسيم السوق والسياسة العليا (Council 2.0)».',
         actionPromptEn: 'Issue any strategic decree in the Council 2.0 panel.',
         isCompleted: (state, baseline) =>
@@ -864,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت كل منظومة DISORDER المتقدمة من التجارة والاحتكار إلى حروب الكارتيلات وإدارة مجلس العرّاب! أغلق التوتوريال الآن للعودة لحفظك الحقيقي واختيار نمطك وهدف الفوز الخاص بك.',
+          'أتقنت كل منظومة DISORDER المتكافئة (v4.8): من التجارة والاحتكار إلى ضباب الحرب ومصمّم العمليات ومعاهدات السلام ومجلس العرّاب وتكافؤ القوانين مع الدونز الـ AI! أغلق التوتوريال الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the entire DISORDER simulation—from monopolies and industrial synergies to cartel warfare and Council 2.0 governance! Exit Tutorial Mode to return straight to your real save.',
+          'You have mastered the entire symmetric DISORDER simulation (v4.8)—from monopolies and synergies to Fog of War, Tactical Strike Planning, Sit-Down Peace Treaties, and Grand Symmetry politics! Exit Academy to return straight to your real save.',
       },
     ],
   },

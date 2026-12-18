@@ -1763,3 +1763,233 @@ export function processWarDepthDailyTick(
 
   return next;
 }
+
+// ============================================================================
+// 5. SYMMETRIC SHADOW WARFARE (Anonymous Police Leak) & JOINT WAR PACTS
+// ============================================================================
+
+export const SYMMETRIC_POLITICS_CONFIG = {
+  policeLeakCost: 5_000,
+  policeLeakHeatAdd: 25,
+  policeLeakWpAdd: 120,
+  policeLeakDisruptDays: 2,
+  policeLeakInfamyPenalty: -110,
+  policeLeakCooldownDays: 5,
+  jointWarPactCost: 15_000,
+  jointWarPactMinRelation: 25,
+  jointWarPactRelGain: 10,
+} as const;
+
+/**
+ * v4.8.0 Symmetric Shadow Warfare: Any player (without needing the Godfather Chair) can anonymously
+ * leak a rival Don's operations to Police/FBI ($5,000), spiking their real Heat (+25%) & Wanted (+120 WP)
+ * while paying the exact symmetric cost (-110 Standing & granting victim Don Casus Belli!).
+ */
+export function executeAnonymousPoliceLeak(
+  state: GameState,
+  targetRivalId: string,
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const wf = normalizeWarfareState(state.warfare);
+  if (state.day < safeNonNegInt(wf.proxyStrikeCooldownUntil, 1)) return state;
+
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[targetRivalId];
+  if (!don) return state;
+
+  const paid = spendWarFunds(state, SYMMETRIC_POLITICS_CONFIG.policeLeakCost);
+  if (!paid) return state;
+
+  const nextDonHeat = Math.min(100, safeNonNeg(don.heat) + SYMMETRIC_POLITICS_CONFIG.policeLeakHeatAdd);
+  const nextDonWp = Math.min(2500, safeNonNeg(don.wantedPoints) + SYMMETRIC_POLITICS_CONFIG.policeLeakWpAdd);
+  const nextDisrupt = Math.max(
+    safeNonNegInt(don.disruptedDaysLeft),
+    SYMMETRIC_POLITICS_CONFIG.policeLeakDisruptDays
+  );
+  const nextRel = Math.max(-100, don.relation - 35);
+
+  const victimCb: CasusBelliRecord = {
+    id: `cb-pleak-${don.id}-${actorId}-${state.day}`,
+    victimId: don.id,
+    againstId: actorId,
+    reasonAr: 'تسريب أمني غادر منك للسلطات',
+    reasonEn: 'Anonymous police leak traced back to you',
+    createdDay: state.day,
+    expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+    consumed: false,
+  };
+
+  let next: GameState = {
+    ...state,
+    dirtyCash: paid.dirtyCash,
+    cleanCash: paid.cleanCash,
+    bank: { ...state.bank, checking: paid.checking },
+    rivals: state.rivals.map((rv) =>
+      rv.id === don.id
+        ? {
+            ...rv,
+            relation: nextRel,
+            disruptedDaysLeft: nextDisrupt,
+            lastActionAr: 'تعرّض لتسريب أمني مجهول وعمليات تمشيط شرطية!',
+            lastActionEn: 'Hit by an anonymous police leak & enforcement sweep!',
+          }
+        : rv
+    ),
+    syndicateWorld: {
+      ...world,
+      dons: {
+        ...world.dons,
+        [don.id]: {
+          ...don,
+          heat: nextDonHeat,
+          wantedPoints: nextDonWp,
+          relation: nextRel,
+          disruptedDaysLeft: nextDisrupt,
+          lastActionAr: 'تعرّض لتسريب أمني مجهول وعمليات تمشيط شرطية!',
+          lastActionEn: 'Hit by an anonymous police leak & enforcement sweep!',
+        },
+      },
+    },
+    warfare: {
+      ...wf,
+      grievances: [...wf.grievances, victimCb].slice(-WARFARE_CONSTANTS.grievancesCap),
+      proxyStrikeCooldownUntil: state.day + SYMMETRIC_POLITICS_CONFIG.policeLeakCooldownDays,
+    },
+  };
+
+  next = shiftUnderworldRep(
+    next,
+    SYMMETRIC_POLITICS_CONFIG.policeLeakInfamyPenalty,
+    `تسريب أمني للشرطة ضد الدون ${don.nameAr}`,
+    `Leaked Don ${don.nameEn}'s operations to Police/FBI`
+  );
+  next = appendWarLog(
+    next,
+    'warn',
+    `حرب ظل متبادلة! سرّبت ملف ${don.nameAr} للشرطة (+25% حرارة و+120 WP للدون • -110 سمعة عليك ومنحه مبرر ثأر)!`,
+    `SHADOW LEAK EXECUTED! Exposed ${don.nameEn} to Police/FBI (+25% Don Heat & +120 WP • -110 Standing & granted them Casus Belli)!`
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'war_anonymous_leak',
+    cityId: don.cityId,
+    cashDelta: -SYMMETRIC_POLITICS_CONFIG.policeLeakCost,
+    titleAr: `تسريب أمني ضد ${don.nameAr}`,
+    titleEn: `Anonymous Police Leak vs ${don.nameEn}`,
+    detailAr: `+25% حرارة للدون • -110 سمعة`,
+    detailEn: `+25% Don Heat • -110 Standing`,
+    severity: 'warn',
+  });
+}
+
+/**
+ * v4.8.0 Symmetric Coalition Warfare:
+ * Bring a friendly Don (relation >= +25) into a Joint War Pact ($15,000) to declare open war
+ * against a hostile target Don — creating a live AI-vs-AI war front in War Theater 2.0!
+ */
+export function proposeJointWarPact(
+  state: GameState,
+  allyDonId: string,
+  targetDonId: string,
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  if (!getModeConfig(state.gameMode).allowKineticWarfare) return state;
+  if (allyDonId === targetDonId) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const ally = world.dons[allyDonId];
+  const target = world.dons[targetDonId];
+  if (!ally || !target) return state;
+  if (ally.relation < SYMMETRIC_POLITICS_CONFIG.jointWarPactMinRelation) return state;
+  if (isAtWar(wf, actorId, allyDonId, state.day)) return state;
+  if (isAtWar(wf, allyDonId, targetDonId, state.day)) return state;
+  if (isCommissionGraceActive(target, state.day)) return state;
+
+  const paid = spendWarFunds(state, SYMMETRIC_POLITICS_CONFIG.jointWarPactCost);
+  if (!paid) return state;
+
+  const pactWar: CartelWar = {
+    id: `war-pact-${allyDonId}-${targetDonId}-${state.day}`,
+    actorA: allyDonId,
+    actorB: targetDonId,
+    startedDay: state.day,
+    expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+    aggressorId: allyDonId,
+    casualtiesA: 0,
+    casualtiesB: 0,
+    battlesWonA: 0,
+    battlesWonB: 0,
+    sitesBurnedA: 0,
+    sitesBurnedB: 0,
+    cashLootedA: 0,
+    cashLootedB: 0,
+    warScoreA: 0,
+    stanceA: 'total_war',
+    stanceB: 'guerrilla',
+    exhaustionA: 0,
+    exhaustionB: 0,
+    recentEvents: [],
+    lastStrikeDay: state.day,
+  };
+
+  const nextAllyRel = Math.min(100, ally.relation + SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain);
+  const nextAllyCash = safeNonNeg(ally.cash) + Math.round(SYMMETRIC_POLITICS_CONFIG.jointWarPactCost * 0.6);
+  const nextAllyNw = safeNonNeg(ally.netWorth) + Math.round(SYMMETRIC_POLITICS_CONFIG.jointWarPactCost * 0.6);
+
+  let next: GameState = {
+    ...state,
+    dirtyCash: paid.dirtyCash,
+    cleanCash: paid.cleanCash,
+    bank: { ...state.bank, checking: paid.checking },
+    rivals: state.rivals.map((rv) =>
+      rv.id === allyDonId
+        ? {
+            ...rv,
+            relation: nextAllyRel,
+            netWorth: nextAllyNw,
+            lastActionAr: `انضم إلى حلفك الحربي وأعلن الحرب على ${target.nameAr}!`,
+            lastActionEn: `Joined your Joint War Pact and declared war on ${target.nameEn}!`,
+          }
+        : rv
+    ),
+    syndicateWorld: {
+      ...world,
+      dons: {
+        ...world.dons,
+        [allyDonId]: {
+          ...ally,
+          relation: nextAllyRel,
+          cash: nextAllyCash,
+          netWorth: nextAllyNw,
+          lastActionAr: `انضم إلى حلفك الحربي وأعلن الحرب على ${target.nameAr}!`,
+          lastActionEn: `Joined your Joint War Pact and declared war on ${target.nameEn}!`,
+        },
+      },
+    },
+    warfare: {
+      ...wf,
+      activeWars: [...wf.activeWars, pactWar],
+    },
+  };
+
+  next = appendWarLog(
+    next,
+    'success',
+    `حلف حربي مشترك! انضم الدون ${ally.nameAr} إلى جبهتك وأعلن حربًا مفتوحة ضد ${target.nameAr} لمدة ${WARFARE_CONFIG.warDurationDays} يومًا!`,
+    `JOINT WAR PACT! Allied Don ${ally.nameEn} entered the war and declared a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud against ${target.nameEn}!`
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'war_joint_pact',
+    cityId: ally.homeCityId,
+    cashDelta: -SYMMETRIC_POLITICS_CONFIG.jointWarPactCost,
+    titleAr: `حلف حربي مشترك مع ${ally.nameAr}`,
+    titleEn: `Joint War Pact with ${ally.nameEn}`,
+    detailAr: `فتح جبهة ضد ${target.nameAr} • +${SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain} علاقة`,
+    detailEn: `Opened war front vs ${target.nameEn} • +${SYMMETRIC_POLITICS_CONFIG.jointWarPactRelGain} relation`,
+    severity: 'positive',
+  });
+}

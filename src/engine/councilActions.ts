@@ -720,3 +720,79 @@ export function issueExpandedCouncilDecree(
       return state;
   }
 }
+
+export const INCITE_COUP_CONFIG = {
+  cost: 15_000,
+  legitimacyDrop: 18,
+  maxLegitimacyToIncite: 65,
+  minFriendlySupport: 2,
+} as const;
+
+/**
+ * v4.8.0 Symmetric Council Politics:
+ * Player can organize a Commission Coup against an AI Godfather ($15,000) when AI legitimacy <= 65%
+ * or the player holds >= 2 lobbied/friendly Dons — slashes legitimacy by -18 and immediately forces
+ * an Emergency Snap Election if legitimacy drops to <= 30%!
+ */
+export function inciteCommissionCoup(
+  state: GameState,
+  myActorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state)) return state;
+  if (state.council.godfatherId === myActorId || state.council.electionPending) return state;
+
+  const curLegit = getCouncilLegitimacy(state.council);
+  const friendlyCount = state.rivals.filter(
+    (r) => r.id !== state.council.godfatherId && (r.bribedForElection || r.relation >= 25)
+  ).length;
+  if (
+    curLegit > INCITE_COUP_CONFIG.maxLegitimacyToIncite &&
+    friendlyCount < INCITE_COUP_CONFIG.minFriendlySupport
+  ) {
+    return state;
+  }
+
+  const paid = spendCouncilCash(state, INCITE_COUP_CONFIG.cost, true);
+  if (!paid) return state;
+
+  const nextLegit = clampLegitimacy(curLegit - INCITE_COUP_CONFIG.legitimacyDrop);
+  const snapTriggered = nextLegit <= COUNCIL_V2_CONFIG.coupLegitimacyThreshold;
+
+  const nextRivals = paid.rivals.map((r) =>
+    r.id === state.council.godfatherId
+      ? { ...r, relation: Math.max(-100, r.relation - 35) }
+      : r
+  );
+
+  const nextCouncil = {
+    ...paid.council,
+    legitimacy: snapTriggered ? COUNCIL_CONSTANTS.coupResetLegitimacy : nextLegit,
+    ...(snapTriggered ? { electionPending: true, electionDeadlineTs: null } : {}),
+  };
+
+  const next = appendCouncilLog(
+    { ...paid, rivals: nextRivals, council: nextCouncil },
+    snapTriggered ? 'success' : 'info',
+    snapTriggered
+      ? `انقلاب ناجح ضد العرّاب ${state.council.godfatherNameAr}! سقطت شرعيته إلى ${nextLegit}% وفُرضت انتخابات طارئة فورية!`
+      : `تحريض سياسي ناجح ضد العرّاب ${state.council.godfatherNameAr}! هبطت شرعيته إلى ${nextLegit}% (العزل عند ≤${COUNCIL_V2_CONFIG.coupLegitimacyThreshold}%).`,
+    snapTriggered
+      ? `COMMISSION COUP TRIGGERED! Godfather ${state.council.godfatherNameEn}'s legitimacy fell to ${nextLegit}% — Emergency Snap Election called!`
+      : `Undermined Godfather ${state.council.godfatherNameEn}'s legitimacy to ${nextLegit}% (Snap Election triggers at ≤${COUNCIL_V2_CONFIG.coupLegitimacyThreshold}%).`
+  );
+  return recordLedger(
+    next,
+    {
+      category: 'empire',
+      kind: 'council_incite_coup',
+      cityId: state.cityId,
+      cashDelta: -INCITE_COUP_CONFIG.cost,
+      titleAr: `تحريض على انقلاب المجلس ضد ${state.council.godfatherNameAr}`,
+      titleEn: `Incited Commission Coup vs ${state.council.godfatherNameEn}`,
+      detailAr: snapTriggered ? 'فُرضت انتخابات طارئة فورية!' : `شرعية العرّاب → ${nextLegit}%`,
+      detailEn: snapTriggered ? 'Emergency Snap Election triggered!' : `Godfather Legitimacy → ${nextLegit}%`,
+      severity: 'positive',
+    },
+    { totalFinesAndBribes: INCITE_COUP_CONFIG.cost }
+  );
+}

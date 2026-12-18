@@ -54,7 +54,9 @@ import { WarTheaterPanel } from './WarTheaterPanel';
 import { getAvailableEnforcers } from '../engine/assets';
 import { getActiveFirepower } from '../engine/combat';
 import { getNetWorth } from '../engine/market';
+import { safeNonNeg } from '../engine/mathGuards';
 import {
+  SYMMETRIC_POLITICS_CONFIG,
   WARFARE_CONSTANTS,
   WARFARE_DEPTH_CONFIG,
   canRaidFacilityLocally,
@@ -72,7 +74,7 @@ import {
   isCommissionSanctioned,
   normalizeWarfareState,
 } from '../engine/warfare';
-import { getEffectiveGodfatherDecreeCost } from '../engine/council';
+import { INCITE_COUP_CONFIG, getEffectiveGodfatherDecreeCost } from '../engine/council';
 import { getEffectiveLobbyCost } from '../engine/reputation';
 import {
   checkDonRequirements,
@@ -126,6 +128,9 @@ interface Props {
   onExecutePlannedStrike?: (payload: PlannedStrikePayload) => void;
   onSetWarStance?: (warId: string, stance: WarStance) => void;
   onExecutePeaceTreaty?: (payload: PeaceTreatyPayload) => void;
+  onInciteCoup?: () => void;
+  onAnonymousPoliceLeak?: (targetRivalId: string) => void;
+  onProposeJointWarPact?: (allyDonId: string, targetDonId: string) => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -165,6 +170,9 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onExecutePlannedStrike,
   onSetWarStance,
   onExecutePeaceTreaty,
+  onInciteCoup,
+  onAnonymousPoliceLeak,
+  onProposeJointWarPact,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -741,6 +749,50 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 </div>
               </div>
             </div>
+
+            {!isGodfather && onInciteCoup && !state.council.electionPending && (() => {
+              const friendlyCount = state.rivals.filter(
+                (rv) => rv.id !== state.council.godfatherId && (rv.bribedForElection || rv.relation >= 25)
+              ).length;
+              const eligibleSupport =
+                councilLegit <= INCITE_COUP_CONFIG.maxLegitimacyToIncite ||
+                friendlyCount >= INCITE_COUP_CONFIG.minFriendlySupport;
+              const canIncite =
+                !isBlocked &&
+                !layingLow &&
+                eligibleSupport &&
+                totalWithChecking >= INCITE_COUP_CONFIG.cost;
+              return (
+                <div className="pt-2 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-amber-200/85">
+                    {isAr
+                      ? `عزل العرّاب الـ AI: خفض الشرعية -${INCITE_COUP_CONFIG.legitimacyDrop}% (انتخابات طارئة عند ≤${COUNCIL_V2_CONFIG.coupLegitimacyThreshold}%)`
+                      : `Oust AI Godfather: Drop Legitimacy -${INCITE_COUP_CONFIG.legitimacyDrop}% (Snap Election at ≤${COUNCIL_V2_CONFIG.coupLegitimacyThreshold}%)`}
+                  </span>
+                  <button
+                    type="button"
+                    data-council-incite-coup="true"
+                    disabled={!canIncite}
+                    title={
+                      !eligibleSupport
+                        ? isAr
+                          ? `يتطلب شرعية ≤${INCITE_COUP_CONFIG.maxLegitimacyToIncite}% أو ${INCITE_COUP_CONFIG.minFriendlySupport}+ دونات مؤيدين (لديك ${friendlyCount})`
+                          : `Requires Legitimacy ≤${INCITE_COUP_CONFIG.maxLegitimacyToIncite}% or ${INCITE_COUP_CONFIG.minFriendlySupport}+ friendly/lobbied Dons (${friendlyCount})`
+                        : undefined
+                    }
+                    onClick={onInciteCoup}
+                    className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 disabled:opacity-35 text-rose-200 border border-rose-500/45 font-mono font-bold text-[11px] cursor-pointer transition"
+                  >
+                    <Gavel className="w-3.5 h-3.5" />
+                    <span>
+                      {isAr
+                        ? `تحريض على انقلاب ($${(INCITE_COUP_CONFIG.cost / 1000).toFixed(0)}K)`
+                        : `Incite Coup ($${(INCITE_COUP_CONFIG.cost / 1000).toFixed(0)}K)`}
+                    </span>
+                  </button>
+                </div>
+              );
+            })()}
 
             {activeDecrees.length > 0 && (
               <div className="pt-2.5 border-t border-amber-500/20 space-y-1.5">
@@ -1399,6 +1451,18 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           {isAr ? 'ذاكرة غدر' : 'BETRAYED'}
                         </span>
                       )}
+                      {donIntel.level >= 2 && (safeNonNeg(donActor.heat) > 0 || safeNonNeg(donActor.wantedPoints) > 0) && (
+                        <span
+                          data-don-heat-display={donActor.id}
+                          className={`inline-flex items-center gap-0.5 ${
+                            safeNonNeg(donActor.heat) >= 62 ? 'text-rose-400 font-bold' : 'text-orange-300'
+                          }`}
+                        >
+                          <Flame className="w-3 h-3" />
+                          {Math.round(safeNonNeg(donActor.heat))}%
+                          {safeNonNeg(donActor.wantedPoints) > 0 && ` • ${Math.round(safeNonNeg(donActor.wantedPoints))} WP`}
+                        </span>
+                      )}
                       {isMyVassal && (
                         <span className="text-emerald-300">
                           {isAr
@@ -1909,7 +1973,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                       </div>
                                     )}
                                     {/* v4.6.0 Symmetric Tactical Ops (Ultimatum, Turf Ambush, Convoy Intercept, Field Assassination) */}
-                                    {(onSendCustomUltimatum || onExecutePlannedStrike || onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
+                                    {(onSendCustomUltimatum || onExecutePlannedStrike || onAnonymousPoliceLeak || onProposeJointWarPact || onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
                                       const ultPrev = !warActive ? getSendUltimatumPreview(state, r.id, myActorId) : null;
                                       const ambPrev = warActive ? getTurfAmbushPreview(state, r.id, myActorId) : null;
                                       const convPrev = getConvoyInterceptPreview(state, r.id);
@@ -1965,6 +2029,80 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                               <span>{isAr ? 'تخطيط عملية...' : 'Plan Strike...'}</span>
                                             </button>
                                           )}
+
+                                          {onAnonymousPoliceLeak && (
+                                            <button
+                                              type="button"
+                                              data-war-police-leak={r.id}
+                                              disabled={
+                                                isBlocked ||
+                                                layingLow ||
+                                                proxyCdLeft > 0 ||
+                                                totalWithChecking < SYMMETRIC_POLITICS_CONFIG.policeLeakCost
+                                              }
+                                              title={
+                                                isAr
+                                                  ? 'تسريب أمني للشرطة (+25% حرارة و+120 WP للدون • -110 سمعة عليك)'
+                                                  : 'Anonymous Police Leak (+25% Don Heat & +120 WP • -110 Standing on you)'
+                                              }
+                                              onClick={() => {
+                                                const k = `leak_${r.id}`;
+                                                if (confirmWarKey === k) {
+                                                  setConfirmWarKey(null);
+                                                  onAnonymousPoliceLeak(r.id);
+                                                } else {
+                                                  setConfirmWarKey(k);
+                                                }
+                                              }}
+                                              className={`flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 ${
+                                                confirmWarKey === `leak_${r.id}`
+                                                  ? 'bg-rose-500 text-white border-rose-200 font-black'
+                                                  : 'bg-zinc-900 hover:bg-rose-950/60 text-zinc-200 border-zinc-700'
+                                              }`}
+                                            >
+                                              {confirmWarKey === `leak_${r.id}`
+                                                ? isAr
+                                                  ? 'تأكيد التسريب (-110 سمعة)؟'
+                                                  : 'Confirm Leak (-110 UP)?'
+                                                : isAr
+                                                ? `تسريب للشرطة ($${Math.round(SYMMETRIC_POLITICS_CONFIG.policeLeakCost / 1000)}K)`
+                                                : `Police Leak ($${Math.round(SYMMETRIC_POLITICS_CONFIG.policeLeakCost / 1000)}K)`}
+                                            </button>
+                                          )}
+
+                                          {onProposeJointWarPact && !warActive && r.relation >= SYMMETRIC_POLITICS_CONFIG.jointWarPactMinRelation && (() => {
+                                            const activeEnemyWar = warfare.activeWars.find(
+                                              (w) =>
+                                                w.expiresDay >= state.day &&
+                                                (w.actorA === myActorId || w.actorB === myActorId)
+                                            );
+                                            const enemyId = activeEnemyWar
+                                              ? activeEnemyWar.actorA === myActorId
+                                                ? activeEnemyWar.actorB
+                                                : activeEnemyWar.actorA
+                                              : null;
+                                            const enemyDon = enemyId ? synWorld.dons[enemyId] : null;
+                                            if (!enemyDon || enemyId === r.id || isAtWar(warfare, r.id, enemyDon.id, state.day)) {
+                                              return null;
+                                            }
+                                            return (
+                                              <button
+                                                type="button"
+                                                data-war-joint-pact={r.id}
+                                                disabled={
+                                                  isBlocked ||
+                                                  layingLow ||
+                                                  totalWithChecking < SYMMETRIC_POLITICS_CONFIG.jointWarPactCost
+                                                }
+                                                onClick={() => onProposeJointWarPact(r.id, enemyDon.id)}
+                                                className="flex-1 min-w-[130px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 border-emerald-500/45"
+                                              >
+                                                {isAr
+                                                  ? `حلف حرب ضد ${enemyDon.nameAr.split(' ')[0]} ($15K)`
+                                                  : `Joint War vs ${enemyDon.nameEn.split(' ')[0]} ($15K)`}
+                                              </button>
+                                            );
+                                          })()}
 
                                           {onInterceptConvoy && (
                                             <button

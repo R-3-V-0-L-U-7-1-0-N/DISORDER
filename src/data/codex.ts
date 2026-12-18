@@ -931,6 +931,37 @@ export const CODEX_PAGES: CodexPage[] = [
           'Martial Law (Free • 7d Cooldown): Delays the next election by +5 days at the cost of +20% Heat and −25 relation with all rivals.',
         ],
       },
+      {
+        headingAr: '5. غرفة الحرب الحية، عمق القرارات التكتيكية، والتكافؤ الشامل (v4.6 – v4.8)',
+        headingEn: '5. War Theater 2.0, Strategic Decision Depth & Grand Symmetry (v4.6–v4.8)',
+        bodyAr:
+          'تعمل حروب الكارتيلات ومجلس العرّاب الآن وفق «مبدأ التكافؤ الشامل» (نفس القواعد والتكاليف والمخاطر لك وللدونز الـ AI)، مع غرفة عمليات حية ومصمّمات قرارات تمنحك حرية تكتيكية كاملة:',
+        bodyEn:
+          'Cartel Warfare and Commission politics now obey Grand Symmetry (identical rules, costs, and risks for both you and AI Dons), backed by War Theater 2.0 and deep strategic decision builders:',
+        bulletsAr: [
+          'ضباب الحرب المنطقي والاستخبارات (Relation-Driven Fog of War): الدونز ذوو العلاقات الجيدة (≥ +15) والتابعون مكشوفون تلقائيًا (Intel Lv.3)، بينما العلاقات المتدهورة (≤ −20) أو الحرب المفتوحة تفرض ضباب حرب يحجب القوة الدقيقة حتى ترفعه عبر «استطلاع ميداني ($6,000 • 6 أيام • −8% دفاع العدو)» أو «زرع مخبر كارتيل ($18,000 • 12 يومًا • −18% دفاع العدو وكشف نقاط الضعف والحرارة)». وفي المقابل لا يملك الـ AI علم غيب لقنص شنطتك عبر القارات.',
+          'مُصمّم الإنذار الحربي المخصّص (Custom War Ultimatum): عند الضغط على «صياغة إنذار حربي» تختار مطالبك بدقة (إتاوة نقدية، حصة سوقية في معقله، صوت انتخابي مضمون، جزية يومية $4K/ي × 5 أيام، أو فك رعاية عصابة تابعة له) مع مقياس رضوخ حي؛ فإن رضخ نفّذ شروطك فورًا، وإن رفض اشتعلت الحرب وحصل على Casus Belli ضدك.',
+          'مُصمّم العمليات التكتيكية (Strike Planner): خصّص أي عملية (نهب مصنع / حرق / اعتراض قافلة / كمين إقليمي / اغتيال ميداني مباشر) بـ 3 أحجام فرقة و4 أساليب: «جراحي صامت ($5K)»، «صدمة وترويع ($0)»، «اختراق بالرشوة (Inside Job يقصّ دفاع الحصون −35%)»، و«علم زائف (False Flag $15K لتلبيس العملية لدون ثالث وإشعال حرب AI vs AI بينهما!)» مع 3 قواعد اشتباك (حماية النخبة / قياسي / بلا شهود).',
+          'غرفة الحرب الحية، العقيدة، وطاولة السلام (War Theater 2.0 & Sit-Down Treaties): تتابع القتلى والمنشآت المحروقة والغنائم والزخم (−100 إلى +100) والإرهاق الحربي (0–100%)، وتختار عقيدتك (حصار اقتصادي / حرب عصابات / حرب شاملة) ثم توقّع معاهدة سلام مخصّصة (تعويضات لك أو عرض سلام، جزية يومية حتى $15K/ي × 10 أيام، صوت انتخابي، فك تابع، ومعاهدة عدم اعتداء ملزمة 15 يومًا).',
+          'التكافؤ الشامل للسياسة والرعاية والاقتصاد والقانون (Grand Symmetry): الدونز الـ AI يدفعون $35,000 للرعاية بسقف تابعيْن ويواجهون الانشقاق وتحريضك السري (Poach $20K) وضربات تابعيك بالوكالة (Proxy Strike $10K • 0% حرارة عليك)؛ العرّاب الـ AI يدفع تكلفة وشرعية مراسيمه ويواجه الانقلاب الطارئ عند ≤20% شرعية وزر «تحريض على انقلاب ($15K)»؛ ويمكنك تنفيذ «تسريب أمني ($5K)» و«حلف حربي مشترك ($15K)»؛ كما يدفع الدونز رأس مال حقيقي للمصانع والتسليح والسفر وكسر الاحتكار ($3,500) ويراكمون حرارة ومطلوبية حقيقية تعرضهم لمداهمات فيدرالية وتشميع مصانعهم!',
+        ],
+        bulletsEn: [
+          'Relation-Driven Fog of War & Intel (Lv.0–Lv.3): Friendly Dons (relation ≥ +15) and Vassals grant full Lv.3 transparency automatically, whereas deteriorated relations (≤ −20) or open war impose Fog of War until lifted via Field Recon ($6,000 • 6d • −8% enemy defense) or a Cartel Mole ($18,000 • 12d • −18% enemy defense, Heat/WP visibility & tactical vulnerabilities). Equally, AI Dons can no longer omnisciently snipe your pocket across continents.',
+          'Custom War Ultimatum Builder: Compose your exact demands (immediate cash tribute, home-turf market share, pledged Council vote, 5-day $4K/d indemnity, or forcing a Vassal release) with live Fold Odds—targets either concede every clause or defy into open war with valid Casus Belli.',
+          'Tactical Strike Planner: Customize Raids, Convoy Intercepts, Mutual Turf Ambushes, and balanced Direct Field Assassinations with 3 Task Force scales, 3 ROEs (Safe Abort / Standard / No Witnesses), and 4 Approaches: Surgical Silent ($5K), Shock & Awe ($0), fortress-breaking Inside Job Bribe (−35% enemy defense), and False Flag ($15K, framing a 3rd Don to ignite an AI-vs-AI war!).',
+          'War Theater 2.0, Stances & Sit-Down Treaties: Track live momentum (−100..+100), KIA, burned sites, spoils, and War Exhaustion (0–100%); switch War Stances (Blockade / Guerrilla / Total War) every 3 days; demand Reparations when Dominant (+45+); or open the Sit-Down Peace Treaty table to negotiate cash, 10-day daily War Indemnities, votes, vassal releases, and binding Non-Aggression Pacts.',
+          'Grand Symmetry (Full Player-vs-AI Parity): AI Dons pay the real $35,000 sponsorship fee (capped at 2 vassals), face vassal rebellions/player Poaching ($20K), and face 0-Heat player Proxy Strikes ($10K); AI Godfathers pay real decree costs & legitimacy and face Emergency Snap Coups (≤20%) + player Incite Coup ($15K); players can run Anonymous Police Leaks ($5K) & Joint War Pacts ($15K); and AI Dons pay real CapEx, arms, garrison, travel, and $3,500 counter-dumping fees while accumulating live Police Heat & Wanted Points leading to real Federal Raids & 4-day site seals!',
+        ],
+        callout: {
+          kind: 'tip',
+          titleAr: 'قاعدة التكافؤ الذهبية',
+          titleEn: 'The Golden Symmetry Rule',
+          textAr:
+            'كل سلاح تكتيكي أو سياسي يملكه الدونز الـ AI أصبح بيدك الآن بنفس الشروط، وكل قانون اقتصادي أو أمني تخضع له (تكلفة المصانع، التسليح، الشرعية، الانقلاب، الحرارة، ومداهمات الـ FBI) يخضع له الدونز الـ AI مثلك تمامًا!',
+          textEn:
+            'Every tactical and political tool AI Dons wield is now yours under identical rules—and every economic, political, and law-enforcement constraint (CapEx, arms, legitimacy coups, Police Heat, and Federal Raids) binds AI Dons just like you!',
+        },
+      },
     ],
     liveTables: ['underworld_5x5'],
   },
@@ -1186,6 +1217,8 @@ export const CODEX_PAGES: CodexPage[] = [
           'س: لماذا لا أستطيع استخدام كبش فداء (Fall Guy) من الرتبة الأولى ضد مداهمة FBI؟ — ج: نظام كبش الفداء متناسب مع خطورة الجهة: الشرطة المحلية تقبل موزع شارع أو جنديًا بسيطًا، أما مداهمات الـ FBI الفيدرالية فتتطلب التضحية برتبة قيادية أعلى (Sicarios/Couriers فأعلى) مع تسوية مالية مناسبة.',
           'س: ما فائدة السلائف الكيميائية (Precursors)؟ — ج: تُشترى من الموانئ والمحاور الصناعية (أرخصها مومباي $310، ثم تيجوانا، روتردام، أنتويرب، إسطنبول، الميناء المحلي، سخيبول، هونج كونج، براغ، مرسيليا، وخواريز) وتُخفض تكلفة تشغيل دفعات المصانع الكيميائية (Meth/LSD/Fentanyl) بنسبة 25% وتمنع غرامة النقص (+35% تكلفة و+6 حرارة).',
           'س: كيف أحمي نفسي من الخسارة الفورية (Game Over) في محكمة الـ FBI؟ — ج: طريقتان مضمونتان: (1) أودِع $10,000 على الأقل في حساب الأوفشور (يحول خسارة المحاكمة إلى 10 أيام سجن بدل Game Over)، أو (2) اختر صفقة الإقرار بالذنب (Plea Deal) أو الوشاية (Flip) داخل المحكمة.',
+          'س: لماذا تظهر قوة بعض الدونز برقم تقريبي «~130–250 FP? FOG» وكيف أكشفها؟ — ج: هذا هو ضباب الحرب المنطقي: الدونز الذين تربطك بهم علاقة جيدة (≥ +15) أو التابعون لك مكشوفون تمامًا تلقائيًا، أما عند تدهور العلاقة (≤ −20) أو اندلاع حرب فيُحجب رقمهم حتى ترسل «استطلاعًا ميدانيًا ($6K)» أو «تزرع مخبر كارتيل ($18K)» الذي يكشف القوة والحرارة ونقاط الضعف ويخفض دفاعه −18%.',
+          'س: كيف أعزل عرّابًا AI قبل موعد الانتخابات، وكيف أُجبر دونًا على دفع تعويضات حرب لي؟ — ج: استخدم زر «تحريض على انقلاب ($15K)» في رأس مجلس العرّاب لخفض شرعيته حتى ≤20% وإجباره على انتخابات طارئة فورية؛ وفي الحرب ارفع زخمك في War Theater 2.0 ثم افتح «مفاوضات سلام (Sit-Down)» لفرض تعويضات نقدية وجزية يومية وحصة سوقية ومعاهدة عدم اعتداء!',
         ],
         bulletsEn: [
           'Q: Why are my heavy weapons not counting toward Active Firepower? — A: Three possible reasons: (1) You are abroad without Cargo Lv.4+ (non-portable guns stay at domestic HQ), (2) the weapon lacks enough ammo for a firefight, or (3) its Condition dropped to ≤10% (jammed — needs Maintain).',
@@ -1193,6 +1226,8 @@ export const CODEX_PAGES: CodexPage[] = [
           'Q: Why is Fall Guy locked during an FBI raid even though I have Street Mules? — A: Fall Guy is proportional to agency severity: local Police accept low-tier crew, whereas FBI federal raids require higher syndicate ranks (Sicarios/Couriers or higher) plus a scaled settlement.',
           'Q: Where do I buy Precursor Drums and why do they matter? — A: Buy Precursors in port/industrial hubs (cheapest in Mumbai $310, plus Tijuana, Rotterdam, Antwerp, Istanbul, Local Docks, Schiphol, Hong Kong, Prague, Marseille, and Juarez). Chemical labs consume them per batch for a −25% batch input cost discount and avoid the +35% cost / +6 Heat shortage penalty.',
           'Q: How do I prevent instant Game Over in an FBI Federal Trial? — A: Keep at least $10,000 inside your Offshore Account (converts a Legal Defense loss into 10 days prison instead of Game Over), or take a Plea Deal / Flip on a rival for guaranteed survival.',
+          'Q: Why does a hostile Don show "~130–250 FP? FOG" instead of exact firepower? — A: Relation-Driven Fog of War: Friendly Dons (relation ≥ +15) and Vassals are transparent automatically (Lv.3), while hostile or warring Dons go dark until you run Field Recon ($6K, Lv.2, −8% enemy defense) or plant a Cartel Mole ($18K, Lv.3, −18% defense + live Heat/WP & vulnerabilities).',
+          'Q: How do I oust an AI Godfather early or force War Reparations from a rival? — A: Use "Incite Coup ($15K)" in the Godfather Council header to push an AI Godfather’s legitimacy to ≤20% and trigger an Emergency Snap Election; during war, build Momentum & Enemy Exhaustion in War Theater 2.0, then open "Sit-Down Treaty" to impose cash reparations, daily War Indemnities, turf concessions, and Non-Aggression Pacts!',
         ],
       },
       {

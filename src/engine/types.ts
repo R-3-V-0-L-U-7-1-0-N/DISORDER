@@ -542,6 +542,9 @@ export interface SyndicateActor {
   betrayedByPlayer?: boolean;
   lastExpandedDay?: number;
   aiStrategyTag?: 'economic' | 'militarist' | 'coalition' | 'shadow';
+  /** v4.8.0 Grand Symmetry: Real Police Heat (0..100) & Institutional Wanted Points (0..2500) for AI Dons */
+  heat?: number;
+  wantedPoints?: number;
   lastActionAr: string;
   lastActionEn: string;
 }

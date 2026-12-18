@@ -4,6 +4,7 @@ import { getParamilitaryCouncilInfluence } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
 import {
   COUNCIL_V2_CONFIG,
+  clampLegitimacy,
   evaluateCouncilCoup,
   getActiveCouncilDecrees,
   getCouncilLegitimacy,
@@ -35,6 +36,7 @@ import {
 import {
   ActiveCouncilDecree,
   AutoVoteMode,
+  CasusBelliRecord,
   CouncilRival,
   CouncilState,
   DifficultyLevel,
@@ -413,6 +415,7 @@ function tickSingleRival(params: {
   thirst: Record<string, Record<string, number>>;
   heatDelta: number;
   wpDelta: number;
+  leakedByRivalId?: string;
   nextPrng: number;
   logs: CouncilLog[];
 } {
@@ -627,7 +630,12 @@ function tickSingleRival(params: {
         (0.75 + r1.value * 0.65) *
         aiProf.activeTradeGrowthMult
     );
-    nextNw = Math.min(c.maxRivalNetWorth, rivalNw + profit);
+    // v4.8.0 Symmetric Travel Cost: Crossing cities deducts realistic fare capped at 22% of trade profit
+    const travelFee =
+      targetCity.id !== rival.cityId && rivalNw > floorNw + 5_000
+        ? Math.min(targetCity.travelCost, Math.round(profit * 0.22))
+        : 0;
+    nextNw = Math.min(c.maxRivalNetWorth, Math.max(floorNw, rivalNw + profit - travelFee));
     lastActionAr = isTargetedSnipe
       ? `قنص سوقك عمدًا وأغرق ${cityAr} بـ ${targetCommodity.nameAr} لضرب هامش ربحك!`
       : isDumping
@@ -658,12 +666,14 @@ function tickSingleRival(params: {
     donFpNow < Math.max(200, playerFpNow * 0.9);
   const tipProb = isDirtyWarActor ? Math.max(c.snitchTipRollMax, aiProf.dirtyWarChance) : c.snitchTipRollMax;
 
+  let leakedByRivalId: string | undefined;
   if (
     !state.spectatorMode &&
     (rival.archetype === 'snitch' || isDirtyWarActor) &&
     r2.value < tipProb &&
     playerNwNow > c.snitchTargetMinNetWorth
   ) {
+    leakedByRivalId = rival.id;
     const addedHeat = isDirtyWarActor && aiProf.tier === 'ruthless' ? c.snitchHeatGain + 3 : c.snitchHeatGain;
     heatDelta += addedHeat;
     if (isDirtyWarActor && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) {
@@ -671,8 +681,8 @@ function tickSingleRival(params: {
     }
     logs.push({
       type: 'warn',
-      ar: `حرب ظل! ${rival.nameAr} سرّب تحركاتك للسلطات! (+${addedHeat}% Heat${wpDelta > 0 ? ` و+${wpDelta} WP` : ''})`,
-      en: `Shadow Warfare! ${rival.nameEn} leaked your dossier to authorities! (+${addedHeat}% Heat${wpDelta > 0 ? ` & +${wpDelta} WP` : ''})`,
+      ar: `حرب ظل! ${rival.nameAr} سرّب تحركاتك للسلطات (+${addedHeat}% Heat${wpDelta > 0 ? ` و+${wpDelta} WP` : ''}) — حصلت على حق ثأر (Casus Belli) ضده!`,
+      en: `Shadow Warfare! ${rival.nameEn} leaked your dossier to authorities (+${addedHeat}% Heat${wpDelta > 0 ? ` & +${wpDelta} WP` : ''}) — you gained valid Casus Belli!`,
     });
   }
 
@@ -688,6 +698,7 @@ function tickSingleRival(params: {
     thirst: nextThirst,
     heatDelta,
     wpDelta,
+    leakedByRivalId,
     nextPrng: rng,
     logs,
   };
@@ -708,6 +719,8 @@ function maybeIssueHostileAiEmbargo(params: {
   heatDelta: number;
   wpDelta: number;
   sanctionPlayerUntilDay: number;
+  gfCostPaid: number;
+  gfId: string | null;
   nextPrng: number;
   log: CouncilLog | null;
 } {
@@ -719,6 +732,8 @@ function maybeIssueHostileAiEmbargo(params: {
     heatDelta: 0,
     wpDelta: 0,
     sanctionPlayerUntilDay: 0,
+    gfCostPaid: 0,
+    gfId: null,
     nextPrng: params.rngStart,
     log: null,
   };
@@ -766,20 +781,27 @@ function maybeIssueHostileAiEmbargo(params: {
     paxAlreadyActive: isPaxMafiosaActive(nextCouncil, state.day),
   });
 
+  // v4.8.0 Symmetric Decree Economics: AI Godfather pays REAL cash cost & REAL Council Legitimacy shifts!
+  const curGfLegit = getCouncilLegitimacy(nextCouncil);
+
   if (choice.kind === 'pax_mafiosa') {
-    const dur = COUNCIL_V2_CONFIG.decrees.pax_mafiosa.durationDays;
+    const cfgPax = COUNCIL_V2_CONFIG.decrees.pax_mafiosa;
+    if (safeNonNeg(gfRival.netWorth) < cfgPax.cost + 8_000) {
+      return { ...empty, nextPrng: rAiDec.nextState };
+    }
     const aiDecree: ActiveCouncilDecree = {
       id: `dec-ai-pax-${gfRival.id}-${state.day}`,
       kind: 'pax_mafiosa',
       issuedBy: gfRival.id,
       issuedDay: state.day,
-      expiresDay: state.day + dur,
+      expiresDay: state.day + cfgPax.durationDays,
       titleAr: 'هدنة المجلس العليا (Pax Mafiosa)',
       titleEn: 'Pax Mafiosa Ceasefire',
     };
     return {
       council: {
         ...nextCouncil,
+        legitimacy: clampLegitimacy(curGfLegit + cfgPax.legitimacyDelta),
         activeDecrees: [...liveDecrees, aiDecree],
         decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
       },
@@ -787,39 +809,51 @@ function maybeIssueHostileAiEmbargo(params: {
       heatDelta: 0,
       wpDelta: 0,
       sanctionPlayerUntilDay: 0,
+      gfCostPaid: cfgPax.cost,
+      gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
       log: {
         type: 'rival',
-        ar: `مناورة ذكية من العرّاب ${gfRival.nameAr}! أعلن «هدنة المجلس العليا» لحماية إمبراطوريته وإيقاعك في عقوبة سمعة إن كسرتها!`,
-        en: `STRATEGIC GODFATHER DECREE! ${gfRival.nameEn} invoked Pax Mafiosa Ceasefire to shield their empire and trap you in Outlaw penalties if broken!`,
+        ar: `مناورة ذكية من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(cfgPax.cost)} وأعلن «هدنة المجلس العليا» لحماية إمبراطوريته!`,
+        en: `STRATEGIC GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(cfgPax.cost)} to invoke Pax Mafiosa Ceasefire!`,
       },
     };
   }
 
   if (choice.kind === 'fbi_tipoff_player') {
+    const tipCost = c.fbiTipoffCost;
+    if (safeNonNeg(gfRival.netWorth) < tipCost + 8_000) {
+      return { ...empty, nextPrng: rAiDec.nextState };
+    }
     const heatAdd = aiProf.tier === 'ruthless' ? 14 : 10;
     const wpAdd = aiProf.tier === 'ruthless' ? 90 : 60;
     return {
       council: {
         ...nextCouncil,
+        legitimacy: clampLegitimacy(curGfLegit - 15),
         decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
       },
       thirst: thirstIn,
       heatDelta: heatAdd,
       wpDelta: wpAdd,
       sanctionPlayerUntilDay: 0,
+      gfCostPaid: tipCost,
+      gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
       log: {
         type: 'danger',
-        ar: `ضربة غدر من العرّاب ${gfRival.nameAr}! سرّب ملفك الفيدرالي للـ FBI (+${heatAdd}% Heat و+${wpAdd} WP)!`,
-        en: `HOSTILE GODFATHER TIP-OFF! ${gfRival.nameEn} leaked your federal file to the FBI (+${heatAdd}% Heat & +${wpAdd} WP)!`,
+        ar: `ضربة غدر من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(tipCost)} وسرّب ملفك للـ FBI (+${heatAdd}% Heat و+${wpAdd} WP • -15 شرعية)!`,
+        en: `HOSTILE GODFATHER TIP-OFF! ${gfRival.nameEn} paid $${formatUsd(tipCost)} to leak your federal file (+${heatAdd}% Heat & +${wpAdd} WP • -15 Legitimacy)!`,
       },
     };
   }
 
   if (choice.kind === 'council_sanction') {
-    const dur = COUNCIL_V2_CONFIG.decrees.council_sanction.durationDays;
-    const expDay = state.day + dur;
+    const cfgSanc = COUNCIL_V2_CONFIG.decrees.council_sanction;
+    if (safeNonNeg(gfRival.netWorth) < cfgSanc.cost + 8_000) {
+      return { ...empty, nextPrng: rAiDec.nextState };
+    }
+    const expDay = state.day + cfgSanc.durationDays;
     const aiDecree: ActiveCouncilDecree = {
       id: `dec-ai-sanc-${gfRival.id}-${state.day}`,
       kind: 'council_sanction',
@@ -833,6 +867,7 @@ function maybeIssueHostileAiEmbargo(params: {
     return {
       council: {
         ...nextCouncil,
+        legitimacy: clampLegitimacy(curGfLegit + cfgSanc.legitimacyDelta),
         activeDecrees: [...liveDecrees, aiDecree],
         decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
       },
@@ -840,18 +875,21 @@ function maybeIssueHostileAiEmbargo(params: {
       heatDelta: 0,
       wpDelta: 0,
       sanctionPlayerUntilDay: expDay,
+      gfCostPaid: cfgSanc.cost,
+      gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
       log: {
         type: 'danger',
-        ar: `عقوبة مجلس المافيا! أصدر العرّاب ${gfRival.nameAr} قرارًا بإهدار حمايتك لـ ${dur} أيام — كل العائلات تملك مبررًا شرعيًا لضربك!`,
-        en: `COMMISSION SANCTION! Godfather ${gfRival.nameEn} placed a ${dur}-day Commission Sanction on YOU — rival Dons now have full Casus Belli!`,
+        ar: `عقوبة مجلس المافيا! دفع العرّاب ${gfRival.nameAr} $${formatUsd(cfgSanc.cost)} (-18 شرعية) لإهدار حمايتك لـ ${cfgSanc.durationDays} أيام!`,
+        en: `COMMISSION SANCTION! Godfather ${gfRival.nameEn} paid $${formatUsd(cfgSanc.cost)} (-18 Legitimacy) to place a ${cfgSanc.durationDays}-day Sanction on YOU!`,
       },
     };
   }
 
   const cityObj = CITY_MAP[choice.cityId];
   const commObj = COMMODITY_MAP[choice.commodityId];
-  if (!cityObj || !commObj) {
+  const cfgEmb = COUNCIL_V2_CONFIG.decrees.market_embargo;
+  if (!cityObj || !commObj || safeNonNeg(gfRival.netWorth) < cfgEmb.cost + 8_000) {
     return { ...empty, nextPrng: rAiDec.nextState };
   }
 
@@ -860,7 +898,7 @@ function maybeIssueHostileAiEmbargo(params: {
     kind: 'market_embargo',
     issuedBy: gfRival.id,
     issuedDay: state.day,
-    expiresDay: state.day + COUNCIL_V2_CONFIG.decrees.market_embargo.durationDays,
+    expiresDay: state.day + cfgEmb.durationDays,
     cityId: choice.cityId,
     commodityId: choice.commodityId,
     titleAr: `حظر سوق (${commObj.nameAr} في ${cityObj.nameAr})`,
@@ -869,6 +907,7 @@ function maybeIssueHostileAiEmbargo(params: {
   return {
     council: {
       ...nextCouncil,
+      legitimacy: clampLegitimacy(curGfLegit + cfgEmb.legitimacyDelta),
       activeDecrees: [...liveDecrees, aiDecree],
       decreeCooldownUntil: state.day + c.aiDecreeCooldownDays,
     },
@@ -876,11 +915,13 @@ function maybeIssueHostileAiEmbargo(params: {
     heatDelta: 0,
     wpDelta: 0,
     sanctionPlayerUntilDay: 0,
+    gfCostPaid: cfgEmb.cost,
+    gfId: gfRival.id,
     nextPrng: rAiDec.nextState,
     log: {
       type: 'rival',
-      ar: `مرسوم معادٍ من العرّاب ${gfRival.nameAr}! فرض حظر سوق لمدة 6 أيام على ${commObj.nameAr} في ${cityObj.nameAr}!`,
-      en: `HOSTILE GODFATHER DECREE! ${gfRival.nameEn} imposed a 6-day Market Embargo on ${commObj.nameEn} in ${cityObj.nameEn}!`,
+      ar: `مرسوم معادٍ من العرّاب ${gfRival.nameAr}! دفع $${formatUsd(cfgEmb.cost)} (-12 شرعية) لفرض حظر سوق على ${commObj.nameAr} في ${cityObj.nameAr}!`,
+      en: `HOSTILE GODFATHER DECREE! ${gfRival.nameEn} paid $${formatUsd(cfgEmb.cost)} (-12 Legitimacy) to embargo ${commObj.nameEn} in ${cityObj.nameEn}!`,
     },
   };
 }
@@ -898,6 +939,7 @@ export function processRivalsAndCouncilTurn(
   heatDelta: number;
   wpDelta: number;
   sanctionPlayerUntilDay: number;
+  newPlayerGrievances: CasusBelliRecord[];
   logs: CouncilLog[];
 } {
   const c = COUNCIL_CONSTANTS;
@@ -908,6 +950,7 @@ export function processRivalsAndCouncilTurn(
   let heatDelta = 0;
   let wpDelta = 0;
   let sanctionPlayerUntilDay = 0;
+  const newPlayerGrievances: CasusBelliRecord[] = [];
   const logs: CouncilLog[] = [];
   const mm = DIFFICULTY_MARKET_MAKER_MULT[state.difficulty || 'medium'] ?? 1.0;
 
@@ -948,6 +991,18 @@ export function processRivalsAndCouncilTurn(
     nextThirst = step.thirst;
     heatDelta += step.heatDelta;
     wpDelta += step.wpDelta;
+    if (step.leakedByRivalId) {
+      newPlayerGrievances.push({
+        id: `cb-leak-${actorId}-${step.leakedByRivalId}-${state.day}`,
+        victimId: actorId,
+        againstId: step.leakedByRivalId,
+        reasonAr: `تسريب أمني غادر من ${rival.nameAr} للسلطات`,
+        reasonEn: `Treacherous police leak by ${rival.nameEn}`,
+        createdDay: state.day,
+        expiresDay: state.day + 15,
+        consumed: false,
+      });
+    }
     rng = step.nextPrng;
     logs.push(...step.logs);
   }
@@ -988,8 +1043,25 @@ export function processRivalsAndCouncilTurn(
   heatDelta += aiDecRes.heatDelta;
   wpDelta += aiDecRes.wpDelta;
   sanctionPlayerUntilDay = Math.max(sanctionPlayerUntilDay, aiDecRes.sanctionPlayerUntilDay);
+  if (aiDecRes.gfCostPaid > 0 && aiDecRes.gfId) {
+    const gfIdx = nextRivals.findIndex((rv) => rv.id === aiDecRes.gfId);
+    if (gfIdx !== -1) {
+      nextRivals[gfIdx] = {
+        ...nextRivals[gfIdx],
+        netWorth: Math.max(2_000, safeNonNeg(nextRivals[gfIdx].netWorth) - aiDecRes.gfCostPaid),
+      };
+    }
+  }
   rng = aiDecRes.nextPrng;
   if (aiDecRes.log) logs.push(aiDecRes.log);
+
+  // Symmetric Hegemony Legitimacy Drag on dominant AI Godfather too!
+  if (nextCouncil.godfatherId !== actorId && state.day >= 30 && state.day % 10 === 0) {
+    nextCouncil = {
+      ...nextCouncil,
+      legitimacy: clampLegitimacy(getCouncilLegitimacy(nextCouncil) - 2),
+    };
+  }
 
   if (nextCouncil.godfatherId === actorId && !nextCouncil.electionPending) {
     const coup = evaluateCouncilCoup(nextCouncil, nextRivals);
@@ -1006,6 +1078,25 @@ export function processRivalsAndCouncilTurn(
         en: `COMMISSION COUP! Your legitimacy collapsed (${coup.legitimacy}%) and ${coup.hostileCount} hostile Dons forced an Emergency Snap Election!`,
       });
     }
+  } else if (
+    nextCouncil.godfatherId !== actorId &&
+    !nextCouncil.electionPending &&
+    !state.spectatorMode &&
+    getCouncilLegitimacy(nextCouncil) <= COUNCIL_V2_CONFIG.coupLegitimacyThreshold
+  ) {
+    // v4.8.0 Symmetric Commission Coup: AI Godfathers who abuse decrees & collapse legitimacy ALSO face Emergency Snap Elections!
+    const aiLegit = getCouncilLegitimacy(nextCouncil);
+    nextCouncil = {
+      ...nextCouncil,
+      electionPending: true,
+      electionDeadlineTs: null,
+      legitimacy: c.coupResetLegitimacy,
+    };
+    logs.push({
+      type: 'success',
+      ar: `انقلاب في مجلس المافيا ضد العرّاب ${nextCouncil.godfatherNameAr}! انهارت شرعيته (${aiLegit}%) وفُرضت انتخابات طارئة فورية!`,
+      en: `COMMISSION COUP vs AI GODFATHER! ${nextCouncil.godfatherNameEn}'s legitimacy collapsed (${aiLegit}%) — Emergency Snap Election triggered!`,
+    });
   }
 
   if (state.day >= nextCouncil.nextElectionDay && !nextCouncil.electionPending) {
@@ -1078,6 +1169,7 @@ export function processRivalsAndCouncilTurn(
     heatDelta,
     wpDelta,
     sanctionPlayerUntilDay,
+    newPlayerGrievances,
     logs,
   };
 }

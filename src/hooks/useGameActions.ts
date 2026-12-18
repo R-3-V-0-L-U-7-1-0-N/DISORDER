@@ -36,6 +36,7 @@ import {
 import { resolveRaidChoice, resolveTrialChoice } from '../engine/combat';
 import {
   castElectionVote,
+  inciteCommissionCoup,
   issueExpandedCouncilDecree,
   issueGodfatherDecree,
   lobbyRival,
@@ -142,6 +143,7 @@ import {
 import {
   demandSyndicateCapitulation,
   demandWarReparations,
+  executeAnonymousPoliceLeak,
   executeCustomUltimatum,
   executeFieldAssassination,
   executePeaceTreaty,
@@ -151,6 +153,7 @@ import {
   negotiateWarTruce,
   orderVassalProxyStrike,
   plantCartelMole,
+  proposeJointWarPact,
   raidRivalFacility,
   resolveMafiaAmbushChoice,
   respondToUltimatum,
@@ -841,6 +844,18 @@ export function useGameActions({
       onExecutePeaceTreaty: (payload: PeaceTreatyPayload) => {
         SFX.cash();
         if (!isOnline) applyLocalWithBankruptcy((s) => executePeaceTreaty(s, payload, 'player'));
+      },
+      onInciteCoup: () => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => inciteCommissionCoup(s, 'player'));
+      },
+      onAnonymousPoliceLeak: (targetRivalId: string) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => executeAnonymousPoliceLeak(s, targetRivalId, 'player'));
+      },
+      onProposeJointWarPact: (allyDonId: string, targetDonId: string) => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => proposeJointWarPact(s, allyDonId, targetDonId, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]

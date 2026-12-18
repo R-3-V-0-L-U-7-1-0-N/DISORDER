@@ -65,7 +65,9 @@ export type { MafiaAmbushResolutionResult } from './mafiaAmbush';
 export { processDailyWarfareTick } from './warfareTick';
 
 export {
+  SYMMETRIC_POLITICS_CONFIG,
   WARFARE_DEPTH_CONFIG,
+  executeAnonymousPoliceLeak,
   executeCustomUltimatum,
   executePeaceTreaty,
   executePlannedStrike,
@@ -76,6 +78,7 @@ export {
   hasActiveNonAggressionPact,
   plantCartelMole,
   processWarDepthDailyTick,
+  proposeJointWarPact,
   runDonRecon,
   setWarStance,
 } from './warfareDepth';

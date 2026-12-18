@@ -771,7 +771,10 @@ function applyWorldPoliticsStage(
       agency: 'fbi',
     });
   }
-  if (councilRes.sanctionPlayerUntilDay > current.day && current.warfare) {
+  if (
+    (councilRes.sanctionPlayerUntilDay > current.day || councilRes.newPlayerGrievances.length > 0) &&
+    current.warfare
+  ) {
     current = {
       ...current,
       warfare: {
@@ -780,6 +783,10 @@ function applyWorldPoliticsStage(
           safeNonNeg(current.warfare.sanctionedUntilDay),
           councilRes.sanctionPlayerUntilDay
         ),
+        grievances: [
+          ...(current.warfare.grievances || []),
+          ...councilRes.newPlayerGrievances,
+        ].slice(-40),
       },
     };
   }
@@ -801,7 +808,41 @@ function applyWorldPoliticsStage(
 
   const monTick = processDailyMonopolyTick(current, actorId);
   let monopolySkimDelta = 0;
-  current = { ...current, marketControl: monTick.nextMarketControl };
+  const cdEntries = Object.entries(monTick.counterDumpCosts || {});
+  if (cdEntries.length > 0) {
+    const nextRivalsAfterCd = current.rivals.map((rv) => {
+      const fee = monTick.counterDumpCosts[rv.id] ?? 0;
+      return fee > 0 ? { ...rv, netWorth: Math.max(2_000, safeNonNeg(rv.netWorth) - fee) } : rv;
+    });
+    const nextSynAfterCd = current.syndicateWorld
+      ? {
+          ...current.syndicateWorld,
+          dons: Object.fromEntries(
+            Object.entries(current.syndicateWorld.dons).map(([did, d]) => {
+              const fee = monTick.counterDumpCosts[did] ?? 0;
+              return [
+                did,
+                fee > 0
+                  ? {
+                      ...d,
+                      cash: Math.max(2_000, safeNonNeg(d.cash) - fee),
+                      netWorth: Math.max(2_000, safeNonNeg(d.netWorth) - fee),
+                    }
+                  : d,
+              ];
+            })
+          ),
+        }
+      : current.syndicateWorld;
+    current = {
+      ...current,
+      rivals: nextRivalsAfterCd,
+      syndicateWorld: nextSynAfterCd,
+      marketControl: monTick.nextMarketControl,
+    };
+  } else {
+    current = { ...current, marketControl: monTick.nextMarketControl };
+  }
   if (monTick.streetSkimDirtyCash > 0) {
     monopolySkimDelta = monTick.streetSkimDirtyCash;
     councilDirtyCashDelta += monopolySkimDelta;

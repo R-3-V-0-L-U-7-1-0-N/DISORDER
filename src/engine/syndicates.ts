@@ -320,6 +320,8 @@ function sanitizeActor(raw: Partial<SyndicateActor>, fallbackTier: 'don' | 'risi
     nextPetitionDay:
       raw.nextPetitionDay !== undefined ? Math.max(1, Math.floor(num(raw.nextPetitionDay, 1))) : undefined,
     betrayedByPlayer: Boolean(raw.betrayedByPlayer),
+    heat: Math.max(0, Math.min(100, Math.round(num(raw.heat, 0)))),
+    wantedPoints: Math.max(0, Math.min(2500, Math.round(num(raw.wantedPoints, 0)))),
     lastExpandedDay:
       raw.lastExpandedDay !== undefined ? Math.max(1, Math.floor(num(raw.lastExpandedDay, 1))) : undefined,
     aiStrategyTag:
@@ -976,7 +978,7 @@ export function processDailySyndicateWorldTick(
     }
     don.aiStrategyTag = deriveDonStrategyTag(don, playerFp, isAtWarWithAny);
 
-    // v4.1.0 Dynamic Arms Race: wealth scaling + Elastic Catch-Up so late-game Dons remain real threats
+    // v4.8.0 Symmetric Arms Race: Dons must PAY real recruitment/arms cost from their treasury (no free FP when broke!)
     const targetFp = computeDonTargetFirepower(
       don.netWorth,
       playerFp,
@@ -984,18 +986,22 @@ export function processDailySyndicateWorldTick(
       state.difficulty,
       don.archetype
     );
-    if (don.firepower < targetFp && don.disruptedDaysLeft <= 0) {
+    if (don.firepower < targetFp && don.disruptedDaysLeft <= 0 && don.cash >= 15_000) {
       const warBoost = isAtWarWithAny || don.relation <= -35 ? 1.45 : 1.0;
       const stepFp = Math.max(4, Math.round(aiProf.fpDailyGrowth * warBoost));
-      don.firepower = Math.min(targetFp, don.firepower + stepFp);
+      const actualGain = Math.min(stepFp, targetFp - don.firepower);
+      const armsCost = Math.min(Math.round(don.cash * 0.15), actualGain * 65);
+      don.cash = Math.max(5_000, don.cash - armsCost);
+      don.netWorth = Math.max(5_000, don.netWorth - Math.round(armsCost * 0.45));
+      rSync.netWorth = don.netWorth;
+      don.firepower = Math.min(targetFp, don.firepower + actualGain);
       don.enforcers = Math.max(don.enforcers, Math.round(don.firepower / 32));
     }
 
-    // v4.1.0 Organic Infrastructure Expansion, Tier Upgrades & Proactive Garrisons (ONLY when >=1 active site so 0-asset bankruptcy stays pure!)
+    // v4.8.0 Symmetric Infrastructure: Dons pay REAL CapEx for new facilities, upgrades & garrison reinforcement!
     const activeDonAssets = don.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed);
     const expandCooldownReady = state.day >= 14 && state.day >= (don.lastExpandedDay ?? 0) + 12;
     if (activeDonAssets.length > 0 && don.disruptedDaysLeft <= 0) {
-      // Proactive garrison reinforcement on existing sites when wealthy or threatened
       const desiredGarrisonBase =
         isAtWarWithAny || don.relation <= -30
           ? aiProf.tier === 'ruthless'
@@ -1007,43 +1013,73 @@ export function processDailySyndicateWorldTick(
       for (const a of don.assets) {
         if (a.sealedDaysLeft > 0) continue;
         const maxSiteGarrison = Math.min(8, desiredGarrisonBase + a.tier);
-        if (a.garrison < maxSiteGarrison && don.enforcers >= a.garrison + 2 && don.netWorth >= 80_000 * a.tier) {
+        if (
+          a.garrison < maxSiteGarrison &&
+          don.enforcers >= a.garrison + 2 &&
+          don.netWorth >= 80_000 * a.tier &&
+          don.cash >= 10_000
+        ) {
           a.garrison += 1;
+          don.cash = Math.max(5_000, don.cash - 3_500);
+          don.netWorth = Math.max(5_000, don.netWorth - 1_500);
+          rSync.netWorth = don.netWorth;
         }
       }
 
       if (expandCooldownReady) {
-        // Option A: Build a new facility in another unlocked city (up to aiProf.maxFacilities)
+        // Option A: Build a new facility (pays real duplicate-scaled CapEx from Don's cash!)
         const buildThreshold = 140_000 * Math.pow(2.4, Math.max(0, don.assets.length - 1));
         if (don.assets.length < aiProf.maxFacilities && don.netWorth >= buildThreshold) {
           const bpId = ARCHETYPE_DEFAULT_BLUEPRINT[don.archetype] || 'cannabis_estate';
-          const usedCities = new Set(don.assets.map((a) => a.cityId));
-          const candidateCity =
-            CITIES.find(
-              (ct) => !usedCities.has(ct.id) && ct.unlockMinNetWorth <= don.netWorth
-            )?.id || don.homeCityId;
-          const nextSite = makeStarterFacility(
-            don.id,
-            bpId,
-            candidateCity,
-            1,
-            state.day,
-            don.assets.length + 1
+          const bp = ASSET_BLUEPRINT_MAP[bpId];
+          const sameCopies = don.assets.filter((a) => a.typeId === bpId).length;
+          const realCapEx = Math.min(
+            Math.round(don.cash * 0.45),
+            Math.round((bp?.baseCapEx ?? 40_000) * Math.pow(1.45, sameCopies))
           );
-          nextSite.garrison = Math.max(2, desiredGarrisonBase);
-          don.assets.push(nextSite);
-          don.lastExpandedDay = state.day;
-          logs.push({
-            type: 'rival',
-            ar: `توسّع مافيا! الدون ${don.nameAr} افتتح منشأة إنتاج جديدة (#${don.assets.length}) في ${CITY_MAP[nextSite.cityId]?.nameAr || nextSite.cityId}!`,
-            en: `Cartel Expansion! Don ${don.nameEn} opened facility #${don.assets.length} in ${CITY_MAP[nextSite.cityId]?.nameEn || nextSite.cityId}!`,
-          });
+          if (don.cash >= realCapEx + 25_000) {
+            const usedCities = new Set(don.assets.map((a) => a.cityId));
+            const candidateCity =
+              CITIES.find(
+                (ct) => !usedCities.has(ct.id) && ct.unlockMinNetWorth <= don.netWorth
+              )?.id || don.homeCityId;
+            const nextSite = makeStarterFacility(
+              don.id,
+              bpId,
+              candidateCity,
+              1,
+              state.day,
+              don.assets.length + 1
+            );
+            nextSite.investedCapEx = realCapEx;
+            nextSite.garrison = Math.max(2, desiredGarrisonBase);
+            don.cash = Math.max(10_000, don.cash - realCapEx);
+            // Same 55% asset equity accounting as player buyAsset (45% depreciation into equity)
+            don.netWorth = Math.max(10_000, don.netWorth - Math.round(realCapEx * 0.45));
+            rSync.netWorth = don.netWorth;
+            don.assets.push(nextSite);
+            don.lastExpandedDay = state.day;
+            logs.push({
+              type: 'rival',
+              ar: `توسّع مافيا! استثمر الدون ${don.nameAr} $${realCapEx.toLocaleString('en-US')} لافتتاح منشأة إنتاج جديدة (#${don.assets.length}) في ${CITY_MAP[nextSite.cityId]?.nameAr || nextSite.cityId}!`,
+              en: `Cartel Expansion! Don ${don.nameEn} invested $${realCapEx.toLocaleString('en-US')} to open facility #${don.assets.length} in ${CITY_MAP[nextSite.cityId]?.nameEn || nextSite.cityId}!`,
+            });
+          }
         } else {
-          // Option B: Upgrade an existing facility's Tier (1 -> 4) for stronger defense & supply weight
+          // Option B: Upgrade an existing facility's Tier (1 -> 4) with REAL cash cost!
           const upgradable = don.assets.find((a) => a.sealedDaysLeft <= 0 && a.tier < 4);
           if (upgradable) {
             const upgradeThreshold = 120_000 * Math.pow(2.2, upgradable.tier);
-            if (don.netWorth >= upgradeThreshold) {
+            const bp = ASSET_BLUEPRINT_MAP[upgradable.typeId];
+            const upgCost = Math.min(
+              Math.round(don.cash * 0.4),
+              Math.round((bp?.baseCapEx ?? 40_000) * 0.65 * upgradable.tier)
+            );
+            if (don.netWorth >= upgradeThreshold && don.cash >= upgCost + 20_000) {
+              don.cash = Math.max(10_000, don.cash - upgCost);
+              don.netWorth = Math.max(10_000, don.netWorth - Math.round(upgCost * 0.45));
+              rSync.netWorth = don.netWorth;
+              upgradable.investedCapEx += upgCost;
               upgradable.tier += 1;
               upgradable.garrison = Math.min(8, Math.max(upgradable.garrison + 1, upgradable.tier + 1));
               upgradable.storedPurity = upgradable.tier >= 2 ? 1.12 : 1.0;
@@ -1053,6 +1089,46 @@ export function processDailySyndicateWorldTick(
         }
       }
     }
+
+    // v4.8.0 Symmetric Law Enforcement: AI Dons accumulate real Police Heat & Wanted Points and suffer genuine Police/FBI Raids!
+    const rLaw = nextRand(rng);
+    rng = rLaw.nextState;
+    const prevDonHeat = Math.max(0, Math.min(100, don.heat ?? 0));
+    const heatGen =
+      activeDonAssets.length * 1.4 +
+      (isAtWarWithAny ? 3.2 : 0) +
+      (don.aiStrategyTag === 'militarist' ? 1.5 : 0);
+    const heatCool = don.disruptedDaysLeft > 0 ? 4.5 : 2.6;
+    let nextDonHeat = Math.max(0, Math.min(100, Math.round((prevDonHeat + heatGen - heatCool) * 10) / 10));
+    let nextDonWp = Math.max(0, Math.min(2500, don.wantedPoints ?? 0));
+    if (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0) {
+      const bustChance = nextDonHeat >= 80 ? 0.3 : 0.16;
+      if (rLaw.value < bustChance) {
+        const seized = Math.min(180_000, Math.round(don.cash * 0.18));
+        don.cash = Math.max(2_000, don.cash - seized);
+        don.netWorth = Math.max(2_000, don.netWorth - seized);
+        rSync.netWorth = don.netWorth;
+        nextDonHeat = Math.max(10, Math.round(nextDonHeat - 25));
+        nextDonWp = Math.min(2500, nextDonWp + 120);
+        don.disruptedDaysLeft = Math.max(don.disruptedDaysLeft, 3);
+        rSync.disruptedDaysLeft = don.disruptedDaysLeft;
+        const targetBustSite = don.assets.find((a) => a.sealedDaysLeft <= 0);
+        if (targetBustSite) {
+          targetBustSite.sealedDaysLeft = 4;
+          targetBustSite.storedQty = 0;
+        }
+        const bustCity = CITY_MAP[targetBustSite?.cityId || don.cityId];
+        logs.push({
+          type: 'rival',
+          ar: `ضربة فيدرالية لدون منافس! داهمت السلطات شبكة ${don.nameAr} في ${bustCity?.nameAr || don.cityId} وصادرت $${seized.toLocaleString('en-US')}${targetBustSite ? ' وشمّعت منشأته 4 أيام' : ''}!`,
+          en: `FEDERAL RAID ON RIVAL DON! Authorities busted ${don.nameEn} in ${bustCity?.nameEn || don.cityId}, seizing $${seized.toLocaleString('en-US')}${targetBustSite ? ' & sealing a site for 4d' : ''}!`,
+        });
+      }
+    } else if (nextDonHeat <= 20 && nextDonWp > 0) {
+      nextDonWp = Math.max(0, nextDonWp - 4);
+    }
+    don.heat = nextDonHeat;
+    don.wantedPoints = nextDonWp;
 
     if (don.sponsorId === actorId) {
       const rate = don.tributeRate ?? 0.12;

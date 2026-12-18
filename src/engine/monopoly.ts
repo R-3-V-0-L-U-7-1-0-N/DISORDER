@@ -653,9 +653,11 @@ function advanceCityMarketShares(params: {
 }): {
   nextCity: Record<string, MarketControlEntry>;
   counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null;
+  counterDumpCosts: Record<string, number>;
 } {
   const { city, items, cityPolicy, diff, actorId, playerPresence, donByHomeComm } = params;
   const nextCity: Record<string, MarketControlEntry> = {};
+  const counterDumpCosts: Record<string, number> = {};
   let counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null = null;
   let alreadyLogged = params.counterDumpLogged;
 
@@ -675,6 +677,7 @@ function advanceCityMarketShares(params: {
       if (
         turfDon &&
         turfDon.id !== actorId &&
+        safeNonNeg(turfDon.netWorth) >= 8_000 &&
         safeNonNeg(turfDon.disruptedDaysLeft) <= 0 &&
         safeFinite(turfDon.relation, 0) < MONOPOLY_CONFIG.counterDumpHostileRelationCutoff &&
         cityPolicy === 'squeeze' &&
@@ -690,6 +693,7 @@ function advanceCityMarketShares(params: {
         );
         shares[actorId] = Math.max(0, shares[actorId] - pushDrop);
         shares[turfDon.id] = Math.min(100, safeNonNeg(shares[turfDon.id]) + pushGain);
+        counterDumpCosts[turfDon.id] = (counterDumpCosts[turfDon.id] ?? 0) + 3_500;
         if (!alreadyLogged) {
           alreadyLogged = true;
           counterDumpLog = {
@@ -707,7 +711,7 @@ function advanceCityMarketShares(params: {
     }
   }
 
-  return { nextCity, counterDumpLog };
+  return { nextCity, counterDumpLog, counterDumpCosts };
 }
 
 /** Pass 2 per city: computes street skim & squeeze scrutiny from finalized city shares (zero stale state). */
@@ -756,11 +760,13 @@ export function processDailyMonopolyTick(
   streetSkimDirtyCash: number;
   scrutinyHeatDelta: number;
   scrutinyWpDelta: number;
+  counterDumpCosts: Record<string, number>;
   logs: { type: PagerMessage['type']; ar: string; en: string }[];
 } {
   const mc = normalizeMarketControl(state.marketControl, state.rivals);
   const diff = getDifficultyConfig(state.difficulty);
   const nextMap: Record<string, Record<string, MarketControlEntry>> = {};
+  const counterDumpCosts: Record<string, number> = {};
   const logs: { type: PagerMessage['type']; ar: string; en: string }[] = [];
 
   let streetSkimDirtyCash = 0;
@@ -778,7 +784,7 @@ export function processDailyMonopolyTick(
     if (!city) continue;
     const cityPolicy = getEffectiveCartelPolicy(state, cityId);
 
-    const { nextCity, counterDumpLog } = advanceCityMarketShares({
+    const { nextCity, counterDumpLog, counterDumpCosts: cityCosts } = advanceCityMarketShares({
       city,
       items,
       cityPolicy,
@@ -788,6 +794,9 @@ export function processDailyMonopolyTick(
       donByHomeComm,
       counterDumpLogged,
     });
+    for (const [did, amt] of Object.entries(cityCosts)) {
+      counterDumpCosts[did] = (counterDumpCosts[did] ?? 0) + amt;
+    }
     if (counterDumpLog) {
       counterDumpLogged = true;
       logs.push(counterDumpLog);
@@ -810,6 +819,7 @@ export function processDailyMonopolyTick(
     streetSkimDirtyCash,
     scrutinyHeatDelta,
     scrutinyWpDelta,
+    counterDumpCosts,
     logs,
   };
 }
