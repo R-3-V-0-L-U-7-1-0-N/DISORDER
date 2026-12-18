@@ -125,16 +125,46 @@ export function createMafiaAmbushEncounter(params: {
     : kind === 'stash_raid'
     ? 0.6
     : 0.68;
+  // v5.0.0 Symmetric AI Tactical Approach based on attacker archetype
+  const aiApproach: 'surgical' | 'shock_awe' | 'inside_job' | undefined =
+    attacker.archetype === 'enforcer'
+      ? 'shock_awe'
+      : attacker.archetype === 'ghost' || attacker.archetype === 'snitch'
+      ? 'surgical'
+      : (attacker.archetype === 'whale' || attacker.archetype === 'shark') && isFacilitySiege
+      ? 'inside_job'
+      : undefined;
+
+  // v5.0.0 Cartel Mole Counter-Ambush: Active planted mole inside attacking Don warns you ahead!
+  const moleRec = state.warfare?.donIntel?.[attacker.id];
+  const moleCountered = Boolean(moleRec && safeNonNegInt(moleRec.moleUntilDay) >= state.day);
+
+  const approachFpMult =
+    aiApproach === 'shock_awe' ? 1.12 : aiApproach === 'surgical' ? 0.92 : 1.0;
+  const moleFpMult = moleCountered ? 0.75 : 1.0;
   const turfMult = inHostileTurf ? 1.2 : 1.0;
   const enemyFirepower = Math.max(
-    isAssassination ? 140 : 75,
-    Math.round(safeNonNeg(attacker.firepower, 120) * kindPowerShare * diff.warAggressionMult * turfMult)
+    isAssassination ? 110 : 60,
+    Math.round(
+      safeNonNeg(attacker.firepower, 120) *
+        kindPowerShare *
+        diff.warAggressionMult *
+        turfMult *
+        approachFpMult *
+        moleFpMult
+    )
   );
 
   // For facility_siege, local active squad AND the facility's stationed garrison defend together!
+  // AI Inside Job bribes weaken stationed garrison by 25% (unless countered by player's Cartel Mole!)
+  const garrisonInsideMult = aiApproach === 'inside_job' && !moleCountered ? 0.75 : 1.0;
   const garrisonSupportFp =
     isFacilitySiege && targetAsset
-      ? safeNonNegInt(targetAsset.garrison) * WARFARE_CONSTANTS.retaliationGarrisonPowerPerGuard
+      ? Math.round(
+          safeNonNegInt(targetAsset.garrison) *
+            WARFARE_CONSTANTS.retaliationGarrisonPowerPerGuard *
+            garrisonInsideMult
+        )
       : 0;
   const playerDefenseFp = deployment.totalFirepower + garrisonSupportFp;
   const totalDefenders =
@@ -155,7 +185,9 @@ export function createMafiaAmbushEncounter(params: {
 
   const baseEsc = getEscapeChance(state, isAssassination);
   const turfPenalty = inHostileTurf ? 10 : 0;
-  const escapeChance = clamp(baseEsc - turfPenalty, 8, 88);
+  const surgicalPenalty = aiApproach === 'surgical' ? 5 : 0;
+  const moleEscapeBonus = moleCountered ? 15 : 0;
+  const escapeChance = clamp(baseEsc - turfPenalty - surgicalPenalty + moleEscapeBonus, 8, 92);
 
   const severity = clamp(
     Math.round(
@@ -206,6 +238,8 @@ export function createMafiaAmbushEncounter(params: {
     severity,
     isLethal,
     inHostileTurf,
+    ...(aiApproach ? { aiApproach } : {}),
+    ...(moleCountered ? { moleCountered: true } : {}),
     fightWinChance,
     escapeChance,
     tributeCost,

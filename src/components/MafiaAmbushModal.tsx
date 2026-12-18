@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Crosshair,
   DollarSign,
+  Eye,
   Factory,
   Footprints,
   ShieldAlert,
@@ -125,7 +126,7 @@ export const MafiaAmbushModal: React.FC<Props> = ({
           data-ambush-lethal={ambush.isLethal ? 'true' : 'false'}
           className="space-y-3"
         >
-          {(ambush.isLethal || ambush.inHostileTurf || ambush.targetSiteNameEn) && (
+          {(ambush.isLethal || ambush.inHostileTurf || ambush.targetSiteNameEn || ambush.moleCountered || ambush.aiApproach) && (
             <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
               {ambush.isLethal && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600/35 border border-rose-400/70 text-rose-100 font-black">
@@ -143,6 +144,36 @@ export const MafiaAmbushModal: React.FC<Props> = ({
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 text-zinc-200 font-bold">
                   <Factory className="w-3 h-3 shrink-0 text-amber-300" />
                   {isAr ? ambush.targetSiteNameAr : ambush.targetSiteNameEn}
+                </span>
+              )}
+              {ambush.aiApproach && (
+                <span
+                  data-ambush-ai-approach={ambush.aiApproach}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-fuchsia-950/75 border border-fuchsia-500/50 text-fuchsia-200 font-bold"
+                >
+                  <Crosshair className="w-3 h-3 shrink-0" />
+                  {ambush.aiApproach === 'shock_awe'
+                    ? isAr
+                      ? 'تكتيك العدو: صدمة وترويع (+12% FP)'
+                      : 'AI Tactic: Shock & Awe (+12% FP)'
+                    : ambush.aiApproach === 'inside_job'
+                    ? isAr
+                      ? 'تكتيك العدو: اختراق بالرشوة (-25% حامية)'
+                      : 'AI Tactic: Inside Job (-25% Garrison)'
+                    : isAr
+                    ? 'تكتيك العدو: ضربة جراحية (-5% هروب)'
+                    : 'AI Tactic: Surgical (-5% Escape)'}
+                </span>
+              )}
+              {ambush.moleCountered && (
+                <span
+                  data-ambush-mole-countered="true"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/85 border border-emerald-400/70 text-emerald-200 font-black"
+                >
+                  <Eye className="w-3 h-3 shrink-0 text-emerald-300" />
+                  {isAr
+                    ? 'مخبرك حذّرك مسبقًا! (-25% قوة العدو • +15% هروب)'
+                    : 'CARTEL MOLE WARNING! (-25% Enemy FP • +15% Escape)'}
                 </span>
               )}
             </div>

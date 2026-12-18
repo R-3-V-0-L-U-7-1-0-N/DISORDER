@@ -50,6 +50,7 @@ import { getAssetDailyOpEx, getAssetMaxStorage, normalizeProductionAssets } from
 
 import { clampLegitimacy } from './councilDecrees';
 import { applyMarketShareGain } from './monopoly';
+import { normalizeSyndicateWorldState } from './syndicates';
 import { normalizeWarfareState } from './warfare';
 import { HEAT_OPS_CONFIG, getEffectiveGoDarkDailyCool, getPlayerHeatFloor, isLayingLow, normalizeHeatOpsState } from './heatOps';
 import {
@@ -154,6 +155,9 @@ export type SandboxAction =
   | { kind: 'set_council_legitimacy'; legitimacy: number }
   | { kind: 'spawn_war_ultimatum' }
   | { kind: 'clear_warfare_cooldowns' }
+  | { kind: 'reveal_all_don_intel' }
+  | { kind: 'spawn_ai_peace_offer' }
+  | { kind: 'spike_city_warzone' }
   | { kind: 'set_difficulty'; difficulty: DifficultyLevel }
   | { kind: 'set_prng_seed'; seed: number }
   | { kind: 'spawn_map_event'; eventKind: MapEventKind; cityId: string; durationDays?: number }
@@ -1405,11 +1409,84 @@ export function applySandboxAction(
             ...wf,
             raidCooldownUntil: 1,
             sanctionedUntilDay: 0,
+            ultimatumCooldownUntil: 1,
+            proxyStrikeCooldownUntil: 1,
           },
         },
         'info',
-        '[Sandbox] تم تصفير انتظار الغارات وعقوبة المجلس.',
-        '[Sandbox] Cleared Cartel Raid cooldown & Commission Sanction.'
+        '[Sandbox] تم تصفير كل فترات تبريد الحرب (غارات / إنذارات / وكالة) وعقوبة المجلس.',
+        '[Sandbox] Cleared all warfare cooldowns (Raids / Ultimatums / Proxy) & Commission Sanction.'
+      );
+    }
+
+    case 'reveal_all_don_intel': {
+      const wf = normalizeWarfareState(state.warfare);
+      const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+      const nextIntel = { ...(wf.donIntel || {}) };
+      for (const don of Object.values(world.dons)) {
+        nextIntel[don.id] = {
+          donId: don.id,
+          reconUntilDay: state.day + 12,
+          moleUntilDay: state.day + 12,
+          moleCodenameAr: 'عين المختبر',
+          moleCodenameEn: 'Lab Eye',
+        };
+      }
+      return appendLog(
+        { ...state, warfare: { ...wf, donIntel: nextIntel } },
+        'info',
+        '[Sandbox] تم زرع مخبري كارتيل (Lv.3 Intel) لدى جميع الدونز لمدة 12 يومًا!',
+        '[Sandbox] Planted Lv.3 Cartel Moles across ALL living Dons for 12 days!'
+      );
+    }
+
+    case 'spawn_ai_peace_offer': {
+      const target = state.rivals[0];
+      if (!target) return state;
+      const wf = normalizeWarfareState(state.warfare);
+      return appendLog(
+        {
+          ...state,
+          warfare: {
+            ...wf,
+            pendingPeaceOffer: {
+              id: `poff-sb-${target.id}-${state.day}`,
+              fromRivalId: target.id,
+              fromNameAr: target.nameAr,
+              fromNameEn: target.nameEn,
+              offerCash: 35_000,
+              nonAggressionDays: 15,
+              issuedDay: state.day,
+              expiresDay: state.day + 3,
+              reasonAr: 'عرض سلام تجريبي من مختبر Sandbox.',
+              reasonEn: 'Sandbox Lab test Sit-Down Peace Offer.',
+            },
+          },
+        },
+        'info',
+        `[Sandbox] تم توليد عرض سلام (+$35,000 + 15ي عدم اعتداء) من ${target.nameAr}!`,
+        `[Sandbox] Spawned Sit-Down Peace Offer (+$35,000 + 15d NAP) from ${target.nameEn}!`
+      );
+    }
+
+    case 'spike_city_warzone': {
+      const wf = normalizeWarfareState(state.warfare);
+      const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+      const hotDons = Object.fromEntries(
+        Object.entries(world.dons).map(([id, d]) => [id, { ...d, heat: 75 }])
+      );
+      return appendLog(
+        {
+          ...state,
+          syndicateWorld: { ...world, dons: hotDons },
+          warfare: {
+            ...wf,
+            cityWarzone: { ...(wf.cityWarzone || {}), [state.cityId]: 80 },
+          },
+        },
+        'warn',
+        '[Sandbox] تم إشعال منطقة الحرب في مدينتك (80%) ورفع حرارة الدونز إلى 75%!',
+        '[Sandbox] Escalated local City Warzone to 80% & spiked all AI Don Heat to 75%!'
       );
     }
 

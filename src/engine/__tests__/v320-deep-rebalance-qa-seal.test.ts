@@ -225,7 +225,7 @@ describe('v3.2.0 — Deep Economic Rebalance, Late-Game Anti-Exploit & 30-Point 
     const alerts = computeOperationalAlerts(withStashAndChecking, 'player');
     expect(alerts.some((a) => a.id === 'cash_runway_critical')).toBe(false);
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.9.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v5.0.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.9.0',
+    version: 'v5.0.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'الإصدار الذهبي الخامس (v5.0 Sovereign Symmetry): تكتيكات الكمائن للـ AI، دفاع مخبر الكارتيل، تنبيهات الحرب، ومختبر 5.0',
+    titleEn: 'v5.0.0 Sovereign Symmetry Milestone: AI Ambush Tactics, Cartel Mole Counter-Ambush, Live Treaties & Alerts',
+    summaryAr:
+      'محطة الإصدار الخامس الكبرى التي تربط كل أنظمة التكافؤ وعمق الحرب في حلقة استراتيجية متكاملة: أصبح الدونز الـ AI يختارون تكتيكات هجومية حقيقية في الكمائن (صدمة وترويع / ضربة جراحية / اختراق بالرشوة)، بينما يمنحك «مخبر الكارتيل» إنذارًا مبكرًا يقصّ قوة الكمين −25% ويرفع فرص هروبك +15%، مع شريط المعاهدات والجزيات ومناطق الحرب الحية داخل War Theater 2.0، وتنبيهات تشغيلية فورية لعروض السلام وفرصة الانقلاب ضد العرّاب الـ AI ومناطق الحرب، وأدوات مختبر Sandbox 5.0.',
+    summaryEn:
+      'Milestone v5.0.0 completes the Sovereign Symmetry architecture end-to-end: AI Dons now execute real Tactical Approaches during ambushes (Shock & Awe, Surgical, Inside Job), your planted Cartel Moles provide live Early Ambush Warnings (−25% enemy ambush FP & +15% escape), War Theater 2.0 displays active War Indemnities, Non-Aggression Pacts & City Warzones in one live strip, Operational Alerts surface AI Peace Offers, AI Coup Windows & Warzone hazards immediately, and Sandbox Lab 5.0 adds one-click testing tools.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'تكتيكات الكمائن المتكافئة ودفاع مخبر الكارتيل (mafiaAmbush.ts + MafiaAmbushModal): يختار الدون المهاجم تكتيكًا حقيقيًا حسب شخصيته (صدمة وترويع +12% FP، جراحي −5% هروب، اختراق بالرشوة −25% حامية)، وفي المقابل يفضح مخبرك المزروع الكمين مسبقًا ليخفض قوة العدو −25% ويرفع هروبك +15% ويُبطل الاختراق!',
+        en: 'AI Tactical Approaches & Cartel Mole Counter-Ambush: Attacking AI Dons now deploy archetype tactics (Shock & Awe +12% FP, Surgical −5% escape, Inside Job −25% garrison), while your planted Cartel Mole delivers Early Warning (−25% enemy FP, +15% escape & neutralizes Inside Jobs!).',
+      },
+      {
+        kind: 'feature',
+        ar: 'شريط المعاهدات الحية والتنبيهات التشغيلية الجديدة (WarTheaterPanel + alerts.ts): عرض الجزيات اليومية ومعاهدات عدم الاعتداء ومناطق الحرب المشتعلة في غرفة الحرب، مع تنبيهات فورية في مركز التنبيهات لعروض السلام من الدونز المنهكين، نافذة عزل العرّاب الـ AI (شرعية ≤38%)، والتواجد داخل منطقة حرب (≥65%).',
+        en: 'Live Treaties Strip & Operational Alerts: War Theater 2.0 now tracks live War Indemnities, Non-Aggression Pacts & hot City Warzones, backed by real-time Operational Alerts for AI Peace Offers, AI Godfather Coup Windows (≤38% legitimacy) & local City Warzones (≥65%).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'مختبر Sandbox 5.0 وتحديث الموسوعة (sandbox.ts + SandboxPanel + codex.ts): إضافة أزرار فورية لكشف كل الدونز بمخبري Lv.3، توليد عرض سلام AI، إشعال منطقة الحرب 80% + حرارة الدونز 75%، وتصفير كافة فترات تبريد الحرب دفعة واحدة.',
+        en: 'Sandbox Lab 5.0 & Codex Sync: Added one-click Sandbox buttons to plant Lv.3 Cartel Moles on all Dons, spawn AI Peace Offers, spike City Warzone 80% & Don Heat 75%, and reset all raid/ultimatum/proxy cooldowns.',
+      },
+    ],
+  },
+  {
+    version: 'v4.9.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'عروض السلام التلقائية للـ AI، تصعيد مناطق الحرب بالمدن، وختم صقل تجربة اللعب (UX Seal)',
     titleEn: 'Proactive AI Peace Offers, City Warzones & Playtest UX Perfection Seal',
     summaryAr:

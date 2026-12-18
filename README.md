@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ DISORDER (`v4.9.0`)
+# ♠️ DISORDER (`v5.0.0`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 

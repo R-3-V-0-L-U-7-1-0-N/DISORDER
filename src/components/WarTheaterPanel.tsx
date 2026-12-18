@@ -73,8 +73,24 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     mode === 'player' && warfare.pendingPeaceOffer && warfare.pendingPeaceOffer.expiresDay >= state.day
       ? warfare.pendingPeaceOffer
       : null;
+  const activeIndemnities = (warfare.indemnities || []).filter((x) => x.expiresDay >= state.day);
+  const activeNaps = (warfare.nonAggressionPacts || []).filter(
+    (p) => p.expiresDay >= state.day && (mode === 'spectator' || p.actorA === myActorId || p.actorB === myActorId)
+  );
+  const hotWarzones = Object.entries(warfare.cityWarzone || {})
+    .filter(([, v]) => v >= 40)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
 
-  if (mode === 'player' && liveWars.length === 0 && warHistory.length === 0 && !pendingPeaceOffer) {
+  if (
+    mode === 'player' &&
+    liveWars.length === 0 &&
+    warHistory.length === 0 &&
+    !pendingPeaceOffer &&
+    activeIndemnities.length === 0 &&
+    activeNaps.length === 0 &&
+    hotWarzones.length === 0
+  ) {
     return null;
   }
 
@@ -487,6 +503,64 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-2.5">{liveWars.map(renderWarCard)}</div>
+      )}
+
+      {(activeIndemnities.length > 0 || activeNaps.length > 0 || hotWarzones.length > 0) && (
+        <div
+          data-war-treaties-strip="true"
+          className="rounded-xl bg-zinc-900/75 border border-white/[0.07] px-3 py-2 flex flex-wrap items-center gap-2 text-[10px] font-mono"
+        >
+          {activeIndemnities.map((ind) => {
+            const payer = resolveWarActorName(state, ind.payerId, myActorId);
+            const leftD = Math.max(1, ind.expiresDay - state.day + 1);
+            return (
+              <span
+                key={ind.id}
+                data-active-indemnity={ind.payerId}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 font-bold"
+              >
+                {isAr
+                  ? `جزية: +$${ind.dailyAmount.toLocaleString('en-US')}/ي من ${payer.ar} (${leftD}ي)`
+                  : `Indemnity: +$${ind.dailyAmount.toLocaleString('en-US')}/d from ${payer.en} (${leftD}d)`}
+              </span>
+            );
+          })}
+          {activeNaps.map((p, idx) => {
+            const otherId = p.actorA === myActorId ? p.actorB : p.actorA;
+            const other = resolveWarActorName(state, otherId, myActorId);
+            const leftD = Math.max(1, p.expiresDay - state.day + 1);
+            return (
+              <span
+                key={`nap-${p.actorA}-${p.actorB}-${idx}`}
+                data-active-nap={otherId}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-950/60 border border-violet-500/40 text-violet-200 font-bold"
+              >
+                {isAr
+                  ? `عدم اعتداء: ${other.ar} (${leftD}ي)`
+                  : `NAP: ${other.en} (${leftD}d)`}
+              </span>
+            );
+          })}
+          {hotWarzones.map(([cid, pct]) => {
+            const cObj = CITY_MAP[cid];
+            return (
+              <span
+                key={`wz-${cid}`}
+                data-war-theater-warzone={cid}
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-bold ${
+                  pct >= 65
+                    ? 'bg-rose-950/75 border-rose-500/50 text-rose-200'
+                    : 'bg-amber-950/60 border-amber-500/45 text-amber-200'
+                }`}
+              >
+                <Flame className="w-2.5 h-2.5 shrink-0" />
+                {isAr
+                  ? `منطقة حرب ${cObj?.nameAr || cid}: ${pct}%`
+                  : `Warzone ${cObj?.nameEn || cid}: ${pct}%`}
+              </span>
+            );
+          })}
+        </div>
       )}
 
       {showArchive && warHistory.length > 0 && (

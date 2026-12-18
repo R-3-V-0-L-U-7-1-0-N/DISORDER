@@ -844,6 +844,81 @@ export function computeOperationalAlerts(
     }
   }
 
+  // v5.0.0 Operational Alert: AI Godfather Coup Window (legitimacy <= 38%)
+  if (
+    state.council?.godfatherId &&
+    state.council.godfatherId !== actorId &&
+    !state.council.electionPending &&
+    !state.spectatorMode
+  ) {
+    const aiLeg = getCouncilLegitimacy(state.council);
+    if (aiLeg <= 38) {
+      alerts.push({
+        id: 'ai_godfather_coup_window',
+        severity: 'info',
+        priority: 'high',
+        channel: 'wire',
+        toneHint: 'yellow',
+        category: 'mafia',
+        route: 'council',
+        subView: 'council',
+        focusEntityId: 'council-header',
+        titleAr: `فرصة عزل العرّاب الـ AI! (شرعية ${aiLeg}%)`,
+        titleEn: `AI Godfather Coup Window! (${aiLeg}% Legitimacy)`,
+        detailAr: `شرعية ${state.council.godfatherNameAr} متداعية — استخدم «تحريض على انقلاب ($15K)» لإسقاطه في انتخابات طارئة فورية!`,
+        detailEn: `${state.council.godfatherNameEn}'s legitimacy is collapsing — use "Incite Coup ($15K)" to trigger an Emergency Snap Election!`,
+        actionAr: 'تحريض على انقلاب',
+        actionEn: 'Incite Coup',
+        notifyToast: false,
+      });
+    }
+  }
+
+  // v5.0.0 Operational Alert: Exhausted AI Don Proactive Sit-Down Peace Offer
+  const peaceOffer = state.warfare?.pendingPeaceOffer;
+  if (peaceOffer && peaceOffer.expiresDay >= state.day) {
+    alerts.push({
+      id: `war_peace_offer_${peaceOffer.id}`,
+      severity: 'info',
+      priority: 'high',
+      channel: 'popup',
+      toneHint: 'yellow',
+      category: 'mafia',
+      route: 'council',
+      subView: 'families',
+      focusEntityId: 'council-families',
+      titleAr: `عرض سلام (Sit-Down) من ${peaceOffer.fromNameAr}!`,
+      titleEn: `Sit-Down Peace Offer from ${peaceOffer.fromNameEn}!`,
+      detailAr: `يعرض دفع +$${peaceOffer.offerCash.toLocaleString('en-US')} تعويضات ومعاهدة عدم اعتداء ${peaceOffer.nonAggressionDays} يومًا قبل اليوم ${peaceOffer.expiresDay}.`,
+      detailEn: `Offers +$${peaceOffer.offerCash.toLocaleString('en-US')} war reparations & a ${peaceOffer.nonAggressionDays}d Non-Aggression Pact before Day ${peaceOffer.expiresDay}.`,
+      actionAr: 'مراجعة العرض',
+      actionEn: 'Review Offer',
+      notifyToast: true,
+    });
+  }
+
+  // v5.0.0 Operational Alert: Player currently inside an escalated City Warzone (>= 65%)
+  const localWarzone = state.warfare?.cityWarzone?.[state.cityId] ?? 0;
+  if (localWarzone >= 65) {
+    const wzCity = CITY_MAP[state.cityId];
+    alerts.push({
+      id: `city_warzone_${state.cityId}`,
+      severity: 'warn',
+      priority: 'medium',
+      channel: 'wire',
+      toneHint: 'orange',
+      category: 'mafia',
+      route: 'travel',
+      titleAr: `منطقة حرب مشتعلة في ${wzCity?.nameAr || state.cityId} (${localWarzone}%)`,
+      titleEn: `Active City Warzone in ${wzCity?.nameEn || state.cityId} (${localWarzone}%)`,
+      detailAr: 'الاشتباكات المتكررة رفعت الاستنفار الأمني (+20% حرارة على العمليات القتالية هنا).',
+      detailEn: 'Heavy street warfare triggered heightened patrols (+20% combat Heat on operations here).',
+      actionAr: 'مغادرة المنطقة',
+      actionEn: 'Relocate',
+      notifyToast: false,
+    });
+  }
+
   const ult = state.warfare?.pendingUltimatum;
   if (ult) {
     alerts.push({

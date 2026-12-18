@@ -606,6 +606,10 @@ export interface MafiaAmbushEncounter {
   isLethal: boolean;
   /** True if triggered because the player entered or operated in the enemy Don's Hostile Turf */
   inHostileTurf: boolean;
+  /** v5.0.0 Symmetric AI Tactical Approach chosen by the attacking Don */
+  aiApproach?: StrikeApproach;
+  /** v5.0.0 True when player's planted Cartel Mole warned ahead of time (-25% enemy FP, +15% escape) */
+  moleCountered?: boolean;
   fightWinChance: number; // 0..96
   escapeChance: number; // 8..88
   tributeCost: number;

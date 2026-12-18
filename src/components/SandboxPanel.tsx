@@ -1348,7 +1348,34 @@ export const SandboxPanel: React.FC<Props> = ({
                         onClick={() => dispatchAction({ kind: 'clear_warfare_cooldowns' })}
                         className="col-span-2 sm:col-span-2 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-30 border border-emerald-500/40 text-emerald-300 py-1.5 rounded-lg font-bold cursor-pointer"
                       >
-                        {isAr ? 'تصفير انتظار الغارات والعقوبات' : 'Clear Raid CD & Sanctions'}
+                        {isAr ? 'تصفير كل فترات تبريد الحرب والعقوبات' : 'Clear All War CDs & Sanctions'}
+                      </button>
+                      <button
+                        type="button"
+                        data-sandbox-reveal-intel="true"
+                        disabled={!canControl || state.rivals.length === 0}
+                        onClick={() => dispatchAction({ kind: 'reveal_all_don_intel' })}
+                        className="bg-zinc-950 hover:bg-zinc-800 disabled:opacity-30 border border-sky-500/40 text-sky-300 py-1.5 rounded-lg font-bold cursor-pointer"
+                      >
+                        {isAr ? 'كشف كل الدونز (مخبر Lv.3)' : 'Reveal All Intel (Lv.3 Mole)'}
+                      </button>
+                      <button
+                        type="button"
+                        data-sandbox-peace-offer="true"
+                        disabled={!canControl || state.rivals.length === 0}
+                        onClick={() => dispatchAction({ kind: 'spawn_ai_peace_offer' })}
+                        className="bg-zinc-950 hover:bg-zinc-800 disabled:opacity-30 border border-emerald-500/40 text-emerald-300 py-1.5 rounded-lg font-bold cursor-pointer"
+                      >
+                        {isAr ? 'توليد عرض سلام AI' : 'Spawn AI Peace Offer'}
+                      </button>
+                      <button
+                        type="button"
+                        data-sandbox-spike-warzone="true"
+                        disabled={!canControl}
+                        onClick={() => dispatchAction({ kind: 'spike_city_warzone' })}
+                        className="col-span-2 sm:col-span-2 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-30 border border-orange-500/40 text-orange-300 py-1.5 rounded-lg font-bold cursor-pointer"
+                      >
+                        {isAr ? 'إشعال منطقة الحرب 80% + حرارة الدونز 75%' : 'Spike City Warzone 80% & Don Heat 75%'}
                       </button>
                     </div>
                   </div>
