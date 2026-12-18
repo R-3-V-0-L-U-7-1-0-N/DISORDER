@@ -100,6 +100,7 @@ import {
   AutoVoteMode,
   BlackmailMode,
   BorrowerTierId,
+  CustomUltimatumPayload,
   DefaultLoanAction,
   LendingAccountId,
   LendingFundingSource,
@@ -117,8 +118,11 @@ import {
   LawPerkId,
   MafiaAmbushChoice,
   MoleManageAction,
+  PeaceTreatyPayload,
+  PlannedStrikePayload,
   ProductionMethod,
   StashItemRules,
+  WarStance,
   WholesalePriceTier,
 } from '../engine/types';
 import {
@@ -138,15 +142,21 @@ import {
 import {
   demandSyndicateCapitulation,
   demandWarReparations,
+  executeCustomUltimatum,
   executeFieldAssassination,
+  executePeaceTreaty,
+  executePlannedStrike,
   executeStrongholdElimination,
   interceptDonConvoy,
   negotiateWarTruce,
   orderVassalProxyStrike,
+  plantCartelMole,
   raidRivalFacility,
   resolveMafiaAmbushChoice,
   respondToUltimatum,
+  runDonRecon,
   sendWarUltimatumToDon,
+  setWarStance,
   springTurfAmbushOnDon,
 } from '../engine/warfare';
 import { SFX } from '../utils/sound';
@@ -807,6 +817,30 @@ export function useGameActions({
       onOrderProxyStrike: (vassalId: string, targetDonId: string) => {
         SFX.danger();
         if (!isOnline) applyLocalWithBankruptcy((s) => orderVassalProxyStrike(s, vassalId, targetDonId, 'player'));
+      },
+      onRunDonRecon: (targetRivalId: string) => {
+        SFX.pager();
+        if (!isOnline) applyLocalWithBankruptcy((s) => runDonRecon(s, targetRivalId));
+      },
+      onPlantCartelMole: (targetRivalId: string) => {
+        SFX.pager();
+        if (!isOnline) applyLocalWithBankruptcy((s) => plantCartelMole(s, targetRivalId, 'player'));
+      },
+      onSendCustomUltimatum: (payload: CustomUltimatumPayload) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => executeCustomUltimatum(s, payload, 'player'));
+      },
+      onExecutePlannedStrike: (payload: PlannedStrikePayload) => {
+        SFX.danger();
+        if (!isOnline) applyLocalWithBankruptcy((s) => executePlannedStrike(s, payload, 'player'));
+      },
+      onSetWarStance: (warId: string, stance: WarStance) => {
+        SFX.pager();
+        if (!isOnline) applyLocalWithBankruptcy((s) => setWarStance(s, warId, stance, 'player'));
+      },
+      onExecutePeaceTreaty: (payload: PeaceTreatyPayload) => {
+        SFX.cash();
+        if (!isOnline) applyLocalWithBankruptcy((s) => executePeaceTreaty(s, payload, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]

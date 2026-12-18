@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v4.6.0',
+    version: 'v4.7.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'عمق الحرب ونظام القرارات الاستراتيجية (War Depth 2.0 + ضباب الحرب المنطقي + مفاوضات السلام)',
+    titleEn: 'War Depth 2.0: Strategic Decision Builders, Relation-Driven Fog of War & Sit-Down Treaties',
+    summaryAr:
+      'تحويل الحرب من أزرار فورية إلى نظام قرارات استراتيجي عميق ومخصّص بالكامل: ضباب حرب منطقي مرتبط بالعلاقات (الدونز الودودون والتابعون مكشوفون تلقائيًا، بينما تتصاعد السرية مع تدهور العلاقات وتُكشف بالاستطلاع أو زرع مخبر كارتيل)، مصمّم إنذار حربي مخصّص تختار فيه مطالبك بدقة (كاش، حصة سوقية، صوت انتخابي، جزية يومية، أو فك رعاية تابع)، مصمّم عمليات تكتيكية (حجم الفرقة + 4 أساليب تشمل الجراحي والصدمة والرشوة والعلم الزائف False Flag + قواعد الاشتباك ROE)، عقيدة حرب وإرهاق حربي، وطاولة مفاوضات سلام (Sit-Down) تبني فيها معاهدتك بضمانات عدم اعتداء وجزية يومية، مع إلغاء قنص علم الغيب للـ AI.',
+    summaryEn:
+      'Transforms Cartel Warfare from one-click buttons into a deep, customized strategic decision engine: Relation-Driven Fog of War (friendly/vassal Dons are transparent while hostile Dons go dark until lifted by Field Recon or a Cartel Mole), a Custom War Ultimatum Builder where you pick exact cash/turf/vote/indemnity/vassal clauses, a Tactical Strike Planner (Task Force Scale + Surgical/Shock & Awe/Inside Job/False Flag approaches + ROE), War Stances & Exhaustion, a Sit-Down Peace Treaty Builder with daily indemnities & binding Non-Aggression Pacts, and Anti-Omniscience AI market sniping guards.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'ضباب الحرب المنطقي والاستخبارات (warfareDepth.ts + Anti-Omniscience): الدون بعلاقة ≥ +15 أو التابع مكشوف تمامًا (Lv.3)، بينما العلاقات المتدهورة (≤ -20 أو حرب) تدخل ضباب الحرب وتُكشف عبر استطلاع ميداني ($6K) أو زرع مخبر كارتيل ($18K • -18% دفاع العدو وكشف نقاط الضعف)، مع منع الدونز الـ AI من قنص شنطتك عبر القارات.',
+        en: 'Relation-Driven Fog of War & Anti-Omniscience: Friendly (+15) & Vassal Dons grant full Lv.3 transparency while hostile Dons fall under Fog of War until revealed via Field Recon ($6K) or a Cartel Mole ($18K, -18% enemy defense & live vulnerabilities), while blocking cross-continental omniscient AI sniping.',
+      },
+      {
+        kind: 'feature',
+        ar: 'مصمّم الإنذار الحربي ومصمّم العمليات التكتيكية (WarDecisionModal.tsx): تحكّم كامل في بنود الإنذار (كاش / حصة سوقية / صوت انتخابي / جزية 5 أيام / فك تابع) مع مقياس رضوخ حي؛ وتخصيص العمليات بـ 4 أساليب (جراحي صامت / صدمة وترويع / اختراق بالرشوة لقهر الحصون / علم زائف False Flag يشعل الحرب بين دونين منافسين) و3 قواعد اشتباك.',
+        en: 'Custom Ultimatum & Strike Planner Modals: Compose exact Ultimatum clauses (cash, turf, election vote, 5d indemnity, vassal release) with live Fold Odds; plan strikes across 4 approaches (Surgical, Shock & Awe, fortress-breaking Inside Job, and AI-vs-AI igniting False Flag), 3 Task Force scales & 3 ROEs.',
+      },
+      {
+        kind: 'feature',
+        ar: 'عقيدة الحرب والإرهاق وطاولة السلام (Sit-Down Peace Treaty): اختيار وضع الحرب (حصار اقتصادي / حرب عصابات / حرب شاملة) مع تكيّف ذكي للـ AI، عداد إرهاق حربي يضغط المفاوضات، وطاولة سلام مخصّصة بنفوذ تفاوضي وجزية يومية فعلية ومعاهدات عدم اعتداء ملزمة.',
+        en: 'War Stances, Exhaustion & Sit-Down Treaties: Switch between Economic Blockade, Guerrilla Attrition & Total War (with adaptive AI stances), track mutual War Exhaustion, and negotiate custom Sit-Down Peace Treaties with live leverage, daily War Indemnities & binding Non-Aggression Pacts.',
+      },
+    ],
+  },
+  {
+    version: 'v4.6.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'المرحلة الأولى من مبدأ التكافؤ الشامل: حرب متكافئة 100% ورعاية العصابات الصاعدة',
     titleEn: 'Symmetric Parity Phase 1: Full Player-vs-AI Warfare & Vassal Patronage Equality',
     summaryAr:

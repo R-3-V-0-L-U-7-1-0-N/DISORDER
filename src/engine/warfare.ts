@@ -63,3 +63,26 @@ export {
 export type { MafiaAmbushResolutionResult } from './mafiaAmbush';
 
 export { processDailyWarfareTick } from './warfareTick';
+
+export {
+  WARFARE_DEPTH_CONFIG,
+  executeCustomUltimatum,
+  executePeaceTreaty,
+  executePlannedStrike,
+  getCustomUltimatumPreview,
+  getDonIntelProfile,
+  getPeaceTreatyPreview,
+  getPlannedStrikePreview,
+  hasActiveNonAggressionPact,
+  plantCartelMole,
+  processWarDepthDailyTick,
+  runDonRecon,
+  setWarStance,
+} from './warfareDepth';
+export type {
+  CustomUltimatumPreview,
+  DonIntelProfile,
+  IntelVisibilityLevel,
+  PeaceTreatyPreview,
+  PlannedStrikePreview,
+} from './warfareDepth';

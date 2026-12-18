@@ -186,7 +186,19 @@ export function pickStrategicMarketMove(params: {
     rival.archetype === 'whale' || rival.archetype === 'shark' ? 1.25 : 1.0;
   const effectiveSnipeProb = Math.min(0.8, prof.snipeChance * snipeArchMult);
 
-  if (isHostile && r2 < effectiveSnipeProb) {
+  const NYC_LOCAL_CLUSTER = new Set(['bronx', 'manhattan', 'local_docks']);
+  const sharesLocalIntel =
+    rival.cityId === state.cityId ||
+    rival.homeCityId === state.cityId ||
+    (NYC_LOCAL_CLUSTER.has(rival.cityId) && NYC_LOCAL_CLUSTER.has(state.cityId)) ||
+    (state.warfare?.activeWars || []).some(
+      (w) =>
+        w.expiresDay >= state.day &&
+        ((w.actorA === rival.id && w.actorB === 'player') ||
+          (w.actorB === rival.id && w.actorA === 'player'))
+    );
+
+  if (isHostile && sharesLocalIntel && r2 < effectiveSnipeProb) {
     const playerCityUnlocked = poolCities.find((ct) => ct.id === state.cityId);
     if (playerCityUnlocked) {
       let topPlayerComm: string | null = null;

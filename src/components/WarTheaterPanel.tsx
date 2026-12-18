@@ -13,7 +13,7 @@ import {
 import { CITY_MAP } from '../data/cities';
 import { getActiveFirepower } from '../engine/combat';
 import { normalizeSyndicateWorldState } from '../engine/syndicates';
-import { CartelWar, GameState, Lang } from '../engine/types';
+import { CartelWar, GameState, Lang, WarStance } from '../engine/types';
 import {
   getWarMomentumStatus,
   getWarReparationsAmount,
@@ -32,6 +32,8 @@ interface WarTheaterPanelProps {
   totalWithChecking?: number;
   onNegotiateTruce?: (rivalId: string) => void;
   onDemandReparations?: (rivalId: string) => void;
+  onSetWarStance?: (warId: string, stance: WarStance) => void;
+  onOpenPeaceTreaty?: (rivalId: string) => void;
   onFocusDon?: (donId: string) => void;
 }
 
@@ -44,6 +46,8 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
   totalWithChecking = 0,
   onNegotiateTruce,
   onDemandReparations,
+  onSetWarStance,
+  onOpenPeaceTreaty,
   onFocusDon,
 }) => {
   const isAr = lang === 'ar';
@@ -100,6 +104,12 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     const rightBurns = leftIsA ? (w.sitesBurnedB ?? 0) : (w.sitesBurnedA ?? 0);
     const leftLoot = leftIsA ? (w.cashLootedA ?? 0) : (w.cashLootedB ?? 0);
     const rightLoot = leftIsA ? (w.cashLootedB ?? 0) : (w.cashLootedA ?? 0);
+    const leftExh = leftIsA ? (w.exhaustionA ?? 0) : (w.exhaustionB ?? 0);
+    const rightExh = leftIsA ? (w.exhaustionB ?? 0) : (w.exhaustionA ?? 0);
+    const leftStance: WarStance = (leftIsA ? w.stanceA : w.stanceB) || 'guerrilla';
+    const rightStance: WarStance = (leftIsA ? w.stanceB : w.stanceA) || 'guerrilla';
+    const lastStanceDay = leftIsA ? (w.stanceChangedDayA ?? 0) : (w.stanceChangedDayB ?? 0);
+    const stanceCdLeft = lastStanceDay > 0 ? Math.max(0, lastStanceDay + 3 - state.day) : 0;
 
     const momentum = getWarMomentumStatus(w, perspectiveId);
     const barLeftPct = Math.max(8, Math.min(92, Math.round((momentum.score + 100) / 2)));
@@ -231,6 +241,52 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
           </div>
         </div>
 
+        {/* v4.7.0 War Stance & Exhaustion Telemetry */}
+        <div
+          data-war-exhaustion-bar={w.id}
+          className="rounded-lg bg-zinc-950/80 border border-white/[0.06] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-zinc-400">
+              {isAr ? 'الإرهاق الحربي:' : 'Exhaustion:'}{' '}
+              <strong className={leftExh >= 65 ? 'text-rose-400' : 'text-amber-300'}>{leftExh}%</strong>
+              <span className="text-zinc-600"> vs </span>
+              <strong className={rightExh >= 65 ? 'text-emerald-400' : 'text-zinc-200'}>{rightExh}%</strong>
+            </span>
+            <span className="text-zinc-500">
+              {isAr ? 'عقيدة الخصم:' : 'Enemy Stance:'}{' '}
+              <strong className="text-rose-300 uppercase">{rightStance.replace('_', ' ')}</strong>
+            </span>
+          </div>
+          {mode === 'player' && isPlayerInvolved && onSetWarStance && (
+            <div className="inline-flex items-center gap-1">
+              {(
+                [
+                  { id: 'blockade', ar: 'حصار', en: 'Blockade' },
+                  { id: 'guerrilla', ar: 'عصابات', en: 'Guerrilla' },
+                  { id: 'total_war', ar: 'شاملة', en: 'Total War' },
+                ] as const
+              ).map((stOpt) => (
+                <button
+                  key={stOpt.id}
+                  type="button"
+                  data-war-stance-btn={`${w.id}:${stOpt.id}`}
+                  disabled={isBlocked || (stanceCdLeft > 0 && leftStance !== stOpt.id)}
+                  title={stanceCdLeft > 0 ? (isAr ? `انتظار ${stanceCdLeft}ي` : `CD ${stanceCdLeft}d`) : undefined}
+                  onClick={() => onSetWarStance(w.id, stOpt.id)}
+                  className={`px-2 py-0.5 rounded border text-[9.5px] font-bold cursor-pointer transition disabled:opacity-35 ${
+                    leftStance === stOpt.id
+                      ? 'bg-amber-500 text-zinc-950 border-amber-300'
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-zinc-100'
+                  }`}
+                >
+                  {isAr ? stOpt.ar : stOpt.en}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06] text-[10.5px]">
           <div className="flex flex-wrap items-center gap-2 text-zinc-400 font-mono">
             <span>
@@ -276,6 +332,18 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
                     ? `فرض تعويضات (+$${reparationsAmt.toLocaleString('en-US')})`
                     : `Demand Reparations (+$${reparationsAmt.toLocaleString('en-US')})`}
                 </span>
+              </button>
+            )}
+            {mode === 'player' && isPlayerInvolved && onOpenPeaceTreaty && (
+              <button
+                type="button"
+                data-war-theater-sitdown={rightId}
+                disabled={isBlocked}
+                onClick={() => onOpenPeaceTreaty(rightId)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 disabled:opacity-35 text-emerald-200 border border-emerald-500/45 font-mono font-bold text-[10px] cursor-pointer transition"
+              >
+                <Handshake className="w-3 h-3" />
+                <span>{isAr ? 'مفاوضات سلام' : 'Sit-Down Treaty'}</span>
               </button>
             )}
             {mode === 'player' && isPlayerInvolved && onNegotiateTruce && (

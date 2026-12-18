@@ -624,7 +624,72 @@ export type WarClashKind =
   | 'tribute'
   | 'truce'
   | 'reparations'
+  | 'false_flag'
   | 'elimination';
+
+export type WarStance = 'blockade' | 'guerrilla' | 'total_war';
+export type StrikeApproach = 'surgical' | 'shock_awe' | 'inside_job' | 'false_flag';
+export type StrikeRoe = 'abort_first_kia' | 'standard' | 'no_witnesses';
+export type TaskForceScale = 'light' | 'balanced' | 'all_in';
+export type PlannedStrikeType =
+  | 'smash_grab'
+  | 'loot_burn'
+  | 'turf_ambush'
+  | 'convoy'
+  | 'field_assassination';
+
+export interface DonIntelRecord {
+  donId: string;
+  reconUntilDay: number;
+  moleUntilDay: number;
+  moleCodenameAr?: string;
+  moleCodenameEn?: string;
+}
+
+export interface ActiveWarIndemnity {
+  id: string;
+  payerId: string;
+  receiverId: string;
+  dailyAmount: number;
+  expiresDay: number;
+}
+
+export interface NonAggressionPact {
+  actorA: string;
+  actorB: string;
+  expiresDay: number;
+}
+
+export interface CustomUltimatumPayload {
+  targetRivalId: string;
+  demandCash: number;
+  demandTurfShare?: boolean;
+  demandCouncilVote?: boolean;
+  demandIndemnity?: boolean;
+  demandReleaseVassalId?: string;
+}
+
+export interface PlannedStrikePayload {
+  targetRivalId: string;
+  strikeType: PlannedStrikeType;
+  facilityId?: string;
+  scale: TaskForceScale;
+  approach: StrikeApproach;
+  roe: StrikeRoe;
+  frameRivalId?: string;
+}
+
+export interface PeaceTreatyPayload {
+  targetRivalId: string;
+  /** Positive = you demand cash from enemy; Negative = you pay cash to enemy */
+  cashTransfer: number;
+  /** Daily indemnity paid by enemy to you for 10 days (0..15000) */
+  dailyIndemnity?: number;
+  demandTurfShare?: boolean;
+  demandCouncilVote?: boolean;
+  demandReleaseVassalId?: string;
+  nonAggressionDays?: number;
+}
 
 export interface WarClashEvent {
   day: number;
@@ -691,6 +756,13 @@ export interface CartelWar {
   /** Momentum score from actorA's perspective (-100 = actorB dominating .. +100 = actorA dominating) */
   warScoreA?: number;
   recentEvents?: WarClashEvent[];
+  /** v4.7.0 War Depth: Active Stance & Exhaustion (0..100) for both sides */
+  stanceA?: WarStance;
+  stanceB?: WarStance;
+  stanceChangedDayA?: number;
+  stanceChangedDayB?: number;
+  exhaustionA?: number;
+  exhaustionB?: number;
 }
 
 export interface CasusBelliRecord {
@@ -733,6 +805,12 @@ export interface CartelWarfareState {
   ultimatumCooldownUntil?: number;
   /** v4.6.0 Symmetric Patronage: Cooldown day for Vassal Proxy Strikes & Poaching */
   proxyStrikeCooldownUntil?: number;
+  /** v4.7.0 Relation-Driven Fog of War: Per-Don Recon & Cartel Mole intel records */
+  donIntel?: Record<string, DonIntelRecord>;
+  /** v4.7.0 Sit-Down Peace Treaties: Active daily war indemnities */
+  indemnities?: ActiveWarIndemnity[];
+  /** v4.7.0 Binding Non-Aggression Pacts signed via Sit-Down Peace Treaties */
+  nonAggressionPacts?: NonAggressionPact[];
 }
 
 export interface SyndicateWorldState {

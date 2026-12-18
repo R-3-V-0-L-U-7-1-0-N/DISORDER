@@ -1,0 +1,1765 @@
+import { CITY_MAP } from '../data/cities';
+import { COMMODITY_MAP } from '../data/commodities';
+import { getModeConfig } from '../data/modes';
+import { deductCombatUnits, normalizeGangState } from '../data/upgrades';
+import { clampAssetGarrisons, getAvailableEnforcers } from './assets';
+import { computeCombatDeployment, getActiveFirepower } from './combat';
+import { isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
+import { adjustCityThirst } from './economy';
+import { getSafeItemWeight } from './economyCore';
+import { isLayingLow } from './heatOps';
+import { recordLedger } from './ledger';
+import { getCargoCapacity, getCargoUsed } from './market';
+import {
+  clamp,
+  formatUsd,
+  getDifficultyConfig,
+  isActionCrisisLocked,
+  roundTo,
+  safeNonNeg,
+  safeNonNegInt,
+} from './mathGuards';
+import { applySabotageMarketShareHit } from './monopoly';
+import { nextRand } from './prng';
+import { awardReputation } from './reputation';
+import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
+import {
+  ActiveWarIndemnity,
+  CartelWar,
+  CasusBelliRecord,
+  CustomUltimatumPayload,
+  GameState,
+  NonAggressionPact,
+  PeaceTreatyPayload,
+  PlannedStrikePayload,
+  StrikeApproach,
+  TaskForceScale,
+  WarStance,
+} from './types';
+import { shiftUnderworldRep } from './underworld';
+import { addWantedPoints } from './wanted';
+import {
+  WARFARE_CONFIG,
+  WARFARE_CONSTANTS,
+  appendWarLog,
+  applyKineticAmmoWear,
+  applyWarfareUnderworldStanding,
+  archiveResolvedWar,
+  canRaidFacilityLocally,
+  eliminateSyndicateDon,
+  getWarMomentumStatus,
+  hasValidCasusBelli,
+  isAtWar,
+  normalizeWarfareState,
+  recordWarClash,
+  spendWarFunds,
+} from './warfareCore';
+
+export const WARFARE_DEPTH_CONFIG = {
+  /** Relation threshold above which a Don's intel is naturally transparent (friendly/allied) */
+  friendlyFullIntelRel: 15,
+  /** Relation threshold at or below which Fog of War obscures exact stats unless Recon/Mole active */
+  hostileFogRel: -20,
+  reconCost: 6_000,
+  reconDurationDays: 6,
+  moleCost: 18_000,
+  moleDurationDays: 12,
+  moleDefenseReduction: 0.18,
+  reconDefenseReduction: 0.08,
+  stanceSwitchCooldownDays: 3,
+  ultimatumCooldownDays: 10,
+  indemnityDefaultDays: 10,
+  ultimatumIndemnityDays: 5,
+  ultimatumIndemnityDaily: 4_000,
+  approachPrepCost: {
+    surgical: 5_000,
+    shock_awe: 0,
+    inside_job: 14_000,
+    false_flag: 15_000,
+  } as Record<StrikeApproach, number>,
+} as const;
+
+const CARTEL_MOLE_CODENAMES: readonly { ar: string; en: string }[] = [
+  { ar: 'العقرب الصامت', en: 'Silent Scorpion' },
+  { ar: 'حساب الظل', en: 'Shadow Ledger' },
+  { ar: 'ساعي الميناء', en: 'Harbor Courier' },
+  { ar: 'المخبر الفضي', en: 'Silver Wire' },
+  { ar: 'شبح الكازينو', en: 'Velvet Ghost' },
+  { ar: 'نصف القمر', en: 'Crescent Ear' },
+];
+
+export type IntelVisibilityLevel = 0 | 1 | 2 | 3;
+
+export interface DonIntelProfile {
+  donId: string;
+  level: IntelVisibilityLevel;
+  source: 'friendly' | 'vassal' | 'mole' | 'recon' | 'neutral' | 'fog';
+  labelAr: string;
+  labelEn: string;
+  exactFpVisible: boolean;
+  exactCashVisible: boolean;
+  allSitesVisible: boolean;
+  fpDisplay: string;
+  cashDisplay: string;
+  defenseDebuffPct: number;
+  reconDaysLeft: number;
+  moleDaysLeft: number;
+  moleCodenameAr?: string;
+  moleCodenameEn?: string;
+  vulnerabilityAr: string | null;
+  vulnerabilityEn: string | null;
+}
+
+/**
+ * Relation-Driven Fog of War:
+ * - Good relations (>= +15) or sponsored Vassal -> Full transparency (Lv.3) automatically!
+ * - Neutral (-19..+14, not at war) -> Street Rumors (Lv.1, general stats visible).
+ * - Deteriorated relations (<= -20) or At War -> Fog of War (Lv.0) unless Recon (Lv.2) or Cartel Mole (Lv.3) is active!
+ */
+export function getDonIntelProfile(
+  state: GameState,
+  donId: string,
+  actorId: string = 'player'
+): DonIntelProfile {
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[donId];
+  const wf = normalizeWarfareState(state.warfare);
+  const rec = wf.donIntel?.[donId];
+  const reconDaysLeft = rec ? Math.max(0, rec.reconUntilDay - state.day) : 0;
+  const moleDaysLeft = rec ? Math.max(0, rec.moleUntilDay - state.day) : 0;
+  const atWar = isAtWar(wf, actorId, donId, state.day);
+
+  const exactFp = safeNonNeg(don?.firepower, 0);
+  const exactNw = safeNonNeg(don?.netWorth, 0);
+
+  let level: IntelVisibilityLevel = 1;
+  let source: DonIntelProfile['source'] = 'neutral';
+
+  if (don?.sponsorId === actorId) {
+    level = 3;
+    source = 'vassal';
+  } else if (moleDaysLeft > 0) {
+    level = 3;
+    source = 'mole';
+  } else if (don && don.relation >= WARFARE_DEPTH_CONFIG.friendlyFullIntelRel && !atWar) {
+    level = 3;
+    source = 'friendly';
+  } else if (reconDaysLeft > 0) {
+    level = 2;
+    source = 'recon';
+  } else if (atWar || (don && don.relation <= WARFARE_DEPTH_CONFIG.hostileFogRel)) {
+    level = 0;
+    source = 'fog';
+  } else {
+    level = 1;
+    source = 'neutral';
+  }
+
+  // Deterministic masked range for Fog of War (never flickers randomly during same day)
+  const maskSpread = level === 0 ? 0.32 : 0.14;
+  const fpLo = Math.max(20, Math.round((exactFp * (1 - maskSpread)) / 10) * 10);
+  const fpHi = Math.max(fpLo + 30, Math.round((exactFp * (1 + maskSpread)) / 10) * 10);
+
+  const exactFpVisible = level >= 2;
+  const exactCashVisible = level >= 3 || source === 'friendly' || source === 'vassal';
+  const allSitesVisible = level >= 1;
+
+  const fpDisplay = exactFpVisible ? `${exactFp} FP` : `~${fpLo}–${fpHi} FP?`;
+  const cashDisplay = exactCashVisible
+    ? `$${exactNw.toLocaleString('en-US')}`
+    : level === 2
+    ? `~$${Math.round(exactNw / 5000) * 5}K`
+    : '~$??K';
+
+  // Live tactical vulnerability revealed at Intel Lv.2+ (Recon, Mole, Friendly, or Vassal)
+  let vulnerabilityAr: string | null = null;
+  let vulnerabilityEn: string | null = null;
+  if (don && level >= 2) {
+    const activeSites = don.assets.filter((a) => a.sealedDaysLeft <= 0);
+    const lowGarrisonSite = activeSites.find((a) => safeNonNegInt(a.garrison) <= 1);
+    if (safeNonNegInt(don.disruptedDaysLeft) > 0) {
+      vulnerabilityAr = 'شبكته مضطربة حاليًا — فرصة مثالية لضربة جراحية أو كمين!';
+      vulnerabilityEn = 'Network disrupted — prime window for Surgical Strike or Ambush!';
+    } else if (lowGarrisonSite) {
+      const cName = CITY_MAP[lowGarrisonSite.cityId];
+      vulnerabilityAr = `حراسة ضعيفة في منشأة ${cName?.nameAr || lowGarrisonSite.cityId} (مثالية لـ Surgical).`;
+      vulnerabilityEn = `Light garrison at ${cName?.nameEn || lowGarrisonSite.cityId} site (ideal for Surgical).`;
+    } else if (activeSites.some((a) => a.garrison >= 3)) {
+      vulnerabilityAr = 'حاميات ثقيلة — الاختراق بالرشوة (Inside Job) يقصّ دفاعه -35%!';
+      vulnerabilityEn = 'Heavy garrisons — Inside Job bribe cuts defense -35%!';
+    } else if (don.archetype === 'ghost' || don.archetype === 'whale') {
+      vulnerabilityAr = 'يفضّل المال على الدم — الإنذار الحربي أو الحصار يضغطه بقوة.';
+      vulnerabilityEn = 'Values cash over blood — Ultimatum or Blockade pressures him hard.';
+    } else {
+      vulnerabilityAr = 'قواته متحفّزة — استخدم الصدمة أو الكمين الإقليمي لكسر زخمه.';
+      vulnerabilityEn = 'Crew on alert — use Shock & Awe or Turf Ambush to break momentum.';
+    }
+  }
+
+  const labels: Record<DonIntelProfile['source'], { ar: string; en: string }> = {
+    vassal: { ar: 'استخبارات كاملة (تابع)', en: 'Full Intel (Vassal)' },
+    friendly: { ar: 'علاقة وثيقة (مكشوف)', en: 'Friendly Intel (Clear)' },
+    mole: { ar: `مخبر مزروع (${moleDaysLeft}ي)`, en: `Cartel Mole (${moleDaysLeft}d)` },
+    recon: { ar: `استطلاع نشط (${reconDaysLeft}ي)`, en: `Recon Active (${reconDaysLeft}d)` },
+    neutral: { ar: 'معلومات شارع (متوسطة)', en: 'Street Intel (Partial)' },
+    fog: { ar: 'ضباب حرب (معلومات محجوبة)', en: 'Fog of War (Obscured)' },
+  };
+
+  return {
+    donId,
+    level,
+    source,
+    labelAr: labels[source].ar,
+    labelEn: labels[source].en,
+    exactFpVisible,
+    exactCashVisible,
+    allSitesVisible,
+    fpDisplay,
+    cashDisplay,
+    defenseDebuffPct:
+      moleDaysLeft > 0
+        ? Math.round(WARFARE_DEPTH_CONFIG.moleDefenseReduction * 100)
+        : reconDaysLeft > 0
+        ? Math.round(WARFARE_DEPTH_CONFIG.reconDefenseReduction * 100)
+        : 0,
+    reconDaysLeft,
+    moleDaysLeft,
+    moleCodenameAr: moleDaysLeft > 0 ? rec?.moleCodenameAr : undefined,
+    moleCodenameEn: moleDaysLeft > 0 ? rec?.moleCodenameEn : undefined,
+    vulnerabilityAr,
+    vulnerabilityEn,
+  };
+}
+
+/** Check whether an active Non-Aggression Pact currently binds two actors. */
+export function hasActiveNonAggressionPact(
+  warfare: GameState['warfare'] | undefined,
+  actorA: string,
+  actorB: string,
+  day: number
+): boolean {
+  const wf = normalizeWarfareState(warfare);
+  return (wf.nonAggressionPacts || []).some(
+    (p) =>
+      p.expiresDay >= day &&
+      ((p.actorA === actorA && p.actorB === actorB) ||
+        (p.actorA === actorB && p.actorB === actorA))
+  );
+}
+
+/** Run Instant Field Recon ($6,000) to lift Fog of War for 6 days (Intel Lv.2 + -8% enemy defense). */
+export function runDonRecon(
+  state: GameState,
+  targetRivalId: string
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[targetRivalId];
+  if (!don) return state;
+
+  const cost = WARFARE_DEPTH_CONFIG.reconCost;
+  const paid = spendWarFunds(state, cost);
+  if (!paid) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const prevRec = wf.donIntel?.[targetRivalId];
+  const nextUntil = state.day + WARFARE_DEPTH_CONFIG.reconDurationDays;
+  const nextIntel = {
+    ...(wf.donIntel || {}),
+    [targetRivalId]: {
+      donId: targetRivalId,
+      reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextUntil),
+      moleUntilDay: prevRec?.moleUntilDay ?? 0,
+      ...(prevRec?.moleCodenameAr ? { moleCodenameAr: prevRec.moleCodenameAr } : {}),
+      ...(prevRec?.moleCodenameEn ? { moleCodenameEn: prevRec.moleCodenameEn } : {}),
+    },
+  };
+
+  const next = appendWarLog(
+    {
+      ...state,
+      dirtyCash: paid.dirtyCash,
+      cleanCash: paid.cleanCash,
+      bank: { ...state.bank, checking: paid.checking },
+      warfare: { ...wf, donIntel: nextIntel },
+    },
+    'info',
+    `استطلاع ميداني ناجح ضد ${don.nameAr}! تم كشف قوته الحقيقية (${don.firepower} FP) ومنشآته ونقاط ضعفه لمدة ${WARFARE_DEPTH_CONFIG.reconDurationDays} أيام (-8% دفاع للعدو).`,
+    `FIELD RECON COMPLETE on ${don.nameEn}! Revealed exact strength (${don.firepower} FP), sites & vulnerabilities for ${WARFARE_DEPTH_CONFIG.reconDurationDays}d (-8% enemy defense).`
+  );
+  return recordLedger(next, {
+    category: 'gang',
+    kind: 'war_recon',
+    cityId: don.cityId,
+    cashDelta: -cost,
+    titleAr: `استطلاع ميداني ضد ${don.nameAr}`,
+    titleEn: `Field Recon on ${don.nameEn}`,
+    detailAr: `كشف ضباب الحرب لمدة ${WARFARE_DEPTH_CONFIG.reconDurationDays} أيام (-$${formatUsd(cost)})`,
+    detailEn: `Lifted Fog of War for ${WARFARE_DEPTH_CONFIG.reconDurationDays}d (-$${formatUsd(cost)})`,
+    severity: 'neutral',
+  });
+}
+
+/** Plant a Deep Cartel Mole ($18,000) inside a rival Don's syndicate for 12 days (Intel Lv.3 + -18% enemy defense). */
+export function plantCartelMole(
+  state: GameState,
+  targetRivalId: string,
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[targetRivalId];
+  if (!don) return state;
+
+  const cost = WARFARE_DEPTH_CONFIG.moleCost;
+  const paid = spendWarFunds(state, cost);
+  if (!paid) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const prevRec = wf.donIntel?.[targetRivalId];
+  const code =
+    CARTEL_MOLE_CODENAMES[
+      Math.abs((state.seed + state.day + targetRivalId.length * 7) % CARTEL_MOLE_CODENAMES.length)
+    ];
+  const nextMoleUntil = state.day + WARFARE_DEPTH_CONFIG.moleDurationDays;
+  const nextIntel = {
+    ...(wf.donIntel || {}),
+    [targetRivalId]: {
+      donId: targetRivalId,
+      reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextMoleUntil),
+      moleUntilDay: nextMoleUntil,
+      moleCodenameAr: code.ar,
+      moleCodenameEn: code.en,
+    },
+  };
+
+  let next = appendWarLog(
+    {
+      ...state,
+      dirtyCash: paid.dirtyCash,
+      cleanCash: paid.cleanCash,
+      bank: { ...state.bank, checking: paid.checking },
+      warfare: { ...wf, donIntel: nextIntel },
+    },
+    'success',
+    `اختراق استخباراتي! تم زرع المخبر «${code.ar}» داخل عائلة ${don.nameAr} لمدة ${WARFARE_DEPTH_CONFIG.moleDurationDays} يومًا — كشف كامل + ضعف دفاعات العدو -18%!`,
+    `CARTEL MOLE PLANTED! Agent "${code.en}" infiltrated ${don.nameEn}'s family for ${WARFARE_DEPTH_CONFIG.moleDurationDays}d — Full Lv.3 Intel & -18% enemy defense!`
+  );
+  next = awardReputation(
+    next,
+    30,
+    `زرع مخبر داخل عائلة ${don.nameAr}`,
+    `Planted Cartel Mole in ${don.nameEn}'s syndicate`,
+    { actorId, milestoneKey: `cartel_mole_${targetRivalId}` }
+  );
+  return recordLedger(next, {
+    category: 'gang',
+    kind: 'war_cartel_mole',
+    cityId: don.homeCityId,
+    cashDelta: -cost,
+    titleAr: `زرع مخبر كارتيل (${code.ar}) ضد ${don.nameAr}`,
+    titleEn: `Planted Cartel Mole (${code.en}) vs ${don.nameEn}`,
+    detailAr: `اختراق ${WARFARE_DEPTH_CONFIG.moleDurationDays} يومًا • -18% دفاع العدو`,
+    detailEn: `${WARFARE_DEPTH_CONFIG.moleDurationDays}d penetration • -18% enemy defense`,
+    severity: 'positive',
+  });
+}
+
+// ============================================================================
+// 2. CUSTOM WAR ULTIMATUM BUILDER (Player chooses exact demands!)
+// ============================================================================
+
+export interface CustomUltimatumPreview {
+  eligible: boolean;
+  demandWeight: number;
+  playerLeverage: number;
+  acceptChancePct: number;
+  predictedOutcome: 'fold' | 'defy';
+  maxCashDemand: number;
+  cooldownLeft: number;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getCustomUltimatumPreview(
+  state: GameState,
+  payload: CustomUltimatumPayload,
+  actorId: string = 'player'
+): CustomUltimatumPreview {
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  const cdLeft = Math.max(0, safeNonNegInt(wf.ultimatumCooldownUntil, 1) - state.day);
+  const playerFp = getActiveFirepower(state);
+  const maxCashDemand = don
+    ? clamp(Math.round((safeNonNeg(don.netWorth) * 0.15) / 1_000) * 1_000, 10_000, 150_000)
+    : 10_000;
+  const reqCash = clamp(Math.round(safeNonNeg(payload.demandCash)), 0, maxCashDemand);
+
+  const hasAnyDemand =
+    reqCash > 0 ||
+    Boolean(payload.demandTurfShare) ||
+    Boolean(payload.demandCouncilVote) ||
+    Boolean(payload.demandIndemnity) ||
+    Boolean(payload.demandReleaseVassalId);
+
+  const cashWeight = don ? Math.round((reqCash / Math.max(25_000, safeNonNeg(don.netWorth))) * 320) : 0;
+  const demandWeight =
+    cashWeight +
+    (payload.demandTurfShare ? 22 : 0) +
+    (payload.demandCouncilVote ? 25 : 0) +
+    (payload.demandIndemnity ? 20 : 0) +
+    (payload.demandReleaseVassalId ? 30 : 0);
+
+  const donFp = Math.max(50, safeNonNeg(don?.firepower, 80));
+  const fpRatio = playerFp / donFp;
+  const archBonus =
+    don?.archetype === 'enforcer'
+      ? -18
+      : don?.archetype === 'ghost' || don?.archetype === 'snitch'
+      ? 12
+      : don?.archetype === 'whale'
+      ? 6
+      : 0;
+  const disruptBonus = safeNonNegInt(don?.disruptedDaysLeft) > 0 ? 18 : 0;
+  const intel = don ? getDonIntelProfile(state, don.id, actorId) : null;
+  const intelBonus = intel && intel.level >= 2 ? 8 : 0;
+  const playerLeverage = Math.round(clamp(fpRatio * 48 + archBonus + disruptBonus + intelBonus, 5, 160));
+  const acceptChancePct = clamp(Math.round(50 + (playerLeverage - demandWeight) * 1.15), 5, 95);
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (!getModeConfig(state.gameMode).allowKineticWarfare) {
+    lockReasonAr = 'متاح في وضع حرب الكارتيلات فقط.';
+    lockReasonEn = 'Available in Cartel War mode only.';
+  } else if (isActionCrisisLocked(state) || isLayingLow(state)) {
+    lockReasonAr = 'مقفل أثناء الأزمات أو الاختفاء.';
+    lockReasonEn = 'Locked during crisis or Go Dark.';
+  } else if (!don) {
+    lockReasonAr = 'الهدف غير موجود.';
+    lockReasonEn = 'Target Don not found.';
+  } else if (isAtWar(wf, actorId, payload.targetRivalId, state.day)) {
+    lockReasonAr = 'أنتم بالفعل في حرب مفتوحة — استخدم طاولة السلام للتفاوض.';
+    lockReasonEn = 'Already at war — use Sit-Down Peace Treaty instead.';
+  } else if (hasActiveNonAggressionPact(wf, actorId, payload.targetRivalId, state.day)) {
+    lockReasonAr = 'توجد معاهدة عدم اعتداء نشطة مع هذا الدون.';
+    lockReasonEn = 'Active Non-Aggression Pact with this Don.';
+  } else if (isCommissionGraceActive(don, state.day)) {
+    lockReasonAr = 'الدون تحت حصانة الوافد الجديد (Blood Law).';
+    lockReasonEn = 'Don is protected by newcomer Blood Law Grace.';
+  } else if (cdLeft > 0) {
+    lockReasonAr = `انتظار الإنذارات: متبقٍ ${cdLeft} يوم.`;
+    lockReasonEn = `Ultimatum cooldown: ${cdLeft}d remaining.`;
+  } else if (playerFp < WARFARE_CONSTANTS.ultimatumMinDonFp) {
+    lockReasonAr = `يتطلب قوة نارية ${WARFARE_CONSTANTS.ultimatumMinDonFp}+ FP (لديك ${playerFp}).`;
+    lockReasonEn = `Requires ${WARFARE_CONSTANTS.ultimatumMinDonFp}+ FP (you have ${playerFp}).`;
+  } else if (!hasAnyDemand) {
+    lockReasonAr = 'اختر مطلبًا واحدًا على الأقل لإرسال الإنذار.';
+    lockReasonEn = 'Select at least one demand to issue the ultimatum.';
+  }
+
+  return {
+    eligible: lockReasonEn === '',
+    demandWeight,
+    playerLeverage,
+    acceptChancePct,
+    predictedOutcome: acceptChancePct >= 52 ? 'fold' : 'defy',
+    maxCashDemand,
+    cooldownLeft: cdLeft,
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
+/** Executes a fully customized player War Ultimatum with chosen clauses (cash, turf, vote, indemnity, vassal release). */
+export function executeCustomUltimatum(
+  state: GameState,
+  payload: CustomUltimatumPayload,
+  actorId: string = 'player'
+): GameState {
+  const prev = getCustomUltimatumPreview(state, payload, actorId);
+  if (!prev.eligible) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  if (!don) return state;
+
+  const r = nextRand(((state.prngState ^ Math.imul(state.day + 67, 0x9e3779b9)) >>> 0) || 191);
+  const folds = prev.acceptChancePct >= 75 ? true : prev.acceptChancePct <= 20 ? false : r.value < prev.acceptChancePct / 100;
+  const nextUltCd = state.day + WARFARE_DEPTH_CONFIG.ultimatumCooldownDays;
+
+  if (folds) {
+    const reqCash = clamp(Math.round(safeNonNeg(payload.demandCash)), 0, prev.maxCashDemand);
+    const paidCash = reqCash > 0 ? Math.min(reqCash, Math.max(0, safeNonNeg(don.cash) - 1_500)) : 0;
+    const nextDonCash = Math.max(0, safeNonNeg(don.cash) - paidCash);
+    const nextDonNw = Math.max(10_000, safeNonNeg(don.netWorth) - paidCash);
+    const nextRel = Math.max(-100, don.relation - clamp(Math.round(prev.demandWeight * 0.45), 18, 55));
+
+    let nextMarketControl = state.marketControl;
+    if (payload.demandTurfShare) {
+      nextMarketControl = applySabotageMarketShareHit(
+        nextMarketControl,
+        don.homeCityId,
+        don.specialtyCommodities,
+        don.id,
+        actorId
+      );
+    }
+
+    const nextRising = { ...world.risingCrews };
+    let releasedCrewNameAr = '';
+    let releasedCrewNameEn = '';
+    if (payload.demandReleaseVassalId && nextRising[payload.demandReleaseVassalId]?.sponsorId === don.id) {
+      const vc = nextRising[payload.demandReleaseVassalId];
+      releasedCrewNameAr = vc.nameAr;
+      releasedCrewNameEn = vc.nameEn;
+      nextRising[payload.demandReleaseVassalId] = {
+        ...vc,
+        sponsorId: null,
+        sponsorLoyalty: 0,
+        lastActionAr: `أُطلق سراحها من رعاية ${don.nameAr} بموجب إنذارك الحربي!`,
+        lastActionEn: `Released from ${don.nameEn}'s patronage under your War Ultimatum!`,
+      };
+    }
+
+    const nextIndemnities: ActiveWarIndemnity[] = [...(wf.indemnities || [])];
+    if (payload.demandIndemnity) {
+      nextIndemnities.push({
+        id: `ind-ult-${don.id}-${state.day}`,
+        payerId: don.id,
+        receiverId: actorId,
+        dailyAmount: WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily,
+        expiresDay: state.day + WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays,
+      });
+    }
+
+    const clausesAr: string[] = [];
+    const clausesEn: string[] = [];
+    if (paidCash > 0) {
+      clausesAr.push(`+$${formatUsd(paidCash)} كاش`);
+      clausesEn.push(`+$${formatUsd(paidCash)} cash`);
+    }
+    if (payload.demandTurfShare) {
+      clausesAr.push('حصة سوقية');
+      clausesEn.push('turf share');
+    }
+    if (payload.demandCouncilVote) {
+      clausesAr.push('صوت انتخابي مضمون');
+      clausesEn.push('Council vote pledged');
+    }
+    if (payload.demandIndemnity) {
+      clausesAr.push(`جزية $${formatUsd(WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily)}/ي × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}ي`);
+      clausesEn.push(`$${formatUsd(WARFARE_DEPTH_CONFIG.ultimatumIndemnityDaily)}/d × ${WARFARE_DEPTH_CONFIG.ultimatumIndemnityDays}d indemnity`);
+    }
+    if (releasedCrewNameEn) {
+      clausesAr.push(`فك رعاية ${releasedCrewNameAr}`);
+      clausesEn.push(`released ${releasedCrewNameEn}`);
+    }
+
+    let next: GameState = {
+      ...state,
+      prngState: r.nextState,
+      dirtyCash: safeNonNeg(state.dirtyCash) + paidCash,
+      marketControl: nextMarketControl,
+      rivals: state.rivals.map((rv) =>
+        rv.id === don.id
+          ? {
+              ...rv,
+              netWorth: nextDonNw,
+              relation: nextRel,
+              bribedForElection: Boolean(rv.bribedForElection || payload.demandCouncilVote),
+              lastActionAr: `رضخ لمطالب إنذارك (${clausesAr.join(' • ')}) لتفادي الحرب.`,
+              lastActionEn: `Accepted your ultimatum terms (${clausesEn.join(' • ')}) to avoid war.`,
+            }
+          : rv
+      ),
+      syndicateWorld: {
+        ...world,
+        risingCrews: nextRising,
+        dons: {
+          ...world.dons,
+          [don.id]: {
+            ...don,
+            cash: nextDonCash,
+            netWorth: nextDonNw,
+            relation: nextRel,
+            bribedForElection: Boolean(don.bribedForElection || payload.demandCouncilVote),
+            lastActionAr: `رضخ لمطالب إنذارك (${clausesAr.join(' • ')}) لتفادي الحرب.`,
+            lastActionEn: `Accepted your ultimatum terms (${clausesEn.join(' • ')}) to avoid war.`,
+          },
+        },
+      },
+      warfare: {
+        ...wf,
+        ultimatumCooldownUntil: nextUltCd,
+        indemnities: nextIndemnities.slice(-12),
+      },
+    };
+    next = shiftUnderworldRep(
+      next,
+      -40,
+      `فرض مطالب إنذار حربي على ${don.nameAr}`,
+      `Forced War Ultimatum terms on ${don.nameEn}`
+    );
+    next = appendWarLog(
+      next,
+      'success',
+      `رضخ الدون ${don.nameAr} لإنذارك الحربي ونفّذ مطالبك: ${clausesAr.join(' • ')}!`,
+      `ULTIMATUM ACCEPTED! Don ${don.nameEn} folded and fulfilled your terms: ${clausesEn.join(' • ')}!`
+    );
+    return recordLedger(next, {
+      category: 'empire',
+      kind: 'war_custom_ultimatum_fold',
+      cityId: state.cityId,
+      ...(paidCash > 0 ? { cashDelta: paidCash } : {}),
+      titleAr: `إنذار حربي ناجح ضد ${don.nameAr}`,
+      titleEn: `Ultimatum Accepted by ${don.nameEn}`,
+      detailAr: clausesAr.join(' • '),
+      detailEn: clausesEn.join(' • '),
+      severity: 'positive',
+    });
+  }
+
+  // Defied -> Open Blood Feud + Don receives valid Casus Belli!
+  const newWar: CartelWar = {
+    id: `war-cult-${actorId}-${don.id}-${state.day}`,
+    actorA: actorId,
+    actorB: don.id,
+    startedDay: state.day,
+    expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+    aggressorId: actorId,
+    casualtiesA: 0,
+    casualtiesB: 0,
+    battlesWonA: 0,
+    battlesWonB: 0,
+    sitesBurnedA: 0,
+    sitesBurnedB: 0,
+    cashLootedA: 0,
+    cashLootedB: 0,
+    warScoreA: 0,
+    stanceA: 'guerrilla',
+    stanceB: don.archetype === 'enforcer' ? 'total_war' : don.archetype === 'whale' ? 'blockade' : 'guerrilla',
+    exhaustionA: 0,
+    exhaustionB: 0,
+    recentEvents: [],
+    lastStrikeDay: state.day,
+  };
+  const rivalCb: CasusBelliRecord = {
+    id: `cb-cult-${don.id}-${actorId}-${state.day}`,
+    victimId: don.id,
+    againstId: actorId,
+    reasonAr: 'رفض مطالب إنذار حربي قاسية منك',
+    reasonEn: 'Defied your aggressive War Ultimatum demands',
+    createdDay: state.day,
+    expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+    consumed: false,
+  };
+  const nextRel = Math.max(-100, don.relation - 50);
+  return appendWarLog(
+    {
+      ...state,
+      prngState: r.nextState,
+      rivals: state.rivals.map((rv) =>
+        rv.id === don.id
+          ? {
+              ...rv,
+              relation: nextRel,
+              lastActionAr: 'رفض مطالبك وأعلن حربًا مفتوحة ضدك!',
+              lastActionEn: 'Rejected your demands and declared open war!',
+            }
+          : rv
+      ),
+      syndicateWorld: {
+        ...world,
+        dons: {
+          ...world.dons,
+          [don.id]: {
+            ...don,
+            relation: nextRel,
+            lastActionAr: 'رفض مطالبك وأعلن حربًا مفتوحة ضدك!',
+            lastActionEn: 'Rejected your demands and declared open war!',
+          },
+        },
+      },
+      warfare: {
+        ...wf,
+        activeWars: [...wf.activeWars, newWar],
+        grievances: [...wf.grievances, rivalCb].slice(-WARFARE_CONSTANTS.grievancesCap),
+        ultimatumCooldownUntil: nextUltCd,
+      },
+    },
+    'danger',
+    `رفض الدون ${don.nameAr} مطالبك وأشعل حربًا مفتوحة لمدة ${WARFARE_CONFIG.warDurationDays} يومًا مع مبرر ثأر (Casus Belli) ضدك!`,
+    `ULTIMATUM DEFIED! Don ${don.nameEn} rejected your terms, igniting a ${WARFARE_CONFIG.warDurationDays}-day Blood Feud with Casus Belli!`
+  );
+}
+
+// ============================================================================
+// 3. CUSTOMIZABLE TACTICAL STRIKE PLANNER (Task Force + Approach + ROE + False Flag)
+// ============================================================================
+
+export interface PlannedStrikePreview {
+  eligible: boolean;
+  winOddsPct: number;
+  effectiveAttackFp: number;
+  effectiveEnemyFp: number;
+  prepCost: number;
+  estHeatGain: number;
+  estWpGain: number;
+  maxPlayerKia: number;
+  falseFlagCoverPct: number;
+  intelBonusPct: number;
+  fogWarning: boolean;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getPlannedStrikePreview(
+  state: GameState,
+  payload: PlannedStrikePayload,
+  actorId: string = 'player'
+): PlannedStrikePreview {
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  const diff = getDifficultyConfig(state.difficulty);
+  const intel = don ? getDonIntelProfile(state, don.id, actorId) : null;
+
+  const freeEnf = getAvailableEnforcers(state);
+  const basePlayerFp = getActiveFirepower(state);
+  const cdLeft = Math.max(0, wf.raidCooldownUntil - state.day);
+  const totalFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
+
+  const scaleMult: Record<TaskForceScale, number> = {
+    light: 0.65,
+    balanced: 0.9,
+    all_in: 1.15,
+  };
+  const scaleKiaMult: Record<TaskForceScale, number> = {
+    light: 0.55,
+    balanced: 0.85,
+    all_in: 1.25,
+  };
+
+  // Check active war stance bonus
+  const activeWar = wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === payload.targetRivalId) ||
+        (w.actorB === actorId && w.actorA === payload.targetRivalId))
+  );
+  const myStance: WarStance =
+    activeWar
+      ? activeWar.actorA === actorId
+        ? activeWar.stanceA || 'guerrilla'
+        : activeWar.stanceB || 'guerrilla'
+      : 'guerrilla';
+
+  const targetSite =
+    payload.facilityId && don
+      ? don.assets.find((a) => a.id === payload.facilityId && a.sealedDaysLeft <= 0)
+      : don?.assets.find((a) => a.sealedDaysLeft <= 0);
+  const targetCityId =
+    payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn'
+      ? targetSite?.cityId || don?.homeCityId || state.cityId
+      : don?.cityId || state.cityId;
+
+  // Base enemy defense per strike type
+  let baseEnemyFp = don ? safeNonNeg(don.firepower, 80) : 100;
+  if (payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') {
+    baseEnemyFp = targetSite
+      ? Math.max(
+          45,
+          Math.round(
+            targetSite.garrison * 42 + targetSite.tier * 35 + safeNonNeg(don?.firepower, 80) * 0.25
+          )
+        )
+      : 80;
+  } else if (payload.strikeType === 'convoy') {
+    baseEnemyFp = Math.max(50, Math.round(baseEnemyFp * 0.55));
+  } else if (payload.strikeType === 'turf_ambush') {
+    baseEnemyFp = Math.max(45, Math.round(baseEnemyFp * 0.82));
+  } else if (payload.strikeType === 'field_assassination') {
+    const activeCnt = don ? don.assets.filter((a) => a.sealedDaysLeft <= 0).length : 0;
+    const garrSum = don
+      ? don.assets.filter((a) => a.sealedDaysLeft <= 0).reduce((s, a) => s + safeNonNegInt(a.garrison), 0)
+      : 0;
+    baseEnemyFp = Math.max(
+      80,
+      Math.round((baseEnemyFp * 0.95 + activeCnt * 95 + garrSum * 35) * diff.warAggressionMult)
+    );
+  }
+
+  // Approach modifiers (genuine trade-offs + hard counters!)
+  let attMult = scaleMult[payload.scale];
+  let defMult = 1 - (intel?.defenseDebuffPct ?? 0) / 100;
+  let heatMult = 1.0;
+  let wpMult = 1.0;
+  let prepCost = WARFARE_DEPTH_CONFIG.approachPrepCost[payload.approach] ?? 0;
+
+  if (payload.strikeType === 'field_assassination' && don) {
+    prepCost += clamp(Math.round((safeNonNeg(don.netWorth) * 0.04) / 100) * 100, 8_000, 45_000);
+  }
+  if (payload.approach === 'inside_job' && don) {
+    prepCost = clamp(Math.round((safeNonNeg(don.netWorth) * 0.05) / 100) * 100, 12_000, 35_000);
+    defMult *= 0.65; // Bribes neutralize 35% of enemy guards (Hard Counter to heavy fortresses!)
+    heatMult *= 0.75;
+  } else if (payload.approach === 'surgical') {
+    heatMult *= 0.55;
+    wpMult *= 0.6;
+    if (intel && intel.level >= 2) attMult *= 1.1;
+    // Hard counter: surgical struggles against heavily fortified T3+ sites
+    if (targetSite && targetSite.tier >= 3 && targetSite.garrison >= 3) {
+      attMult *= 0.88;
+    }
+  } else if (payload.approach === 'shock_awe') {
+    attMult *= 1.22;
+    heatMult *= 1.6;
+    wpMult *= 1.55;
+  } else if (payload.approach === 'false_flag') {
+    heatMult *= 0.7;
+    wpMult *= 0.65;
+  }
+
+  // Stance bonuses
+  if (myStance === 'total_war') attMult *= 1.16;
+  if (myStance === 'blockade' && payload.strikeType === 'convoy') attMult *= 1.14;
+
+  // ROE modifiers
+  let roeOddsShift = 0;
+  if (payload.roe === 'abort_first_kia') {
+    roeOddsShift = -0.07;
+  } else if (payload.roe === 'no_witnesses') {
+    roeOddsShift = 0.08;
+    wpMult *= 0.7;
+  }
+
+  const effectiveAttackFp = Math.max(1, Math.round(basePlayerFp * attMult));
+  const effectiveEnemyFp = Math.max(25, Math.round(baseEnemyFp * defMult));
+  const rawOdds =
+    (effectiveAttackFp / Math.max(1, effectiveAttackFp + effectiveEnemyFp * 0.92)) * 1.12 +
+    roeOddsShift;
+  const winOddsPct = Math.round(clamp(rawOdds, 0.12, 0.92) * 100);
+
+  const baseHeat =
+    payload.strikeType === 'field_assassination'
+      ? 22
+      : payload.strikeType === 'loot_burn'
+      ? 16
+      : 10;
+  const baseWp =
+    payload.strikeType === 'field_assassination'
+      ? 120
+      : payload.strikeType === 'loot_burn'
+      ? 90
+      : 45;
+  const estHeatGain = Math.min(40, Math.round(baseHeat * heatMult * diff.heatGainMult));
+  const estWpGain = Math.round(baseWp * wpMult * diff.wantedGainMult);
+
+  let maxPlayerKia = Math.min(
+    freeEnf,
+    Math.max(
+      1,
+      Math.ceil(
+        freeEnf *
+          (payload.strikeType === 'field_assassination' ? 0.28 : 0.2) *
+          scaleKiaMult[payload.scale] *
+          (payload.approach === 'surgical' ? 0.7 : 1.0) *
+          (myStance === 'guerrilla' ? 0.65 : 1.0)
+      )
+    )
+  );
+  if (payload.roe === 'abort_first_kia') {
+    maxPlayerKia = Math.min(maxPlayerKia, 1);
+  }
+
+  const falseFlagCoverPct = intel && intel.level >= 2 ? 88 : 68;
+  const minEnfReq = payload.strikeType === 'field_assassination' ? 3 : 2;
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (!getModeConfig(state.gameMode).allowKineticWarfare) {
+    lockReasonAr = 'متاح في وضع حرب الكارتيلات فقط.';
+    lockReasonEn = 'Cartel War mode only.';
+  } else if (isActionCrisisLocked(state) || isLayingLow(state)) {
+    lockReasonAr = 'مقفل أثناء الأزمات أو الاختفاء.';
+    lockReasonEn = 'Locked during crisis or Go Dark.';
+  } else if (!don) {
+    lockReasonAr = 'الهدف غير موجود.';
+    lockReasonEn = 'Target Don not found.';
+  } else if (cdLeft > 0) {
+    lockReasonAr = `تبريد العمليات: متبقٍ ${cdLeft} يوم.`;
+    lockReasonEn = `Ops cooldown: ${cdLeft}d remaining.`;
+  } else if (
+    (payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') &&
+    !targetSite
+  ) {
+    lockReasonAr = 'لا توجد منشآت نشطة لهذا الدون.';
+    lockReasonEn = 'No active facilities on this Don.';
+  } else if (
+    (payload.strikeType === 'turf_ambush' || payload.strikeType === 'field_assassination') &&
+    !activeWar
+  ) {
+    lockReasonAr = 'هذه العملية تتطلب وجود حرب مفتوحة مع الدون.';
+    lockReasonEn = 'This operation requires an active Blood Feud war.';
+  } else if (!canRaidFacilityLocally(state, targetCityId)) {
+    const cityObj = CITY_MAP[targetCityId];
+    lockReasonAr = `يتطلب التواجد أو فتح مخزن في ${cityObj?.nameAr || targetCityId}.`;
+    lockReasonEn = `Requires presence or Stash House in ${cityObj?.nameEn || targetCityId}.`;
+  } else if (freeEnf < minEnfReq) {
+    lockReasonAr = `يتطلب ${minEnfReq}+ مقاتلين أحرار (المتاح ${freeEnf}).`;
+    lockReasonEn = `Requires ${minEnfReq}+ free fighters (${freeEnf} free).`;
+  } else if (totalFunds < prepCost) {
+    lockReasonAr = `تحتاج $${formatUsd(prepCost)} لتمويل تجهيز العملية.`;
+    lockReasonEn = `Need $${formatUsd(prepCost)} to fund operation prep.`;
+  } else if (
+    payload.approach === 'false_flag' &&
+    (!payload.frameRivalId ||
+      payload.frameRivalId === payload.targetRivalId ||
+      !world.dons[payload.frameRivalId])
+  ) {
+    lockReasonAr = 'اختر دونًا ثالثًا حيًا لتلبيسه عملية العلم الزائف.';
+    lockReasonEn = 'Select a valid 3rd living Don to frame for False Flag.';
+  }
+
+  return {
+    eligible: lockReasonEn === '',
+    winOddsPct,
+    effectiveAttackFp,
+    effectiveEnemyFp,
+    prepCost,
+    estHeatGain,
+    estWpGain,
+    maxPlayerKia,
+    falseFlagCoverPct,
+    intelBonusPct: intel?.defenseDebuffPct ?? 0,
+    fogWarning: Boolean(intel && intel.level === 0),
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
+/** Executes a customized Strike Plan with Task Force Scale, Operational Approach (incl. Inside Job & False Flag) & ROE! */
+export function executePlannedStrike(
+  state: GameState,
+  payload: PlannedStrikePayload,
+  actorId: string = 'player'
+): GameState {
+  const prev = getPlannedStrikePreview(state, payload, actorId);
+  if (!prev.eligible) return state;
+
+  const paid = prev.prepCost > 0 ? spendWarFunds(state, prev.prepCost) : {
+    dirtyCash: safeNonNeg(state.dirtyCash),
+    cleanCash: safeNonNeg(state.cleanCash),
+    checking: safeNonNeg(state.bank?.checking),
+  };
+  if (!paid) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  if (!don) return state;
+
+  const targetSite =
+    payload.facilityId
+      ? don.assets.find((a) => a.id === payload.facilityId && a.sealedDaysLeft <= 0)
+      : don.assets.find((a) => a.sealedDaysLeft <= 0);
+  const targetCityId =
+    payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn'
+      ? targetSite?.cityId || don.homeCityId
+      : don.cityId;
+  const city = CITY_MAP[targetCityId];
+
+  const deployment = computeCombatDeployment(state);
+  const ammoFrac = payload.approach === 'shock_awe' ? 0.7 : payload.approach === 'surgical' ? 0.35 : 0.5;
+  const gangAfterAmmo = applyKineticAmmoWear(state.gang, deployment, {
+    ammoFraction: ammoFrac,
+    conditionWear: payload.approach === 'shock_awe' ? 8 : 5,
+  });
+
+  const r = nextRand(((state.prngState ^ Math.imul(state.day + 97, 0x85ebca6b)) >>> 0) || 223);
+  const rFf = nextRand(r.nextState);
+  const victory = r.value < prev.winOddsPct / 100;
+  const nextCd = state.day + WARFARE_CONFIG.raidCooldownDays;
+  const freeEnf = getAvailableEnforcers(state);
+  const playerKia = victory
+    ? payload.roe === 'abort_first_kia' || payload.approach === 'surgical'
+      ? 0
+      : r.value > (prev.winOddsPct / 100) * 0.65
+      ? Math.min(prev.maxPlayerKia, 1)
+      : 0
+    : Math.min(freeEnf, prev.maxPlayerKia);
+  const nextGang = playerKia > 0 ? deductCombatUnits(normalizeGangState(gangAfterAmmo), playerKia) : gangAfterAmmo;
+
+  // Handle False Flag resolution
+  const isFalseFlag = payload.approach === 'false_flag' && Boolean(payload.frameRivalId);
+  const framedDon = isFalseFlag && payload.frameRivalId ? world.dons[payload.frameRivalId] : undefined;
+  const falseFlagHeld = isFalseFlag && Boolean(framedDon) && rFf.value < prev.falseFlagCoverPct / 100;
+
+  let nextWars = [...wf.activeWars];
+  const nextGrievances = [...wf.grievances];
+  const nextDons = { ...world.dons };
+  let nextRivals = [...state.rivals];
+  let nextDirtyCash = paid.dirtyCash;
+  const nextInventory = { ...state.inventory };
+  let nextThirst = state.thirst || {};
+  let nextMarketControl = state.marketControl;
+  let spoilsCash = 0;
+  let burnedSite = false;
+
+  const extraExhaustion = payload.approach === 'shock_awe' ? 12 : 4;
+
+  // Apply operation effects on victory
+  if (victory) {
+    if (payload.strikeType === 'field_assassination') {
+      spoilsCash = Math.min(200_000, Math.round(safeNonNeg(don.cash) * 0.5));
+      nextDirtyCash += spoilsCash;
+      let killState: GameState = {
+        ...state,
+        prngState: rFf.nextState,
+        dirtyCash: nextDirtyCash,
+        cleanCash: paid.cleanCash,
+        bank: { ...state.bank, checking: paid.checking },
+        heat: clamp(roundTo(safeNonNeg(state.heat) + prev.estHeatGain, 1), 0, 100),
+        suspicion: clamp(
+          roundTo(safeNonNeg(state.suspicion) + (payload.approach === 'inside_job' ? 5 : 0), 1),
+          0,
+          100
+        ),
+        gang: nextGang,
+        assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
+        warfare: { ...wf, raidCooldownUntil: nextCd },
+      };
+      if (payload.roe === 'no_witnesses') {
+        killState = shiftUnderworldRep(killState, -45, `اغتيال بلا شهود ضد ${don.nameAr}`, `No-Witnesses assassination of ${don.nameEn}`);
+      }
+      killState = addWantedPoints(killState, prev.estWpGain, {
+        identifyOnAdd: true,
+        frontCoverApplies: false,
+        godfatherApplies: true,
+        actorId,
+        agency: 'fbi',
+      });
+      killState = recordLedger(killState, {
+        category: 'gang',
+        kind: 'war_planned_assassination_win',
+        cityId: targetCityId,
+        cashDelta: spoilsCash - prev.prepCost,
+        titleAr: `عملية اغتيال مخطّطة (${payload.approach}): ${don.nameAr}`,
+        titleEn: `Planned Assassination (${payload.approach}): ${don.nameEn}`,
+        detailAr: `غنائم +$${formatUsd(spoilsCash)} • تكلفة -$${formatUsd(prev.prepCost)}`,
+        detailEn: `Spoils +$${formatUsd(spoilsCash)} • Prep -$${formatUsd(prev.prepCost)}`,
+        severity: 'positive',
+      });
+      return eliminateSyndicateDon(
+        killState,
+        don.id,
+        `اغتيال مخطّط (${payload.approach}) في ${city?.nameAr || targetCityId}`,
+        `Planned Assassination (${payload.approach}) in ${city?.nameEn || targetCityId}`
+      );
+    }
+
+    const updatedAssets = don.assets.map((a) => ({ ...a }));
+    if ((payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') && targetSite) {
+      const idx = updatedAssets.findIndex((a) => a.id === targetSite.id);
+      if (idx !== -1) {
+        if (payload.strikeType === 'loot_burn') {
+          burnedSite = true;
+          if (targetSite.tier <= 1 || payload.approach === 'shock_awe') {
+            updatedAssets.splice(idx, 1);
+          } else {
+            updatedAssets[idx] = {
+              ...updatedAssets[idx],
+              storedQty: 0,
+              sealedDaysLeft: WARFARE_CONFIG.burnSealDays,
+              garrison: Math.max(0, updatedAssets[idx].garrison - 1),
+            };
+          }
+          nextThirst = adjustCityThirst(nextThirst, targetSite.cityId, targetSite.commodityId, 28);
+          nextMarketControl = applySabotageMarketShareHit(
+            nextMarketControl,
+            targetSite.cityId,
+            [targetSite.commodityId],
+            don.id,
+            actorId
+          );
+        } else {
+          updatedAssets[idx] = {
+            ...updatedAssets[idx],
+            storedQty: Math.round(updatedAssets[idx].storedQty * 0.35),
+          };
+        }
+      }
+      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * (burnedSite ? 0.16 : 0.1)), 5_000, 75_000);
+    } else if (payload.strikeType === 'convoy') {
+      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * 0.1), 4_000, 55_000);
+      const specId = don.specialtyCommodities?.[0] || 'cocaine';
+      const spec = COMMODITY_MAP[specId];
+      if (spec) {
+        const uw = getSafeItemWeight(spec.weight);
+        const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
+        const units = Math.min(18, Math.floor(freeW / Math.max(0.1, uw)));
+        if (units > 0) {
+          const ex = nextInventory[specId];
+          const pq = safeNonNegInt(ex?.qty);
+          nextInventory[specId] = {
+            qty: pq + units,
+            avgCost: pq > 0 ? Math.round((ex!.avgCost * pq) / (pq + units)) : 0,
+            purity: ex?.purity ?? 1,
+          };
+        }
+      }
+    } else {
+      spoilsCash = clamp(Math.round(safeNonNeg(don.cash) * 0.12), 5_000, 65_000);
+    }
+
+    spoilsCash = Math.min(spoilsCash, safeNonNeg(don.cash));
+    nextDirtyCash += spoilsCash;
+    const fpFactor = payload.approach === 'shock_awe' ? 0.74 : burnedSite ? 0.78 : 0.85;
+    const nextDonFp = Math.max(25, Math.round(safeNonNeg(don.firepower) * fpFactor));
+    const nextDonCash = Math.max(0, safeNonNeg(don.cash) - spoilsCash);
+    const nextDonNw = Math.max(0, safeNonNeg(don.netWorth) - spoilsCash);
+    const relDrop = falseFlagHeld ? 0 : burnedSite ? 45 : 30;
+    const nextRel = Math.max(-100, don.relation - relDrop);
+    const disruptDays = burnedSite ? 5 : 3;
+
+    nextDons[don.id] = {
+      ...don,
+      assets: updatedAssets,
+      firepower: nextDonFp,
+      enforcers: Math.max(1, Math.round(nextDonFp / 32)),
+      cash: nextDonCash,
+      netWorth: nextDonNw,
+      relation: nextRel,
+      disruptedDaysLeft: Math.max(safeNonNegInt(don.disruptedDaysLeft), disruptDays),
+    };
+    nextRivals = nextRivals.map((rv) =>
+      rv.id === don.id
+        ? { ...rv, netWorth: nextDonNw, relation: nextRel, disruptedDaysLeft: nextDons[don.id].disruptedDaysLeft }
+        : rv
+    );
+  }
+
+  // Diplomatic & War Escalation Branching (False Flag vs Direct)
+  let logAr = '';
+  let logEn = '';
+  if (isFalseFlag && framedDon) {
+    if (falseFlagHeld) {
+      // Ignite AI-vs-AI war between target Don and framed 3rd Don!
+      if (!isAtWar({ ...wf, activeWars: nextWars }, don.id, framedDon.id, state.day)) {
+        nextWars.push({
+          id: `war-ff-${don.id}-${framedDon.id}-${state.day}`,
+          actorA: don.id,
+          actorB: framedDon.id,
+          startedDay: state.day,
+          expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+          aggressorId: framedDon.id,
+          casualtiesA: victory ? 2 : 1,
+          casualtiesB: 0,
+          battlesWonA: victory ? 0 : 1,
+          battlesWonB: victory ? 1 : 0,
+          sitesBurnedA: 0,
+          sitesBurnedB: burnedSite ? 1 : 0,
+          cashLootedA: 0,
+          cashLootedB: spoilsCash,
+          warScoreA: victory ? -25 : 15,
+          stanceA: 'total_war',
+          stanceB: 'guerrilla',
+          exhaustionA: 10,
+          exhaustionB: 5,
+          recentEvents: [
+            {
+              day: state.day,
+              kind: 'false_flag',
+              attackerId: framedDon.id,
+              defenderId: don.id,
+              winnerId: victory ? framedDon.id : don.id,
+              cityId: targetCityId,
+              casualtiesAttacker: 0,
+              casualtiesDefender: victory ? 2 : 1,
+              cashLooted: spoilsCash,
+              summaryAr: `عملية علم زائف نُسبت إلى ${framedDon.nameAr} ضد ${don.nameAr}!`,
+              summaryEn: `False Flag strike framed on ${framedDon.nameEn} against ${don.nameEn}!`,
+            },
+          ],
+          lastStrikeDay: state.day,
+        });
+      }
+      logAr = `عملية علم زائف متقنة! ${victory ? `نجحت الضربة (+$${formatUsd(spoilsCash)})` : 'فشلت الضربة'} لكن الدون ${don.nameAr} ابتلع الطُعم وأعلن الحرب على ${framedDon.nameAr} بدلًا منك!`;
+      logEn = `FALSE FLAG MASTERSTROKE! ${victory ? `Strike succeeded (+$${formatUsd(spoilsCash)})` : 'Strike repelled'}, and Don ${don.nameEn} took the bait—declaring war on ${framedDon.nameEn} instead of you!`;
+    } else {
+      // Cover blown -> BOTH target Don and framed Don declare war on you!
+      for (const foe of [don, framedDon]) {
+        if (!isAtWar({ ...wf, activeWars: nextWars }, actorId, foe.id, state.day)) {
+          nextWars.push({
+            id: `war-ffblown-${foe.id}-${state.day}`,
+            actorA: foe.id,
+            actorB: actorId,
+            startedDay: state.day,
+            expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+            aggressorId: actorId,
+            casualtiesA: 0,
+            casualtiesB: playerKia,
+            warScoreA: 10,
+            stanceA: 'total_war',
+            stanceB: 'guerrilla',
+            exhaustionA: 0,
+            exhaustionB: 10,
+            recentEvents: [],
+            lastStrikeDay: state.day,
+          });
+        }
+        nextDons[foe.id] = { ...nextDons[foe.id], relation: Math.max(-100, nextDons[foe.id].relation - 50) };
+      }
+      nextRivals = nextRivals.map((rv) =>
+        rv.id === don.id || rv.id === framedDon.id
+          ? { ...rv, relation: nextDons[rv.id].relation }
+          : rv
+      );
+      logAr = `انكشفت عملية العلم الزائف! علم كل من ${don.nameAr} و${framedDon.nameAr} بالمؤامرة وأعلنا الحرب عليك معًا!`;
+      logEn = `FALSE FLAG BLOWN! Both ${don.nameEn} and ${framedDon.nameEn} uncovered your plot and declared war on YOU!`;
+    }
+  } else {
+    const alreadyWar = isAtWar({ ...wf, activeWars: nextWars }, actorId, don.id, state.day);
+    if (!alreadyWar) {
+      nextWars.push({
+        id: `war-plan-${actorId}-${don.id}-${state.day}`,
+        actorA: actorId,
+        actorB: don.id,
+        startedDay: state.day,
+        expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
+        aggressorId: actorId,
+        casualtiesA: 0,
+        casualtiesB: 0,
+        battlesWonA: 0,
+        battlesWonB: 0,
+        sitesBurnedA: 0,
+        sitesBurnedB: 0,
+        cashLootedA: 0,
+        cashLootedB: 0,
+        warScoreA: 0,
+        stanceA: 'guerrilla',
+        stanceB: don.archetype === 'enforcer' ? 'total_war' : 'guerrilla',
+        exhaustionA: 0,
+        exhaustionB: 0,
+        recentEvents: [],
+        lastStrikeDay: state.day,
+      });
+    }
+    nextWars = recordWarClash(nextWars, {
+      day: state.day,
+      kind: burnedSite ? 'burn' : payload.strikeType === 'convoy' ? 'convoy' : payload.strikeType === 'turf_ambush' ? 'ambush' : 'raid',
+      attackerId: actorId,
+      defenderId: don.id,
+      winnerId: victory ? actorId : don.id,
+      cityId: targetCityId,
+      casualtiesAttacker: playerKia,
+      casualtiesDefender: victory ? (payload.approach === 'shock_awe' ? 3 : 2) : 1,
+      cashLooted: spoilsCash,
+      siteBurned: burnedSite,
+      summaryAr: victory
+        ? `عملية مخطّطة (${payload.approach}) نجحت ضد ${don.nameAr} (+$${formatUsd(spoilsCash)})`
+        : `فشلت عملية مخطّطة (${payload.approach}) ضد ${don.nameAr} (-${playerKia} قتلى)`,
+      summaryEn: victory
+        ? `Planned ${payload.approach} op succeeded vs ${don.nameEn} (+$${formatUsd(spoilsCash)})`
+        : `Planned ${payload.approach} op repelled by ${don.nameEn} (-${playerKia} KIA)`,
+    }).map((w) => {
+      if ((w.actorA === actorId && w.actorB === don.id) || (w.actorB === actorId && w.actorA === don.id)) {
+        const enemyIsB = w.actorB === don.id;
+        return enemyIsB
+          ? { ...w, exhaustionB: clamp((w.exhaustionB ?? 0) + (victory ? extraExhaustion : 2), 0, 100) }
+          : { ...w, exhaustionA: clamp((w.exhaustionA ?? 0) + (victory ? extraExhaustion : 2), 0, 100) };
+      }
+      return w;
+    });
+    logAr = victory
+      ? `نجحت العملية المخطّطة (${payload.approach}) ضد ${don.nameAr} في ${city?.nameAr || targetCityId}! (+$${formatUsd(spoilsCash)} غنائم${playerKia > 0 ? ` • -${playerKia} قتلى` : ' • 0 خسائر'}).`
+      : `صدّ رجال ${don.nameAr} عمليتك المخطّطة (${payload.approach}) في ${city?.nameAr || targetCityId} (-${playerKia} مقاتلين).`;
+    logEn = victory
+      ? `PLANNED OP (${payload.approach}) SUCCEEDED vs ${don.nameEn} in ${city?.nameEn || targetCityId}! (+$${formatUsd(spoilsCash)} spoils${playerKia > 0 ? ` • -${playerKia} KIA` : ' • 0 KIA'}).`
+      : `PLANNED OP (${payload.approach}) REPELLED by ${don.nameEn} in ${city?.nameEn || targetCityId} (-${playerKia} KIA).`;
+  }
+
+  // Clean any broken non-aggression pact if attacked directly
+  const brokePact = !falseFlagHeld && hasActiveNonAggressionPact(wf, actorId, don.id, state.day);
+  const nextPacts = brokePact
+    ? (wf.nonAggressionPacts || []).filter(
+        (p) => !((p.actorA === actorId && p.actorB === don.id) || (p.actorA === don.id && p.actorB === actorId))
+      )
+    : wf.nonAggressionPacts || [];
+
+  const sanctionedTarget = isActorCouncilSanctioned(state.council, don.id, state.day);
+  const hasJustCause = sanctionedTarget || hasValidCasusBelli(wf, actorId, don.id, state.day);
+  const brokePax = !falseFlagHeld && isPaxMafiosaActive(state.council, state.day) && !sanctionedTarget;
+  const brokeGrace = !falseFlagHeld && isCommissionGraceActive(don, state.day) && !hasJustCause;
+  const nextSanctionedUntil = brokeGrace
+    ? Math.max(wf.sanctionedUntilDay, state.day + WARFARE_CONFIG.graceBreakSanctionDays)
+    : wf.sanctionedUntilDay;
+
+  let next: GameState = {
+    ...state,
+    prngState: rFf.nextState,
+    dirtyCash: nextDirtyCash,
+    cleanCash: paid.cleanCash,
+    bank: { ...state.bank, checking: paid.checking },
+    heat: clamp(roundTo(safeNonNeg(state.heat) + prev.estHeatGain, 1), 0, 100),
+    suspicion: clamp(
+      roundTo(safeNonNeg(state.suspicion) + (payload.approach === 'inside_job' ? 5 : 0), 1),
+      0,
+      100
+    ),
+    inventory: nextInventory,
+    gang: nextGang,
+    assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
+    rivals: nextRivals,
+    thirst: nextThirst,
+    marketControl: nextMarketControl,
+    syndicateWorld: { ...world, dons: nextDons },
+    warfare: {
+      ...wf,
+      activeWars: nextWars,
+      grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
+      nonAggressionPacts: nextPacts,
+      raidCooldownUntil: nextCd,
+      sanctionedUntilDay: nextSanctionedUntil,
+    },
+  };
+  next = addWantedPoints(next, prev.estWpGain, {
+    identifyOnAdd: false,
+    frontCoverApplies: true,
+    godfatherApplies: true,
+    actorId,
+    agency: payload.approach === 'shock_awe' ? 'fbi' : 'local_pd',
+  });
+  if (!falseFlagHeld) {
+    next = applyWarfareUnderworldStanding(next, {
+      brokePax,
+      brokeGrace,
+      hasJustCause,
+      unprovokedDelta: burnedSite ? -160 : -95,
+      paxAr: `خرق هدنة المجلس بعملية ضد ${don.nameAr}`,
+      paxEn: `Broke Pax Mafiosa via strike on ${don.nameEn}`,
+      graceAr: `خرق حصانة الدم ضد ${don.nameAr}`,
+      graceEn: `Violated Blood Law Grace against ${don.nameEn}`,
+      honorAr: `ضربة مشروعة ضد ${don.nameAr}`,
+      honorEn: `Justified strike against ${don.nameEn}`,
+      unprovokedAr: `هجوم مخطّط ضد ${don.nameAr}`,
+      unprovokedEn: `Planned strike on ${don.nameEn}`,
+    });
+  }
+  if (brokePact) {
+    next = shiftUnderworldRep(next, -180, `خرق معاهدة عدم الاعتداء مع ${don.nameAr}`, `Broke Non-Aggression Pact with ${don.nameEn}`);
+  }
+  if (payload.roe === 'no_witnesses') {
+    next = shiftUnderworldRep(next, -45, `قواعد اشتباك بلا شهود ضد ${don.nameAr}`, `No-Witnesses ROE against ${don.nameEn}`);
+  }
+  next = appendWarLog(next, victory || falseFlagHeld ? 'success' : 'danger', logAr, logEn);
+  return recordLedger(next, {
+    category: 'gang',
+    kind: `war_planned_${payload.approach}`,
+    cityId: targetCityId,
+    cashDelta: spoilsCash - prev.prepCost,
+    titleAr: `عملية مخطّطة (${payload.approach}): ${don.nameAr}`,
+    titleEn: `Planned Op (${payload.approach}): ${don.nameEn}`,
+    detailAr: victory ? `غنائم +$${formatUsd(spoilsCash)} • تجهيز -$${formatUsd(prev.prepCost)}` : `فشل • تجهيز -$${formatUsd(prev.prepCost)} • -${playerKia} قتلى`,
+    detailEn: victory ? `Spoils +$${formatUsd(spoilsCash)} • Prep -$${formatUsd(prev.prepCost)}` : `Repelled • Prep -$${formatUsd(prev.prepCost)} • -${playerKia} KIA`,
+    severity: victory || falseFlagHeld ? 'positive' : 'danger',
+  });
+}
+
+// ============================================================================
+// 4. WAR STANCE & SIT-DOWN PEACE TREATY BUILDER
+// ============================================================================
+
+/** Switches the player's War Stance ('blockade' | 'guerrilla' | 'total_war') for an active war (3d cooldown). */
+export function setWarStance(
+  state: GameState,
+  warId: string,
+  stance: WarStance,
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state)) return state;
+  const wf = normalizeWarfareState(state.warfare);
+  const war = wf.activeWars.find((w) => w.id === warId && w.expiresDay >= state.day);
+  if (!war) return state;
+  const isA = war.actorA === actorId;
+  const isB = war.actorB === actorId;
+  if (!isA && !isB) return state;
+
+  const lastChanged = isA ? safeNonNegInt(war.stanceChangedDayA) : safeNonNegInt(war.stanceChangedDayB);
+  const curStance = isA ? war.stanceA : war.stanceB;
+  if (curStance === stance) return state;
+  if (lastChanged > 0 && state.day < lastChanged + WARFARE_DEPTH_CONFIG.stanceSwitchCooldownDays) {
+    return state;
+  }
+
+  const nextWars = wf.activeWars.map((w) =>
+    w.id === warId
+      ? isA
+        ? { ...w, stanceA: stance, stanceChangedDayA: state.day }
+        : { ...w, stanceB: stance, stanceChangedDayB: state.day }
+      : w
+  );
+  const labels: Record<WarStance, { ar: string; en: string }> = {
+    blockade: { ar: 'حصار اقتصادي (Blockade)', en: 'Economic Blockade' },
+    guerrilla: { ar: 'حرب عصابات (Guerrilla)', en: 'Guerrilla Attrition' },
+    total_war: { ar: 'حرب شاملة (Total War)', en: 'Total War' },
+  };
+  return appendWarLog(
+    { ...state, warfare: { ...wf, activeWars: nextWars } },
+    'info',
+    `حوّلت عقيدة الحرب إلى: ${labels[stance].ar}.`,
+    `Switched active War Stance to: ${labels[stance].en}.`
+  );
+}
+
+export interface PeaceTreatyPreview {
+  eligible: boolean;
+  playerLeverage: number;
+  treatyCostPoints: number;
+  willAccept: boolean;
+  maxDemandCash: number;
+  maxOfferCash: number;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getPeaceTreatyPreview(
+  state: GameState,
+  payload: PeaceTreatyPayload,
+  actorId: string = 'player'
+): PeaceTreatyPreview {
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  const activeWar = wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === payload.targetRivalId) ||
+        (w.actorA === payload.targetRivalId && w.actorB === actorId))
+  );
+
+  const totalFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
+  const maxDemandCash = don ? clamp(Math.round((safeNonNeg(don.cash) * 0.35) / 1_000) * 1_000, 10_000, 150_000) : 0;
+  const maxOfferCash = clamp(Math.round(totalFunds / 1_000) * 1_000, 0, 150_000);
+
+  let playerLeverage = 0;
+  if (activeWar) {
+    const mom = getWarMomentumStatus(activeWar, actorId);
+    const isA = activeWar.actorA === actorId;
+    const myExh = isA ? safeNonNegInt(activeWar.exhaustionA) : safeNonNegInt(activeWar.exhaustionB);
+    const enemyExh = isA ? safeNonNegInt(activeWar.exhaustionB) : safeNonNegInt(activeWar.exhaustionA);
+    playerLeverage = Math.round(mom.score + enemyExh * 0.55 - myExh * 0.35 + 10);
+  }
+
+  // Positive cashTransfer = player demands cash (costs leverage); Negative = player offers cash (adds leverage!)
+  const cashPts =
+    payload.cashTransfer >= 0
+      ? Math.round((payload.cashTransfer / Math.max(20_000, maxDemandCash)) * 45)
+      : -Math.round((Math.abs(payload.cashTransfer) / 1_500) * 1.4);
+  const indPts = Math.round((safeNonNeg(payload.dailyIndemnity) / 1_000) * 4);
+  const treatyCostPoints =
+    cashPts +
+    indPts +
+    (payload.demandTurfShare ? 22 : 0) +
+    (payload.demandCouncilVote ? 25 : 0) +
+    (payload.demandReleaseVassalId ? 30 : 0) +
+    ((payload.nonAggressionDays ?? 0) > 0 ? 5 : 0);
+
+  const willAccept = playerLeverage >= treatyCostPoints;
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (isActionCrisisLocked(state)) {
+    lockReasonAr = 'مقفل أثناء الأزمات.';
+    lockReasonEn = 'Locked during crisis.';
+  } else if (!activeWar || !don) {
+    lockReasonAr = 'لا توجد حرب نشطة للتفاوض حولها.';
+    lockReasonEn = 'No active war to negotiate.';
+  } else if (payload.cashTransfer < 0 && totalFunds < Math.abs(payload.cashTransfer)) {
+    lockReasonAr = `لا تملك $${formatUsd(Math.abs(payload.cashTransfer))} لدفع عرض السلام.`;
+    lockReasonEn = `Insufficient funds for $${formatUsd(Math.abs(payload.cashTransfer))} peace offer.`;
+  } else if (!willAccept) {
+    lockReasonAr = `شروطك تتجاوز نفوذك التفاوضي (${playerLeverage} مقابل ${treatyCostPoints}) — خفّف المطالب أو أضف عرضًا نقديًا.`;
+    lockReasonEn = `Terms exceed your leverage (${playerLeverage} vs ${treatyCostPoints}) — trim demands or offer cash.`;
+  }
+
+  return {
+    eligible: lockReasonEn === '',
+    playerLeverage,
+    treatyCostPoints,
+    willAccept,
+    maxDemandCash,
+    maxOfferCash,
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
+/** Signs a customized Sit-Down Peace Treaty, settling cash, indemnities, turf, vote, vassal release & Non-Aggression Pact! */
+export function executePeaceTreaty(
+  state: GameState,
+  payload: PeaceTreatyPayload,
+  actorId: string = 'player'
+): GameState {
+  const prev = getPeaceTreatyPreview(state, payload, actorId);
+  if (!prev.eligible) return state;
+
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[payload.targetRivalId];
+  const activeWar = wf.activeWars.find(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === payload.targetRivalId) ||
+        (w.actorA === payload.targetRivalId && w.actorB === actorId))
+  );
+  if (!don || !activeWar) return state;
+
+  let dirtyCash = safeNonNeg(state.dirtyCash);
+  let cleanCash = safeNonNeg(state.cleanCash);
+  let checking = safeNonNeg(state.bank?.checking);
+  let donCash = safeNonNeg(don.cash);
+  let donNw = safeNonNeg(don.netWorth);
+  let netPlayerCashDelta = 0;
+
+  if (payload.cashTransfer < 0) {
+    const offer = Math.abs(Math.round(payload.cashTransfer));
+    const paid = spendWarFunds(state, offer);
+    if (!paid) return state;
+    dirtyCash = paid.dirtyCash;
+    cleanCash = paid.cleanCash;
+    checking = paid.checking;
+    donCash += offer;
+    donNw += offer;
+    netPlayerCashDelta = -offer;
+  } else if (payload.cashTransfer > 0) {
+    const demand = Math.min(Math.round(payload.cashTransfer), Math.max(0, donCash));
+    dirtyCash += demand;
+    donCash = Math.max(0, donCash - demand);
+    donNw = Math.max(0, donNw - demand);
+    netPlayerCashDelta = demand;
+  }
+
+  let nextMarketControl = state.marketControl;
+  if (payload.demandTurfShare) {
+    nextMarketControl = applySabotageMarketShareHit(
+      nextMarketControl,
+      don.homeCityId,
+      don.specialtyCommodities,
+      don.id,
+      actorId
+    );
+  }
+
+  const nextRising = { ...world.risingCrews };
+  if (payload.demandReleaseVassalId && nextRising[payload.demandReleaseVassalId]?.sponsorId === don.id) {
+    nextRising[payload.demandReleaseVassalId] = {
+      ...nextRising[payload.demandReleaseVassalId],
+      sponsorId: null,
+      sponsorLoyalty: 0,
+    };
+  }
+
+  const nextIndemnities: ActiveWarIndemnity[] = [...(wf.indemnities || [])];
+  const dailyInd = clamp(Math.round(safeNonNeg(payload.dailyIndemnity)), 0, 15_000);
+  if (dailyInd > 0) {
+    nextIndemnities.push({
+      id: `ind-tr-${don.id}-${state.day}`,
+      payerId: don.id,
+      receiverId: actorId,
+      dailyAmount: dailyInd,
+      expiresDay: state.day + WARFARE_DEPTH_CONFIG.indemnityDefaultDays,
+    });
+  }
+
+  const nextPacts: NonAggressionPact[] = [...(wf.nonAggressionPacts || [])];
+  const napDays = clamp(Math.round(safeNonNeg(payload.nonAggressionDays)), 0, 30);
+  if (napDays > 0) {
+    nextPacts.push({ actorA: actorId, actorB: don.id, expiresDay: state.day + napDays });
+  }
+
+  const outcome = netPlayerCashDelta > 0 || dailyInd > 0 || payload.demandTurfShare ? 'reparations' : 'truce';
+  const archived = archiveResolvedWar(state, activeWar, outcome, outcome === 'reparations' ? actorId : null, actorId);
+  const nextWars = wf.activeWars.filter((w) => w.id !== activeWar.id);
+
+  let next: GameState = {
+    ...state,
+    dirtyCash,
+    cleanCash,
+    bank: { ...state.bank, checking },
+    marketControl: nextMarketControl,
+    rivals: state.rivals.map((rv) =>
+      rv.id === don.id
+        ? {
+            ...rv,
+            netWorth: donNw,
+            bribedForElection: Boolean(rv.bribedForElection || payload.demandCouncilVote),
+            lastActionAr: 'وقّع معاهدة سلام رسمية (Sit-Down) وأنهى الحرب.',
+            lastActionEn: 'Signed a formal Sit-Down Peace Treaty ending the war.',
+          }
+        : rv
+    ),
+    syndicateWorld: {
+      ...world,
+      risingCrews: nextRising,
+      dons: {
+        ...world.dons,
+        [don.id]: {
+          ...don,
+          cash: donCash,
+          netWorth: donNw,
+          bribedForElection: Boolean(don.bribedForElection || payload.demandCouncilVote),
+          lastActionAr: 'وقّع معاهدة سلام رسمية (Sit-Down) وأنهى الحرب.',
+          lastActionEn: 'Signed a formal Sit-Down Peace Treaty ending the war.',
+        },
+      },
+    },
+    warfare: {
+      ...wf,
+      activeWars: nextWars,
+      warHistory: [archived, ...(wf.warHistory || [])].slice(0, 16),
+      indemnities: nextIndemnities.slice(-12),
+      nonAggressionPacts: nextPacts.slice(-16),
+    },
+  };
+  next = appendWarLog(
+    next,
+    'success',
+    `معاهدة سلام (Sit-Down) مع ${don.nameAr}! أُنهيت الحرب بشروط مخصّصة${netPlayerCashDelta !== 0 ? ` (${netPlayerCashDelta > 0 ? '+' : '-'}$${formatUsd(Math.abs(netPlayerCashDelta))})` : ''}${dailyInd > 0 ? ` • جزية $${formatUsd(dailyInd)}/ي` : ''}${napDays > 0 ? ` • عدم اعتداء ${napDays}ي` : ''}.`,
+    `SIT-DOWN PEACE TREATY signed with ${don.nameEn}! War ended${netPlayerCashDelta !== 0 ? ` (${netPlayerCashDelta > 0 ? '+' : '-'}$${formatUsd(Math.abs(netPlayerCashDelta))})` : ''}${dailyInd > 0 ? ` • $${formatUsd(dailyInd)}/d indemnity` : ''}${napDays > 0 ? ` • ${napDays}d NAP` : ''}.`
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'war_peace_treaty',
+    cityId: don.homeCityId,
+    ...(netPlayerCashDelta !== 0 ? { cashDelta: netPlayerCashDelta } : {}),
+    titleAr: `معاهدة سلام (Sit-Down) مع ${don.nameAr}`,
+    titleEn: `Sit-Down Peace Treaty with ${don.nameEn}`,
+    detailAr: `نفوذ ${prev.playerLeverage} • بنود ${prev.treatyCostPoints}`,
+    detailEn: `Leverage ${prev.playerLeverage} • Terms ${prev.treatyCostPoints}`,
+    severity: netPlayerCashDelta >= 0 ? 'positive' : 'neutral',
+  });
+}
+
+/**
+ * Daily War Depth Tick:
+ * - Settles active War Indemnities (real cash transfers!)
+ * - Accumulates War Exhaustion based on active stances ('blockade' / 'guerrilla' / 'total_war')
+ * - Adapts AI Don stances rationally based on momentum & exhaustion
+ * - Prunes expired Non-Aggression Pacts
+ */
+export function processWarDepthDailyTick(
+  state: GameState,
+  actorId: string = 'player'
+): GameState {
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  let nextDirtyCash = safeNonNeg(state.dirtyCash);
+  const nextDons = { ...world.dons };
+  let nextRivals = [...state.rivals];
+  let indemnityReceivedTotal = 0;
+
+  // 1. Settle active War Indemnities
+  const liveIndemnities: ActiveWarIndemnity[] = [];
+  for (const ind of wf.indemnities || []) {
+    if (ind.expiresDay < state.day) continue;
+    const payerDon = nextDons[ind.payerId];
+    if (ind.receiverId === actorId && payerDon) {
+      const paid = Math.min(ind.dailyAmount, Math.max(0, safeNonNeg(payerDon.cash)));
+      if (paid > 0) {
+        nextDirtyCash += paid;
+        indemnityReceivedTotal += paid;
+        nextDons[ind.payerId] = {
+          ...payerDon,
+          cash: Math.max(0, payerDon.cash - paid),
+          netWorth: Math.max(0, payerDon.netWorth - paid),
+        };
+        nextRivals = nextRivals.map((rv) =>
+          rv.id === ind.payerId ? { ...rv, netWorth: nextDons[ind.payerId].netWorth } : rv
+        );
+      }
+      liveIndemnities.push(ind);
+    } else if (ind.receiverId !== actorId && payerDon) {
+      liveIndemnities.push(ind);
+    }
+  }
+
+  // 2. Daily War Exhaustion, Blockade cash drain & AI Stance adaptation
+  const nextWars = wf.activeWars.map((w) => {
+    if (w.expiresDay < state.day) return w;
+    const stA: WarStance = w.stanceA || 'guerrilla';
+    const stB: WarStance = w.stanceB || 'guerrilla';
+    const exhAddA = (stA === 'total_war' ? 6 : stA === 'blockade' ? 2 : 3) + (stB === 'guerrilla' ? 3 : 0);
+    const exhAddB = (stB === 'total_war' ? 6 : stB === 'blockade' ? 2 : 3) + (stA === 'guerrilla' ? 3 : 0);
+
+    // Blockade drains opposing Don's daily liquidity
+    if (stA === 'blockade' && nextDons[w.actorB]) {
+      const drain = Math.min(6_000, Math.round(safeNonNeg(nextDons[w.actorB].cash) * 0.02));
+      nextDons[w.actorB] = {
+        ...nextDons[w.actorB],
+        cash: Math.max(0, nextDons[w.actorB].cash - drain),
+        netWorth: Math.max(0, nextDons[w.actorB].netWorth - drain),
+      };
+    }
+    if (stB === 'blockade' && nextDons[w.actorA]) {
+      const drain = Math.min(6_000, Math.round(safeNonNeg(nextDons[w.actorA].cash) * 0.02));
+      nextDons[w.actorA] = {
+        ...nextDons[w.actorA],
+        cash: Math.max(0, nextDons[w.actorA].cash - drain),
+        netWorth: Math.max(0, nextDons[w.actorA].netWorth - drain),
+      };
+    }
+
+    // Rational AI Stance Adaptation every 5 days
+    let nextStA = stA;
+    let nextStB = stB;
+    if (state.day % 5 === 0) {
+      if (w.actorA !== actorId && nextDons[w.actorA]) {
+        const momA = getWarMomentumStatus(w, w.actorA).score;
+        nextStA = momA <= -20 ? 'guerrilla' : nextDons[w.actorA].archetype === 'whale' ? 'blockade' : 'total_war';
+      }
+      if (w.actorB !== actorId && nextDons[w.actorB]) {
+        const momB = getWarMomentumStatus(w, w.actorB).score;
+        nextStB = momB <= -20 ? 'guerrilla' : nextDons[w.actorB].archetype === 'whale' ? 'blockade' : 'total_war';
+      }
+    }
+
+    return {
+      ...w,
+      stanceA: nextStA,
+      stanceB: nextStB,
+      exhaustionA: clamp(safeNonNegInt(w.exhaustionA) + exhAddA, 0, 100),
+      exhaustionB: clamp(safeNonNegInt(w.exhaustionB) + exhAddB, 0, 100),
+    };
+  });
+
+  const livePacts = (wf.nonAggressionPacts || []).filter((p) => p.expiresDay >= state.day);
+
+  let next: GameState = {
+    ...state,
+    dirtyCash: nextDirtyCash,
+    rivals: nextRivals.map((rv) =>
+      nextDons[rv.id] ? { ...rv, netWorth: nextDons[rv.id].netWorth } : rv
+    ),
+    syndicateWorld: { ...world, dons: nextDons },
+    warfare: {
+      ...wf,
+      activeWars: nextWars,
+      indemnities: liveIndemnities,
+      nonAggressionPacts: livePacts,
+    },
+  };
+
+  if (indemnityReceivedTotal > 0) {
+    next = appendWarLog(
+      next,
+      'success',
+      `تم تحصيل جزية الحرب اليومية (+$${formatUsd(indemnityReceivedTotal)}) من العائلات المنهزمة.`,
+      `Collected daily War Indemnity (+$${formatUsd(indemnityReceivedTotal)}) from defeated rivals.`
+    );
+  }
+
+  return next;
+}

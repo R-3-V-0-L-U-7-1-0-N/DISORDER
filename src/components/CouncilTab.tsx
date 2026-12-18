@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Crosshair,
   Crown,
+  Eye,
   Factory,
   Flame,
   Gavel,
@@ -27,12 +29,17 @@ import { normalizeGangState } from '../data/upgrades';
 import {
   AutoVoteMode,
   CommodityCategory,
+  CustomUltimatumPayload,
   ExpandedCouncilDecreeKind,
   ExpandedDecreePayload,
   FacilityRaidMode,
   GameState,
   GodfatherDecree,
   Lang,
+  PeaceTreatyPayload,
+  PlannedStrikePayload,
+  PlannedStrikeType,
+  WarStance,
 } from '../engine/types';
 import {
   COUNCIL_V2_CONFIG,
@@ -42,14 +49,17 @@ import {
 import { getModeConfig } from '../data/modes';
 import { DON_MEMBERSHIP_REQUIREMENTS, SPONSORSHIP_CONFIG } from '../data/syndicates';
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
+import { WarDecisionModal, WarDecisionMode } from './WarDecisionModal';
 import { WarTheaterPanel } from './WarTheaterPanel';
 import { getAvailableEnforcers } from '../engine/assets';
 import { getActiveFirepower } from '../engine/combat';
 import { getNetWorth } from '../engine/market';
 import {
   WARFARE_CONSTANTS,
+  WARFARE_DEPTH_CONFIG,
   canRaidFacilityLocally,
   getConvoyInterceptPreview,
+  getDonIntelProfile,
   getFieldAssassinationPreview,
   getSendUltimatumPreview,
   getStrongholdStrikePreview,
@@ -110,6 +120,12 @@ interface Props {
   onDemandReparations?: (rivalId: string) => void;
   onPoachVassal?: (crewId: string) => void;
   onOrderProxyStrike?: (vassalId: string, targetDonId: string) => void;
+  onRunDonRecon?: (targetRivalId: string) => void;
+  onPlantCartelMole?: (targetRivalId: string) => void;
+  onSendCustomUltimatum?: (payload: CustomUltimatumPayload) => void;
+  onExecutePlannedStrike?: (payload: PlannedStrikePayload) => void;
+  onSetWarStance?: (warId: string, stance: WarStance) => void;
+  onExecutePeaceTreaty?: (payload: PeaceTreatyPayload) => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -143,6 +159,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onDemandReparations,
   onPoachVassal,
   onOrderProxyStrike,
+  onRunDonRecon,
+  onPlantCartelMole,
+  onSendCustomUltimatum,
+  onExecutePlannedStrike,
+  onSetWarStance,
+  onExecutePeaceTreaty,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -154,6 +176,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const [decreeCategory, setDecreeCategory] = useState<CommodityCategory>('stimulants');
   const [confirmWarKey, setConfirmWarKey] = useState<string | null>(null);
   const [proxyTargetMap, setProxyTargetMap] = useState<Record<string, string>>({});
+  const [decisionModal, setDecisionModal] = useState<{
+    mode: WarDecisionMode;
+    targetRivalId: string;
+    strikeType?: PlannedStrikeType;
+    facilityId?: string;
+  } | null>(null);
   const [highlightedEntityId, setHighlightedEntityId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1154,6 +1182,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           totalWithChecking={totalWithChecking}
           onNegotiateTruce={onNegotiateTruce}
           onDemandReparations={onDemandReparations}
+          onSetWarStance={onSetWarStance}
+          onOpenPeaceTreaty={
+            onExecutePeaceTreaty
+              ? (donId) => setDecisionModal({ mode: 'treaty', targetRivalId: donId })
+              : undefined
+          }
           onFocusDon={(donId) => {
             setHighlightedEntityId(donId);
             if (typeof document !== 'undefined') {
@@ -1291,10 +1325,34 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     </div>
                   </div>
 
-                  {donActor && (
+                  {donActor && (() => {
+                    const donIntel = getDonIntelProfile(state, donActor.id, myActorId);
+                    return (
+                    <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-zinc-300 bg-zinc-950/80 border border-white/[0.05] rounded-lg px-2 py-1">
-                      <span className="inline-flex items-center gap-1 text-rose-300">
-                        <Swords className="w-3 h-3" /> {donActor.firepower} FP
+                      <span
+                        data-don-fp-display={donActor.id}
+                        className="inline-flex items-center gap-1 text-rose-300"
+                      >
+                        <Swords className="w-3 h-3" /> {donIntel.fpDisplay}
+                      </span>
+                      <span
+                        data-don-intel-level={donIntel.level}
+                        title={isAr ? donIntel.labelAr : donIntel.labelEn}
+                        className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[9px] font-bold ${
+                          donIntel.level === 0
+                            ? 'bg-amber-950/70 border-amber-500/45 text-amber-300'
+                            : donIntel.level >= 2
+                            ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                            : 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                        }`}
+                      >
+                        <Eye className="w-2.5 h-2.5" />
+                        {donIntel.level === 0
+                          ? isAr
+                            ? 'ضباب حرب'
+                            : 'FOG'
+                          : `L${donIntel.level}`}
                       </span>
                       {(() => {
                         const activeCnt = donActor.assets.filter((a) => a.sealedDaysLeft <= 0).length;
@@ -1349,7 +1407,50 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         </span>
                       )}
                     </div>
-                  )}
+                    {donIntel.vulnerabilityAr && (
+                      <div className="text-[10px] font-mono text-emerald-300/90 bg-emerald-950/25 border border-emerald-500/25 rounded-lg px-2 py-1">
+                        {isAr ? donIntel.vulnerabilityAr : donIntel.vulnerabilityEn}
+                      </div>
+                    )}
+                    {modeCfg.allowKineticWarfare && donIntel.level < 3 && (onRunDonRecon || onPlantCartelMole) && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                        {onRunDonRecon && donIntel.level < 2 && (
+                          <button
+                            type="button"
+                            data-don-recon-btn={donActor.id}
+                            disabled={isBlocked || layingLow || totalWithChecking < WARFARE_DEPTH_CONFIG.reconCost}
+                            onClick={() => onRunDonRecon(donActor.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 disabled:opacity-35 text-sky-200 border border-sky-500/40 font-bold cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>
+                              {isAr
+                                ? `استطلاع ($${Math.round(WARFARE_DEPTH_CONFIG.reconCost / 1000)}K)`
+                                : `Recon ($${Math.round(WARFARE_DEPTH_CONFIG.reconCost / 1000)}K)`}
+                            </span>
+                          </button>
+                        )}
+                        {onPlantCartelMole && (
+                          <button
+                            type="button"
+                            data-don-mole-btn={donActor.id}
+                            disabled={isBlocked || layingLow || totalWithChecking < WARFARE_DEPTH_CONFIG.moleCost}
+                            onClick={() => onPlantCartelMole(donActor.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 disabled:opacity-35 text-emerald-200 border border-emerald-500/40 font-bold cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>
+                              {isAr
+                                ? `زرع مخبر ($${Math.round(WARFARE_DEPTH_CONFIG.moleCost / 1000)}K • -18% دفاع)`
+                                : `Plant Mole ($${Math.round(WARFARE_DEPTH_CONFIG.moleCost / 1000)}K • -18% Def)`}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    </div>
+                    );
+                  })()}
 
                   {/* Vassal Don Tax Cut Controls — explicit loyalty/ambition impact labels (MAFIA-01) */}
                   {isMyVassal && donActor && onSetVassalTribute && (
@@ -1808,7 +1909,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                       </div>
                                     )}
                                     {/* v4.6.0 Symmetric Tactical Ops (Ultimatum, Turf Ambush, Convoy Intercept, Field Assassination) */}
-                                    {(onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
+                                    {(onSendCustomUltimatum || onExecutePlannedStrike || onSendUltimatum || onSpringTurfAmbush || onInterceptConvoy || onFieldAssassination) && (() => {
                                       const ultPrev = !warActive ? getSendUltimatumPreview(state, r.id, myActorId) : null;
                                       const ambPrev = warActive ? getTurfAmbushPreview(state, r.id, myActorId) : null;
                                       const convPrev = getConvoyInterceptPreview(state, r.id);
@@ -1818,7 +1919,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                           data-symmetric-war-ops={r.id}
                                           className="flex flex-wrap gap-1.5 pt-1 border-t border-white/[0.06]"
                                         >
-                                          {!warActive && ultPrev && onSendUltimatum && (
+                                          {!warActive && ultPrev && (onSendCustomUltimatum || onSendUltimatum) && (
                                             <button
                                               type="button"
                                               data-war-send-ultimatum={r.id}
@@ -1826,34 +1927,42 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                               title={
                                                 ultPrev.eligible
                                                   ? isAr
-                                                    ? `${ultPrev.foldLikelihoodAr} • $${ultPrev.demandCash.toLocaleString('en-US')}`
-                                                    : `${ultPrev.foldLikelihoodEn} • $${ultPrev.demandCash.toLocaleString('en-US')}`
+                                                    ? 'صياغة إنذار حربي بمطالبك المخصّصة (كاش / نفوذ / صوت / تابع)'
+                                                    : 'Compose a Custom War Ultimatum with your exact demands'
                                                   : isAr
                                                   ? ultPrev.lockReasonAr
                                                   : ultPrev.lockReasonEn
                                               }
                                               onClick={() => {
-                                                const k = `ult_${r.id}`;
-                                                if (confirmWarKey === k) {
-                                                  setConfirmWarKey(null);
+                                                if (onSendCustomUltimatum) {
+                                                  setDecisionModal({ mode: 'ultimatum', targetRivalId: r.id });
+                                                } else if (onSendUltimatum) {
                                                   onSendUltimatum(r.id);
-                                                } else {
-                                                  setConfirmWarKey(k);
                                                 }
                                               }}
-                                              className={`flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
-                                                confirmWarKey === `ult_${r.id}`
-                                                  ? 'bg-amber-500 text-zinc-950 border-amber-300 font-black'
-                                                  : 'bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border-amber-500/40'
-                                              }`}
+                                              className="flex-1 min-w-[115px] min-h-[34px] px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border-amber-500/40"
                                             >
-                                              {confirmWarKey === `ult_${r.id}`
-                                                ? isAr
-                                                  ? 'تأكيد الإنذار؟'
-                                                  : 'Confirm Ultimatum?'
-                                                : isAr
-                                                ? `إنذار حرب ($${Math.round(ultPrev.demandCash / 1000)}K)`
-                                                : `Ultimatum ($${Math.round(ultPrev.demandCash / 1000)}K)`}
+                                              {isAr ? 'صياغة إنذار حربي...' : 'Custom Ultimatum...'}
+                                            </button>
+                                          )}
+
+                                          {onExecutePlannedStrike && (
+                                            <button
+                                              type="button"
+                                              data-war-strike-planner={r.id}
+                                              disabled={isBlocked || layingLow || raidCdLeft > 0}
+                                              onClick={() =>
+                                                setDecisionModal({
+                                                  mode: 'strike',
+                                                  targetRivalId: r.id,
+                                                  strikeType: activeSites.length > 0 ? 'loot_burn' : 'convoy',
+                                                  facilityId: activeSites[0]?.id,
+                                                })
+                                              }
+                                              className="flex-1 min-w-[120px] min-h-[34px] inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border font-bold text-[10.5px] cursor-pointer transition disabled:opacity-35 bg-fuchsia-600/20 hover:bg-fuchsia-600/35 text-fuchsia-200 border-fuchsia-500/45"
+                                            >
+                                              <Crosshair className="w-3 h-3 shrink-0" />
+                                              <span>{isAr ? 'تخطيط عملية...' : 'Plan Strike...'}</span>
                                             </button>
                                           )}
 
@@ -2517,6 +2626,25 @@ export const CouncilTab: React.FC<Props> = React.memo(({
             </div>
           )}
         </div>
+      )}
+
+      {/* v4.7.0 Interactive Strategic Decision Builder (Ultimatum / Strike Planner / Sit-Down Treaty) */}
+      {decisionModal && (
+        <WarDecisionModal
+          key={`${decisionModal.mode}-${decisionModal.targetRivalId}`}
+          open
+          mode={decisionModal.mode}
+          targetRivalId={decisionModal.targetRivalId}
+          initialStrikeType={decisionModal.strikeType}
+          initialFacilityId={decisionModal.facilityId}
+          state={state}
+          lang={lang}
+          myActorId={myActorId}
+          onClose={() => setDecisionModal(null)}
+          onSendCustomUltimatum={onSendCustomUltimatum}
+          onExecutePlannedStrike={onExecutePlannedStrike}
+          onExecutePeaceTreaty={onExecutePeaceTreaty}
+        />
       )}
     </div>
   );

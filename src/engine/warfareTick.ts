@@ -18,6 +18,7 @@ import {
 import { nextRand } from './prng';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor } from './types';
+import { processWarDepthDailyTick } from './warfareDepth';
 import {
   WARFARE_CONFIG,
   WARFARE_CONSTANTS,
@@ -594,6 +595,9 @@ export function processDailyWarfareTick(
 
   // Preserve exact deterministic PRNG seed mixing & draw order
   let rng = ((cur.prngState ^ Math.imul(cur.day + 109, 0x9e3779b9)) >>> 0) || 777;
+
+  // 1b. v4.7.0 War Depth Daily Tick (Indemnities, Exhaustion & AI Stance Adaptation)
+  cur = processWarDepthDailyTick(cur, actorId);
 
   // 2. AI Don bankruptcy eliminations
   cur = processDonBankruptcies(cur);

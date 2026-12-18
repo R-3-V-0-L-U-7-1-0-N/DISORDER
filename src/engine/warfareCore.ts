@@ -15,17 +15,21 @@ import {
 import { purgeActorFromMarketControl } from './monopoly';
 import { normalizeSyndicateWorldState } from './syndicates';
 import {
+  ActiveWarIndemnity,
   CartelWar,
   CartelWarfareState,
   CasusBelliRecord,
+  DonIntelRecord,
   FallenSyndicate,
   GameState,
+  NonAggressionPact,
   PagerMessage,
   SyndicateActor,
   WarArchiveEntry,
   WarArchiveOutcome,
   WarClashEvent,
   WarClashKind,
+  WarStance,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 
@@ -161,6 +165,9 @@ export function createInitialWarfareState(): CartelWarfareState {
     warHistory: [],
     ultimatumCooldownUntil: 1,
     proxyStrikeCooldownUntil: 1,
+    donIntel: {},
+    indemnities: [],
+    nonAggressionPacts: [],
   };
 }
 
@@ -196,6 +203,16 @@ export function normalizeWarfareState(
                 .filter((ev) => ev && typeof ev.attackerId === 'string' && typeof ev.defenderId === 'string')
                 .slice(0, 6)
             : [],
+          stanceA: (w.stanceA === 'blockade' || w.stanceA === 'guerrilla' || w.stanceA === 'total_war'
+            ? w.stanceA
+            : 'guerrilla') as WarStance,
+          stanceB: (w.stanceB === 'blockade' || w.stanceB === 'guerrilla' || w.stanceB === 'total_war'
+            ? w.stanceB
+            : 'guerrilla') as WarStance,
+          stanceChangedDayA: Math.max(0, num(w.stanceChangedDayA, 0)),
+          stanceChangedDayB: Math.max(0, num(w.stanceChangedDayB, 0)),
+          exhaustionA: clamp(num(w.exhaustionA, 0), 0, 100),
+          exhaustionB: clamp(num(w.exhaustionB, 0), 0, 100),
         }))
     : [];
 
@@ -251,6 +268,45 @@ export function normalizeWarfareState(
     warHistory,
     ultimatumCooldownUntil: Math.max(1, num(raw.ultimatumCooldownUntil, 1)),
     proxyStrikeCooldownUntil: Math.max(1, num(raw.proxyStrikeCooldownUntil, 1)),
+    donIntel:
+      raw.donIntel && typeof raw.donIntel === 'object'
+        ? Object.fromEntries(
+            Object.entries(raw.donIntel as Record<string, DonIntelRecord>)
+              .filter(([k, v]) => Boolean(k) && v && typeof v === 'object')
+              .map(([k, v]) => [
+                k,
+                {
+                  donId: k,
+                  reconUntilDay: Math.max(0, num(v.reconUntilDay, 0)),
+                  moleUntilDay: Math.max(0, num(v.moleUntilDay, 0)),
+                  ...(typeof v.moleCodenameAr === 'string' ? { moleCodenameAr: v.moleCodenameAr } : {}),
+                  ...(typeof v.moleCodenameEn === 'string' ? { moleCodenameEn: v.moleCodenameEn } : {}),
+                },
+              ])
+          )
+        : {},
+    indemnities: Array.isArray(raw.indemnities)
+      ? (raw.indemnities as ActiveWarIndemnity[])
+          .filter((x) => x && typeof x.id === 'string' && typeof x.payerId === 'string' && typeof x.receiverId === 'string')
+          .map((x) => ({
+            id: x.id,
+            payerId: x.payerId,
+            receiverId: x.receiverId,
+            dailyAmount: Math.max(0, num(x.dailyAmount, 0)),
+            expiresDay: Math.max(1, num(x.expiresDay, 1)),
+          }))
+          .slice(0, 12)
+      : [],
+    nonAggressionPacts: Array.isArray(raw.nonAggressionPacts)
+      ? (raw.nonAggressionPacts as NonAggressionPact[])
+          .filter((p) => p && typeof p.actorA === 'string' && typeof p.actorB === 'string')
+          .map((p) => ({
+            actorA: p.actorA,
+            actorB: p.actorB,
+            expiresDay: Math.max(1, num(p.expiresDay, 1)),
+          }))
+          .slice(0, 16)
+      : [],
   };
 }
 
@@ -378,6 +434,16 @@ export function recordWarClash(
       cashLootedA: nextLootA,
       cashLootedB: nextLootB,
       warScoreA: nextScoreA,
+      exhaustionA: clamp(
+        safeNonNegInt(w.exhaustionA) + addCasA * 4 + burnByB * 14 + (winB ? 5 : 2),
+        0,
+        100
+      ),
+      exhaustionB: clamp(
+        safeNonNegInt(w.exhaustionB) + addCasB * 4 + burnByA * 14 + (winA ? 5 : 2),
+        0,
+        100
+      ),
       recentEvents: [event, ...(w.recentEvents || [])].slice(0, 6),
     };
   });

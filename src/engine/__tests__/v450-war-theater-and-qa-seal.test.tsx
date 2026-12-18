@@ -361,6 +361,6 @@ describe('v4.5.0 — War Theater 2.0 & Grand 19-Fix QA Playtest Seal', () => {
     expect(codexHtml).toContain('Roll +12%');
     expect(codexHtml).not.toContain('1–365d');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v4.6.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v4.7.0');
   });
 });
