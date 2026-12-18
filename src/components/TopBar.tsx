@@ -2304,10 +2304,12 @@ export const TopBar: React.FC<Props> = React.memo(({
                   onClick={() => {
                     onToggleLang();
                   }}
-                  className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold cursor-pointer"
+                  className={`${
+                    !onToggleHoldInspect ? 'col-span-2 ' : ''
+                  }min-h-[44px] flex items-center justify-center gap-1.5 px-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold cursor-pointer`}
                 >
-                  <Globe className="w-4 h-4" />
-                  {isAr ? 'Switch to English' : 'التبديل للعربية'}
+                  <Globe className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{isAr ? 'Switch to English' : 'التبديل للعربية'}</span>
                 </button>
 
                 {onToggleHoldInspect && (
@@ -2315,17 +2317,17 @@ export const TopBar: React.FC<Props> = React.memo(({
                     type="button"
                     data-hold-inspect-toggle="mobile"
                     onClick={onToggleHoldInspect}
-                    className={`col-span-2 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border font-bold cursor-pointer ${
+                    className={`min-h-[44px] flex items-center justify-center gap-1.5 px-2 rounded-xl border font-bold cursor-pointer ${
                       holdInspectEnabled
                         ? 'bg-emerald-950/50 text-emerald-200 border-emerald-500/45'
                         : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                     }`}
                   >
-                    <BookOpen className="w-4 h-4 text-amber-400" />
-                    <span>
+                    <BookOpen className="w-4 h-4 shrink-0 text-amber-400" />
+                    <span className="truncate">
                       {isAr
-                        ? `الاستعلام بالضغط المطوّل: ${holdInspectEnabled ? 'مفعّل' : 'متوقف'}`
-                        : `Hold-to-Inspect Help: ${holdInspectEnabled ? 'ON' : 'OFF'}`}
+                        ? `الاستعلام: ${holdInspectEnabled ? 'مفعّل' : 'متوقف'}`
+                        : `Hold-Inspect: ${holdInspectEnabled ? 'ON' : 'OFF'}`}
                     </span>
                   </button>
                 )}
@@ -2337,7 +2339,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                       onToggleSandbox();
                       setMobileMenuOpen(false);
                     }}
-                    className="min-h-[44px] flex items-center justify-center gap-2 rounded-xl border bg-zinc-900 text-fuchsia-300 border-fuchsia-500/40 font-bold cursor-pointer"
+                    className="col-span-2 min-h-[44px] flex items-center justify-center gap-2 rounded-xl border bg-zinc-900 text-fuchsia-300 border-fuchsia-500/40 font-bold cursor-pointer"
                   >
                     <FlaskConical className="w-4 h-4" />
                     {isAr ? 'تفعيل المختبر' : 'Enable Sandbox'}
