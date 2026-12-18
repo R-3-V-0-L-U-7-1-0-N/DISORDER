@@ -988,8 +988,15 @@ export function eliminateSyndicateDon(
     reasonEn,
   };
 
-  const nextDons = { ...world.dons };
-  delete nextDons[targetId];
+  const nextDons: Record<string, SyndicateActor> = {};
+  for (const [did, d] of Object.entries(world.dons)) {
+    if (did === targetId) continue;
+    nextDons[did] = d.sponsorId === targetId ? { ...d, sponsorId: null } : d;
+  }
+  const nextRisingCrews: Record<string, SyndicateActor> = {};
+  for (const [cid, rc] of Object.entries(world.risingCrews || {})) {
+    nextRisingCrews[cid] = rc.sponsorId === targetId ? { ...rc, sponsorId: null } : rc;
+  }
 
   const nextRivals = state.rivals.filter((r) => r.id !== targetId);
   const nextListings = (state.wholesaleListings || []).filter((l) => l.sellerId !== targetId);
@@ -1060,6 +1067,7 @@ export function eliminateSyndicateDon(
     syndicateWorld: {
       ...world,
       dons: nextDons,
+      risingCrews: nextRisingCrews,
       fallenSyndicates: [fallenEntry, ...world.fallenSyndicates].slice(
         0,
         WARFARE_CONSTANTS.fallenSyndicatesCap

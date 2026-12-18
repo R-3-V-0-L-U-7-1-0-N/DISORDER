@@ -372,10 +372,22 @@ export function normalizeSyndicateWorldState(
   });
 
   const risingCrews: Record<string, SyndicateActor> = {};
+  // Auto-heal orphaned sponsorId references pointing to eliminated Dons
+  for (const d of Object.values(dons)) {
+    if (d.sponsorId && d.sponsorId !== 'player' && !dons[d.sponsorId]) {
+      d.sponsorId = null;
+    }
+  }
+
   if (raw.risingCrews && typeof raw.risingCrews === 'object') {
     for (const [id, entry] of Object.entries(raw.risingCrews)) {
       const clean = sanitizeActor({ ...entry, id }, 'rising');
-      if (clean && !dons[clean.id]) risingCrews[clean.id] = clean;
+      if (clean && !dons[clean.id]) {
+        if (clean.sponsorId && clean.sponsorId !== 'player' && !dons[clean.sponsorId]) {
+          clean.sponsorId = null;
+        }
+        risingCrews[clean.id] = clean;
+      }
     }
   }
 

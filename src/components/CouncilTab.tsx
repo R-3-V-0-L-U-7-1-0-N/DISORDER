@@ -2671,11 +2671,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   crew.sponsorId && !isSponsoredByMe ? synWorld.dons[crew.sponsorId] : undefined;
                 const sponsorCost = getSponsorCrewCost(state, crew, playerNetWorth);
                 const poachCost = getPoachVassalCost(state, crew);
+                const hasLivePatron = isSponsoredByMe || Boolean(aiPatronDon);
                 const meetsSponsorNw = playerNetWorth >= SPONSORSHIP_CONFIG.minPatronNetWorth;
                 const canSponsor =
                   !isBlocked &&
                   !layingLow &&
-                  !crew.sponsorId &&
+                  !hasLivePatron &&
                   !atVassalCap &&
                   meetsSponsorNw &&
                   totalWithChecking >= sponsorCost;
@@ -2945,7 +2946,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         )}
                       </div>
                     ) : (
-                      onSponsorCrew && !crew.sponsorId && (
+                      onSponsorCrew && !hasLivePatron && (
                         <div className="pt-2 border-t border-white/[0.06]">
                           <button
                             type="button"
