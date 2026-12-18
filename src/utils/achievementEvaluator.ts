@@ -21,6 +21,43 @@ export interface CareerSnapshotForAchievements {
   totalDaysPlayed?: number;
 }
 
+/** Ledger kinds that represent actual physical presence of the player in `entry.cityId` (excludes remote diplomacy/intel/AI events). */
+const PHYSICAL_VISIT_LEDGER_KINDS = new Set<string>([
+  'buy',
+  'sell',
+  'travel',
+  'hoard',
+  'peak_dump',
+  'stash_open',
+  'stash_upgrade',
+  'asset_build',
+  'asset_collect',
+  'street_hustle',
+  'launder',
+  'raid_victory',
+  'raid_escape',
+  'raid_bribe',
+  'raid_surrender',
+  'raid_fall_guy',
+  'trial_acquittal',
+  'trial_police_acquittal',
+  'trial_bail',
+  'trial_plea',
+  'trial_flip',
+]);
+
+/**
+ * Converts stored facility purity into a 0..100 percentage:
+ * - Real engine stores purity as a multiplier (1.0x=70%, 1.12x=79%, 1.25x=89%, 1.38x=99%).
+ * - Legacy/test values > 2.5 are treated directly as percentage (e.g. 98 -> 98%).
+ */
+function toPurityPercent(rawPurity: number | undefined): number {
+  const p = typeof rawPurity === 'number' && Number.isFinite(rawPurity) ? rawPurity : 0;
+  if (p <= 0) return 0;
+  if (p > 2.5) return Math.min(100, Math.round(p));
+  return Math.max(0, Math.min(100, Math.round(70 + (p - 1.0) * 75)));
+}
+
 interface SinglePassTelemetry {
   nw: number;
   cleanEquity: number;
@@ -40,12 +77,13 @@ interface SinglePassTelemetry {
   activeDecreesCount: number;
   hasSupremeDecree: boolean;
   sponsorsRisingCrew: boolean;
-  eliminatedCount: number;
+  playerEliminatedCount: number;
   activeWarsCount: number;
+  hasPeaceSettlement: boolean;
   uwApexHonor: boolean;
   uwApexInfamy: boolean;
   monopolyCount: number;
-  maxThirst: number;
+  playerMaxThirst: number;
   stashCount: number;
   maxStashLevel: number;
   precursors: number;
@@ -75,7 +113,8 @@ interface SinglePassTelemetry {
   totalRealizedProfit: number;
   totalTradeRevenue: number;
   totalLaunderFees: number;
-  totalLoansBorrowed: number;
+  everLaundered: boolean;
+  everUsedLoanShark: boolean;
   firefightsWon: number;
   firefightsLost: number;
   bankLienAmount: number;
@@ -108,36 +147,36 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
 
   const isGodfather = state.council?.godfatherId === actorId;
   const godfatherLegitimacy = state.council?.legitimacy ?? 0;
+  // Strict Attribution: Only count Council decrees actually enacted by THIS player (never AI Godfather decrees!)
   const activeDecrees = (state.council?.activeDecrees || []).filter(
-    (d) => d.expiresDay >= state.day
+    (d) => d.expiresDay >= state.day && d.issuedBy === actorId
   );
 
   // Market Control & Monopolies
   let monopolyCount = 0;
-  for (const cityCtrl of Object.values(state.marketControl || {})) {
+  const playerControlCities = new Set<string>();
+  for (const [cityId, cityCtrl] of Object.entries(state.marketControl || {})) {
     for (const entry of Object.values(cityCtrl || {})) {
-      if ((entry?.shares?.[actorId] ?? 0) >= 75) {
+      const share = entry?.shares?.[actorId] ?? 0;
+      if (share >= 75) {
         monopolyCount += 1;
       }
-    }
-  }
-
-  // Thirst
-  let maxThirst = 0;
-  for (const cityThirst of Object.values(state.thirst || {})) {
-    for (const val of Object.values(cityThirst || {})) {
-      if (typeof val === 'number' && val > maxThirst) maxThirst = val;
+      if (share >= 25) {
+        playerControlCities.add(cityId);
+      }
     }
   }
 
   // Stash Houses
   let stashCount = 0;
   let maxStashLevel = 0;
-  for (const st of Object.values(state.stashHouses || {})) {
+  const playerStashCities = new Set<string>();
+  for (const [cityId, st] of Object.entries(state.stashHouses || {})) {
     if (!st) continue;
     if (st.ownerId && st.ownerId !== actorId) continue;
     if (st.level > 0) {
       stashCount += 1;
+      playerStashCities.add(cityId);
       if (st.level > maxStashLevel) maxStashLevel = st.level;
     }
   }
@@ -145,6 +184,7 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
   // Assets / Industry
   const assets = state.assets || [];
   const assetTypeSet = new Set<string>();
+  const playerAssetCities = new Set<string>();
   let maxAssetTier = 0;
   let maxAssetPurity = 0;
   let hasShellCover = false;
@@ -153,8 +193,13 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
   let hasApexRefinery = false;
   for (const a of assets) {
     assetTypeSet.add(a.typeId);
+    if (a.cityId) playerAssetCities.add(a.cityId);
     if (a.tier > maxAssetTier) maxAssetTier = a.tier;
-    if ((a.storedPurity || 0) > maxAssetPurity) maxAssetPurity = a.storedPurity || 0;
+    // Require actual stored output batch (>0 units) for purity achievement & normalize multiplier to 0..100%
+    if ((a.storedQty ?? 0) > 0) {
+      const pPct = toPurityPercent(a.storedPurity);
+      if (pPct > maxAssetPurity) maxAssetPurity = pPct;
+    }
     if (a.method === 'shell_cover') hasShellCover = true;
     if (a.method === 'overdrive') hasOverdrive = true;
     if (a.inputContract === 'shell_import') hasShellImport = true;
@@ -194,30 +239,75 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
   let activeLendingPrincipal = 0;
   for (const c of activeLoans) activeLendingPrincipal += c.principal || 0;
 
-  // Syndicate World & Warfare
-  const sponsorsRisingCrew = Object.values(state.syndicateWorld?.risingCrews || {}).some(
-    (crew) => crew.sponsorId === actorId
-  );
-  const activeWarsCount = (state.warfare?.activeWars || []).filter(
-    (w) => (w.actorA === actorId || w.actorB === actorId) && w.expiresDay >= state.day
-  ).length;
-  const eliminatedCount = state.warfare?.eliminatedCount ?? 0;
-
-  // Underworld Alignment
-  const uwAlign = getPlayerUnderworldAlignment(state);
-
-  // Ledger single pass (kinds + visited cities)
+  // Ledger single pass (kinds + strictly physical visited cities)
   const ledgerKinds = new Set<string>();
   const visitedCities = new Set<string>();
   if (state.cityId) visitedCities.add(state.cityId);
   for (const entry of state.ledger?.entries || []) {
     if (entry.kind) ledgerKinds.add(entry.kind);
-    if (entry.cityId) visitedCities.add(entry.cityId);
+    if (entry.cityId && entry.kind && PHYSICAL_VISIT_LEDGER_KINDS.has(entry.kind)) {
+      visitedCities.add(entry.cityId);
+    }
   }
   for (const snap of state.ledger?.dailySnapshots || []) {
     if (snap.cityId) visitedCities.add(snap.cityId);
   }
 
+  // Thirst — strict player attribution: only count drought in cities where player is present/active
+  // (or after player executed hoard/sabotage/embargo/burn), never unrelated AI drama across the globe!
+  const playerManipulatedSupply =
+    ledgerKinds.has('hoard') ||
+    ledgerKinds.has('sabotage') ||
+    ledgerKinds.has('decree_embargo') ||
+    ledgerKinds.has('war_raid_burn');
+  let playerMaxThirst = 0;
+  for (const [cityId, cityThirst] of Object.entries(state.thirst || {})) {
+    const playerInvolvedInCity =
+      playerManipulatedSupply ||
+      cityId === state.cityId ||
+      playerStashCities.has(cityId) ||
+      playerAssetCities.has(cityId) ||
+      playerControlCities.has(cityId);
+    if (!playerInvolvedInCity) continue;
+    for (const val of Object.values(cityThirst || {})) {
+      if (typeof val === 'number' && val > playerMaxThirst) playerMaxThirst = val;
+    }
+  }
+
+  // Syndicate World & Warfare — STRICT PLAYER ATTRIBUTION!
+  const sponsorsRisingCrew =
+    Object.values(state.syndicateWorld?.risingCrews || {}).some((crew) => crew.sponsorId === actorId) ||
+    Object.values(state.syndicateWorld?.dons || {}).some((don) => don.sponsorId === actorId) ||
+    ledgerKinds.has('syndicate_sponsor');
+
+  const activeWarsCount = (state.warfare?.activeWars || []).filter(
+    (w) => (w.actorA === actorId || w.actorB === actorId) && w.expiresDay >= state.day
+  ).length;
+
+  // NEVER count AI-vs-AI kills or unrelated bankruptcies toward player elimination achievements!
+  const playerFallenCount = (state.syndicateWorld?.fallenSyndicates || []).filter(
+    (f) => f.eliminatorId === actorId
+  ).length;
+  const playerEliminatedCount = Math.max(
+    state.warfare?.playerEliminatedCount ?? 0,
+    playerFallenCount
+  );
+
+  // Peace settlement across Truce, Sit-Down Peace Treaty, accepted AI Peace Offer, or archived War History
+  const hasPeaceSettlement =
+    ledgerKinds.has('war_truce') ||
+    ledgerKinds.has('war_peace_treaty') ||
+    ledgerKinds.has('war_peace_offer_accepted') ||
+    (state.warfare?.warHistory || []).some(
+      (h) =>
+        (h.actorA === actorId || h.actorB === actorId) &&
+        (h.outcome === 'truce' || h.outcome === 'reparations')
+    );
+
+  // Underworld Alignment
+  const uwAlign = getPlayerUnderworldAlignment(state);
+
+  // Strict attribution: ONLY decrees enacted by THIS player (never AI Godfather decrees!)
   const hasSupremeDecree =
     activeDecrees.some(
       (d) =>
@@ -226,12 +316,22 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
         d.kind === 'market_embargo'
     ) ||
     ledgerKinds.has('decree_pax_mafiosa') ||
-    ledgerKinds.has('pax_mafiosa') ||
     ledgerKinds.has('decree_martial_law') ||
     ledgerKinds.has('decree_embargo') ||
-    ledgerKinds.has('market_embargo');
+    ledgerKinds.has('decree_sanction');
 
   const stats = state.ledger?.stats;
+  const totalLaunderFees = Math.round(stats?.totalLaunderFees ?? 0);
+  const everLaundered =
+    totalLaunderFees > 0 || ledgerKinds.has('launder') || (state.launderedToday ?? 0) > 0;
+  // Formal Bank Credit Lines MUST NOT disqualify "Zero-Debt Purist" (Loan Shark only)!
+  const hasFormalCredit =
+    ledgerKinds.has('bank_credit_borrow') || (state.bank?.creditLoans?.length ?? 0) > 0;
+  const everUsedLoanShark =
+    (state.loanShark?.loansTaken ?? 0) > 0 ||
+    (state.loanShark?.totalLoansTaken ?? 0) > 0 ||
+    ledgerKinds.has('loan_shark') ||
+    (!hasFormalCredit && Math.round(stats?.totalLoansBorrowed ?? 0) > 0);
 
   return {
     nw,
@@ -252,12 +352,13 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
     activeDecreesCount: activeDecrees.length,
     hasSupremeDecree,
     sponsorsRisingCrew,
-    eliminatedCount,
+    playerEliminatedCount,
     activeWarsCount,
+    hasPeaceSettlement,
     uwApexHonor: uwAlign.isApexHonor,
     uwApexInfamy: uwAlign.isApexInfamy,
     monopolyCount,
-    maxThirst,
+    playerMaxThirst,
     stashCount,
     maxStashLevel,
     precursors: state.precursors ?? 0,
@@ -286,8 +387,9 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
     totalPassiveIncome: Math.round(stats?.totalPassiveIncome ?? 0),
     totalRealizedProfit: Math.round(stats?.totalRealizedProfit ?? 0),
     totalTradeRevenue: Math.round(stats?.totalTradeRevenue ?? 0),
-    totalLaunderFees: Math.round(stats?.totalLaunderFees ?? 0),
-    totalLoansBorrowed: Math.round(stats?.totalLoansBorrowed ?? 0),
+    totalLaunderFees,
+    everLaundered,
+    everUsedLoanShark,
     firefightsWon: stats?.firefightsWon ?? 0,
     firefightsLost: stats?.firefightsLost ?? 0,
     bankLienAmount: bank?.bankLienAmount ?? 0,
@@ -307,6 +409,8 @@ export function evaluateAllAchievements(
   opts: { isPureIronman: boolean; careerLevel: number },
   grant: (achId: string, runDay: number) => void
 ): void {
+  // Defense-in-depth: Spectator Mode (AI-vs-AI) NEVER grants player achievements
+  if (state.spectatorMode) return;
   const t = collectTelemetry(state, actorId);
   const d = state.day;
   const isWin = Boolean(state.gameOver && state.victory);
@@ -336,7 +440,7 @@ export function evaluateAllAchievements(
   if (t.monopolyCount >= 1) grant('city_monopolist', d);
   if (t.monopolyCount >= 3) grant('triple_monopoly', d);
   if (t.monopolyCount >= 6) grant('continental_cartel', d);
-  if (t.maxThirst >= 80) grant('drought_architect', d);
+  if (t.playerMaxThirst >= 80) grant('drought_architect', d);
   if (t.ledgerKinds.has('peak_dump')) grant('peak_dumper', d);
   if (t.maxStashLevel >= 2) grant('stash_starter', d);
   if (t.stashCount >= 4) grant('stash_network', d);
@@ -383,8 +487,8 @@ export function evaluateAllAchievements(
   if (t.hasSupremeDecree) grant('pax_mafiosa_lord', d);
   if (t.sponsorsRisingCrew) grant('kingmaker', d);
   if (t.ledgerKinds.has('sabotage')) grant('sabotage_specialist', d);
-  if (t.eliminatedCount >= 1) grant('family_slayer', d);
-  if (t.eliminatedCount >= 3) grant('empire_breaker', d);
+  if (t.playerEliminatedCount >= 1) grant('family_slayer', d);
+  if (t.playerEliminatedCount >= 3) grant('empire_breaker', d);
   if (t.activeWarsCount >= 2) grant('two_front_war', d);
   if (isWin && state.gameMode === 'domination') grant('cartel_war_victor', d);
   if (t.uwApexInfamy || t.uwApexHonor) grant('apex_alignment', d);
@@ -410,7 +514,7 @@ export function evaluateAllAchievements(
     grant('hard_victor', d);
   }
   if (isWin && state.difficulty === 'legendary') grant('legendary_victor', d);
-  if (opts.isPureIronman && (state.victory || d >= 90)) grant('pure_ironman_seal', d);
+  if (opts.isPureIronman && (isWin || (!state.gameOver && d >= 90))) grant('pure_ironman_seal', d);
   if (isWin && state.difficulty === 'legendary' && opts.isPureIronman) {
     grant('legendary_ironman', d);
   }
@@ -436,10 +540,10 @@ export function evaluateAllAchievements(
   if (t.uwApexHonor) grant('secret_untouchable_apex', d);
   if (t.uwApexInfamy) grant('secret_infamous_apex', d);
   if (isWin && (t.arrests >= 1 || t.timesCollected >= 1)) grant('secret_comeback_don', d);
-  if (isWin && t.totalLoansBorrowed === 0 && (state.loanShark?.loansTaken ?? 0) === 0) {
+  if (isWin && !t.everUsedLoanShark) {
     grant('secret_no_loan_shark', d);
   }
-  if ((state.dirtyCash || 0) >= 250_000 && t.totalLaunderFees === 0) {
+  if ((state.dirtyCash || 0) >= 250_000 && !t.everLaundered) {
     grant('secret_pure_dirty', d);
   }
   if (t.visitedCitiesCount >= 12) grant('secret_world_traveler', d);
@@ -447,7 +551,7 @@ export function evaluateAllAchievements(
     grant('secret_courtroom_miracle', d);
   }
   if (t.nw >= 2_000_000 && t.totalGangMembers <= 5) grant('secret_lone_wolf', d);
-  if (t.ledgerKinds.has('war_truce') && (isWin || d >= 90)) grant('secret_peacemaker', d);
+  if (t.hasPeaceSettlement && (isWin || (!state.gameOver && d >= 90))) grant('secret_peacemaker', d);
   if (isWin && !t.identified && t.arrests === 0) grant('secret_ghost_victory', d);
 }
 
@@ -576,7 +680,7 @@ export function computeAchievementProgress(
     case 'continental_cartel':
       return countBar(t.monopolyCount, 6, 'أسواق محتكرة', 'monopolies');
     case 'drought_architect':
-      return countBar(Math.round(t.maxThirst), 80, '% عطش', '% thirst');
+      return countBar(Math.round(t.playerMaxThirst), 80, '% عطش', '% thirst');
     case 'stash_network':
       return countBar(t.stashCount, 4, 'مدن', 'cities');
     case 'global_warehouse':
@@ -616,7 +720,7 @@ export function computeAchievementProgress(
     case 'shadow_sovereign_r10':
       return countBar(t.rank, 10, 'رتبة', 'Rank');
     case 'empire_breaker':
-      return countBar(t.eliminatedCount, 3, 'عائلات سقطت', 'eliminations');
+      return countBar(t.playerEliminatedCount, 3, 'عائلات صفّيتها', 'eliminations');
     case 'offshore_shield':
       return moneyBar(t.offshore, 50_000, '$50K');
     case 'zurich_fortress':

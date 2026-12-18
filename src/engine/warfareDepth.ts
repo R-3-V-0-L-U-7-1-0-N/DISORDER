@@ -1060,7 +1060,8 @@ export function executePlannedStrike(
         killState,
         don.id,
         `اغتيال مخطّط (${payload.approach}) في ${city?.nameAr || targetCityId}`,
-        `Planned Assassination (${payload.approach}) in ${city?.nameEn || targetCityId}`
+        `Planned Assassination (${payload.approach}) in ${city?.nameEn || targetCityId}`,
+        actorId
       );
     }
 

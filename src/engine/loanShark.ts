@@ -110,8 +110,11 @@ export function createInitialLoanShark(): LoanSharkState {
 
 export function normalizeLoanSharkState(ls?: LoanSharkState | null): LoanSharkState {
   if (!ls || typeof ls !== 'object') return createInitialLoanShark();
+  const activeCount = safeNonNegInt(ls.loansTaken);
+  const lifetimeCount = Math.max(activeCount, safeNonNegInt(ls.totalLoansTaken));
   return {
-    loansTaken: safeNonNegInt(ls.loansTaken),
+    loansTaken: activeCount,
+    ...(lifetimeCount > 0 ? { totalLoansTaken: lifetimeCount } : {}),
     lastLoanDay: safeNonNegInt(ls.lastLoanDay),
     collectorDueDay: safeNonNegInt(ls.collectorDueDay),
     timesCollected: safeNonNegInt(ls.timesCollected),

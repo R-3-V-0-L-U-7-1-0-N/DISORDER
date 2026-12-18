@@ -556,6 +556,8 @@ export interface FallenSyndicate {
   archetype: RivalArchetype;
   homeCityId: string;
   eliminatedDay: number;
+  /** Actor who eliminated this syndicate ('player', an AI Don id, or 'bankruptcy') */
+  eliminatorId?: string;
   reasonAr: string;
   reasonEn: string;
 }
@@ -817,8 +819,10 @@ export interface CartelWarfareState {
   raidCooldownUntil: number;
   /** Automatic 15-day Commission Sanction when breaking Blood Law Grace Period */
   sanctionedUntilDay: number;
-  /** Total syndicates eliminated during this run */
+  /** Total syndicates eliminated across the atlas during this run (player + AI-vs-AI + bankruptcy) */
   eliminatedCount: number;
+  /** Syndicates directly eliminated by the human player (strict attribution for Achievements) */
+  playerEliminatedCount?: number;
   /** Archive of concluded wars (truce, reparations, expiry, or elimination) */
   warHistory?: WarArchiveEntry[];
   /** v4.6.0 Symmetric Warfare: Cooldown day for sending player War Ultimatums (10d) */
@@ -909,6 +913,8 @@ export interface ReputationState {
 
 export interface LoanSharkState {
   loansTaken: number;       // Escalation tier while debt > 0 (resets to 0 when debt === 0)
+  /** Permanent run-lifetime count of Loan Shark loans taken (never resets on payoff) */
+  totalLoansTaken?: number;
   lastLoanDay: number;      // Day of last Loan Shark borrow (0 = never)
   collectorDueDay: number;  // Day when Debt Collectors strike if Loan Shark debt remains unpaid (0 = inactive)
   timesCollected: number;   // Historical collector visits

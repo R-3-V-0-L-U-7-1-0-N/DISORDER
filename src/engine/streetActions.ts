@@ -497,6 +497,7 @@ export function takeEmergencyLoan(state: GameState): GameState {
       loanShark: {
         ...prevLs,
         loansTaken: prevLs.loansTaken + 1,
+        totalLoansTaken: Math.max(prevLs.loansTaken, safeNonNegInt(prevLs.totalLoansTaken)) + 1,
         lastLoanDay: state.day,
         collectorDueDay: nextCollectorDue,
       },

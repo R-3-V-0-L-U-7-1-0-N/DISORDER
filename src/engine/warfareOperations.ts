@@ -730,7 +730,8 @@ export function demandSyndicateCapitulation(
     rewarded,
     targetRivalId,
     `استسلام وحلّ العائلة أمام تفوقك (+$${formatUsd(warSpoils)} غنائم)`,
-    `Unconditional capitulation & dissolution (+$${formatUsd(warSpoils)} war spoils)`
+    `Unconditional capitulation & dissolution (+$${formatUsd(warSpoils)} war spoils)`,
+    actorId
   );
 }
 
@@ -952,7 +953,8 @@ export function executeStrongholdElimination(
     next,
     targetRivalId,
     `تصفية مقر الدون نهائيًا (+$${formatUsd(spoils)})`,
-    `Stronghold permanently eliminated (+$${formatUsd(spoils)})`
+    `Stronghold permanently eliminated (+$${formatUsd(spoils)})`,
+    actorId
   );
 }
 
@@ -1696,7 +1698,8 @@ export function executeFieldAssassination(
       next,
       targetRivalId,
       `اغتيال ميداني مباشر في ${city?.nameAr || don.cityId} (+$${formatUsd(spoils)})`,
-      `Direct Field Assassination in ${city?.nameEn || don.cityId} (+$${formatUsd(spoils)})`
+      `Direct Field Assassination in ${city?.nameEn || don.cityId} (+$${formatUsd(spoils)})`,
+      actorId
     );
   }
 

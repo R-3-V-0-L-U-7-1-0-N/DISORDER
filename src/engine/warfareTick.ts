@@ -52,12 +52,26 @@ function processDonBankruptcies(state: GameState): GameState {
   }
 
   let cur: GameState = { ...state, syndicateWorld: { ...world, dons: updatedDons } };
+  const wfBank = normalizeWarfareState(cur.warfare);
   for (const bid of bankruptIds) {
+    const playerDroveBankrupt =
+      !cur.spectatorMode &&
+      (wfBank.activeWars.some(
+        (w) =>
+          (w.actorA === 'player' && w.actorB === bid && ((w.sitesBurnedA ?? 0) > 0 || (w.battlesWonA ?? 0) > 0)) ||
+          (w.actorB === 'player' && w.actorA === bid && ((w.sitesBurnedB ?? 0) > 0 || (w.battlesWonB ?? 0) > 0))
+      ) ||
+        (wfBank.warHistory || []).some(
+          (h) =>
+            (h.actorA === 'player' && h.actorB === bid && h.sitesBurnedA > 0) ||
+            (h.actorB === 'player' && h.actorA === bid && h.sitesBurnedB > 0)
+        ));
     cur = eliminateSyndicateDon(
       cur,
       bid,
       'إفلاس مالي كامل بعد خسارة جميع الأصول والسيولة',
-      'Total economic bankruptcy after losing all facilities and liquidity'
+      'Total economic bankruptcy after losing all facilities and liquidity',
+      playerDroveBankrupt ? 'player' : 'bankruptcy'
     );
     if (cur.gameOver) return cur;
   }
@@ -422,10 +436,11 @@ function processAiVsAiWarfare(
         cur = eliminateSyndicateDon(
           preElim,
           defender.id,
-          `تصفية دموية! اقتحمت فرقة ${attacker.nameAr} مقر الدون ${defender.nameAr} وأنهت عائلته للأبد (+$${formatUsd(spoils)})!`,
-          `CARTEL ELIMINATION! ${attacker.nameEn}'s hit squad wiped out Don ${defender.nameEn}'s stronghold (+$${formatUsd(spoils)})!`
+          `اقتحمت فرقة ${attacker.nameAr} مقره (+$${formatUsd(spoils)})`,
+          `Stronghold wiped out by ${attacker.nameEn}'s hit squad (+$${formatUsd(spoils)})`,
+          attacker.id
         );
-        if (cur.council.godfatherId === 'player') {
+        if (cur.spectatorMode && cur.council.godfatherId === 'player') {
           cur = {
             ...cur,
             council: {
@@ -438,7 +453,7 @@ function processAiVsAiWarfare(
         }
         // Never trigger player GameOver screen in Spectator Mode; crown the AI Last Don Standing when 1 Don remains!
         const remainingDons = Object.values(cur.syndicateWorld?.dons || {});
-        if (cur.gameOver || remainingDons.length === 1) {
+        if (cur.spectatorMode && (cur.gameOver || remainingDons.length === 1)) {
           const champ = remainingDons[0];
           cur = appendWarLog(
             { ...cur, gameOver: false, victory: false, endReasonAr: '', endReasonEn: '' },

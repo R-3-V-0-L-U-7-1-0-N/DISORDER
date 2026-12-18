@@ -163,6 +163,7 @@ export function createInitialWarfareState(): CartelWarfareState {
     raidCooldownUntil: 1,
     sanctionedUntilDay: 0,
     eliminatedCount: 0,
+    playerEliminatedCount: 0,
     warHistory: [],
     ultimatumCooldownUntil: 1,
     proxyStrikeCooldownUntil: 1,
@@ -268,6 +269,7 @@ export function normalizeWarfareState(
     raidCooldownUntil: Math.max(1, num(raw.raidCooldownUntil, 1)),
     sanctionedUntilDay: Math.max(0, num(raw.sanctionedUntilDay, 0)),
     eliminatedCount: Math.max(0, num(raw.eliminatedCount, 0)),
+    playerEliminatedCount: Math.max(0, num(raw.playerEliminatedCount, 0)),
     warHistory,
     ultimatumCooldownUntil: Math.max(1, num(raw.ultimatumCooldownUntil, 1)),
     proxyStrikeCooldownUntil: Math.max(1, num(raw.proxyStrikeCooldownUntil, 1)),
@@ -873,12 +875,15 @@ export function eliminateSyndicateDon(
   state: GameState,
   targetId: string,
   reasonAr: string,
-  reasonEn: string
+  reasonEn: string,
+  eliminatorId: string = 'player'
 ): GameState {
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const targetDon = world.dons[targetId];
   const targetRival = state.rivals.find((r) => r.id === targetId);
   if (!targetDon && !targetRival) return state;
+
+  const isPlayerKill = eliminatorId === 'player';
 
   const fallenEntry: FallenSyndicate = {
     id: targetId,
@@ -887,6 +892,7 @@ export function eliminateSyndicateDon(
     archetype: targetDon?.archetype || targetRival?.archetype || 'smuggler',
     homeCityId: targetDon?.homeCityId || targetRival?.homeCityId || targetRival?.cityId || 'bronx',
     eliminatedDay: state.day,
+    eliminatorId,
     reasonAr,
     reasonEn,
   };
@@ -914,14 +920,32 @@ export function eliminateSyndicateDon(
 
   let nextCouncil = state.council;
   if (state.council.godfatherId === targetId) {
-    nextCouncil = {
-      ...state.council,
-      godfatherId: 'player',
-      godfatherNameAr: 'أنت (الزعيم)',
-      godfatherNameEn: 'You (Boss)',
-      lastElectionSummaryAr: `أنت (الزعيم) تترأس مجلس العرّاب حاليًا بعد سقوط ${fallenEntry.nameAr}.`,
-      lastElectionSummaryEn: `You (Boss) currently chair the Commission following the fall of ${fallenEntry.nameEn}.`,
-    };
+    // Only transfer chair to player if the player eliminated the Godfather or no AI Dons remain!
+    const aiSuccessor =
+      !isPlayerKill && eliminatorId !== 'bankruptcy' && nextDons[eliminatorId]
+        ? nextDons[eliminatorId]
+        : !isPlayerKill
+        ? Object.values(nextDons).sort((a, b) => safeNonNeg(b.netWorth) - safeNonNeg(a.netWorth))[0]
+        : undefined;
+    if (aiSuccessor) {
+      nextCouncil = {
+        ...state.council,
+        godfatherId: aiSuccessor.id,
+        godfatherNameAr: aiSuccessor.nameAr,
+        godfatherNameEn: aiSuccessor.nameEn,
+        lastElectionSummaryAr: `تولّى الدون ${aiSuccessor.nameAr} رئاسة مجلس العرّاب بعد سقوط ${fallenEntry.nameAr}.`,
+        lastElectionSummaryEn: `Don ${aiSuccessor.nameEn} assumed the Commission Chair following the fall of ${fallenEntry.nameEn}.`,
+      };
+    } else {
+      nextCouncil = {
+        ...state.council,
+        godfatherId: 'player',
+        godfatherNameAr: 'أنت (الزعيم)',
+        godfatherNameEn: 'You (Boss)',
+        lastElectionSummaryAr: `أنت (الزعيم) تترأس مجلس العرّاب حاليًا بعد سقوط ${fallenEntry.nameAr}.`,
+        lastElectionSummaryEn: `You (Boss) currently chair the Commission following the fall of ${fallenEntry.nameEn}.`,
+      };
+    }
   }
 
   const purgedMarketControl = purgeActorFromMarketControl(state.marketControl, targetId);
@@ -947,27 +971,38 @@ export function eliminateSyndicateDon(
       pendingUltimatum: nextUlt,
       pendingPeaceOffer: nextPeaceOff,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
+      playerEliminatedCount:
+        safeNonNegInt(wf.playerEliminatedCount) + (isPlayerKill ? 1 : 0),
       warHistory: nextWarHistory,
     },
   };
 
-  next = appendWarLog(
-    next,
-    'success',
-    `سقوط عائلة كبرى! تم القضاء على «${fallenEntry.nameAr}» (${reasonAr}) وإخراجه من الخريطة نهائيًا!`,
-    `SYNDICATE ELIMINATED! "${fallenEntry.nameEn}" has fallen (${reasonEn}) and been wiped off the map!`
-  );
+  if (isPlayerKill) {
+    next = appendWarLog(
+      next,
+      'success',
+      `سقوط عائلة كبرى! قضيتَ على ${fallenEntry.nameAr} (${reasonAr}) وأخرجته من الخريطة نهائيًا!`,
+      `SYNDICATE ELIMINATED! ${fallenEntry.nameEn} has fallen (${reasonEn}) and been wiped off the map!`
+    );
 
-  next = recordLedger(next, {
-    category: 'empire',
-    kind: 'syndicate_eliminated',
-    cityId: fallenEntry.homeCityId,
-    titleAr: `تصفية عائلة: ${fallenEntry.nameAr}`,
-    titleEn: `Eliminated Syndicate: ${fallenEntry.nameEn}`,
-    detailAr: reasonAr,
-    detailEn: reasonEn,
-    severity: 'positive',
-  });
+    next = recordLedger(next, {
+      category: 'empire',
+      kind: 'syndicate_eliminated',
+      cityId: fallenEntry.homeCityId,
+      titleAr: `تصفية عائلة: ${fallenEntry.nameAr}`,
+      titleEn: `Eliminated Syndicate: ${fallenEntry.nameEn}`,
+      detailAr: reasonAr,
+      detailEn: reasonEn,
+      severity: 'positive',
+    });
+  } else {
+    next = appendWarLog(
+      next,
+      'rival',
+      `سقوط عائلة في حرب العائلات! خرج ${fallenEntry.nameAr} من الخريطة (${reasonAr}).`,
+      `CARTEL ELIMINATION! ${fallenEntry.nameEn} has been wiped off the map (${reasonEn}).`
+    );
+  }
 
   const modeCfg = getModeConfig(next.gameMode);
   if (modeCfg.victoryRule === 'last_don_standing' && Object.keys(nextDons).length === 0) {
