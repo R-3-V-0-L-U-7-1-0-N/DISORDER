@@ -16,6 +16,7 @@ import {
   resolveAssetGarrisonUnits,
   sumGarrisonUnits,
 } from './localForce';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { getNetWorth } from './market';
 import {
   clamp,
@@ -200,13 +201,12 @@ export function createMafiaAmbushEncounter(params: {
     10
   );
 
-  const nwRate = isAssassination ? 0.14 : isFacilitySiege ? 0.08 : 0.07;
-  const maxCap = isAssassination ? mc.maxTributeAssassination : mc.maxTributeHitSquad;
-  const tributeCost = clamp(
-    Math.round((mc.minTribute + netWorth * nwRate) * diff.bribeCostMult),
-    mc.minTribute,
-    maxCap
-  );
+  const nwRate = isAssassination ? 0.13 : isFacilitySiege ? 0.08 : 0.07;
+  const rawTribute = computeElasticProgressiveValue(netWorth, nwRate, {
+    floor: mc.minTribute,
+    roundStep: 500,
+  });
+  const tributeCost = Math.max(mc.minTribute, Math.round((rawTribute * diff.bribeCostMult) / 500) * 500);
 
   const bodyguardCountRequired = isAssassination
     ? severity >= 9
@@ -849,10 +849,7 @@ export function resolveMafiaAmbushChoice(
         : normalizeGangState(gangAfterAmmo);
     const clampedAssets = clampAssetGarrisons(state.assets, gangAfterKia.enforcers, gangAfterKia.combatUnits);
 
-    const spoils = Math.min(
-      mc.winSpoilsCap,
-      Math.max(6_000, Math.round(ambush.tributeCost * 0.35))
-    );
+    const spoils = Math.max(6_000, Math.round(ambush.tributeCost * 0.3));
     const fpLossFrac =
       ambush.kind === 'assassination_hit' ? mc.winDonFpLossAssassination : mc.winDonFpLossHit;
     const prevHeat = safeNonNeg(state.heat);

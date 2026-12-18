@@ -9,6 +9,11 @@ import {
 } from './councilDecrees';
 import { COUNCIL_CONSTANTS, appendCouncilLog, spendCouncilCash } from './councilRivals';
 import { adjustCityThirst } from './economy';
+import {
+  computeElasticProgressiveValue,
+  computeElasticWealthCost,
+  getRegimeInstabilityMultiplier,
+} from './elasticEconomics';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
 import { getNetWorth } from './market';
@@ -67,20 +72,64 @@ function applyMarketTaxDecree(state: GameState, myActorId: string, nextCooldown:
 export function getEffectiveGodfatherDecreeCost(
   state: GameState,
   decree: 'bribe_precinct' | 'fbi_tipoff',
-  actorId: string = 'player'
+  actorId: string = 'player',
+  targetRivalId?: string
 ): number {
   const c = COUNCIL_CONSTANTS;
   const diff = getDifficultyConfig(state.difficulty);
   const playerNw = getNetWorth(state, actorId);
   const base = decree === 'bribe_precinct' ? c.bribePrecinctCost : c.fbiTipoffCost;
-  const wealthSurcharge =
-    playerNw > 500_000
-      ? Math.min(
-          decree === 'bribe_precinct' ? 120_000 : 160_000,
-          Math.round((playerNw - 500_000) * (decree === 'bribe_precinct' ? 0.008 : 0.01))
-        )
-      : 0;
-  return Math.round((base + wealthSurcharge) * diff.bribeCostMult);
+  const targetNw = targetRivalId
+    ? safeNonNeg(state.rivals.find((r) => r.id === targetRivalId)?.netWorth, 0)
+    : 0;
+  const effectiveBasis = decree === 'fbi_tipoff' ? Math.max(playerNw, targetNw) : playerNw;
+  const heatUrgency = decree === 'bribe_precinct' && safeNonNeg(state.heat) >= 75 ? 1.18 : 1.0;
+  if (effectiveBasis <= 500_000) {
+    return Math.round(base * diff.bribeCostMult * (effectiveBasis > 100_000 ? heatUrgency : 1.0));
+  }
+  const elastic = computeElasticWealthCost(effectiveBasis, {
+    floor: base,
+    graceThreshold: 500_000,
+    baseRate: decree === 'bribe_precinct' ? 0.011 : 0.014,
+    contextMult: diff.bribeCostMult * heatUrgency,
+    roundStep: 500,
+  });
+  return Math.max(Math.round(base * diff.bribeCostMult), elastic);
+}
+
+/**
+ * v5.2.0 Elastic Council 2.0 Decree Cost (symmetric for Player & AI Godfather):
+ * Scales with Godfather Net Worth (1.3%–2.0% elastic curve, zero late-game flat ceiling)
+ * AND reacts to Council Legitimacy (shaky regimes pay +22%–35%; strong 85%+ regimes earn -10%).
+ */
+export function getEffectiveExpandedDecreeCost(
+  state: GameState,
+  kind: ExpandedCouncilDecreeKind,
+  actorId: string = 'player'
+): number {
+  const cfg = COUNCIL_V2_CONFIG.decrees[kind];
+  if (!cfg) return 10_000;
+  const isAi = actorId !== 'player';
+  const basisNw = isAi
+    ? safeNonNeg(state.rivals.find((r) => r.id === actorId)?.netWorth, 0)
+    : getNetWorth(state, actorId);
+  const legit = getCouncilLegitimacy(state.council);
+  const instabilityMult = getRegimeInstabilityMultiplier(legit);
+  const rateByKind: Record<ExpandedCouncilDecreeKind, number> = {
+    market_embargo: 0.018,
+    price_floor: 0.015,
+    precursor_quota: 0.014,
+    customs_corridor: 0.02,
+    pax_mafiosa: 0.013,
+    council_sanction: 0.019,
+  };
+  return computeElasticWealthCost(basisNw, {
+    floor: cfg.cost,
+    graceThreshold: 350_000,
+    baseRate: rateByKind[kind] ?? 0.016,
+    contextMult: instabilityMult,
+    roundStep: 500,
+  });
 }
 
 function applyBribePrecinctDecree(state: GameState, myActorId: string, nextCooldown: number): GameState {
@@ -174,7 +223,7 @@ function applyFbiTipoffDecree(
   if (!target) return state;
 
   const c = COUNCIL_CONSTANTS;
-  const cost = getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId);
+  const cost = getEffectiveGodfatherDecreeCost(state, 'fbi_tipoff', myActorId, targetRivalId);
   const paid = spendCouncilCash(state, cost, true);
   if (!paid) return state;
 
@@ -297,6 +346,7 @@ interface ExpandedDecreeCtx {
   nextCooldown: number;
   expiresDay: number;
   liveDecrees: ActiveCouncilDecree[];
+  decreeCost: number;
 }
 
 function applyMarketEmbargoDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecreePayload): GameState {
@@ -348,7 +398,7 @@ function applyMarketEmbargoDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecre
     kind: 'decree_embargo',
     cityId,
     itemId: commodityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `${cfg.durationDays} أيام • شرعية ${cfg.legitimacyDelta}`,
@@ -397,7 +447,7 @@ function applyPriceFloorDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecreePa
     category: 'empire',
     kind: 'decree_price_floor',
     cityId: origState.cityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `${cfg.durationDays} أيام • +${cfg.legitimacyDelta} شرعية و+${c.priceFloorRelBoost} علاقات`,
@@ -442,7 +492,7 @@ function applyPrecursorQuotaDecree(ctx: ExpandedDecreeCtx): GameState {
     category: 'empire',
     kind: 'decree_precursor_quota',
     cityId: origState.cityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `${cfg.durationDays} أيام • شرعية ${cfg.legitimacyDelta}`,
@@ -492,7 +542,7 @@ function applyCustomsCorridorDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDec
     category: 'empire',
     kind: 'decree_corridor',
     cityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `${cfg.durationDays} أيام • +${cfg.legitimacyDelta} شرعية`,
@@ -547,7 +597,7 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
     category: 'empire',
     kind: 'decree_pax_mafiosa',
     cityId: origState.cityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `وقف شامل للحروب 10 أيام • +${cfg.legitimacyDelta} شرعية`,
@@ -653,7 +703,7 @@ function applyCouncilSanctionDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDec
     category: 'empire',
     kind: 'decree_sanction',
     cityId: target.cityId,
-    cashDelta: -cfg.cost,
+    cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
     detailAr: `رفع الحماية + Casus Belli 10 أيام • شرعية ${legitDelta}`,
@@ -690,7 +740,8 @@ export function issueExpandedCouncilDecree(
     }
   }
 
-  const paid = spendCouncilCash(state, cfg.cost, true);
+  const decreeCost = getEffectiveExpandedDecreeCost(state, kind, myActorId);
+  const paid = spendCouncilCash(state, decreeCost, true);
   if (!paid) return state;
 
   const ctx: ExpandedDecreeCtx = {
@@ -701,6 +752,7 @@ export function issueExpandedCouncilDecree(
     nextCooldown: state.day + cfg.cooldownDays,
     expiresDay: state.day + cfg.durationDays,
     liveDecrees,
+    decreeCost,
   };
 
   switch (kind) {
@@ -732,10 +784,10 @@ export const INCITE_COUP_CONFIG = {
 export function getInciteCoupCost(state: GameState): number {
   const gf = state.rivals.find((r) => r.id === state.council.godfatherId);
   const gfNw = safeNonNeg(gf?.netWorth);
-  return Math.max(
-    INCITE_COUP_CONFIG.cost,
-    Math.round((gfNw * INCITE_COUP_CONFIG.rateOfGodfatherNw) / 100) * 100
-  );
+  return computeElasticProgressiveValue(gfNw, INCITE_COUP_CONFIG.rateOfGodfatherNw, {
+    floor: INCITE_COUP_CONFIG.cost,
+    roundStep: 100,
+  });
 }
 
 /**

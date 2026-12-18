@@ -40,6 +40,7 @@ import {
   GLOBAL_BULK_CONFIG,
   estimateConvoyEscortFp,
   estimateGlobalBulkFillChance,
+  getBulkManualRefreshFee,
   getBulkPriceBounds,
   getBulkTenderPreview,
   getGlobalBulkPostPreview,
@@ -2344,7 +2345,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                 {onRefreshBulkTenders && (() => {
                   const activeCnt = bulkMarket.tenders.filter((t) => t.expiresDay >= state.day).length;
                   const refCd = Math.max(0, (bulkMarket.manualRefreshCooldownUntil ?? 1) - state.day);
-                  const refFee = activeCnt === 0 ? 0 : BULK_MARKET_CONFIG.manualRefreshFee;
+                  const refFee = activeCnt === 0 ? 0 : getBulkManualRefreshFee(state);
                   const canRef =
                     !isCrisis &&
                     !layingLow &&
@@ -2384,8 +2385,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                 />
                 <span>
                   {isAr
-                    ? `تأمين القافلة بالمقاتلين الأحرار (+$${BULK_MARKET_CONFIG.baseEscortFee.toLocaleString('en-US')} رسوم تأمين • يخفض الكمين حتى -75%)`
-                    : `Deploy Armed Convoy Escort (+$${BULK_MARKET_CONFIG.baseEscortFee.toLocaleString('en-US')} retainer • cuts interception risk up to -75%)`}
+                    ? `تأمين القافلة بالمقاتلين الأحرار (2.2% من قيمة الشحنة، حد أدنى $${BULK_MARKET_CONFIG.baseEscortFee.toLocaleString('en-US')} • يخفض الكمين حتى -75%)`
+                    : `Deploy Armed Convoy Escort (2.2% of shipment value, min $${BULK_MARKET_CONFIG.baseEscortFee.toLocaleString('en-US')} • cuts ambush risk up to -75%)`}
                 </span>
               </label>
               <div className="flex items-center gap-2 text-[10px] font-mono">

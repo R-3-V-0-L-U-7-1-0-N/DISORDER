@@ -18,6 +18,7 @@ import {
   selectCoalitionChampion,
 } from './donStrategyAI';
 import { DIFFICULTY_MARKET_MAKER_MULT, adjustCityThirst } from './economy';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
@@ -1039,10 +1040,12 @@ export function processRivalsAndCouncilTurn(
 
   if (nextCouncil.godfatherId === actorId && state.day <= nextCouncil.marketTaxActiveUntil) {
     const totalRivalWealth = nextRivals.reduce((s, r) => s + safeNonNeg(r.netWorth), 0);
-    dirtyCashDelta += Math.min(
-      c.marketTaxTributeCap,
-      Math.round(totalRivalWealth * c.marketTaxTributeRate)
-    );
+    dirtyCashDelta += computeElasticProgressiveValue(totalRivalWealth, c.marketTaxTributeRate, {
+      floor: 0,
+      midBreak: 10_000_000,
+      ultraBreak: 80_000_000,
+      roundStep: 100,
+    });
   }
 
   const aiDecRes = maybeIssueHostileAiEmbargo({

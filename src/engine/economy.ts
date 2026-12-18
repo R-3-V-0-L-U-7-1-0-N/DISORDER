@@ -37,6 +37,7 @@ export {
   openOrUpgradeStashHouse,
   peakDumpStash,
   postWholesaleListing,
+  getRivalSabotageCost,
   sabotageRivalSupply,
   sellPrecursors,
   setCartelPolicy,

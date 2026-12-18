@@ -5,6 +5,7 @@ import {
   getActiveRaidDeterrence,
   normalizeGangState,
 } from '../data/upgrades';
+import { computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import { clampGarrisonAllocations, computeActiveLocalFirepower } from './localForce';
 import { getCargoCapacity, getCargoUsed, getHeatEffects, getNetWorth } from './market';
@@ -128,6 +129,17 @@ export function normalizeHeatOpsState(h?: HeatOpsState | null): NormalizedHeatOp
     lastDossierBurnDay: safeNonNegInt(h.lastDossierBurnDay),
     scapegoatCooldownUntil: Math.max(1, safeNonNegInt(h.scapegoatCooldownUntil, 1)),
   };
+}
+
+/** v5.2.0 Elastic Go Dark Daily Safehouse Security Upkeep ($600 floor, scales at 0.25%/day above $200K NW). */
+export function getGoDarkDailyUpkeep(state: GameState, actorId: string = 'player'): number {
+  const nw = getNetWorth(state, actorId);
+  return computeElasticWealthCost(nw, {
+    floor: HEAT_OPS_CONFIG.goDarkDailyUpkeep,
+    graceThreshold: 200_000,
+    baseRate: 0.0025,
+    roundStep: 100,
+  });
 }
 
 export function getEffectiveGoDarkDailyCool(state: GameState): number {
@@ -309,13 +321,12 @@ function evaluateDossierStatus(
     HEAT_OPS_CONFIG.dossierEscalationMult,
     Math.min(HEAT_OPS_CONFIG.dossierMaxEscalationStacks, escalationLevel)
   );
-  const baseDossier = Math.min(
-    HEAT_OPS_CONFIG.dossierMaxBaseCost,
-    Math.max(
-      HEAT_OPS_CONFIG.dossierBaseCost,
-      HEAT_OPS_CONFIG.dossierBaseCost + Math.max(0, netWorth) * HEAT_OPS_CONFIG.dossierWealthRate
-    )
-  );
+  const baseDossier = computeElasticWealthCost(netWorth, {
+    floor: HEAT_OPS_CONFIG.dossierBaseCost,
+    graceThreshold: 0,
+    baseRate: HEAT_OPS_CONFIG.dossierWealthRate,
+    roundStep: HEAT_OPS_CONFIG.dossierCostRoundStep,
+  });
   const lawyerMult = hasLawyer ? HEAT_OPS_CONFIG.dossierLawyerDiscountMult : 1.0;
   const step = HEAT_OPS_CONFIG.dossierCostRoundStep;
   const cost = Math.round((baseDossier * heatFx.bribeMult * escMult * lawyerMult) / step) * step;
@@ -549,8 +560,8 @@ export function activateGoDark(
     cityId: state.cityId,
     titleAr: `اختفاء في المخبأ السري (Go Dark • ${HEAT_OPS_CONFIG.goDarkDays} أيام)`,
     titleEn: `Went Dark in Safe House (${HEAT_OPS_CONFIG.goDarkDays}d Lay-Low)`,
-    detailAr: `تبريد فوري -${dropped}% • -${effDailyCool}%/يوم إضافي • تجميد السوق والسفر والمصانع • $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/يوم`,
-    detailEn: `Instant -${dropped}% Heat • -${effDailyCool}%/d extra cool • Street/Travel/Assets paused • $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/d`,
+    detailAr: `تبريد فوري -${dropped}% • -${effDailyCool}%/يوم إضافي • تجميد السوق والسفر والمصانع • $${getGoDarkDailyUpkeep(state, actorId).toLocaleString('en-US')}/يوم`,
+    detailEn: `Instant -${dropped}% Heat • -${effDailyCool}%/d extra cool • Street/Travel/Assets paused • $${getGoDarkDailyUpkeep(state, actorId).toLocaleString('en-US')}/d`,
     severity: 'positive',
   });
 

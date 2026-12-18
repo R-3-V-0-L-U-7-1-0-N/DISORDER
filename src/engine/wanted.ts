@@ -1,5 +1,6 @@
 import { FRONT_UPGRADES } from '../data/upgrades';
 import { getPlayerHeatFloor } from './heatOps';
+import { computeElasticWealthCost, getLawPressureMultiplier } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import { computeLocalCombatUnits, computeSyndicateThreatPower } from './localForce';
 import {
@@ -288,8 +289,38 @@ export function getMolePersona(agency: LawAgencyId, seedKey: number = 1): MolePe
 export function getMoleCoverTracksCost(state: GameState, agency: LawAgencyId): number {
   const diff = getDifficultyConfig(state.difficulty);
   const mult = MOLE_NETWORK_CONFIG.coverTracksAgencyMult[agency] ?? 1.0;
-  const raw = MOLE_NETWORK_CONFIG.coverTracksBaseCost * mult * diff.bribeCostMult;
-  return Math.max(2_000, Math.round(raw / 500) * 500);
+  const stars = getPlayerWantedStars(state);
+  const pressure = getLawPressureMultiplier(stars, state.heat);
+  const nw =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking) +
+    safeNonNeg(state.bank?.offshore);
+  return computeElasticWealthCost(nw, {
+    floor: Math.round(MOLE_NETWORK_CONFIG.coverTracksBaseCost * mult),
+    graceThreshold: 400_000,
+    baseRate: 0.015 * mult,
+    contextMult: diff.bribeCostMult * pressure,
+    roundStep: 500,
+  });
+}
+
+/** v5.2.0 Elastic Law Infrastructure Perk Cost (scales above $500K NW, keeping early floors $35K/$55K/$40K). */
+export function getLawPerkCost(state: GameState, perkId: LawPerkId): number {
+  const cfg = LAW_PERKS[perkId];
+  if (!cfg) return 40_000;
+  const nw =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking) +
+    safeNonNeg(state.bank?.offshore);
+  const rate = perkId === 'fixer' ? 0.032 : perkId === 'iron_nerve' ? 0.026 : 0.022;
+  return computeElasticWealthCost(nw, {
+    floor: cfg.cost,
+    graceThreshold: 500_000,
+    baseRate: rate,
+    roundStep: 1_000,
+  });
 }
 
 export function isMoleCustomsCorridorActive(state: GameState): boolean {
@@ -1216,7 +1247,8 @@ export function buyLawPerk(state: GameState, perkId: LawPerkId): GameState {
   ) {
     return state;
   }
-  const paid = spendAnyCash(state, cfg.cost);
+  const perkCost = getLawPerkCost(state, perkId);
+  const paid = spendAnyCash(state, perkCost);
   if (!paid) return state;
 
   const nextWanted: WantedState = {
@@ -1229,8 +1261,8 @@ export function buyLawPerk(state: GameState, perkId: LawPerkId): GameState {
   let next = pushLawLog(
     { ...paid, wanted: nextWanted },
     'success',
-    `تم تفعيل أداة النفوذ القانوني: ${cfg.nameAr} (-$${formatUsd(cfg.cost)}).`,
-    `Unlocked Law Enforcement Perk: ${cfg.nameEn} (-$${formatUsd(cfg.cost)}).`
+    `تم تفعيل أداة النفوذ القانوني: ${cfg.nameAr} (-$${formatUsd(perkCost)}).`,
+    `Unlocked Law Enforcement Perk: ${cfg.nameEn} (-$${formatUsd(perkCost)}).`
   );
   next = recordLedger(
     next,
@@ -1238,14 +1270,14 @@ export function buyLawPerk(state: GameState, perkId: LawPerkId): GameState {
       category: 'empire',
       kind: `law_perk_${perkId}`,
       cityId: state.cityId,
-      cashDelta: -cfg.cost,
+      cashDelta: -perkCost,
       titleAr: `تفعيل أداة قانونية: ${cfg.nameAr}`,
       titleEn: `Unlocked Law Perk: ${cfg.nameEn}`,
       detailAr: cfg.descAr,
       detailEn: cfg.descEn,
       severity: 'positive',
     },
-    { totalFinesAndBribes: cfg.cost }
+    { totalFinesAndBribes: perkCost }
   );
   return next;
 }
@@ -1254,7 +1286,27 @@ export function getGatherIntelCost(state: GameState, agency: LawAgencyId): numbe
   const cfg = LAW_AGENCY_MAP[agency];
   if (!cfg) return 10_000;
   const w = normalizeWantedState(state.wanted);
-  return Math.round(cfg.gatherCost * (w.hasWiretapNetwork ? WANTED_CONFIG.wiretapCostMult : 1.0));
+  const stars = getPlayerWantedStars(state);
+  const pressure = getLawPressureMultiplier(stars, state.heat);
+  const wiretapMult = w.hasWiretapNetwork ? WANTED_CONFIG.wiretapCostMult : 1.0;
+  const nw =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking) +
+    safeNonNeg(state.bank?.offshore);
+  const rateMap: Record<LawAgencyId, number> = {
+    local_pd: 0.008,
+    customs_dea: 0.014,
+    fbi: 0.022,
+    interpol: 0.028,
+  };
+  return computeElasticWealthCost(nw, {
+    floor: cfg.gatherCost,
+    graceThreshold: 300_000,
+    baseRate: rateMap[agency] ?? 0.014,
+    contextMult: pressure * wiretapMult,
+    roundStep: 500,
+  });
 }
 
 export function gatherAgencyIntel(state: GameState, agency: LawAgencyId): GameState {

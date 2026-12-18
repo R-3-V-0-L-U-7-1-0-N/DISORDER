@@ -415,6 +415,15 @@ export function depositOffshore(
   return reconcileReputationRank(logged, actorId);
 }
 
+/** v5.2.0 Dynamic Offshore Safe Repatriation Allowance: scales with Front tier AND 15% of Offshore balance. */
+export function getEffectiveOffshoreSafeWireCap(state: GameState): number {
+  const baseByFront =
+    BANK_ENGINE_RULES.offshoreSafeWireBaseCap +
+    safeNonNeg(state.frontLevel) * BANK_ENGINE_RULES.offshoreSafeWirePerFront;
+  const vaultShare = Math.round((safeNonNeg(state.bank?.offshore) * 0.15) / 1_000) * 1_000;
+  return Math.max(baseByFront, vaultShare);
+}
+
 export function withdrawOffshore(state: GameState, amount: number): GameState {
   if (isActionCrisisLocked(state) || !state.bank.offshoreUnlocked) return state;
   const amt = safeCappedFloor(amount, state.bank.offshore);
@@ -425,9 +434,7 @@ export function withdrawOffshore(state: GameState, amount: number): GameState {
   const net = amt - fee;
   const feePct = Math.round(feeRate * 100);
 
-  const safeWireCap =
-    BANK_ENGINE_RULES.offshoreSafeWireBaseCap +
-    safeNonNeg(state.frontLevel) * BANK_ENGINE_RULES.offshoreSafeWirePerFront;
+  const safeWireCap = getEffectiveOffshoreSafeWireCap(state);
   const prevOffOut = safeNonNeg(state.offshoreWithdrawnToday);
   const nextOffOut = prevOffOut + amt;
   const newExcess = Math.max(

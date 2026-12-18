@@ -38,6 +38,7 @@ export {
   executeStrongholdElimination,
   getConvoyInterceptPreview,
   getFieldAssassinationPreview,
+  getProxyStrikeCost,
   getSendUltimatumPreview,
   getStrongholdStrikePreview,
   getTurfAmbushPreview,

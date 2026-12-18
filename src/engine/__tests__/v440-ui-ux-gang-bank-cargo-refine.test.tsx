@@ -142,6 +142,6 @@ describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Op
     expect(gangHtml).toContain('data-gang-bulk-qty="true"');
     expect(gangHtml).toContain('3 unarmed fighter(s)');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.1.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v5.2.0');
   });
 });

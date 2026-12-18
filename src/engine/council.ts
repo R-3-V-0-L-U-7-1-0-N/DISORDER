@@ -23,6 +23,7 @@ export {
 
 export {
   INCITE_COUP_CONFIG,
+  getEffectiveExpandedDecreeCost,
   getEffectiveGodfatherDecreeCost,
   getInciteCoupCost,
   inciteCommissionCoup,

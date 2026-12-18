@@ -1,4 +1,5 @@
 import { CITY_MAP } from '../data/cities';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import {
   COMMODITY_MAP,
   getCommodityCityPriceMult,
@@ -1147,6 +1148,25 @@ export function cancelWholesaleListing(
 
 // === 4. Supply Chokepoint Sabotage ===
 
+/**
+ * v5.2.0 Elastic Rival Supply Sabotage Cost:
+ * Scales progressively with target Don's Net Worth (6.5% elastic curve, floor $6,000, ZERO $25K flat cap!)
+ * adjusted for the target city's police scrutiny.
+ */
+export function getRivalSabotageCost(
+  _state: GameState,
+  rival: Pick<GameState['rivals'][number], 'netWorth' | 'cityId'>
+): number {
+  const ec = ECONOMY_CONSTANTS;
+  const cityPolice = CITY_MAP[rival.cityId]?.policeMult ?? 1.0;
+  const policeMult = 0.9 + Math.min(0.4, safeNonNeg(cityPolice, 1.0) * 0.15);
+  const base = computeElasticProgressiveValue(safeNonNeg(rival.netWorth), 0.065, {
+    floor: ec.sabotageMinCost,
+    roundStep: 100,
+  });
+  return Math.max(ec.sabotageMinCost, Math.round((base * policeMult) / 100) * 100);
+}
+
 export function sabotageRivalSupply(
   state: GameState,
   rivalId: string,
@@ -1157,11 +1177,7 @@ export function sabotageRivalSupply(
   if (!rival || safeNonNeg(rival.disruptedDaysLeft) > 0) return state;
 
   const ec = ECONOMY_CONSTANTS;
-  const cost = clamp(
-    Math.round(safeNonNeg(rival.netWorth) * ec.sabotageWealthRate),
-    ec.sabotageMinCost,
-    ec.sabotageMaxCost
-  );
+  const cost = getRivalSabotageCost(state, rival);
   const paid = spendEcoCash(state, cost, true);
   if (!paid) return state;
 

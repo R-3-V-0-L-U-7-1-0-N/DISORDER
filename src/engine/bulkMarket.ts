@@ -1,3 +1,4 @@
+import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP, getCommodityCityPriceMult } from '../data/commodities';
 import {
@@ -546,6 +547,36 @@ export function refreshBulkTenders(state: GameState, force: boolean = false): Ga
   };
 }
 
+/** v5.2.0 Elastic Bulk Market Refresh Fee: Stays $8,000 below $2.5M NW, scales at 0.5% above $2.5M NW. */
+export function getBulkManualRefreshFee(state: GameState): number {
+  const nw =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking) +
+    safeNonNeg(state.bank?.offshore);
+  return computeElasticWealthCost(nw, {
+    floor: BULK_MARKET_CONFIG.manualRefreshFee,
+    graceThreshold: 2_500_000,
+    baseRate: 0.005,
+    roundStep: 500,
+  });
+}
+
+/** v5.2.0 Shipment-Value-Scaled Convoy Escort Fee: max($6,000, 2.2% elastic of shipment value). */
+export function getBulkConvoyEscortFee(
+  shipmentValue: number,
+  bribeCostMult: number,
+  isApexInfamy: boolean
+): number {
+  const base = computeElasticProgressiveValue(shipmentValue, 0.022, {
+    floor: BULK_MARKET_CONFIG.baseEscortFee,
+    roundStep: 100,
+  });
+  return Math.round(
+    base * bribeCostMult * (isApexInfamy ? 1 - BULK_MARKET_CONFIG.infamousEscortDiscount : 1)
+  );
+}
+
 export function manualRefreshBulkTenders(state: GameState): GameState {
   if (isActionCrisisLocked(state) || isLayingLow(state)) {
     return state;
@@ -555,7 +586,7 @@ export function manualRefreshBulkTenders(state: GameState): GameState {
   if (activeCount > 0 && state.day < bm.manualRefreshCooldownUntil) {
     return state;
   }
-  const fee = activeCount === 0 ? 0 : BULK_MARKET_CONFIG.manualRefreshFee;
+  const fee = activeCount === 0 ? 0 : getBulkManualRefreshFee(state);
   if (fee > 0 && getSafeLiquidTotal(state) < fee) {
     return state;
   }
@@ -615,19 +646,14 @@ export function getBulkTenderPreview(
   const isBlocked = isActionCrisisLocked(state) || isLayingLow(state);
 
   const diff = getDifficultyConfig(state.difficulty);
-  const escortFee = useEscort
-    ? Math.round(
-        BULK_MARKET_CONFIG.baseEscortFee *
-          diff.bribeCostMult *
-          (uw.isApexInfamy ? 1 - BULK_MARKET_CONFIG.infamousEscortDiscount : 1)
-      )
-    : 0;
-
   const bonusMult =
     tender.kind === 'sell_contract' && uw.isApexHonor
       ? 1 + BULK_MARKET_CONFIG.honorApexPayoutBonus
       : 1;
   const totalValue = Math.round(safeNonNeg(tender.qty) * safeNonNeg(tender.unitPrice) * bonusMult);
+  const escortFee = useEscort
+    ? getBulkConvoyEscortFee(totalValue, diff.bribeCostMult, uw.isApexInfamy)
+    : 0;
 
   const escortCoverage =
     useEscort && tender.recommendedEscortFp > 0
@@ -1338,7 +1364,7 @@ export function getGlobalBulkPostPreview(
     ? Math.max(80, Math.round(85 + Math.max(gCfg.minContainerQty, qty) * Math.max(0.4, item.heatFactor) * 1.05))
     : 100;
   const escortFee = useEscort
-    ? Math.round(cfg.baseEscortFee * (uw.isApexInfamy ? 1 - cfg.infamousEscortDiscount : 1))
+    ? getBulkConvoyEscortFee(grossValue, diff.bribeCostMult, uw.isApexInfamy)
     : 0;
   const escortCoverage =
     useEscort && recommendedEscortFp > 0 ? Math.min(1, safeDivide(escortFp, recommendedEscortFp, 0)) : 0;

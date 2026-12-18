@@ -1,3 +1,4 @@
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
 import {
@@ -816,30 +817,28 @@ export function createRaidEncounter(
   const lawyerDiscount = state.gang.hasLawyer ? COMBAT_CONSTANTS.lawyerDiscountMult : 1.0;
   const repFx = getReputationEffects(state, actorId);
   const fbiProfileMult = isFBI ? repFx.federalScrutinyMult : 1.0;
-  const fbiUltraWealthSurtax =
-    isFBI && netWorth > 15_000_000
-      ? Math.min(2_500_000, Math.round((netWorth - 15_000_000) * 0.012))
-      : 0;
+  // v5.2.0 Elastic Progressive Law Bribe & Bail (ZERO low wealth ceilings — Police & FBI remain real threats at $100M+!)
+  const bribeWealthPart = computeElasticProgressiveValue(
+    netWorth,
+    isFBI ? rd.fbiBribeWealthRate : rd.policeBribeWealthRate,
+    { floor: 0, roundStep: 100 }
+  );
   const bribeCost = Math.round(
     (isFBI
-      ? rd.fbiBribeBase +
-        severity * rd.fbiBribePerSeverity +
-        Math.min(rd.fbiBribeWealthCap, netWorth * rd.fbiBribeWealthRate) +
-        fbiUltraWealthSurtax
-      : rd.policeBribeBase +
-        severity * rd.policeBribePerSeverity +
-        Math.min(rd.policeBribeWealthCap, netWorth * rd.policeBribeWealthRate)) *
+      ? rd.fbiBribeBase + severity * rd.fbiBribePerSeverity + bribeWealthPart
+      : rd.policeBribeBase + severity * rd.policeBribePerSeverity + bribeWealthPart) *
       lawyerDiscount *
       fbiProfileMult *
       diff.bribeCostMult
   );
+  const bailWealthPart = computeElasticProgressiveValue(
+    netWorth,
+    isFBI ? rd.fbiBailWealthRate : rd.policeBailWealthRate,
+    { floor: 0, roundStep: 100 }
+  );
   const rawBail = isFBI
-    ? rd.fbiBailBase +
-      severity * rd.fbiBailPerSeverity +
-      Math.min(rd.fbiBailWealthCap, netWorth * rd.fbiBailWealthRate)
-    : rd.policeBailBase +
-      severity * rd.policeBailPerSeverity +
-      Math.min(rd.policeBailWealthCap, netWorth * rd.policeBailWealthRate);
+    ? rd.fbiBailBase + severity * rd.fbiBailPerSeverity + bailWealthPart
+    : rd.policeBailBase + severity * rd.policeBailPerSeverity + bailWealthPart;
   const bailCost = Math.round(rawBail * lawyerDiscount * diff.bribeCostMult);
   const diffBribeBonus =
     diff.id === 'easy'

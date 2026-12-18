@@ -23,8 +23,9 @@ import { getActiveFirepower } from './combat';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
+import { computeElasticWealthCost } from './elasticEconomics';
 import { getNetWorth } from './market';
-import { withDonTitleAr, withDonTitleEn } from './mathGuards';
+import { safeNonNeg, withDonTitleAr, withDonTitleEn } from './mathGuards';
 import { nextRand } from './prng';
 import { awardReputation, getReputationEffects } from './reputation';
 import {
@@ -509,6 +510,50 @@ function spendSponsorFunds(
 /**
  * Patronage Action: Sponsor a Rising Crew ($35,000) to accelerate its rise as a loyal Vassal.
  */
+/**
+ * v5.2.0 Elastic Crew Sponsorship Cost (symmetric for Player & AI Dons):
+ * Base $35,000 floor + scales with crew size (15% above $120K) & patron wealth (1.5% above $500K).
+ */
+export function getSponsorCrewCost(
+  state: GameState,
+  crew: Pick<SyndicateActor, 'netWorth'> | undefined,
+  patronNetWorth?: number
+): number {
+  const crewNw = safeNonNeg(crew?.netWorth, 0);
+  const patronNw = patronNetWorth !== undefined ? safeNonNeg(patronNetWorth, 0) : getNetWorth(state, 'player');
+  const crewSurcharge = crewNw > 120_000 ? Math.round((crewNw - 120_000) * 0.15) : 0;
+  return computeElasticWealthCost(patronNw, {
+    floor: SPONSORSHIP_CONFIG.sponsorCost + crewSurcharge,
+    graceThreshold: 500_000,
+    baseRate: 0.015,
+    roundStep: 500,
+  });
+}
+
+/**
+ * v5.2.0 Elastic Vassal Poaching Cost:
+ * Stays $20,000 against starter patrons (<= $300K) and scales progressively at 3.5% of wealthy patron Dons!
+ */
+export function getPoachVassalCost(
+  state: GameState,
+  vassal: Pick<SyndicateActor, 'sponsorId'> | undefined
+): number {
+  const patronId = vassal?.sponsorId;
+  const patronNw = patronId
+    ? safeNonNeg(
+        state.syndicateWorld?.dons?.[patronId]?.netWorth ??
+          state.rivals.find((r) => r.id === patronId)?.netWorth,
+        0
+      )
+    : 0;
+  return computeElasticWealthCost(patronNw, {
+    floor: SPONSORSHIP_CONFIG.poachCost,
+    graceThreshold: 300_000,
+    baseRate: 0.035,
+    roundStep: 500,
+  });
+}
+
 export function sponsorRisingCrew(
   state: GameState,
   crewId: string,
@@ -539,7 +584,8 @@ export function sponsorRisingCrew(
   const patronNw = getNetWorth(state, actorId);
   if (patronNw < SPONSORSHIP_CONFIG.minPatronNetWorth) return state;
 
-  const paid = spendSponsorFunds(state, SPONSORSHIP_CONFIG.sponsorCost);
+  const sponsorFee = getSponsorCrewCost(state, crew, patronNw);
+  const paid = spendSponsorFunds(state, sponsorFee);
   if (!paid) return state;
 
   const updatedCrew: SyndicateActor = {
@@ -587,14 +633,14 @@ export function sponsorRisingCrew(
   next = appendSyndicateLog(
     next,
     'success',
-    `رعيت العصابة الصاعدة «${crew.nameAr}» مقابل $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')}! ستدفع لك إتاوة يومية وتدعمك في المجلس ما دمت عادلًا وقويًا.`,
-    `Sponsored Rising Crew "${crew.nameEn}" for $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')}! They will pay daily tribute and back your Council agenda while loyal.`
+    `رعيت العصابة الصاعدة «${crew.nameAr}» مقابل $${sponsorFee.toLocaleString('en-US')}! ستدفع لك إتاوة يومية وتدعمك في المجلس ما دمت عادلًا وقويًا.`,
+    `Sponsored Rising Crew "${crew.nameEn}" for $${sponsorFee.toLocaleString('en-US')}! They will pay daily tribute and back your Council agenda while loyal.`
   );
   return recordLedger(next, {
     category: 'empire',
     kind: 'syndicate_sponsor',
     cityId: crew.homeCityId,
-    cashDelta: -SPONSORSHIP_CONFIG.sponsorCost,
+    cashDelta: -sponsorFee,
     titleAr: `رعاية عصابة صاعدة: ${crew.nameAr}`,
     titleEn: `Sponsored Rising Crew: ${crew.nameEn}`,
     detailAr: `تمويل +$${SPONSORSHIP_CONFIG.crewCashGrant.toLocaleString('en-US')} و+${SPONSORSHIP_CONFIG.crewFirepowerBoost} FP • إتاوة 12%`,
@@ -635,7 +681,8 @@ export function poachRivalVassal(
 
   const patronId = vassal.sponsorId;
   const patronDon = world.dons[patronId];
-  const paid = spendSponsorFunds(state, SPONSORSHIP_CONFIG.poachCost);
+  const poachFee = getPoachVassalCost(state, vassal);
+  const paid = spendSponsorFunds(state, poachFee);
   if (!paid) return state;
 
   const nextLoy = Math.max(0, (vassal.sponsorLoyalty ?? 75) - SPONSORSHIP_CONFIG.poachLoyaltyDrop);
@@ -705,7 +752,7 @@ export function poachRivalVassal(
     category: 'empire',
     kind: 'syndicate_poach_vassal',
     cityId: vassal.homeCityId,
-    cashDelta: -SPONSORSHIP_CONFIG.poachCost,
+    cashDelta: -poachFee,
     titleAr: brokeFree ? `فك رعاية تابع: ${vassal.nameAr}` : `تحريض تابع منافس: ${vassal.nameAr}`,
     titleEn: brokeFree ? `Poached Vassal Free: ${vassal.nameEn}` : `Poached Rival Vassal: ${vassal.nameEn}`,
     detailAr: brokeFree ? 'أصبح مستقلًا ومتاحًا للرعاية' : `الولاء ${nextLoy}% • الطموح ${nextAmb}%`,
@@ -1244,17 +1291,20 @@ export function processDailySyndicateWorldTick(
         Object.values(world.risingCrews).filter((a) => !nextRising[a.id] && a.id !== id && a.sponsorId === pid).length;
 
       const richPatron = Object.values(nextDons)
-        .filter(
-          (d) =>
+        .filter((d) => {
+          const aiSpFee = getSponsorCrewCost(state, crew, d.netWorth);
+          return (
             d.disruptedDaysLeft <= 0 &&
             d.netWorth >= Math.max(180_000, SPONSORSHIP_CONFIG.minPatronNetWorth) &&
-            d.cash >= SPONSORSHIP_CONFIG.sponsorCost + 25_000 &&
+            d.cash >= aiSpFee + 25_000 &&
             countVassalsFor(d.id) < SPONSORSHIP_CONFIG.maxActiveVassals
-        )
+          );
+        })
         .sort((a, b) => b.netWorth - a.netWorth)[0];
       if (richPatron) {
-        richPatron.cash = Math.max(0, richPatron.cash - SPONSORSHIP_CONFIG.sponsorCost);
-        richPatron.netWorth = Math.max(0, richPatron.netWorth - SPONSORSHIP_CONFIG.sponsorCost);
+        const aiSponsorFee = getSponsorCrewCost(state, crew, richPatron.netWorth);
+        richPatron.cash = Math.max(0, richPatron.cash - aiSponsorFee);
+        richPatron.netWorth = Math.max(0, richPatron.netWorth - aiSponsorFee);
         const rPatronSync = rivalMap.get(richPatron.id);
         if (rPatronSync) rPatronSync.netWorth = richPatron.netWorth;
 
@@ -1267,8 +1317,8 @@ export function processDailySyndicateWorldTick(
         crew.enforcers += SPONSORSHIP_CONFIG.crewEnforcersBoost;
         logs.push({
           type: 'rival',
-          ar: `تحالف سفلي! دفع ${withDonTitleAr(richPatron.nameAr)} $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} لتبنّي العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
-          en: `Underworld Alliance! ${withDonTitleEn(richPatron.nameEn)} paid $${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')} to sponsor Rising Crew "${crew.nameEn}".`,
+          ar: `تحالف سفلي! دفع ${withDonTitleAr(richPatron.nameAr)} $${aiSponsorFee.toLocaleString('en-US')} لتبنّي العصابة الصاعدة «${crew.nameAr}» كذراع تابعة له.`,
+          en: `Underworld Alliance! ${withDonTitleEn(richPatron.nameEn)} paid $${aiSponsorFee.toLocaleString('en-US')} to sponsor Rising Crew "${crew.nameEn}".`,
         });
       }
     }

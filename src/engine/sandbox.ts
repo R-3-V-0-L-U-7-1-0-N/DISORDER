@@ -52,7 +52,7 @@ import { clampLegitimacy } from './councilDecrees';
 import { applyMarketShareGain } from './monopoly';
 import { normalizeSyndicateWorldState } from './syndicates';
 import { normalizeWarfareState } from './warfare';
-import { HEAT_OPS_CONFIG, getEffectiveGoDarkDailyCool, getPlayerHeatFloor, isLayingLow, normalizeHeatOpsState } from './heatOps';
+import { HEAT_OPS_CONFIG, getEffectiveGoDarkDailyCool, getGoDarkDailyUpkeep, getPlayerHeatFloor, isLayingLow, normalizeHeatOpsState } from './heatOps';
 import {
   UNIDENTIFIED_WP_CAP,
   WANTED_MAX_POINTS,
@@ -256,7 +256,7 @@ export function computeMathXRay(state: GameState, actorId: string = 'player'): M
     (sum, h) => sum + (h.dailyUpkeep || 0),
     0
   );
-  const hideoutUpkeep = layingLow ? HEAT_OPS_CONFIG.goDarkDailyUpkeep : 0;
+  const hideoutUpkeep = layingLow ? getGoDarkDailyUpkeep(state, actorId) : 0;
 
   const dailyUpkeepTotal =
     Math.round((front.dailyUpkeep + cargo.dailyUpkeep + gangWages) * diff.upkeepMult) +

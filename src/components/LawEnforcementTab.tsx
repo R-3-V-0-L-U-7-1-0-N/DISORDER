@@ -26,6 +26,7 @@ import {
   getBlackmailPreview,
   getDirectThreatPreview,
   getGatherIntelCost,
+  getLawPerkCost,
   getMoleCoverTracksCost,
   getWantedAgencyLabel,
   getWantedProgress,
@@ -871,7 +872,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                   (pid === 'wiretap' && Boolean(wanted.hasWiretapNetwork)) ||
                   (pid === 'fixer' && Boolean(wanted.hasMediaFixer)) ||
                   (pid === 'iron_nerve' && Boolean(wanted.hasIronNerve));
-                const canBuy = !owned && !isBlocked && totalFunds >= perk.cost;
+                const perkCost = getLawPerkCost(state, pid);
+                const canBuy = !owned && !isBlocked && totalFunds >= perkCost;
                 return (
                   <div
                     key={pid}
@@ -901,7 +903,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         onClick={() => onBuyLawPerk(pid)}
                         className="w-full min-h-[36px] rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 text-amber-200 border border-amber-500/40 font-mono font-bold cursor-pointer transition"
                       >
-                        {isAr ? `تفعيل ($${perk.cost.toLocaleString('en-US')})` : `Unlock ($${perk.cost.toLocaleString('en-US')})`}
+                        {isAr ? `تفعيل ($${perkCost.toLocaleString('en-US')})` : `Unlock ($${perkCost.toLocaleString('en-US')})`}
                       </button>
                     )}
                   </div>

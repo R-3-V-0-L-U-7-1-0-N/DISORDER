@@ -31,8 +31,8 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     badgeEn: 'Lv.1 • Beginner',
     titleAr: 'أساسيات الشارع والربح الأول',
     titleEn: 'Street Basics & First Profit',
-    subtitleAr: 'اقرأ الأرقام، اشترِ رخيصًا، سافر، بِع بربح، وافهم الدفتر المالي.',
-    subtitleEn: 'Read telemetry, buy low, travel, sell high, and audit your first day in the Ledger.',
+    subtitleAr: 'اقرأ الأرقام، استخدم الضغط المطوّل على أي زر لشرحه، اشترِ رخيصًا، سافر، بِع بربح، وافهم الدفتر المالي.',
+    subtitleEn: 'Read telemetry, press & hold any button for instant help, buy low, travel, sell high, and audit your Ledger.',
     briefingAr:
       'مرحبًا بك في أكاديمية DISORDER! في هذا الفصل ستتعلّم الدورة الأساسية لبناء ثروتك الأولى داخل المدينة بدون أي مخاطرة على حفظك الحقيقي.',
     briefingEn:
@@ -831,9 +831,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '6. عمق الحرب: الاستطلاع، مصمّم العمليات، والغارات الحية',
         titleEn: '6. War Depth: Fog of War, Strike Planner & Live Cartel Raids',
         bodyAr:
-          'في حروب الكارتيلات المتطورة (War Depth 2.0)، تحجب العلاقات المتدهورة قوة الدون خلف «ضباب حرب» تكشفه بالاستطلاع ($6K) أو زرع مخبر ($18K • −18% دفاع). يمكنك صياغة «إنذار حربي مخصّص» بمطالبك، أو فتح «تخطيط عملية...» لاختيار أسلوب التنفيذ (جراحي / صدمة / اختراق بالرشوة / علم زائف False Flag)، أو شن غارة Smash & Grab / Loot & Burn مباشرةً ومتابعة الزخم ومفاوضات السلام في War Theater 2.0! نفّذ غارة أو عملية مخطّطة أو إنذارًا ضد «فيتو كاستيلّانو» الآن.',
+          'في حروب الكارتيلات المتطورة (War Depth 2.0)، تحجب العلاقات المتدهورة قوة الدون خلف «ضباب حرب» تكشفه بالاستطلاع (2% من ثروة الدون) أو زرع مخبر (6% • −18% دفاع وإنذار كمائن مبكر)، مما يفتح «عقد اغتيال عن بُعد» لأي مدينة بجانب الاغتيال المباشر و«تحالفات الدم» وفق قاعدة «عدو عدوي صديقي»! يمكنك صياغة «إنذار حربي مخصّص»، أو فتح «تخطيط عملية...» (جراحي / صدمة / اختراق بالرشوة / علم زائف)، أو شن غارة مباشرةً. نفّذ غارة أو عملية مخطّطة أو إنذارًا ضد «فيتو كاستيلّانو» الآن.',
         bodyEn:
-          'In War Depth 2.0, hostile Dons hide behind Relation-Driven Fog of War—lift it via Recon ($6K) or a Cartel Mole ($18K, −18% defense). Compose Custom Ultimatums, open "Plan Strike..." (Surgical / Shock & Awe / Inside Job / False Flag), or run a direct Smash & Grab / Loot & Burn raid and manage stances & Sit-Down Treaties in War Theater 2.0! Launch a raid, planned strike, or custom ultimatum on Vito Castellano now.',
+          'In War Depth 2.0, hostile Dons hide behind Relation-Driven Fog of War—lift it via ratio-scaled Recon (2% Don NW) or a Cartel Mole (6%, −18% defense & ambush warning), unlocking Remote Hit Contracts alongside Blood Alliances (Enemy of My Enemy). Compose Custom Ultimatums, open "Plan Strike..." (Surgical / Shock & Awe / Inside Job / False Flag), or launch a direct raid! Strike or send an ultimatum to Vito Castellano now.',
         actionPromptAr: 'نفّذ غارة (Smash / Burn)، أو «تخطيط عملية...»، أو «صياغة إنذار حربي...» ضد منافس.',
         actionPromptEn: 'Launch a raid (Smash/Burn), Planned Strike, or Custom Ultimatum against a rival Don.',
         isCompleted: (state, baseline) =>
@@ -850,9 +850,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '7. مراسيم العرّاب العليا وشرعية المجلس (Council 2.0)',
         titleEn: '7. Godfather Council 2.0 Decrees & Legitimacy',
         bodyAr:
-          'كعرّاب حالي، شغّل حتى مرسومين استراتيجيين معًا (حظر سوق، تثبيت سعر، توجيه سلائف، ممر جمركي، Pax Mafiosa، أو عقوبة مجلس) مع الحفاظ على الشرعية فوق 20% لتجنّب الانقلاب — ونفس القاعدة تنطبق على العرّاب الـ AI حيث يمكنك التحريض على عزله بـ «تحريض على انقلاب ($15K)» أو عقد «حلف حربي مشترك ($15K)»! أصدر أي مرسوم Council 2.0 الآن.',
+          'كعرّاب حالي، شغّل حتى مرسومين استراتيجيين معًا (حظر سوق، تثبيت سعر، توجيه سلائف، ممر جمركي، Pax Mafiosa، أو عقوبة مجلس) بتكلفة مرنة تتناسب مع ثروتك وشرعية المجلس (الشرعية ≥85% تمنح خصم −10%؛ الشرعية <45% تضيف علاوة فرض) مع إبقاء الشرعية فوق 20% لتجنّب الانقلاب — ويمكنك عزل العرّاب الـ AI عبر «تحريض على انقلاب (5% من ثروته)»! أصدر أي مرسوم Council 2.0 الآن.',
         bodyEn:
-          'As Godfather, run up to 2 concurrent strategic decrees (Embargo, Price Floor, Precursor Quota, Customs Corridor, Pax Mafiosa, or Sanction) while keeping Legitimacy above 20%—and symmetrically, AI Godfathers pay real decree costs and can be ousted via "Incite Coup ($15K)"! Enact any Council 2.0 Decree now.',
+          'As Godfather, run up to 2 concurrent strategic decrees (Embargo, Price Floor, Precursor Quota, Customs Corridor, Pax Mafiosa, or Sanction) with elastic costs scaling by Net Worth & Council Legitimacy (≥85% earns −10%; <45% pays an instability surcharge)—and symmetrically, AI Godfathers can be ousted via ratio-scaled "Incite Coup"! Enact any Council 2.0 Decree now.',
         actionPromptAr: 'أصدر أي مرسوم من قسم «مراسيم السوق والسياسة العليا (Council 2.0)».',
         actionPromptEn: 'Issue any strategic decree in the Council 2.0 panel.',
         isCompleted: (state, baseline) =>
@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت كل منظومة DISORDER المتكافئة (v4.8): من التجارة والاحتكار إلى ضباب الحرب ومصمّم العمليات ومعاهدات السلام ومجلس العرّاب وتكافؤ القوانين مع الدونز الـ AI! أغلق التوتوريال الآن للعودة لحفظك الحقيقي.',
+          'أتقنت كل منظومة DISORDER المتكافئة (v5.2): من التجارة والاحتكار والاقتصاد النسبي المرن إلى الاغتيالات عن بُعد، تحالفات الدم، مجلس العرّاب، ونظام الاستعلام الشامل بالضغط المطوّل على أي زر! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the entire symmetric DISORDER simulation (v4.8)—from monopolies and synergies to Fog of War, Tactical Strike Planning, Sit-Down Peace Treaties, and Grand Symmetry politics! Exit Academy to return straight to your real save.',
+          'You have mastered the complete symmetric DISORDER simulation (v5.2)—from monopolies and Elastic Contextual Economics to Remote Assassinations, Blood Alliances, Council 2.0, and Universal Hold-to-Inspect help on every button! Exit Academy to return straight to your real save.',
       },
     ],
   },

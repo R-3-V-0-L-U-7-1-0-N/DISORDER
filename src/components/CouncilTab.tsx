@@ -70,6 +70,7 @@ import {
   getDonIntelProfile,
   getDonReconCost,
   getFieldAssassinationPreview,
+  getProxyStrikeCost,
   getJointWarPactCost,
   getPoliceLeakCost,
   getSendUltimatumPreview,
@@ -83,10 +84,13 @@ import {
   isCommissionSanctioned,
   normalizeWarfareState,
 } from '../engine/warfare';
-import { INCITE_COUP_CONFIG, getEffectiveGodfatherDecreeCost, getInciteCoupCost } from '../engine/council';
+import { INCITE_COUP_CONFIG, getEffectiveExpandedDecreeCost, getEffectiveGodfatherDecreeCost, getInciteCoupCost } from '../engine/council';
+import { getRivalSabotageCost } from '../engine/economy';
 import { getEffectiveLobbyCost } from '../engine/reputation';
 import {
   checkDonRequirements,
+  getPoachVassalCost,
+  getSponsorCrewCost,
   isCommissionGraceActive,
   normalizeSyndicateWorldState,
 } from '../engine/syndicates';
@@ -97,6 +101,7 @@ import {
   UNDERWORLD_WASH_CONFIG,
   getEffectiveFamilyExtortPayout,
   getFamilyAlignmentAffinity,
+  getBloodStatementCost,
   getFamilyGiftCost,
   getPlayerUnderworldAlignment,
   getUnderworldTributeCost,
@@ -268,6 +273,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const washCdLeft = Math.max(0, (uwState.washCooldownUntil ?? 1) - state.day);
   const familyCdLeft = Math.max(0, (uwState.familyActionCooldownUntil ?? 1) - state.day);
   const tributeCost = getUnderworldTributeCost(state);
+  const bloodStatementCost = getBloodStatementCost(state);
   const enforcersCount = normalizeGangState(state.gang).enforcers;
   const freeEnforcersCount = getAvailableEnforcers(state);
   const activePlayerFp = getActiveFirepower(state);
@@ -306,10 +312,10 @@ export const CouncilTab: React.FC<Props> = React.memo(({
     ? isAr
       ? `يتطلب ${UNDERWORLD_WASH_CONFIG.bloodStatementMinEnforcers} مقاتلين على الأقل`
       : `Requires ${UNDERWORLD_WASH_CONFIG.bloodStatementMinEnforcers}+ Enforcers`
-    : totalWithChecking < UNDERWORLD_WASH_CONFIG.bloodStatementCost
+    : totalWithChecking < bloodStatementCost
     ? isAr
-      ? `تحتاج $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')}`
-      : `Requires $${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')}`
+      ? `تحتاج $${bloodStatementCost.toLocaleString('en-US')}`
+      : `Requires $${bloodStatementCost.toLocaleString('en-US')}`
     : '';
 
   const synWorld = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
@@ -657,8 +663,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   <span className="text-zinc-400">
                     {bloodLockedReason ||
                       (isAr
-                        ? `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} ولاء • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`
-                        : `$${UNDERWORLD_WASH_CONFIG.bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} Loyalty • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`)}
+                        ? `$${bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} ولاء • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`
+                        : `$${bloodStatementCost.toLocaleString('en-US')} • +${UNDERWORLD_WASH_CONFIG.bloodStatementLoyaltyGain} Loyalty • +${UNDERWORLD_WASH_CONFIG.bloodStatementHeatGain}% Heat`)}
                   </span>
                   <span className="text-zinc-500">CD {UNDERWORLD_WASH_CONFIG.washCooldownDays}d</span>
                 </div>
@@ -1005,11 +1011,19 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   </span>
                 </div>
 
+                {(() => {
+                  const embargoCost = getEffectiveExpandedDecreeCost(state, 'market_embargo', myActorId);
+                  const floorCost = getEffectiveExpandedDecreeCost(state, 'price_floor', myActorId);
+                  const quotaCost = getEffectiveExpandedDecreeCost(state, 'precursor_quota', myActorId);
+                  const corridorCost = getEffectiveExpandedDecreeCost(state, 'customs_corridor', myActorId);
+                  const paxCost = getEffectiveExpandedDecreeCost(state, 'pax_mafiosa', myActorId);
+                  const sanctionCost = getEffectiveExpandedDecreeCost(state, 'council_sanction', myActorId);
+                  return (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {/* 5. Market Embargo */}
                   <div className="bg-zinc-900/70 border border-white/[0.07] rounded-xl p-3 space-y-2 min-w-0 overflow-hidden">
                     <div className="font-bold text-amber-300 text-xs">
-                      {isAr ? '5. حظر سوق (Embargo • $12,000)' : '5. Market Embargo ($12,000)'}
+                      {isAr ? `5. حظر سوق (Embargo • $${embargoCost.toLocaleString('en-US')})` : `5. Market Embargo ($${embargoCost.toLocaleString('en-US')})`}
                     </div>
                     <div className="text-[10px] text-zinc-400">
                       {isAr ? '-55% معروض منافس • +22% سعر • +20 عطش (6 أيام • -12 شرعية)' : '-55% stock • +22% price • +20 Thirst (6d • -12 Legitimacy)'}
@@ -1041,7 +1055,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       </div>
                       <button
                         type="button"
-                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 12000}
+                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < embargoCost}
                         onClick={() =>
                           onExpandedDecree('market_embargo', {
                             cityId: decreeCityId,
@@ -1058,7 +1072,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   {/* 6. Cartel Price Floor */}
                   <div className="bg-zinc-900/70 border border-white/[0.07] rounded-xl p-3 space-y-2 min-w-0 overflow-hidden">
                     <div className="font-bold text-emerald-300 text-xs">
-                      {isAr ? '6. تثبيت سعر الفئة ($10,000)' : '6. Cartel Price Floor ($10,000)'}
+                      {isAr ? `6. تثبيت سعر الفئة ($${floorCost.toLocaleString('en-US')})` : `6. Cartel Price Floor ($${floorCost.toLocaleString('en-US')})`}
                     </div>
                     <div className="text-[10px] text-zinc-400">
                       {isAr ? '+15% سعر في الفاخرة والمواني لمدة 6 أيام (+6 شرعية)' : '+15% price in Luxury/Hubs for 6d (+6 Legitimacy)'}
@@ -1077,7 +1091,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       </select>
                       <button
                         type="button"
-                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 10000}
+                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < floorCost}
                         onClick={() => onExpandedDecree('price_floor', { category: decreeCategory })}
                         className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold text-xs cursor-pointer"
                       >
@@ -1089,12 +1103,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   {/* 7. Precursor Quota Redirect */}
                   <button
                     type="button"
-                    disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 9000}
+                    disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < quotaCost}
                     onClick={() => onExpandedDecree('precursor_quota', {})}
                     className="bg-zinc-900/70 hover:bg-zinc-900 disabled:opacity-35 border border-white/[0.07] rounded-xl p-3 text-start cursor-pointer transition space-y-1"
                   >
                     <div className="font-bold text-purple-300 text-xs">
-                      {isAr ? '7. توجيه حصص السلائف ($9,000)' : '7. Precursor Quota Redirect ($9,000)'}
+                      {isAr ? `7. توجيه حصص السلائف ($${quotaCost.toLocaleString('en-US')})` : `7. Precursor Quota Redirect ($${quotaCost.toLocaleString('en-US')})`}
                     </div>
                     <div className="text-[10px] text-zinc-400">
                       {isAr
@@ -1106,7 +1120,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   {/* 8. Syndicate Customs Corridor */}
                   <div className="bg-zinc-900/70 border border-white/[0.07] rounded-xl p-3 space-y-2 min-w-0 overflow-hidden">
                     <div className="font-bold text-sky-300 text-xs">
-                      {isAr ? '8. فتح ممر جمركي ($14,000)' : '8. Customs Corridor ($14,000)'}
+                      {isAr ? `8. فتح ممر جمركي ($${corridorCost.toLocaleString('en-US')})` : `8. Customs Corridor ($${corridorCost.toLocaleString('en-US')})`}
                     </div>
                     <div className="text-[10px] text-zinc-400">
                       {isAr ? '-30% خطر جمارك و-20% رشوة لمدة 5 أيام (+8 شرعية)' : '-30% customs risk & -20% bribe for 5d (+8 Legitimacy)'}
@@ -1125,7 +1139,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       </select>
                       <button
                         type="button"
-                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 14000}
+                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < corridorCost}
                         onClick={() => onExpandedDecree('customs_corridor', { cityId: decreeCityId })}
                         className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-sky-600 hover:bg-sky-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold text-xs cursor-pointer"
                       >
@@ -1139,12 +1153,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     <>
                       <button
                         type="button"
-                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 8000}
+                        disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < paxCost}
                         onClick={() => onExpandedDecree('pax_mafiosa', {})}
                         className="bg-emerald-950/35 hover:bg-emerald-950/55 disabled:opacity-35 border border-emerald-500/35 rounded-xl p-3 text-start cursor-pointer transition space-y-1"
                       >
                         <div className="font-bold text-emerald-300 text-xs">
-                          {isAr ? '9. هدنة المجلس العليا — Pax Mafiosa ($8,000)' : '9. Pax Mafiosa Ceasefire ($8,000)'}
+                          {isAr ? `9. هدنة المجلس العليا — Pax Mafiosa ($${paxCost.toLocaleString('en-US')})` : `9. Pax Mafiosa Ceasefire ($${paxCost.toLocaleString('en-US')})`}
                         </div>
                         <div className="text-[10px] text-zinc-300">
                           {isAr
@@ -1155,7 +1169,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
                       <div className="bg-rose-950/30 border border-rose-500/35 rounded-xl p-3 space-y-2 min-w-0 overflow-hidden">
                         <div className="font-bold text-rose-300 text-xs">
-                          {isAr ? '10. عقوبة مجلس ورفع حماية ($12,000)' : '10. Commission Sanction ($12,000)'}
+                          {isAr ? `10. عقوبة مجلس ورفع حماية ($${sanctionCost.toLocaleString('en-US')})` : `10. Commission Sanction ($${sanctionCost.toLocaleString('en-US')})`}
                         </div>
                         <div className="text-[10px] text-zinc-300">
                           {isAr ? 'تمسح عروضه وتمنحك Casus Belli شريف 10 أيام (-18 شرعية)' : 'Wipes listings & grants 10d Casus Belli (-18 Legitimacy)'}
@@ -1174,7 +1188,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                           </select>
                           <button
                             type="button"
-                            disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < 12000 || !effectiveTargetId}
+                            disabled={isBlocked || !isGodfather || cooldownLeft > 0 || atDecreeCap || totalWithChecking < sanctionCost || !effectiveTargetId}
                             onClick={() => onExpandedDecree('council_sanction', { targetRivalId: effectiveTargetId })}
                             className="w-full sm:w-auto shrink-0 min-h-[40px] sm:min-h-[32px] bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white px-3 py-1 rounded-lg font-bold text-xs cursor-pointer"
                           >
@@ -1185,6 +1199,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                     </>
                   )}
                 </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1328,10 +1344,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 betrayedByPlayer: r.betrayedByPlayer,
                 relation: r.relation,
               });
-              const sabotageCost = Math.max(
-                6000,
-                Math.min(25000, Math.round(r.netWorth * 0.08))
-              );
+              const sabotageCost = getRivalSabotageCost(state, r);
               const giftCost = getFamilyGiftCost(r.netWorth);
               const extortPayout = getEffectiveFamilyExtortPayout(state, r.id);
               const affinity = getFamilyAlignmentAffinity(r.archetype);
@@ -2632,6 +2645,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                 const isSponsoredByMe = crew.sponsorId === myActorId;
                 const aiPatronDon =
                   crew.sponsorId && !isSponsoredByMe ? synWorld.dons[crew.sponsorId] : undefined;
+                const sponsorCost = getSponsorCrewCost(state, crew, playerNetWorth);
+                const poachCost = getPoachVassalCost(state, crew);
                 const meetsSponsorNw = playerNetWorth >= SPONSORSHIP_CONFIG.minPatronNetWorth;
                 const canSponsor =
                   !isBlocked &&
@@ -2639,13 +2654,13 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   !crew.sponsorId &&
                   !atVassalCap &&
                   meetsSponsorNw &&
-                  totalWithChecking >= SPONSORSHIP_CONFIG.sponsorCost;
+                  totalWithChecking >= sponsorCost;
                 const canPoach =
                   !isBlocked &&
                   !layingLow &&
                   Boolean(aiPatronDon) &&
                   proxyCdLeft === 0 &&
-                  totalWithChecking >= SPONSORSHIP_CONFIG.poachCost;
+                  totalWithChecking >= poachCost;
                 const rebelDanger =
                   isSponsoredByMe &&
                   (crew.ambition ?? 0) >= SPONSORSHIP_CONFIG.betrayalWarningAmbition &&
@@ -2809,12 +2824,14 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             proxyTargetMap[crew.id] && eligibleTargets.some((rv) => rv.id === proxyTargetMap[crew.id])
                               ? proxyTargetMap[crew.id]
                               : eligibleTargets[0]?.id || '';
+                          const chosenTargetDon = chosenTarget ? synWorld.dons[chosenTarget] : undefined;
+                          const proxyCost = getProxyStrikeCost(chosenTargetDon);
                           const canProxy =
                             !isBlocked &&
                             !layingLow &&
                             proxyCdLeft === 0 &&
                             Boolean(chosenTarget) &&
-                            totalWithChecking >= SPONSORSHIP_CONFIG.proxyStrikeCost;
+                            totalWithChecking >= proxyCost;
                           return (
                             <div
                               data-vassal-proxy-box={crew.id}
@@ -2851,8 +2868,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                   className="min-h-[34px] px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 disabled:opacity-35 text-rose-100 border border-rose-500/45 font-mono font-bold text-[10.5px] cursor-pointer shrink-0"
                                 >
                                   {isAr
-                                    ? `هجوم ($${Math.round(SPONSORSHIP_CONFIG.proxyStrikeCost / 1000)}K)`
-                                    : `Strike ($${Math.round(SPONSORSHIP_CONFIG.proxyStrikeCost / 1000)}K)`}
+                                    ? `هجوم ($${Math.round(proxyCost / 1000)}K)`
+                                    : `Strike ($${Math.round(proxyCost / 1000)}K)`}
                                 </button>
                               </div>
                             </div>
@@ -2897,8 +2914,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                   ? `تحريض على الانشقاق (انتظار ${proxyCdLeft}ي)`
                                   : `Poach Vassal (CD ${proxyCdLeft}d)`
                                 : isAr
-                                ? `تحريض على الانشقاق ($${SPONSORSHIP_CONFIG.poachCost.toLocaleString('en-US')})`
-                                : `Poach Vassal ($${SPONSORSHIP_CONFIG.poachCost.toLocaleString('en-US')})`}
+                                ? `تحريض على الانشقاق ($${poachCost.toLocaleString('en-US')})`
+                                : `Poach Vassal ($${poachCost.toLocaleString('en-US')})`}
                             </span>
                           </button>
                         )}
@@ -2923,8 +2940,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                 ? `يتطلب صافي ثروة $${(SPONSORSHIP_CONFIG.minPatronNetWorth / 1000).toFixed(0)}K`
                                 : `Needs $${(SPONSORSHIP_CONFIG.minPatronNetWorth / 1000).toFixed(0)}K Net Worth`
                               : isAr
-                              ? `رعاية وتبنّي ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`
-                              : `Sponsor Crew ($${SPONSORSHIP_CONFIG.sponsorCost.toLocaleString('en-US')})`}
+                              ? `رعاية وتبنّي ($${sponsorCost.toLocaleString('en-US')})`
+                              : `Sponsor Crew ($${sponsorCost.toLocaleString('en-US')})`}
                           </button>
                         </div>
                       )

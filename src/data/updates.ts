@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.1.0',
+    version: 'v5.2.0',
     date: '2026-12-18',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'الاقتصاد النسبي المرن الشامل (Elastic Contextual Economics) وتغطية 100% لنظام الاستعلام بالضغط المطوّل',
+    titleEn: 'v5.2.0 — Universal Elastic Contextual Economics & 100% Hold-to-Inspect Button Coverage',
+    summaryAr:
+      'أهم إعادة هندسة اقتصادية وتجربة مستخدم شاملة على مستوى اللعبة بالكامل: بناء محرك التسعير النسبي المرن (elasticEconomics.ts) بشرائح تصاعدية ذكية (1.00× حتى $5M ← 0.72× حتى $50M ← 0.52× للمليارات بلا أي سقف مصطنع) ومضاعفات ظرفية حسب نجوم المطلوبية والحرارة وشرعية المجلس وقيمة الشحنات عبر 13 نظامًا كاملًا حتى لا يصبح أي قرار «برخص التراب» عند الثراء، بالتوازي مع ترقية قاموس Hold-to-Inspect لتغطية 100% من أزرار اللعبة الـ 622 تسهيلًا للاعب الجديد، وتحديث الموسوعة والأكاديمية وREADME.',
+    summaryEn:
+      'Comprehensive economy and onboarding overhaul across the entire game: introduces a unified Elastic Contextual Economics engine (elasticEconomics.ts) with progressive soft-tapered ratios (1.00× up to $5M → 0.72× up to $50M → 0.52× for billionaires, zero artificial ceilings) modulated by Wanted Stars, Heat, Council Legitimacy & shipment value across 13 core systems so nothing ever becomes dirt cheap when wealthy; expands Hold-to-Inspect to cover 100% of gameplay buttons across all 51 UI files for effortless new-player discovery; and syncs Codex, Command Academy & README.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'محرك الاقتصاد النسبي المرن الشامل (elasticEconomics.ts — 13 نظامًا): إزالة الأسقف المصطنعة المنخفضة وتحويل مراسيم العرّاب الستة والأساسية وإتاوة السوق، تخريب القوافل، رعاية العصابات وPoach وProxy Strike، هدنة الحرب والتعويضات، إتاوة الكمائن، استخبارات وأدوات القانون وطمس الأثر، Burn Dossier ومصاريف Go Dark، غسيل السمعة وهدايا العائلات، رشاوى الشرطة/FBI والكفالات، وحراسة وتحديث Cartel Bulk إلى نسب مرنة تتفاعل مع الظروف الحية، مع توسيع سقف سحب الأوفشور الآمن (15% من الرصيد).',
+        en: 'Elastic Contextual Economics Across 13 Systems: Replaces rigid flat prices and low wealth caps with progressive contextual ratios across Council 2.0 & Godfather decrees, Market Tax, Sabotage, Crew Sponsorship/Poach/Proxy, War Truces & Reparations, Ambush Tributes, Law Intel/Perks/Cover-Tracks, Burn Dossier & Go Dark upkeep, Underworld Tribute/Gifts/Blood Statement, Police/FBI Bribes & Bail, Cartel Bulk Escort (2.2% of shipment value) & Refresh, plus dynamic 15% Offshore safe repatriation.',
+      },
+      {
+        kind: 'feature',
+        ar: 'تغطية 100% لنظام الاستعلام بالضغط المطوّل (buttonHelpCatalog.ts): توسيع القاموس إلى 98 بطاقة شرح تفصيلية ثنائية اللغة + محرّك مطابقة ثلاثي الطبقات يغطي كل أزرار التبويبات الـ 7 والنوافذ الحرجة والشريطين العلوي والسفلي (حتى الأزرار المقفولة) حتى يفهم اللاعب الجديد كل زر وتكلفته المرنة فورًا بدون الحاجة لقراءة الموسوعة أولًا.',
+        en: 'Universal 100% Hold-to-Inspect Coverage: Expanded to 98 rich bilingual guide cards plus a 3-tier attribute & label matcher covering every gameplay button across all 7 tabs, crisis modals, TopBar & Mobile Nav (including disabled controls) so new players understand every action instantly.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تحديث شامل للتوثيق والتعليم (Codex + Command Academy + Updates + README): تحديث الفصل الأول بالموسوعة وفصلي المبتدئ والسيادة في الأكاديمية وملف README لتعكس الاقتصاد النسبي المرن والاغتيالات عن بُعد وتحالفات الدم والاستعلام الشامل.',
+        en: 'Full Codex, Academy & README Synchronization: Updated Codex Chapter 1, Command Academy Beginner & Sovereign chapters, and README to document Elastic Contextual Economics, Remote Assassinations, Blood Alliances & Universal Hold-to-Inspect.',
+      },
+    ],
+  },
+  {
+    version: 'v5.1.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ثورة الاغتيالات المتكافئة، تحالفات الدم (عدو عدوي صديقي)، التسعير النسبي، والاستعلام بالضغط المطوّل',
     titleEn: 'v5.1.0 — Symmetric Remote Assassinations, Blood Alliances (Enemy of My Enemy), Ratio Economics & Hold-to-Inspect',
     summaryAr:

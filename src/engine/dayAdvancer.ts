@@ -29,6 +29,7 @@ import { processLivingEconomyTick } from './economy';
 import {
   HEAT_OPS_CONFIG,
   getEffectiveGoDarkDailyCool,
+  getGoDarkDailyUpkeep,
   getPlayerHeatFloor,
   isLayingLow,
   normalizeHeatOpsState,
@@ -1433,7 +1434,7 @@ export function advanceDays(
 
     const heatOpsNorm = normalizeHeatOpsState(current.heatOps);
     const layingLowToday = heatOpsNorm.layingLowDaysLeft > 0;
-    const hideoutUpkeep = layingLowToday ? HEAT_OPS_CONFIG.goDarkDailyUpkeep : 0;
+    const hideoutUpkeep = layingLowToday ? getGoDarkDailyUpkeep(state, actorId) : 0;
 
     const frontIdx = clamp(safeNonNegInt(current.frontLevel), 0, FRONT_UPGRADES.length - 1);
     const cargoIdx = clamp(safeNonNegInt(current.cargoLevel), 0, CARGO_UPGRADES.length - 1);

@@ -1,6 +1,7 @@
 import { COMBAT_RANKS, ENFORCER_TIERS, WEAPON_CATALOG, normalizeGangState } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
+import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import { LOCAL_FORCE_CONSTANTS, canDeployHeavyWeapons } from './localForce';
 import {
@@ -503,12 +504,25 @@ export function getUnderworldTributeCost(state: GameState): number {
     safeNonNeg(state.bank?.checking) +
     safeNonNeg(state.bank?.offshore) -
     safeNonNeg(state.debt);
-  const raw = clamp(
-    Math.max(0, approxWealth) * UNDERWORLD_WASH_CONFIG.tributeWealthRate,
-    UNDERWORLD_WASH_CONFIG.tributeMinCost,
-    UNDERWORLD_WASH_CONFIG.tributeMaxCost
-  );
-  return Math.round(raw / UNDERWORLD_CONSTANTS.roundStep) * UNDERWORLD_CONSTANTS.roundStep;
+  return computeElasticProgressiveValue(Math.max(0, approxWealth), UNDERWORLD_WASH_CONFIG.tributeWealthRate, {
+    floor: UNDERWORLD_WASH_CONFIG.tributeMinCost,
+    roundStep: UNDERWORLD_CONSTANTS.roundStep,
+  });
+}
+
+/** v5.2.0 Elastic Blood Statement Cost: Stays $8K early game (<= $300K), scales at 1.4% above $300K. */
+export function getBloodStatementCost(state: GameState): number {
+  const approxWealth =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking) +
+    safeNonNeg(state.bank?.offshore);
+  return computeElasticWealthCost(approxWealth, {
+    floor: UNDERWORLD_WASH_CONFIG.bloodStatementCost,
+    graceThreshold: 300_000,
+    baseRate: 0.014,
+    roundStep: UNDERWORLD_CONSTANTS.roundStep,
+  });
 }
 
 function executeHonorTribute(state: GameState, cur: NormalizedUnderworldRepState): GameState {
@@ -562,7 +576,7 @@ function executeBloodStatement(state: GameState, cur: NormalizedUnderworldRepSta
   const normGang = normalizeGangState(state.gang);
   if (normGang.enforcers < UNDERWORLD_WASH_CONFIG.bloodStatementMinEnforcers) return state;
 
-  const cost = UNDERWORLD_WASH_CONFIG.bloodStatementCost;
+  const cost = getBloodStatementCost(state);
   const paid = spendMafiaFunds(state, cost);
   if (!paid) return state;
 
@@ -640,8 +654,10 @@ export function washUnderworldReputation(
 
 export function getFamilyGiftCost(rivalNetWorth: number): number {
   const c = UNDERWORLD_CONSTANTS;
-  const raw = clamp(safeNonNeg(rivalNetWorth) * c.giftWealthRate, c.giftMinCost, c.giftMaxCost);
-  return Math.round(raw / c.roundStep) * c.roundStep;
+  return computeElasticProgressiveValue(safeNonNeg(rivalNetWorth), c.giftWealthRate, {
+    floor: c.giftMinCost,
+    roundStep: c.roundStep,
+  });
 }
 
 export function getFamilyExtortPayout(rivalNetWorth: number): number {

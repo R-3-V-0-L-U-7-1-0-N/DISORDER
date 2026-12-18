@@ -76,12 +76,16 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyEn:
           'Not every dollar in DISORDER behaves the same. Managing the pipeline from street cash to protected offshore reserves is the core of survival:',
         bulletsAr: [
+          'الاقتصاد النسبي المرن حسب الأوضاع (Elastic Contextual Economics — v5.2): كل الرشاوى، الكفالات، مراسيم العرّاب، التخريب، الاستخبارات، الاغتيالات، التحالفات، التمويه، الرعاية، وحراسة قوافل الـ Bulk مبنية على شرائح نسبية تصاعدية مرنة (1.00× حتى $5M ← 0.72× حتى $50M ← 0.52× فوق $50M بلا سقف جامد) تتفاعل مع وضعك الحي (نجوم المطلوبية، الحرارة، شرعية المجلس، وقيمة الشحنة) حتى لا يصبح أي قرار «برخص التراب» عند الملايين أو المليارات.',
+          'الاستعلام الشامل بالضغط المطوّل (Universal Hold-to-Inspect): اضغط مطوّلًا (0.45 ثانية) بالإصبع أو بزر الماوس الأيسر على أي زر في أي شاشة — حتى الأزرار المقفولة — لقراءة شرحه وتكلفته المرنة وسبب قفله فورًا دون تنفيذه بالخطأ.',
           'الكاش القذر (Dirty Cash): ناتج مبيعات السوق مباشرةً وتصفية المصانع. يُستخدم أولاً في الشراء والسفر والمصاريف اليومية، لكنه مرفوض في البنك ويُصادر عند المداهمات (35% لدى الشرطة، 100% لدى الـ FBI).',
           'الكاش النظيف (Clean Cash): ينتج من غسيل الكاش القذر عبر واجهتك الشرعية ومن الدخل السلبي اليومي. يُقبل في الحساب الجاري والأوفشور وخط الائتمان البنكي، ويُستخدم تلقائيًا لتغطية أي عجز في الكاش القذر.',
           'الحساب الجاري بالبنك (Checking): يُموّل من الكاش النظيف وتُصرف فيه خطوط الائتمان البنكية. يمكن للنظام السحب منه تلقائيًا للترقيات والمصانع والمخازن السرية والسفر والرشوة والكفالات، لكنه قابل للتجميد إذا خسرت محاكمة فيدرالية.',
           'حساب الأوفشور (Offshore): مُحصّن 100% ضد مداهمات الشرطة وتجميد الـ FBI. هو بوليصة التأمين الوحيدة التي تمنع خسارة الجولة إذا أُدنت في المحكمة الفيدرالية.',
         ],
         bulletsEn: [
+          'Elastic Contextual Economics (v5.2): Bribes, bail, Council decrees, sabotage, intel, assassinations, alliances, Heat Ops, crew sponsorship, and Bulk escorts all run on a soft-tapered progressive ratio curve (1.00× to $5M → 0.72× to $50M → 0.52× beyond $50M, zero rigid ceiling) modulated by live context (Wanted Stars, Heat, Council Legitimacy & shipment value) so nothing ever turns into pocket lint when you are wealthy.',
+          'Universal Hold-to-Inspect (450ms): Press and hold via touch or left-click on ANY button across the entire game—even disabled controls—to read its bilingual guide, elastic pricing rule & exact lock reason safely without triggering a click.',
           'Dirty Cash: Direct revenue from street sales and asset liquidation. Spent first on purchases, travel, and upkeep, but rejected by banks and seized on arrest (35% Police, 100% FBI).',
           'Clean Cash: Produced by laundering Dirty Cash through your Legal Front and from daily passive income. Accepted by the Bank and automatically covers shortfalls if Dirty Cash runs dry.',
           'Bank Checking: Funded from Clean Cash and receives Bank Credit Line draws (plus any legacy CD/bond maturities). Can auto-fund upgrades, assets, stash upkeep, travel, bribes, and bail, but is frozen if you lose a Federal Trial.',

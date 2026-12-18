@@ -202,7 +202,7 @@ describe('v4.8.0 — Grand Symmetry Seal: Political, Economic, Industrial & Law 
     expect(html).toContain('72%');
     expect(html).toContain('data-war-police-leak="marco"');
     expect(html).toContain('data-war-joint-pact="viktor"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.1.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v5.2.0');
     // Verify Codex Ch.12, Codex Ch.16 FAQs, Academy Ch.5 & Updates are 100% synced with v4.6–v4.8
     const ch12 = CODEX_PAGES.find((p) => p.id === 'council')!;
     expect(ch12.sections.some((s) => s.headingEn.includes('Grand Symmetry'))).toBe(true);

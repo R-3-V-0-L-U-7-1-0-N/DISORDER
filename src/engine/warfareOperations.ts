@@ -2,6 +2,7 @@ import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
 import { getModeConfig } from '../data/modes';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { SPONSORSHIP_CONFIG } from '../data/syndicates';
 import { deductCombatUnits, normalizeGangState } from '../data/upgrades';
 import { clampAssetGarrisons, getAvailableEnforcers } from './assets';
@@ -2286,6 +2287,16 @@ export function demandWarReparations(
 }
 
 /** Symmetric Action #6: Order a sponsored Vassal (Rising Crew or Vassal Don) to execute a Proxy Strike (0 direct Heat/WP to player!). */
+/** v5.2.0 Elastic Proxy Strike Cost: 2.5% of target Don's Net Worth (floor $10,000, zero flat ceiling). */
+export function getProxyStrikeCost(
+  targetDon: Pick<SyndicateActor, 'netWorth'> | undefined
+): number {
+  return computeElasticProgressiveValue(safeNonNeg(targetDon?.netWorth, 0), 0.025, {
+    floor: SPONSORSHIP_CONFIG.proxyStrikeCost,
+    roundStep: 500,
+  });
+}
+
 export function orderVassalProxyStrike(
   state: GameState,
   vassalId: string,
@@ -2306,7 +2317,7 @@ export function orderVassalProxyStrike(
   if (!vassal || vassal.sponsorId !== actorId || !targetDon) return state;
   if (isCommissionGraceActive(targetDon, state.day)) return state;
 
-  const cost = SPONSORSHIP_CONFIG.proxyStrikeCost;
+  const cost = getProxyStrikeCost(targetDon);
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 

@@ -4,6 +4,7 @@ import { WEAPON_CATALOG, normalizeGangState } from '../data/upgrades';
 import { LiquidWallet, deductWalletFunds } from './assetEconomics';
 import { CombatDeployment } from './combat';
 import { COUNCIL_V2_CONFIG } from './councilDecrees';
+import { computeElasticProgressiveValue } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import {
   clamp,
@@ -571,11 +572,10 @@ export function getWarTruceCost(
   const truceMult = getDifficultyConfig(state.difficulty).bribeCostMult;
   const rivalNw =
     safeNonNeg(don?.netWorth ?? rival?.netWorth, c.truceFallbackRivalNw) || c.truceFallbackRivalNw;
-  const base = clamp(
-    Math.round(rivalNw * c.truceRivalNwRate),
-    WARFARE_CONFIG.truceBaseCost,
-    c.truceMaxBaseCost
-  );
+  const base = computeElasticProgressiveValue(rivalNw, c.truceRivalNwRate, {
+    floor: WARFARE_CONFIG.truceBaseCost,
+    roundStep: 100,
+  });
   const activeWar = wf.activeWars.find(
     (w) =>
       w.expiresDay >= state.day &&
@@ -612,7 +612,7 @@ export function getWarReparationsAmount(
   const don = world.dons[rivalId];
   const rival = state.rivals.find((r) => r.id === rivalId);
   const pool = safeNonNeg(don?.cash ?? rival?.netWorth);
-  return clamp(Math.round((pool * 0.25) / 100) * 100, 12_000, 120_000);
+  return computeElasticProgressiveValue(pool, 0.22, { floor: 12_000, roundStep: 100 });
 }
 
 /** Resolves display names for an actor ID (player or AI Don / Fallen Syndicate). */
