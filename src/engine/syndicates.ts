@@ -417,6 +417,17 @@ export function normalizeSyndicateWorldState(
         }
       : null;
 
+  // Auto-heal stale "ballot active now" status text on crews whose petition already expired/closed
+  for (const rc of Object.values(risingCrews)) {
+    if (
+      pendingPetition?.crewId !== rc.id &&
+      (rc.lastActionEn.includes('ballot active now') || rc.lastActionAr.includes('قيد التصويت الآن'))
+    ) {
+      rc.lastActionAr = 'عصابة صاعدة مستقلة تبني نفوذها للجولة القادمة من تصويت المجلس.';
+      rc.lastActionEn = 'Independent rising crew building leverage for the next Commission vote.';
+    }
+  }
+
   const usedReserveIds = Array.isArray(raw.usedReserveIds)
     ? raw.usedReserveIds.filter((s): s is string => typeof s === 'string')
     : Object.keys(risingCrews);
@@ -523,8 +534,8 @@ function spendSponsorFunds(
  * Patronage Action: Sponsor a Rising Crew ($35,000) to accelerate its rise as a loyal Vassal.
  */
 /**
- * v5.2.0 Elastic Crew Sponsorship Cost (symmetric for Player & AI Dons):
- * Base $35,000 floor + scales with crew size (15% above $120K) & patron wealth (1.5% above $500K).
+ * v5.3.1 Balanced Elastic Crew Sponsorship Cost (symmetric for Player & AI Dons):
+ * Base $35,000 floor + modest crew-size factor (2.5% above $250K, never 15%!) + patron wealth (1.5% above $500K).
  */
 export function getSponsorCrewCost(
   state: GameState,
@@ -533,7 +544,7 @@ export function getSponsorCrewCost(
 ): number {
   const crewNw = safeNonNeg(crew?.netWorth, 0);
   const patronNw = patronNetWorth !== undefined ? safeNonNeg(patronNetWorth, 0) : getNetWorth(state, 'player');
-  const crewSurcharge = crewNw > 120_000 ? Math.round((crewNw - 120_000) * 0.15) : 0;
+  const crewSurcharge = crewNw > 250_000 ? Math.round((crewNw - 250_000) * 0.025) : 0;
   return computeElasticWealthCost(patronNw, {
     floor: SPONSORSHIP_CONFIG.sponsorCost + crewSurcharge,
     graceThreshold: 500_000,
@@ -543,12 +554,12 @@ export function getSponsorCrewCost(
 }
 
 /**
- * v5.2.0 Elastic Vassal Poaching Cost:
- * Stays $20,000 against starter patrons (<= $300K) and scales progressively at 3.5% of wealthy patron Dons!
+ * v5.3.1 Balanced Elastic Vassal Poaching Cost:
+ * Stays $20,000 for starter patrons/crews (<= $300K) and scales at 3.0% of max(patron NW, vassal NW) above $300K.
  */
 export function getPoachVassalCost(
   state: GameState,
-  vassal: Pick<SyndicateActor, 'sponsorId'> | undefined
+  vassal: (Pick<SyndicateActor, 'sponsorId'> & { netWorth?: number }) | undefined
 ): number {
   const patronId = vassal?.sponsorId;
   const patronNw = patronId
@@ -558,10 +569,12 @@ export function getPoachVassalCost(
         0
       )
     : 0;
-  return computeElasticWealthCost(patronNw, {
+  const vassalNw = safeNonNeg(vassal?.netWorth, 0);
+  const basisNw = Math.max(patronNw, vassalNw);
+  return computeElasticWealthCost(basisNw, {
     floor: SPONSORSHIP_CONFIG.poachCost,
     graceThreshold: 300_000,
-    baseRate: 0.035,
+    baseRate: 0.03,
     roundStep: 500,
   });
 }
@@ -1284,7 +1297,11 @@ export function processDailySyndicateWorldTick(
     const crew: SyndicateActor = {
       ...rawCrew,
       ...(id === expiredPetitionCrewId
-        ? { nextPetitionDay: state.day + DON_MEMBERSHIP_REQUIREMENTS.rejectionCooldownDays }
+        ? {
+            nextPetitionDay: state.day + DON_MEMBERSHIP_REQUIREMENTS.rejectionCooldownDays,
+            lastActionAr: `انتهت مهلة تصويت المجلس — تأجّل الترشح ${DON_MEMBERSHIP_REQUIREMENTS.rejectionCooldownDays} يومًا.`,
+            lastActionEn: `Commission ballot expired — regrouping for ${DON_MEMBERSHIP_REQUIREMENTS.rejectionCooldownDays}d.`,
+          }
         : {}),
       assets: rawCrew.assets.map((a) => ({ ...a })),
     };
