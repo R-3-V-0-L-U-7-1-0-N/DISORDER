@@ -1,4 +1,4 @@
-export type UiTheme = 'classic' | 'neon';
+export type UiTheme = 'classic' | 'neon' | 'velvet';
 
 export const THEME_STORAGE_KEY = 'black_ledger_theme_v1';
 const LEGACY_THEME_STORAGE_KEY = 'black_ledger_theme';
@@ -24,13 +24,31 @@ export const NEON_THEME_PALETTE = {
   violet: '#a855f7',
 } as const;
 
+/**
+ * Velvet Eclipse Premium Palette:
+ * Obsidian velvet canvas, midnight plum surfaces, electric amethyst aura,
+ * blush lilac satin rim-light, and sharp ruby-gaze crimson focal accents.
+ */
+export const VELVET_THEME_PALETTE = {
+  void: '#08050e',
+  surface: '#130b1f',
+  surfaceElevated: '#1d1130',
+  amethyst: '#9d3bff',
+  blushLilac: '#f2b8e6',
+  rubyGaze: '#f41f4e',
+  porcelain: '#f6ecf8',
+  mint: '#34e5b8',
+  champagne: '#f5c469',
+} as const;
+
 export function readSavedTheme(): UiTheme {
   if (typeof localStorage === 'undefined') return 'classic';
   try {
     const raw =
       localStorage.getItem(THEME_STORAGE_KEY) ||
       localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
-    return raw === 'neon' ? 'neon' : 'classic';
+    if (raw === 'neon' || raw === 'velvet') return raw;
+    return 'classic';
   } catch {
     return 'classic';
   }
@@ -47,7 +65,9 @@ export function writeSavedTheme(theme: UiTheme): void {
 }
 
 export function toggleUiTheme(current: UiTheme): UiTheme {
-  return current === 'neon' ? 'classic' : 'neon';
+  if (current === 'classic') return 'neon';
+  if (current === 'neon') return 'velvet';
+  return 'classic';
 }
 
 export function ensureNeonFontsLoaded(): void {
@@ -70,7 +90,14 @@ export function applyUiTheme(theme: UiTheme): void {
   if (document.body) {
     document.body.setAttribute('data-theme', theme);
   }
-  if (theme === 'neon') {
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute(
+      'content',
+      theme === 'velvet' ? '#08050e' : theme === 'neon' ? '#09090f' : '#09090b'
+    );
+  }
+  if (theme === 'neon' || theme === 'velvet') {
     ensureNeonFontsLoaded();
   }
 }

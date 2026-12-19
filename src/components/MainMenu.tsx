@@ -148,14 +148,28 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-menu-theme-toggle="true"
             onClick={onToggleTheme}
             className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl border text-xs font-bold cursor-pointer transition ${
-              uiTheme === 'neon'
+              uiTheme === 'velvet'
+                ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
+                : uiTheme === 'neon'
                 ? 'bg-rose-950/65 hover:bg-rose-900/65 text-rose-200 border-rose-500/70'
                 : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-700'
             }`}
           >
-            <Zap className={`w-3.5 h-3.5 shrink-0 ${uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'}`} />
+            <Zap
+              className={`w-3.5 h-3.5 shrink-0 ${
+                uiTheme === 'velvet'
+                  ? 'text-fuchsia-300'
+                  : uiTheme === 'neon'
+                  ? 'text-rose-400'
+                  : 'text-amber-400'
+              }`}
+            />
             <span className="hidden sm:inline">
-              {uiTheme === 'neon'
+              {uiTheme === 'velvet'
+                ? isAr
+                  ? 'كسوف المخمل'
+                  : 'Velvet Eclipse'
+                : uiTheme === 'neon'
                 ? isAr
                   ? 'نيون'
                   : 'Obsidian Neon'
@@ -164,7 +178,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 : 'Classic Noir'}
             </span>
             <span className="sm:hidden">
-              {uiTheme === 'neon' ? (isAr ? 'نيون' : 'Neon') : isAr ? 'كلاسيك' : 'Classic'}
+              {uiTheme === 'velvet'
+                ? isAr
+                  ? 'مخمل'
+                  : 'Velvet'
+                : uiTheme === 'neon'
+                ? isAr
+                  ? 'نيون'
+                  : 'Neon'
+                : isAr
+                ? 'كلاسيك'
+                : 'Classic'}
             </span>
           </button>
 

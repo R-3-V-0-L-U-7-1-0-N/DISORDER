@@ -1,4 +1,4 @@
-export type GameTheme = 'classic' | 'neon';
+export type GameTheme = 'classic' | 'neon' | 'velvet';
 
 export const THEME_STORAGE_KEY = 'black_ledger_theme_v1';
 
@@ -6,7 +6,7 @@ export function readStoredTheme(): GameTheme {
   if (typeof window === 'undefined') return 'classic';
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (raw === 'neon' || raw === 'classic') return raw;
+    if (raw === 'neon' || raw === 'velvet' || raw === 'classic') return raw;
   } catch {
     // Ignore storage restriction in private mode / test runners
   }
@@ -21,7 +21,7 @@ export function applyThemeToDom(theme: GameTheme): void {
   }
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta) {
-    themeColorMeta.setAttribute('content', theme === 'neon' ? '#07050d' : '#09090b');
+    themeColorMeta.setAttribute('content', theme === 'velvet' ? '#08050e' : theme === 'neon' ? '#07050d' : '#09090b');
   }
 }
 

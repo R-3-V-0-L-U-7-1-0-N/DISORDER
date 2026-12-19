@@ -411,7 +411,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 onClick={onToggleTheme}
                 className="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-zinc-200 cursor-pointer"
               >
-                {uiTheme === 'neon' ? (isAr ? 'نيون' : 'Neon') : isAr ? 'كلاسيك' : 'Classic'}
+                {uiTheme === 'velvet' ? (isAr ? 'مخمل' : 'Velvet') : uiTheme === 'neon' ? (isAr ? 'نيون' : 'Neon') : isAr ? 'كلاسيك' : 'Classic'}
               </button>
             )}
             <button
@@ -547,32 +547,46 @@ export const TopBar: React.FC<Props> = React.memo(({
                     data-topbar-theme="mobile-pill"
                     onClick={onToggleTheme}
                     title={
-                      uiTheme === 'neon'
+                      uiTheme === 'velvet'
                         ? isAr
-                          ? 'التبديل للثيم الكلاسيكي (Classic Mafia Noir)'
-                          : 'Switch to Classic Mafia Noir'
+                          ? 'الثيم: كسوف المخمل — اضغط للعودة للكلاسيكي'
+                          : 'Theme: Velvet Eclipse — tap for Classic'
+                        : uiTheme === 'neon'
+                        ? isAr
+                          ? 'الثيم: نيون — اضغط لتفعيل كسوف المخمل'
+                          : 'Theme: Neon — tap for Velvet Eclipse'
                         : isAr
-                        ? 'تفعيل ثيم النيون (Synthwave Neon)'
-                        : 'Switch to Synthwave Neon Theme'
+                        ? 'الثيم: كلاسيكي — اضغط لتفعيل النيون'
+                        : 'Theme: Classic — tap for Neon'
                     }
                     aria-label={
-                      uiTheme === 'neon'
+                      uiTheme === 'velvet'
                         ? isAr
-                          ? 'الثيم: نيون — اضغط للتبديل للكلاسيكي'
-                          : 'Theme: Neon — tap for Classic'
+                          ? 'الثيم: مخمل — اضغط للتبديل للكلاسيكي'
+                          : 'Theme: Velvet — tap for Classic'
+                        : uiTheme === 'neon'
+                        ? isAr
+                          ? 'الثيم: نيون — اضغط للتبديل للمخمل'
+                          : 'Theme: Neon — tap for Velvet'
                         : isAr
                         ? 'الثيم: كلاسيكي — اضغط للتبديل للنيون'
                         : 'Theme: Classic — tap for Neon'
                     }
                     className={`sm:flex-1 inline-flex items-center justify-center min-h-[30px] min-w-[28px] min-[390px]:min-w-[30px] px-1 min-[390px]:px-1.5 py-0.5 rounded-lg border shrink-0 cursor-pointer transition active:scale-95 ${
-                      uiTheme === 'neon'
+                      uiTheme === 'velvet'
+                        ? 'bg-purple-950/80 border-fuchsia-400/75 text-fuchsia-100'
+                        : uiTheme === 'neon'
                         ? 'bg-rose-950/70 border-rose-500/75 text-rose-200'
                         : 'bg-zinc-900 border-zinc-700 text-zinc-300'
                     }`}
                   >
                     <Zap
                       className={`w-3.5 h-3.5 ${
-                        uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+                        uiTheme === 'velvet'
+                          ? 'text-fuchsia-300'
+                          : uiTheme === 'neon'
+                          ? 'text-rose-400'
+                          : 'text-amber-400'
                       }`}
                     />
                   </button>
@@ -1219,27 +1233,41 @@ export const TopBar: React.FC<Props> = React.memo(({
                   data-topbar-theme="desktop"
                   onClick={onToggleTheme}
                   title={
-                    uiTheme === 'neon'
+                    uiTheme === 'velvet'
                       ? isAr
-                        ? 'العودة إلى الثيم الكلاسيكي (Classic Mafia Noir)'
-                        : 'Switch to Classic Mafia Noir Theme'
+                        ? 'الثيم: كسوف المخمل — اضغط للعودة للكلاسيكي'
+                        : 'Theme: Velvet Eclipse — click for Classic'
+                      : uiTheme === 'neon'
+                      ? isAr
+                        ? 'الثيم: نيون — اضغط لتفعيل ثيم كسوف المخمل'
+                        : 'Theme: Neon — click for Velvet Eclipse'
                       : isAr
-                      ? 'تفعيل ثيم Synthwave Neon الجذري'
-                      : 'Activate Radical Synthwave Neon Theme'
+                      ? 'تفعيل ثيم النيون (Obsidian Neon)'
+                      : 'Activate Obsidian Neon Theme'
                   }
                   className={`flex items-center gap-1 px-1.5 xl:px-2 py-1 rounded-xl text-[10px] xl:text-[11px] font-bold border cursor-pointer transition whitespace-nowrap ${
-                    uiTheme === 'neon'
+                    uiTheme === 'velvet'
+                      ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
+                      : uiTheme === 'neon'
                       ? 'bg-rose-950/65 hover:bg-rose-900/65 text-rose-200 border-rose-500/70'
                       : 'bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 border-zinc-800 hover:border-rose-500/50'
                   }`}
                 >
                   <Zap
                     className={`w-3 h-3 xl:w-3.5 xl:h-3.5 shrink-0 ${
-                      uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+                      uiTheme === 'velvet'
+                        ? 'text-fuchsia-300'
+                        : uiTheme === 'neon'
+                        ? 'text-rose-400'
+                        : 'text-amber-400'
                     }`}
                   />
                   <span>
-                    {uiTheme === 'neon'
+                    {uiTheme === 'velvet'
+                      ? isAr
+                        ? 'مخمل'
+                        : 'Velvet'
+                      : uiTheme === 'neon'
                       ? isAr
                         ? 'نيون'
                         : 'Neon'
@@ -2277,21 +2305,31 @@ export const TopBar: React.FC<Props> = React.memo(({
                       onToggleTheme();
                     }}
                     className={`min-h-[44px] flex items-center justify-center gap-2 rounded-xl border font-bold cursor-pointer transition ${
-                      uiTheme === 'neon'
+                      uiTheme === 'velvet'
+                        ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
+                        : uiTheme === 'neon'
                         ? 'bg-rose-950/65 hover:bg-rose-900/65 text-rose-100 border-rose-500/65'
                         : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700'
                     }`}
                   >
                     <Zap
                       className={`w-4 h-4 ${
-                        uiTheme === 'neon' ? 'text-rose-400' : 'text-amber-400'
+                        uiTheme === 'velvet'
+                          ? 'text-fuchsia-300'
+                          : uiTheme === 'neon'
+                          ? 'text-rose-400'
+                          : 'text-amber-400'
                       }`}
                     />
                     <span>
-                      {uiTheme === 'neon'
+                      {uiTheme === 'velvet'
                         ? isAr
-                          ? 'الثيم: نيون (كلاسيك)'
-                          : 'Theme: Neon → Classic'
+                          ? 'الثيم: مخمل (كلاسيك)'
+                          : 'Theme: Velvet → Classic'
+                        : uiTheme === 'neon'
+                        ? isAr
+                          ? 'الثيم: نيون (مخمل)'
+                          : 'Theme: Neon → Velvet'
                         : isAr
                         ? 'الثيم: كلاسيك (نيون)'
                         : 'Theme: Classic → Neon'}

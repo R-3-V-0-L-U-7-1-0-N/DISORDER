@@ -75,6 +75,7 @@ import {
   writeSavedTheme,
 } from './utils/themeManager';
 import './styles/neon-synthwave.css';
+import './styles/velvet-eclipse.css';
 
 // Code-split secondary tabs & modals for fast web & mobile PWA first paint
 const TravelTab = lazy(() =>

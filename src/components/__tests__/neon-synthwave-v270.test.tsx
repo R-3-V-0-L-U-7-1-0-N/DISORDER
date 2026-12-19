@@ -4,6 +4,7 @@ import { GAME_UPDATES } from '../../data/updates';
 import { createInitialState } from '../../engine/turnProcessor';
 import {
   NEON_THEME_PALETTE,
+  VELVET_THEME_PALETTE,
   readSavedTheme,
   toggleUiTheme,
 } from '../../utils/themeManager';
@@ -22,7 +23,14 @@ describe('v2.7.1 — Refined Obsidian Neon Theme (Crimson/Brick Red + Holographi
   it('1. Theme manager defaults cleanly to Classic, toggles Classic <-> Neon, and exposes Obsidian Crimson/Brick/Blue palette', () => {
     expect(readSavedTheme()).toBe('classic');
     expect(toggleUiTheme('classic')).toBe('neon');
-    expect(toggleUiTheme('neon')).toBe('classic');
+    expect(toggleUiTheme('neon')).toBe('velvet');
+    expect(toggleUiTheme('velvet')).toBe('classic');
+
+    // Verify Velvet Eclipse palette (Obsidian Velvet, Electric Amethyst, Blush Lilac & Ruby Gaze)
+    expect(VELVET_THEME_PALETTE.void).toBe('#08050e');
+    expect(VELVET_THEME_PALETTE.amethyst).toBe('#9d3bff');
+    expect(VELVET_THEME_PALETTE.blushLilac).toBe('#f2b8e6');
+    expect(VELVET_THEME_PALETTE.rubyGaze).toBe('#f41f4e');
 
     // Verify balanced Obsidian Neon palette (Crimson, Brick Red, Blood Red & Holographic Blue)
     expect(NEON_THEME_PALETTE.void).toBe('#09090f');
@@ -82,6 +90,28 @@ describe('v2.7.1 — Refined Obsidian Neon Theme (Crimson/Brick Red + Holographi
       />
     );
     expect(classicAr).toContain('كلاسيك');
+
+    const velvetEn = renderToStaticMarkup(
+      <TopBar
+        state={state}
+        lang="en"
+        myActorId="player"
+        uiTheme="velvet"
+        onToggleTheme={noop}
+        onToggleLang={noop}
+        onOpenCodex={noop}
+        onOpenUpdates={noop}
+        onOpenReputation={noop}
+        onOpenSaves={noop}
+        onOpenCargo={noop}
+        onOpenLedger={noop}
+        onOpenHeat={noop}
+        onNewGame={noop}
+        onPayDebt={noop}
+        onSurrender={noop}
+      />
+    );
+    expect(velvetEn).toContain('Velvet');
   });
 
   it('3. ModalShell exposes Neon semantic hooks (data-modal-close, tone, variant) while preserving z-[70] & max-h-[88dvh]', () => {

@@ -27,7 +27,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
   const theme: GameTheme =
     userTheme ??
-    (serverTheme === 'classic' || serverTheme === 'neon' ? serverTheme : storedDefault);
+    (serverTheme === 'classic' || serverTheme === 'neon' || serverTheme === 'velvet' ? serverTheme : storedDefault);
 
   useEffect(() => {
     applyThemeToDom(theme);
@@ -49,7 +49,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   );
 
   const toggleTheme = useCallback(() => {
-    setTheme(theme === 'classic' ? 'neon' : 'classic');
+    setTheme(theme === 'classic' ? 'neon' : theme === 'neon' ? 'velvet' : 'classic');
   }, [theme, setTheme]);
 
   const value = useMemo<ThemeContextValue>(
@@ -57,6 +57,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       theme,
       isClassic: theme === 'classic',
       isNeon: theme === 'neon',
+      isVelvet: theme === 'velvet',
       setTheme,
       toggleTheme,
     }),

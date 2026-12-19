@@ -1,0 +1,488 @@
+/* ============================================================================
+   BLACK LEDGER — VELVET ECLIPSE PREMIUM THEME
+   Strictly scoped to [data-theme="velvet"]. Classic & Neon remain 100% untouched.
+
+   Art Direction (60 / 30 / 10 Rule):
+     - 60% Obsidian Velvet Canvas (#08050E) & Midnight Plum Cards (#130B1F)
+     - 30% Electric Amethyst Aura (#9D3BFF) & Blush Lilac Satin Rim-Light (#F2B8E6)
+     -  5% Ruby Gaze Crimson Focal Points (#F41F4E) — strictly for Heat, Debt, War & Critical CTAs
+     - Crisp Porcelain Rose Text (#F6ECF8) & Muted Lavender (#A892BF) — zero eye strain
+   ============================================================================ */
+
+[data-theme="velvet"] {
+  --ve-void: #08050e;
+  --ve-surface: #130b1f;
+  --ve-surface-elev: #1d1130;
+  --ve-surface-soft: rgba(19, 11, 31, 0.9);
+  --ve-amethyst: #9d3bff;
+  --ve-amethyst-bright: #c084fc;
+  --ve-blush: #f2b8e6;
+  --ve-ruby: #f41f4e;
+  --ve-ruby-deep: #be123c;
+  --ve-mint: #34e5b8;
+  --ve-champagne: #f5c469;
+  --ve-sky: #7dd3fc;
+  --ve-text-main: #f6ecf8;
+  --ve-text-sub: #d7c4e4;
+  --ve-text-muted: #a892bf;
+  --ve-border-calm: rgba(157, 59, 255, 0.24);
+  --ve-border-rim: rgba(242, 184, 230, 0.18);
+  --ve-border-ruby: rgba(244, 31, 78, 0.56);
+
+  --bl-surface-0: var(--ve-void);
+  --bl-surface-1: rgba(19, 11, 31, 0.88);
+  --bl-surface-2: rgba(29, 17, 48, 0.95);
+  --bl-surface-3: rgba(41, 23, 68, 0.97);
+  --bl-gold: var(--ve-champagne);
+  --bl-crimson: var(--ve-ruby);
+  --bl-emerald: var(--ve-mint);
+  --bl-border-subtle: var(--ve-border-calm);
+  --bl-border-strong: rgba(192, 132, 252, 0.58);
+
+  color-scheme: dark;
+  background-color: var(--ve-void);
+  color: var(--ve-text-main);
+}
+
+/* ================= 1. OBSIDIAN VELVET CANVAS + AMBIENT BLOOM ================= */
+[data-theme="velvet"] body,
+[data-theme="velvet"].bl-noir-grain,
+[data-theme="velvet"] .bl-noir-grain {
+  background-color: var(--ve-void) !important;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 14% -4%, rgba(157, 59, 255, 0.16), transparent 62%),
+    radial-gradient(ellipse 52% 38% at 88% 104%, rgba(244, 31, 78, 0.11), transparent 60%),
+    radial-gradient(ellipse 45% 30% at 72% 18%, rgba(242, 184, 230, 0.06), transparent 58%) !important;
+  background-attachment: fixed;
+  color: var(--ve-text-main);
+  font-family: 'Rajdhani', 'Cairo', 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+}
+
+[data-theme="velvet"] .bl-noir-grain::after {
+  opacity: 0.02 !important;
+}
+
+[data-theme="velvet"] ::selection {
+  background: rgba(157, 59, 255, 0.42);
+  color: #ffffff;
+}
+
+/* ================= 2. PORCELAIN ROSE TYPOGRAPHY (CRISP & LUXE) ================= */
+[data-theme="velvet"] h1,
+[data-theme="velvet"] h2,
+[data-theme="velvet"] h3,
+[data-theme="velvet"] .font-display {
+  font-family: 'Orbitron', 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
+  letter-spacing: 0.025em;
+}
+
+[data-theme="velvet"] header .font-display {
+  background: linear-gradient(95deg, #ffffff 0%, #f2b8e6 52%, #c084fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 0 10px rgba(157, 59, 255, 0.32));
+}
+
+[data-theme="velvet"] .font-mono,
+[data-theme="velvet"] kbd {
+  font-family: 'Share Tech Mono', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-theme="velvet"] .text-zinc-50,
+[data-theme="velvet"] .text-zinc-100,
+[data-theme="velvet"] .text-zinc-200 {
+  color: var(--ve-text-main);
+}
+
+[data-theme="velvet"] .text-zinc-300 {
+  color: var(--ve-text-sub);
+}
+
+[data-theme="velvet"] .text-zinc-400,
+[data-theme="velvet"] .text-zinc-500 {
+  color: var(--ve-text-muted);
+}
+
+[data-theme="velvet"] [class*="text-rose-"],
+[data-theme="velvet"] [class*="text-red-"] {
+  color: #ff4d79;
+}
+
+[data-theme="velvet"] [class*="text-orange-"] {
+  color: #fb923c;
+}
+
+[data-theme="velvet"] [class*="text-sky-"] {
+  color: var(--ve-sky);
+}
+
+[data-theme="velvet"] [class*="text-teal-"],
+[data-theme="velvet"] [class*="text-emerald-"] {
+  color: var(--ve-mint);
+}
+
+[data-theme="velvet"] [class*="text-amber-"],
+[data-theme="velvet"] [class*="text-yellow-"] {
+  color: var(--ve-champagne);
+}
+
+[data-theme="velvet"] [class*="text-purple-"],
+[data-theme="velvet"] [class*="text-fuchsia-"] {
+  color: #e879f9;
+}
+
+/* ================= 3. HEADER & FLOATING DOCK (AMETHYST -> BLUSH -> RUBY HAIRLINE) ================= */
+[data-theme="velvet"] header {
+  background: linear-gradient(180deg, rgba(16, 9, 27, 0.96) 0%, rgba(10, 6, 17, 0.94) 100%) !important;
+  border-bottom: 1px solid rgba(157, 59, 255, 0.28) !important;
+  box-shadow:
+    0 8px 28px rgba(4, 2, 10, 0.72),
+    inset 0 1px 0 rgba(242, 184, 230, 0.14) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  position: relative;
+}
+
+[data-theme="velvet"] header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(157, 59, 255, 0.75) 24%,
+    rgba(242, 184, 230, 0.7) 50%,
+    rgba(244, 31, 78, 0.72) 76%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+[data-theme="velvet"] nav.fixed,
+[data-theme="velvet"] .fixed.bottom-0,
+[data-theme="velvet"] .fixed.bottom-5 {
+  background: linear-gradient(180deg, rgba(17, 10, 29, 0.97) 0%, rgba(9, 5, 16, 0.99) 100%) !important;
+  border-top: 1px solid rgba(157, 59, 255, 0.34) !important;
+  box-shadow:
+    0 -10px 30px rgba(4, 2, 10, 0.76),
+    inset 0 1px 0 rgba(242, 184, 230, 0.14) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+[data-theme="velvet"] nav.fixed.bottom-0,
+[data-theme="velvet"] .fixed.bottom-0,
+[data-theme="velvet"] nav.fixed .pb-safe,
+[data-theme="velvet"] .fixed.bottom-0 .pb-safe {
+  overflow: visible !important;
+}
+
+[data-theme="velvet"] nav.fixed .grid-cols-7,
+[data-theme="velvet"] .fixed.bottom-0 .grid-cols-7,
+[data-theme="velvet"] nav.fixed div:has(> button[data-tour^="nav-"]),
+[data-theme="velvet"] .fixed.bottom-0 div:has(> button[data-tour^="nav-"]) {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 2px !important;
+  align-items: stretch !important;
+}
+
+[data-theme="velvet"] nav.fixed button[data-tour^="nav-"],
+[data-theme="velvet"] .fixed.bottom-0 button[data-tour^="nav-"] {
+  min-width: 0 !important;
+  width: 100% !important;
+  padding-inline: 1px !important;
+  gap: 3px !important;
+  border-radius: 10px !important;
+  overflow: visible !important;
+}
+
+[data-theme="velvet"] nav.fixed button[data-tour^="nav-"] > span.absolute,
+[data-theme="velvet"] .fixed.bottom-0 button[data-tour^="nav-"] > span.absolute {
+  z-index: 3 !important;
+}
+
+/* ================= 4. MIDNIGHT PLUM CARDS + SATIN RIM-LIGHT ================= */
+[data-theme="velvet"] .bl-card-elev,
+[data-theme="velvet"] [class*="bg-zinc-950"] {
+  background-color: rgba(15, 9, 25, 0.9) !important;
+  border-color: var(--ve-border-calm) !important;
+  box-shadow:
+    0 8px 24px rgba(3, 1, 8, 0.56),
+    inset 0 1px 0 var(--ve-border-rim) !important;
+}
+
+[data-theme="velvet"] [class*="bg-zinc-900"] {
+  background-color: rgba(23, 13, 38, 0.92) !important;
+  border-color: rgba(157, 59, 255, 0.22);
+}
+
+[data-theme="velvet"] .rounded-2xl[class*="border-white"],
+[data-theme="velvet"] .rounded-2xl[class*="border-zinc"],
+[data-theme="velvet"] .rounded-xl[class*="border-white"],
+[data-theme="velvet"] .rounded-xl[class*="border-zinc"],
+[data-theme="velvet"] .rounded-lg[class*="border-zinc"] {
+  border-color: var(--ve-border-calm) !important;
+  box-shadow: inset 0 1px 0 rgba(242, 184, 230, 0.12);
+}
+
+[data-theme="velvet"] [class*="border-rose-"],
+[data-theme="velvet"] [class*="border-red-"] {
+  border-color: var(--ve-border-ruby) !important;
+  box-shadow: 0 0 12px rgba(244, 31, 78, 0.16);
+}
+
+[data-theme="velvet"] [class*="bg-rose-950"],
+[data-theme="velvet"] [class*="bg-red-950"] {
+  background-color: rgba(54, 10, 28, 0.72) !important;
+}
+
+[data-theme="velvet"] [class*="border-orange-"] {
+  border-color: rgba(251, 146, 60, 0.45) !important;
+}
+
+[data-theme="velvet"] [class*="border-amber-"] {
+  border-color: rgba(245, 196, 105, 0.42) !important;
+}
+
+[data-theme="velvet"] [class*="bg-amber-950"] {
+  background-color: rgba(46, 26, 24, 0.65) !important;
+}
+
+[data-theme="velvet"] [class*="border-sky-"] {
+  border-color: rgba(125, 211, 252, 0.42) !important;
+}
+
+[data-theme="velvet"] [class*="border-teal-"],
+[data-theme="velvet"] [class*="border-emerald-"] {
+  border-color: rgba(52, 229, 184, 0.44) !important;
+}
+
+[data-theme="velvet"] [class*="border-purple-"],
+[data-theme="velvet"] [class*="border-fuchsia-"] {
+  border-color: rgba(192, 132, 252, 0.56) !important;
+  box-shadow: 0 0 12px rgba(157, 59, 255, 0.16);
+}
+
+/* ================= 5. NAVIGATION TABS (AMETHYST-TO-RUBY ACTIVE GLOW) ================= */
+[data-theme="velvet"] button[data-tour^="nav-"] {
+  position: relative;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+[data-theme="velvet"] button[data-tour^="nav-"]:hover {
+  background-color: rgba(157, 59, 255, 0.14) !important;
+  border-color: rgba(242, 184, 230, 0.28) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="velvet"] button[data-tour^="nav-"][aria-current="page"] {
+  background: linear-gradient(135deg, rgba(157, 59, 255, 0.24) 0%, rgba(244, 31, 78, 0.16) 100%) !important;
+  border-color: rgba(242, 184, 230, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 16px rgba(157, 59, 255, 0.24),
+    inset 0 1px 0 rgba(242, 184, 230, 0.28) !important;
+}
+
+[data-theme="velvet"] button[data-tour^="nav-"][aria-current="page"]::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ve-amethyst-bright), var(--ve-blush), var(--ve-ruby));
+  box-shadow: 0 0 8px rgba(244, 31, 78, 0.55);
+}
+
+/* ================= 6. VELVET & RUBY BUTTONS ================= */
+[data-theme="velvet"] button:not(:disabled) {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 120ms ease;
+}
+
+[data-theme="velvet"] button:not(:disabled):not([data-tour^="nav-"]):not([data-modal-close="true"]):not([aria-label="Close"]):not([aria-label="إغلاق"]):hover {
+  border-color: rgba(242, 184, 230, 0.48);
+  box-shadow: 0 0 14px rgba(157, 59, 255, 0.24);
+}
+
+[data-theme="velvet"] button[class*="rose-"]:not(:disabled):not([data-tour^="nav-"]),
+[data-theme="velvet"] button[class*="red-"]:not(:disabled):not([data-tour^="nav-"]) {
+  border-color: rgba(244, 31, 78, 0.65) !important;
+  box-shadow: 0 0 12px rgba(244, 31, 78, 0.22);
+}
+
+[data-theme="velvet"] button[class*="rose-"]:not(:disabled):not([data-tour^="nav-"]):hover,
+[data-theme="velvet"] button[class*="red-"]:not(:disabled):not([data-tour^="nav-"]):hover {
+  border-color: #ff4d79 !important;
+  box-shadow: 0 0 18px rgba(244, 31, 78, 0.42);
+}
+
+[data-theme="velvet"] button[class*="emerald-"]:not(:disabled):not([data-tour^="nav-"]),
+[data-theme="velvet"] button[class*="teal-"]:not(:disabled):not([data-tour^="nav-"]) {
+  border-color: rgba(52, 229, 184, 0.52) !important;
+}
+
+[data-theme="velvet"] button[class*="emerald-"]:not(:disabled):not([data-tour^="nav-"]):hover,
+[data-theme="velvet"] button[class*="teal-"]:not(:disabled):not([data-tour^="nav-"]):hover {
+  border-color: var(--ve-mint) !important;
+  box-shadow: 0 0 16px rgba(52, 229, 184, 0.3);
+}
+
+[data-theme="velvet"] button[class*="amber-"]:not(:disabled):not([data-tour^="nav-"]) {
+  border-color: rgba(245, 196, 105, 0.5) !important;
+}
+
+[data-theme="velvet"] button[class*="amber-"]:not(:disabled):not([data-tour^="nav-"]):hover {
+  border-color: var(--ve-champagne) !important;
+  box-shadow: 0 0 14px rgba(245, 196, 105, 0.28);
+}
+
+[data-theme="velvet"] button[class*="sky-"]:not(:disabled):not([data-tour^="nav-"]) {
+  border-color: rgba(125, 211, 252, 0.48) !important;
+}
+
+[data-theme="velvet"] button[class*="sky-"]:not(:disabled):not([data-tour^="nav-"]):hover {
+  border-color: var(--ve-sky) !important;
+  box-shadow: 0 0 14px rgba(125, 211, 252, 0.28);
+}
+
+[data-theme="velvet"] button[class*="purple-"]:not(:disabled):not([data-tour^="nav-"]),
+[data-theme="velvet"] button[class*="fuchsia-"]:not(:disabled):not([data-tour^="nav-"]) {
+  border-color: rgba(192, 132, 252, 0.62) !important;
+  box-shadow: 0 0 12px rgba(157, 59, 255, 0.22);
+}
+
+[data-theme="velvet"] button[class*="purple-"]:not(:disabled):not([data-tour^="nav-"]):hover,
+[data-theme="velvet"] button[class*="fuchsia-"]:not(:disabled):not([data-tour^="nav-"]):hover {
+  border-color: var(--ve-blush) !important;
+  box-shadow: 0 0 18px rgba(157, 59, 255, 0.4);
+}
+
+[data-theme="velvet"] button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* ================= 7. CRITICAL RUBY GAZE ALERTS ================= */
+[data-theme="velvet"] [data-alert-visual-tier="red"] {
+  background: linear-gradient(135deg, rgba(64, 10, 30, 0.94) 0%, rgba(25, 10, 32, 0.96) 100%) !important;
+  border-color: rgba(244, 31, 78, 0.82) !important;
+  box-shadow:
+    0 0 22px rgba(244, 31, 78, 0.34),
+    inset 0 1px 0 rgba(242, 184, 230, 0.2) !important;
+}
+
+/* ================= 8. ROYAL SATIN MODALS & CLOSE NODE ================= */
+[data-theme="velvet"] [data-modal-backdrop] {
+  background: radial-gradient(circle at 50% 28%, rgba(29, 13, 52, 0.72), rgba(5, 2, 10, 0.9)) !important;
+  backdrop-filter: blur(10px);
+}
+
+[data-theme="velvet"] [role="dialog"].bl-modal-elev,
+[data-theme="velvet"] [role="dialog"][aria-modal="true"] {
+  background: linear-gradient(180deg, rgba(28, 16, 46, 0.97) 0%, rgba(13, 8, 22, 0.98) 100%) !important;
+  border: 1px solid rgba(192, 132, 252, 0.38) !important;
+  box-shadow:
+    0 24px 64px rgba(3, 1, 9, 0.9),
+    0 0 28px rgba(157, 59, 255, 0.2),
+    inset 0 1px 0 rgba(242, 184, 230, 0.22) !important;
+}
+
+[data-theme="velvet"] [role="dialog"][data-modal-tone="crimson"] {
+  border-color: rgba(244, 31, 78, 0.62) !important;
+  box-shadow:
+    0 24px 64px rgba(3, 1, 9, 0.92),
+    0 0 30px rgba(244, 31, 78, 0.28),
+    inset 0 1px 0 rgba(242, 184, 230, 0.2) !important;
+}
+
+[data-theme="velvet"] [role="dialog"][data-modal-tone="steel"] {
+  border-color: rgba(157, 59, 255, 0.5) !important;
+}
+
+[data-theme="velvet"] button[data-modal-close="true"],
+[data-theme="velvet"] button[aria-label="Close"],
+[data-theme="velvet"] button[aria-label="إغلاق"] {
+  background: rgba(29, 17, 48, 0.92) !important;
+  border: 1px solid rgba(192, 132, 252, 0.34) !important;
+  color: var(--ve-blush) !important;
+}
+
+[data-theme="velvet"] button[data-modal-close="true"]:hover,
+[data-theme="velvet"] button[aria-label="Close"]:hover,
+[data-theme="velvet"] button[aria-label="إغلاق"]:hover {
+  background: rgba(244, 31, 78, 0.24) !important;
+  border-color: var(--ve-ruby) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 14px rgba(244, 31, 78, 0.42);
+}
+
+/* ================= 9. TABLES, INPUTS & SCROLLBARS ================= */
+[data-theme="velvet"] thead th {
+  background: rgba(23, 13, 38, 0.94) !important;
+  color: var(--ve-blush) !important;
+  border-bottom: 1px solid rgba(157, 59, 255, 0.32) !important;
+}
+
+[data-theme="velvet"] tbody tr {
+  border-color: rgba(157, 59, 255, 0.14) !important;
+}
+
+[data-theme="velvet"] tbody tr:hover {
+  background-color: rgba(157, 59, 255, 0.09) !important;
+}
+
+[data-theme="velvet"] input,
+[data-theme="velvet"] select,
+[data-theme="velvet"] textarea {
+  background-color: rgba(16, 9, 28, 0.95) !important;
+  border-color: rgba(157, 59, 255, 0.32) !important;
+  color: var(--ve-text-main) !important;
+}
+
+[data-theme="velvet"] input:focus,
+[data-theme="velvet"] select:focus,
+[data-theme="velvet"] textarea:focus {
+  border-color: var(--ve-blush) !important;
+  box-shadow: 0 0 0 2px rgba(157, 59, 255, 0.26) !important;
+  outline: none;
+}
+
+[data-theme="velvet"] ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+[data-theme="velvet"] ::-webkit-scrollbar-track {
+  background: var(--ve-void);
+}
+
+[data-theme="velvet"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(157, 59, 255, 0.55), rgba(244, 31, 78, 0.45));
+  border-radius: 999px;
+}
+
+/* ================= 10. MAIN MENU & BOSS PROFILE CARD ================= */
+[data-theme="velvet"] [data-main-menu="true"] h1 {
+  background: linear-gradient(95deg, #ffffff 0%, #f2b8e6 48%, #c084fc 80%, #ff4d79 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 0 18px rgba(157, 59, 255, 0.38));
+}
+
+[data-theme="velvet"] [data-hud-profile-card] {
+  border-color: rgba(242, 184, 230, 0.38) !important;
+  box-shadow:
+    0 0 18px rgba(157, 59, 255, 0.24),
+    inset 0 1px 0 rgba(242, 184, 230, 0.22) !important;
+}
