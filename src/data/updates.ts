@@ -931,8 +931,8 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
     highlights: [
       {
         kind: 'feature',
-        ar: '100 إنجاز على 8 محاور و4 درجات ندرة (برونزي • فضي • ذهبي • أسطوري): تشمل كل أنظمة Black Ledger من تصفير الدين والمليار الأسود واحتكار 6 أسواق والـ SpecOps والترسانة الثقيلة ومراسيم المجلس وزرع العملاء والـ Legendary Pure Ironman.',
-        en: '100 Achievements Across 8 Axes & 4 Rarity Tiers (Bronze, Silver, Gold, Mythic): Covers every Black Ledger system from Debt-Free and Black Billionaire to 6-Market Cartels, Tier-4 Labs, SpecOps/RPG-7 Arsenals, Council Decrees, FBI Moles, and Legendary Pure Ironman.',
+        ar: '100 إنجاز على 8 محاور و4 درجات ندرة (برونزي • فضي • ذهبي • أسطوري): تشمل كل أنظمة DISORDER من تصفير الدين والمليار الأسود واحتكار 6 أسواق والـ SpecOps والترسانة الثقيلة ومراسيم المجلس وزرع العملاء والـ Legendary Pure Ironman.',
+        en: '100 Achievements Across 8 Axes & 4 Rarity Tiers (Bronze, Silver, Gold, Mythic): Covers every DISORDER system from Debt-Free and Black Billionaire to 6-Market Cartels, Tier-4 Labs, SpecOps/RPG-7 Arsenals, Council Decrees, FBI Moles, and Legendary Pure Ironman.',
       },
       {
         kind: 'feature',
@@ -956,7 +956,7 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
     summaryAr:
       'الارتقاء بإطارات ملف الزعيم من خطوط مسطّحة إلى 24 إطارًا ثلاثي الأبعاد منحوتًا بعمق وإضاءة معدنية أصيلة تعبّر عن أنظمة اللعبة (السجل المخملي بالختم الشمعي، خزنة زيورخ، بوصلة التهريب، درع الأيرون مان، تاج العرّاب، نصال الشبح، سلاسل الكارتيل، الجمر المصهور، والمنشور الهولوجرامي)، مع ترقية الألقاب الـ 24 إلى لوحات شرف مشطوفة ومضيئة.',
     summaryEn:
-      'Upgraded all 24 avatar frames from flat outlines to bold, sculpted 3D RGBA WebP frames inspired by Black Ledger lore (wax-sealed velvet ledger, Zurich vault door, smuggler wheel, emerald ironman hex, ruby Godfather crown, stiletto blades, cartel chains, molten embers & holographic prism), paired with luminous chamfered Boss Title nameplates.',
+      'Upgraded all 24 avatar frames from flat outlines to bold, sculpted 3D RGBA WebP frames inspired by DISORDER lore (wax-sealed velvet ledger, Zurich vault door, smuggler wheel, emerald ironman hex, ruby Godfather crown, stiletto blades, cartel chains, molten embers & holographic prism), paired with luminous chamfered Boss Title nameplates.',
     highlights: [
       {
         kind: 'feature',

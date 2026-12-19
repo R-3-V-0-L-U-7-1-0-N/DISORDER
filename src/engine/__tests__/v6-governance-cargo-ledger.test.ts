@@ -135,7 +135,7 @@ describe('Custom Cargo Dumping (dumpCargo)', () => {
   });
 });
 
-describe('Black Ledger Structured Audit & History System', () => {
+describe('DISORDER Structured Audit & History System', () => {
   it('records Trades, Gang purchases, Firefight Battle Reports, and Daily P&L accurately', () => {
     let s = createInitialState('90d', 7020, 'medium');
     s = { ...s, dirtyCash: 40_000, debt: 5000 };

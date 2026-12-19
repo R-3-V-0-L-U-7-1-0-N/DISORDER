@@ -7,9 +7,9 @@ import { DifficultyLevel, DurationMode, GameMode, GameState } from '../engine/ty
 import { getServerUrl } from '../utils/serverConfig';
 import { SFX } from '../utils/sound';
 
-const PLAYER_ID_KEY = 'black_ledger_mp_player_id';
-const AUTH_TOKENS_KEY = 'black_ledger_mp_auth_tokens';
-const ACTIVE_ROOM_KEY = 'black_ledger_mp_active_room';
+const PLAYER_ID_KEY = 'disorder_mp_player_id';
+const AUTH_TOKENS_KEY = 'disorder_mp_auth_tokens';
+const ACTIVE_ROOM_KEY = 'disorder_mp_active_room';
 
 interface WireRoomUpdate {
   code: string;

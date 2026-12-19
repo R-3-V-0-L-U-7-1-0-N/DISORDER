@@ -1,4 +1,4 @@
-const MUTE_STORAGE_KEY = 'black_ledger_sfx_muted';
+const MUTE_STORAGE_KEY = 'disorder_sfx_muted';
 
 let audioCtx: AudioContext | null = null;
 let mutedState: boolean | null = null;

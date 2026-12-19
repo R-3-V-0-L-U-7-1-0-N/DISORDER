@@ -1,6 +1,6 @@
 import { isNativeApp } from './nativeBridge';
 
-export const DEFAULT_PRODUCTION_SERVER_URL = 'https://black-ledger-j25b.onrender.com';
+export const DEFAULT_PRODUCTION_SERVER_URL = 'https://disorder-mdks.onrender.com';
 export const DEFAULT_LOCAL_SERVER_URL = 'http://localhost:3001';
 
 /**

@@ -13,7 +13,7 @@ import { getPlayerUnderworldAlignment } from '../engine/underworld';
 import { getPlayerWantedStars } from '../engine/wanted';
 import { SFX } from '../utils/sound';
 
-const ALERTS_MUTED_KEY = 'black_ledger_alerts_muted_v1';
+const ALERTS_MUTED_KEY = 'disorder_alerts_muted_v1';
 const MILESTONE_TOAST_MS = 3800;
 
 export interface TacticalMilestoneToast {

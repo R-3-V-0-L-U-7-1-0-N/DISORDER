@@ -18,8 +18,8 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('black_ledger_theme_v1');
-          var theme = saved === 'neon' ? 'neon' : 'classic';
+          var saved = localStorage.getItem('disorder_theme_v1');
+          var theme = saved === 'neon' || saved === 'velvet' ? saved : 'classic';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'classic');

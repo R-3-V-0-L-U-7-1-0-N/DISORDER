@@ -1,5 +1,5 @@
 /**
- * Black Ledger — Web & PWA Platform Bridge
+ * DISORDER — Web & PWA Platform Bridge
  *
  * Pure browser/PWA utility module (Capacitor/Android removed for focused Web development).
  * Preserves nested-modal LIFO Back/Escape stack, smart Web save export, and HTTPS PWA SW registration.

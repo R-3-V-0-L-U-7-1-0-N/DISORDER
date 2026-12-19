@@ -44,10 +44,10 @@ describe('Phase 2B — Server Security & Room Sync Redaction Seal (L3/L4)', () =
     expect(isOriginAllowed('http://localhost:5173', [], 'development')).toBe(true);
     expect(isOriginAllowed('https://evil.example', [], 'development')).toBe(false);
     expect(
-      isOriginAllowed('https://black-ledger.vercel.app/', ['https://black-ledger.vercel.app'], 'production')
+      isOriginAllowed('https://disorder-game.vercel.app/', ['https://disorder-game.vercel.app'], 'production')
     ).toBe(true);
     expect(
-      isOriginAllowed('https://black-ledger.vercel.app.evil.com', ['https://black-ledger.vercel.app'], 'production')
+      isOriginAllowed('https://disorder-game.vercel.app.evil.com', ['https://disorder-game.vercel.app'], 'production')
     ).toBe(false);
   });
 

@@ -10,7 +10,7 @@ import {
 } from './profileManager';
 import { getSupabaseClient } from './supabaseClient';
 
-export const SHADOW_EMAIL_DOMAIN = 'users.blackledger.app';
+export const SHADOW_EMAIL_DOMAIN = 'users.disorder.app';
 
 export type CloudAuthProvider = 'none' | 'guest' | 'google' | 'discord' | 'username';
 export type PremiumVaultTier = 'system' | 'mythic' | 'legendary' | 'rare';
@@ -99,7 +99,7 @@ export function getRealAccountEmail(user: User | null): string | null {
   const email = typeof user?.email === 'string' ? user.email.trim() : '';
   if (!email) return null;
   const lower = email.toLowerCase();
-  if (lower.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || lower.endsWith('@auth.blackledger.invalid')) {
+  if (lower.endsWith(`@${SHADOW_EMAIL_DOMAIN}`)) {
     return null;
   }
   return email;
@@ -123,7 +123,7 @@ export function detectCloudProvider(user: User | null): CloudAuthProvider {
 
   if (
     typeof user.email === 'string' &&
-    (user.email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || user.email.endsWith('@auth.blackledger.invalid'))
+    (user.email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`))
   ) {
     return 'username';
   }
@@ -735,7 +735,7 @@ export async function updateCloudRecoveryEmail(
       messageEn: 'Enter a valid email address.',
     };
   }
-  if (email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) || email.endsWith('@auth.blackledger.invalid')) {
+  if (email.endsWith(`@${SHADOW_EMAIL_DOMAIN}`)) {
     return {
       ok: false,
       code: 'invalid_email',
@@ -834,8 +834,7 @@ export async function sendCloudPasswordResetEmail(
     }
 
     if (
-      targetEmail.endsWith(`@${SHADOW_EMAIL_DOMAIN}`) ||
-      targetEmail.endsWith('@auth.blackledger.invalid')
+      targetEmail.endsWith(`@${SHADOW_EMAIL_DOMAIN}`)
     ) {
       return {
         ok: false,

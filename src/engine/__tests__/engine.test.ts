@@ -25,7 +25,7 @@ import {
 } from '../council';
 import { getCargoCapacity, getCargoUsed, getNetWorth } from '../market';
 
-describe('Black Ledger Core Engine', () => {
+describe('DISORDER Core Engine', () => {
   it('initializes deterministic game state and net worth cleanly', () => {
     const s1 = createInitialState('90d', 4242, 'medium');
     const s2 = createInitialState('90d', 4242, 'medium');

@@ -1,5 +1,5 @@
 /**
- * Black Ledger — Static Balance, Zero-Arbitrage & Content Integrity Auditor
+ * DISORDER — Static Balance, Zero-Arbitrage & Content Integrity Auditor
  *
  * Exhaustively verifies mathematical contracts across:
  *   1. Zero-Arbitrage Matrices (24 Cities x 7 Weapons x 6 Ammo Depots x Cargo Levels + Precursors)
@@ -320,7 +320,7 @@ function runThreePillarAndWorldAudit() {
   assertCheck(getRequiredMajorityVotes(8) === 5, 'Majority(8) must be 5');
   assertCheck(DON_MEMBERSHIP_REQUIREMENTS.gracePeriodDays >= 10, 'Grace period too short');
 
-  // 8. Black Ledger 2.0 System Contracts (Modes, Monopoly, Cartel Warfare, Council 2.0)
+  // 8. DISORDER 2.0 System Contracts (Modes, Monopoly, Cartel Warfare, Council 2.0)
   assertCheck(MODE_CONFIGS.tycoon.playableNow && MODE_CONFIGS.domination.playableNow, 'Both flagship modes must be playableNow');
   assertCheck(
     MONOPOLY_CONFIG.dominantThreshold === 50 && MONOPOLY_CONFIG.monopolyThreshold === 75,
@@ -439,7 +439,7 @@ function runCodexAndAcademyDomAudit() {
 
 function main() {
   console.log('======================================================================');
-  console.log('  BLACK LEDGER — BALANCE, ZERO-ARBITRAGE & INTEGRITY AUDITOR');
+  console.log('  DISORDER — BALANCE, ZERO-ARBITRAGE & INTEGRITY AUDITOR');
   console.log('======================================================================\n');
 
   runZeroArbitrageAudit();

@@ -1,5 +1,5 @@
 /**
- * Black Ledger — Real Express + Socket.IO Multiplayer E2E Security & Sync Auditor
+ * DISORDER — Real Express + Socket.IO Multiplayer E2E Security & Sync Auditor
  *
  * Spawns the real `server/index.ts` on an ephemeral localhost port with an isolated
  * temporary room store (never touching server/.rooms-store.json or Neon PostgreSQL)
@@ -17,7 +17,7 @@ import { io, Socket } from 'socket.io-client';
 
 const PORT = 3199;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const TEMP_STORE = path.join(os.tmpdir(), `black-ledger-mp-e2e-${Date.now()}.json`);
+const TEMP_STORE = path.join(os.tmpdir(), `disorder-mp-e2e-${Date.now()}.json`);
 
 interface AuthInfo {
   code: string;
@@ -114,7 +114,7 @@ function waitForEvent<T>(
 
 async function runSuite() {
   console.log('======================================================================');
-  console.log('  BLACK LEDGER — MULTIPLAYER E2E SECURITY & SYNC AUDITOR');
+  console.log('  DISORDER — MULTIPLAYER E2E SECURITY & SYNC AUDITOR');
   console.log(`  Target: ${BASE_URL} | Store: ${path.basename(TEMP_STORE)}`);
   console.log('======================================================================\n');
 

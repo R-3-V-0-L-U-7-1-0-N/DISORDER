@@ -3,7 +3,7 @@ import { hydrateSavedState } from './saveManager';
 
 export const MAX_REWIND_DAYS = 14;
 export const PERSISTED_REWIND_DAYS = 5;
-const REWIND_STORAGE_KEY = 'black_ledger_day_rewind_v1';
+const REWIND_STORAGE_KEY = 'disorder_day_rewind_v1';
 
 interface PersistedRewindEnvelope {
   seed: number;

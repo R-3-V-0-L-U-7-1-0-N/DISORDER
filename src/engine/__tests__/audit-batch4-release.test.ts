@@ -81,7 +81,7 @@ afterEach(() => {
 
 describe('Audit Batch 4 — LIFO Nested Back Stack & Safe PWA Registration', () => {
   it('closes deeply nested modals in strict LIFO order and returns false when stack is empty', () => {
-    installMockBrowser('https:', 'black-ledger.vercel.app', 'complete');
+    installMockBrowser('https:', 'disorder-game.vercel.app', 'complete');
     const order: string[] = [];
 
     const unsubA = subscribeNestedBack(() => order.push('modal-A'));
@@ -99,7 +99,7 @@ describe('Audit Batch 4 — LIFO Nested Back Stack & Safe PWA Registration', () 
   });
 
   it('registers /sw.js immediately when document is already complete on HTTPS production and skips localhost', () => {
-    const prod = installMockBrowser('https:', 'black-ledger.vercel.app', 'complete');
+    const prod = installMockBrowser('https:', 'disorder-game.vercel.app', 'complete');
     registerPwaServiceWorker();
     expect(prod.registeredUrls).toEqual(['/sw.js']);
 
@@ -107,7 +107,7 @@ describe('Audit Batch 4 — LIFO Nested Back Stack & Safe PWA Registration', () 
     registerPwaServiceWorker();
     expect(local.registeredUrls).toEqual([]);
 
-    const loading = installMockBrowser('https:', 'black-ledger.vercel.app', 'loading');
+    const loading = installMockBrowser('https:', 'disorder-game.vercel.app', 'loading');
     registerPwaServiceWorker();
     expect(loading.registeredUrls).toEqual([]);
     const loadHandlers = loading.listeners.get('load');

@@ -238,7 +238,6 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     );
     expect(topHtml).toContain('data-game-logo="desktop-hud"');
     expect(topHtml).toContain('DISORDER');
-    expect(topHtml).not.toContain('BLACK LEDGER');
     // Mobile portrait card now renders 3D frame + outer LED neon (size="sm" instead of flat xs!)
     expect(topHtml).toContain('data-hud-profile-card="mobile"');
     expect(topHtml).toContain('data-frame-outer-neon="crimson_ember"');

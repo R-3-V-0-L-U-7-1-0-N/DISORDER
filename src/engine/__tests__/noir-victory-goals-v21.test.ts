@@ -11,7 +11,7 @@ import { advanceDays, createInitialState } from '../turnProcessor';
 import { GameState } from '../types';
 import { continueAfterVictory, evaluateVictoryGoalStatus } from '../victory';
 
-describe('Black Ledger 2.1 — Optional Tycoon Victory Goals, Seeded 14 Noir Rising Crews & Mafia Cast Rebrand', () => {
+describe('DISORDER 2.1 — Optional Tycoon Victory Goals, Seeded 14 Noir Rising Crews & Mafia Cast Rebrand', () => {
   it('1. Defaults to Open Game (zero forced victory/loss) & scales optional targets cleanly across all 7 durations', () => {
     expect(Object.keys(VICTORY_GOAL_CONFIGS).length).toBe(6);
     expect(getVictoryTargetsForDuration('30d').netWorth).toBe(250_000);

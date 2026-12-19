@@ -11,7 +11,7 @@
 [![PostgreSQL](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.tech/)
 [![Vitest](https://img.shields.io/badge/Tested_with-Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
-[**Play Live on Vercel**](https://black-ledger-zeta.vercel.app) • [**3-Pillar Engine**](#-the-3-pillar-security--perception-engine) • [**Core Systems**](#-core-game-systems) • [**Local Setup**](#-local-development)
+[**Play Live on Vercel**](https://disorder-game.vercel.app) • [**3-Pillar Engine**](#-the-3-pillar-security--perception-engine) • [**Core Systems**](#-core-game-systems) • [**Local Setup**](#-local-development)
 
 </div>
 
@@ -59,7 +59,7 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 ## Architecture
 
 ```text
-black-ledger/
+disorder/
 ├── server/
 │   ├── index.ts          # Server-authoritative Express + Socket.IO multiplayer engine
 │   └── store.ts          # Debounced Neon PostgreSQL room persistence + local file fallback
@@ -101,7 +101,7 @@ npm run build
 | :--- | :--- | :--- |
 | **Vercel** | Frontend Web / PWA | `VITE_SERVER_URL=https://<your-render-service>.onrender.com` |
 | **Render** | Node.js Socket.IO Server (`npm run start:server`) | `DATABASE_URL=<neon-pooled-url>`, `ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app` |
-| **Neon** | Managed PostgreSQL | Auto-creates `black_ledger_rooms` table on startup |
+| **Neon** | Managed PostgreSQL | Auto-creates `disorder_rooms` table on startup |
 
 ---
 

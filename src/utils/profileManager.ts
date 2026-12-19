@@ -27,7 +27,7 @@ import { formatMoney } from './format';
 
 export type { AchievementProgressInfo };
 
-export const PROFILE_STORAGE_KEY = 'black_ledger_profile_v1';
+export const PROFILE_STORAGE_KEY = 'disorder_profile_v1';
 export const PROFILE_SCHEMA_VERSION = 1;
 export const USERNAME_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -120,8 +120,8 @@ const RESERVED_USERNAMES = new Set([
   'official',
   'revolution',
   'revolutiongames',
-  'blackledger',
-  'black_ledger',
+  'disorder',
+  'disorder_official',
   'system',
   'guest',
   'root',
@@ -445,7 +445,7 @@ export function deleteSavedProfile(): PlayerProfileState {
 export function exportProfileJson(profile: PlayerProfileState): string {
   return JSON.stringify(
     {
-      format: 'black_ledger_profile',
+      format: 'disorder_profile',
       schemaVersion: PROFILE_SCHEMA_VERSION,
       exportedAt: Date.now(),
       profile,
@@ -459,7 +459,7 @@ export function importProfileJson(rawText: string): PlayerProfileState | null {
   try {
     const parsed = JSON.parse(rawText) as { format?: string; profile?: unknown } | PlayerProfileState;
     let rawProfile: unknown = null;
-    if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'black_ledger_profile') {
+    if (parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'disorder_profile') {
       rawProfile = parsed.profile;
     } else if (parsed && typeof parsed === 'object' && 'profileId' in parsed) {
       rawProfile = parsed;

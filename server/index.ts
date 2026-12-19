@@ -681,7 +681,7 @@ async function bootstrap() {
 
   const PORT = process.env.PORT || 3001;
   server.listen(PORT, () => {
-    logger.info('Black Ledger Multiplayer Server listening', {
+    logger.info('DISORDER Multiplayer Server listening', {
       port: PORT,
       persistence: roomStore.mode,
       corsLocked: ALLOWED_ORIGINS.length > 0,

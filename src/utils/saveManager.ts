@@ -52,15 +52,15 @@ import { normalizeWarfareState } from '../engine/warfare';
 import { normalizeMapEvents } from '../engine/worldEvents';
 
 export const SAVE_SCHEMA_VERSION = 1;
-export const SAVE_MAGIC = 'BLACK_LEDGER_SAVE' as const;
+export const SAVE_MAGIC = 'DISORDER_SAVE' as const;
 export const MAX_MANUAL_SLOTS = 5;
 const MAX_IMPORT_BYTES = 2_000_000;
 const MAX_PAGER_LOG_ITEMS = 80;
 const MAX_WHOLESALE_LISTINGS = 60;
 
-export const LEGACY_AUTOSAVE_KEY = 'black_ledger_v03_save';
-export const AUTOSAVE_KEY = 'black_ledger_autosave_v1';
-export const MANUAL_SLOTS_KEY = 'black_ledger_manual_slots_v1';
+export const LEGACY_AUTOSAVE_KEY = 'disorder_v03_save';
+export const AUTOSAVE_KEY = 'disorder_autosave_v1';
+export const MANUAL_SLOTS_KEY = 'disorder_manual_slots_v1';
 
 export type RunIntegrity = 'ironman' | 'standard' | 'sandbox';
 

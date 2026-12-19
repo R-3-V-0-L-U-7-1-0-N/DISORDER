@@ -1,4 +1,4 @@
-const CACHE_NAME = 'black-ledger-pwa-v7';
+const CACHE_NAME = 'disorder-pwa-v1';
 const APP_SHELL = [
   '/',
   '/index.html',

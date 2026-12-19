@@ -62,7 +62,7 @@ interface Props {
 
 type LabTab = 'player' | 'time' | 'market' | 'empire' | 'debug' | 'lab';
 
-const SNAPSHOT_KEY = 'black_ledger_sandbox_snapshots_v1';
+const SNAPSHOT_KEY = 'disorder_sandbox_snapshots_v1';
 
 interface SavedSnapshot {
   label: string;
@@ -1294,7 +1294,7 @@ export const SandboxPanel: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  {/* Black Ledger 2.0 Quick Lab Controls */}
+                  {/* DISORDER 2.0 Quick Lab Controls */}
                   <div className="bg-zinc-900 border border-rose-500/35 rounded-xl p-3 space-y-2.5">
                     <div className="font-bold text-rose-300 flex items-center justify-between">
                       <span>{isAr ? 'أدوات اختبار DISORDER المتقدمة' : 'DISORDER Advanced Lab Controls'}</span>

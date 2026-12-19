@@ -1,5 +1,5 @@
 -- ============================================================================
--- Black Ledger v3.8.0 — Server-Authoritative ADMIN Pass & Profile Badges System
+-- DISORDER v3.8.0 — Server-Authoritative ADMIN Pass & Profile Badges System
 -- Run in: Supabase Dashboard -> SQL Editor -> New query -> Run
 -- Safe & idempotent (can be re-run without affecting existing user data)
 -- ============================================================================

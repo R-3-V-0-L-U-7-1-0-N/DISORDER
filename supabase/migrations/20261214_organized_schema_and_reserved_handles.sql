@@ -1,5 +1,5 @@
 -- ============================================================================
--- Black Ledger v3.7.2 — Organized Supabase Schema, RLS & Reserved Handles Manager
+-- DISORDER v3.7.2 — Organized Supabase Schema, RLS & Reserved Handles Manager
 -- Run in: Supabase Dashboard -> SQL Editor -> New query -> Run
 -- Safe & idempotent (can be re-run without destroying existing user data)
 -- ============================================================================
@@ -70,8 +70,8 @@ insert into public.reserved_usernames (username, tier, notes) values
   ('official', 'system', 'Official Brand'),
   ('revolution', 'system', 'Revolution Games Official'),
   ('revolutiongames', 'system', 'Revolution Games Studio'),
-  ('blackledger', 'system', 'Black Ledger Official'),
-  ('black_ledger', 'system', 'Black Ledger Official'),
+  ('disorder', 'system', 'DISORDER Official'),
+  ('disorder_official', 'system', 'DISORDER Official'),
   ('system', 'system', 'System Reserved'),
   ('guest', 'system', 'System Guest'),
   ('root', 'system', 'System Root'),
@@ -329,8 +329,8 @@ begin
   end if;
 
   if not v_has_password
-     and v_email not like '%@users.blackledger.app'
-     and v_email not like '%@auth.blackledger.invalid' then
+     and v_email not like '%@users.disorder.app'
+     then
     return jsonb_build_object('ok', false, 'code', 'oauth_only');
   end if;
 

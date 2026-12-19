@@ -180,7 +180,7 @@ export default function App() {
   }, []);
   const [lang, setLang] = useState<Lang>(() => {
     try {
-      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('black_ledger_lang_v1') : null;
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('disorder_lang_v1') : null;
       return saved === 'ar' || saved === 'en' ? saved : 'en';
     } catch {
       return 'en';
@@ -1317,7 +1317,7 @@ export default function App() {
             setLang((l) => {
               const next: Lang = l === 'ar' ? 'en' : 'ar';
               try {
-                if (typeof localStorage !== 'undefined') localStorage.setItem('black_ledger_lang_v1', next);
+                if (typeof localStorage !== 'undefined') localStorage.setItem('disorder_lang_v1', next);
               } catch {
                 // ignore storage restriction
               }
@@ -1361,7 +1361,7 @@ export default function App() {
           setLang((l) => {
             const next: Lang = l === 'ar' ? 'en' : 'ar';
             try {
-              if (typeof localStorage !== 'undefined') localStorage.setItem('black_ledger_lang_v1', next);
+              if (typeof localStorage !== 'undefined') localStorage.setItem('disorder_lang_v1', next);
             } catch {
               // ignore storage restriction
             }

@@ -115,7 +115,7 @@ const CATEGORIES: { id: 'all' | CommodityCategory; ar: string; en: string }[] = 
 type SubView = 'street' | 'stash' | 'wholesale' | 'bulk';
 type StreetLayout = 'classic' | 'matrix';
 
-const LAYOUT_STORAGE_KEY = 'black_ledger_market_layout_v1';
+const LAYOUT_STORAGE_KEY = 'disorder_market_layout_v1';
 
 function readInitialLayout(): StreetLayout {
   try {

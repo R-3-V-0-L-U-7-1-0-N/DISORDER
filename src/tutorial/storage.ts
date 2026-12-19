@@ -1,6 +1,6 @@
 import { TutorialChapterId, TutorialProgress } from './types';
 
-export const TUTORIAL_STORAGE_KEY = 'black_ledger_tutorial_v1';
+export const TUTORIAL_STORAGE_KEY = 'disorder_tutorial_v1';
 
 const VALID_CHAPTERS = new Set<TutorialChapterId>([
   'beginner',

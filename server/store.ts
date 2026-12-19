@@ -126,7 +126,7 @@ export function createRoomStore(): RoomStore {
     if (roomGen.get(code) !== writeGen) return;
     if (pool) {
       const payloadJson = JSON.stringify(data);
-      const sql = `INSERT INTO black_ledger_rooms (code, payload, updated_at)
+      const sql = `INSERT INTO disorder_rooms (code, payload, updated_at)
          VALUES ($1, $2::jsonb, NOW())
          ON CONFLICT (code)
          DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()`;
@@ -150,7 +150,7 @@ export function createRoomStore(): RoomStore {
     mode: usePostgres ? 'postgres' : 'file',
 
     getStorePath(): string {
-      return usePostgres ? 'postgres://black_ledger_rooms' : localStorePath;
+      return usePostgres ? 'postgres://disorder_rooms' : localStorePath;
     },
 
     async init(): Promise<void> {
@@ -173,7 +173,7 @@ export function createRoomStore(): RoomStore {
         });
         await runPgTransaction(
           pool,
-          `CREATE TABLE IF NOT EXISTS black_ledger_rooms (
+          `CREATE TABLE IF NOT EXISTS disorder_rooms (
             code TEXT PRIMARY KEY,
             payload JSONB NOT NULL,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -231,14 +231,14 @@ export function createRoomStore(): RoomStore {
       if (pool) {
         await pool
           .query(
-            `DELETE FROM black_ledger_rooms WHERE updated_at < NOW() - ($1::int * INTERVAL '1 hour')`,
+            `DELETE FROM disorder_rooms WHERE updated_at < NOW() - ($1::int * INTERVAL '1 hour')`,
             [STALE_ROOM_HOURS]
           )
           .catch((err) => {
             log.warn('Failed to prune stale rooms', { err });
           });
         const res = await pool.query<{ code: string; payload: T }>(
-          `SELECT code, payload FROM black_ledger_rooms ORDER BY updated_at DESC LIMIT $1`,
+          `SELECT code, payload FROM disorder_rooms ORDER BY updated_at DESC LIMIT $1`,
           [MAX_LOADED_ROOMS]
         );
         const out: Record<string, T> = {};
@@ -296,7 +296,7 @@ export function createRoomStore(): RoomStore {
         // If a newer scheduleSave re-created this room code before delete ran, do not delete the new room!
         if (roomGen.get(code) !== delGen) return;
         if (pool) {
-          await runPgTransaction(pool, `DELETE FROM black_ledger_rooms WHERE code = $1`, [code]);
+          await runPgTransaction(pool, `DELETE FROM disorder_rooms WHERE code = $1`, [code]);
           return;
         }
         delete localCache[code];

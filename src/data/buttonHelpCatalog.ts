@@ -71,7 +71,7 @@ export const BUTTON_HELP_CATALOG: Record<string, ButtonHelpEntry> = {
     categoryAr: 'السجل المالي',
     categoryEn: 'Financial Audit',
     titleAr: 'السجل الأسود والتحليلات (Audit Ledger v3)',
-    titleEn: 'Black Ledger & CFO Analytics',
+    titleEn: 'Audit Ledger & CFO Analytics',
     descAr: 'يعرض المحاسبة اليومية المطابقة 100%، تشخيص المدير المالي (CFO)، معدل النزيف اليومي، أرباح كل سلعة ومدينة، وتصدير CSV/JSON.',
     descEn: 'Displays 100%-reconciled Daily Journals, CFO Strategy diagnostics, Burn Rate/Runway, per-commodity P&L & CSV/JSON export.',
   },

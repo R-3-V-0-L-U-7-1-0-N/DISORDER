@@ -26,7 +26,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storageKey: 'black_ledger_supabase_auth_v1',
+      storageKey: 'disorder_supabase_auth_v1',
     },
   });
 

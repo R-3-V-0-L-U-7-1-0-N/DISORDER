@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: black-ledger-server
+    name: disorder-server
     runtime: node
     plan: free
     buildCommand: npm ci

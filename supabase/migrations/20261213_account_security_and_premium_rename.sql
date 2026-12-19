@@ -1,4 +1,4 @@
--- Black Ledger v3.2.5: Account Security & Premium @Username Change Gate
+-- DISORDER v3.2.5: Account Security & Premium @Username Change Gate
 -- Run this in Supabase Dashboard -> SQL Editor -> New query -> Run
 
 create or replace function public.claim_username(new_username text)
@@ -144,8 +144,8 @@ begin
   end if;
 
   if not v_has_password
-     and v_email not like '%@users.blackledger.app'
-     and v_email not like '%@auth.blackledger.invalid' then
+     and v_email not like '%@users.disorder.app'
+     then
     return jsonb_build_object('ok', false, 'code', 'oauth_only');
   end if;
 

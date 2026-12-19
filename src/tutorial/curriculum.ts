@@ -695,7 +695,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
   },
 
   // ============================================================================
-  // CHAPTER 5: BLACK LEDGER 2.0 — MONOPOLY, CARTEL WAR & COUNCIL 2.0
+  // CHAPTER 5: DISORDER 2.0 — MONOPOLY, CARTEL WAR & COUNCIL 2.0
   // ============================================================================
   {
     id: 'sovereign',

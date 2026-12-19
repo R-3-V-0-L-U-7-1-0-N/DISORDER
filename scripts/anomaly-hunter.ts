@@ -1,5 +1,5 @@
 /**
- * Black Ledger — Automated Playtest Anomaly, Bug & Exploit Hunter (v5 — Black Ledger 2.0)
+ * DISORDER — Automated Playtest Anomaly, Bug & Exploit Hunter (v5 — DISORDER 2.0)
  *
  * Runs deterministic 6-profile simulation bots across all 4 difficulties covering:
  *   - Core Trading, Banking, Stash Houses & Wholesale Board
@@ -2192,7 +2192,7 @@ function main() {
 
   const totalRuns = profiles.length * difficulties.length * runsPerPair;
   console.log('======================================================================');
-  console.log('  BLACK LEDGER — AUTOMATED ANOMALY, BUG & EXPLOIT HUNTER (v5)');
+  console.log('  DISORDER — AUTOMATED ANOMALY, BUG & EXPLOIT HUNTER (v5)');
   console.log(
     `  Profiles: ${profiles.join(', ')} | Difficulties: ${difficulties.join(', ')}`
   );
@@ -2270,7 +2270,7 @@ function main() {
   const totDecreesV2 = reports.reduce((a, r) => a + r.telemetry.councilV2Decrees, 0);
   const totPolicies = reports.reduce((a, r) => a + r.telemetry.cityPoliciesSet, 0);
   if (totKomp + totBm + totThr + totMafia + totBulk + totABuilt + totWarRaids > 0) {
-    console.log('\n[3-PILLAR, ASSETS & BLACK LEDGER 2.0 COVERAGE TELEMETRY]');
+    console.log('\n[3-PILLAR, ASSETS & DISORDER 2.0 COVERAGE TELEMETRY]');
     console.log(
       `  Law & Mafia Ops  : Kompromat=${totKomp} | Blackmails=${totBm} | Threats=${totThr} | Mafia Diplomacy=${totMafia} | Bulk Tenders=${totBulk}`
     );
@@ -2278,7 +2278,7 @@ function main() {
       `  Production Assets: Built=${totABuilt} | Batches Collected=${totAColl} | Liquidated=${totALiq}`
     );
     console.log(
-      `  Black Ledger 2.0 : War Raids=${totWarRaids} | Petitions Voted=${totPetitions} | Crews Sponsored=${totSponsored} | Council 2.0 Decrees=${totDecreesV2} | City Policies=${totPolicies}`
+      `  DISORDER 2.0 : War Raids=${totWarRaids} | Petitions Voted=${totPetitions} | Crews Sponsored=${totSponsored} | Council 2.0 Decrees=${totDecreesV2} | City Policies=${totPolicies}`
     );
   }
 

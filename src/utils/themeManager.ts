@@ -1,7 +1,7 @@
 export type UiTheme = 'classic' | 'neon' | 'velvet';
 
-export const THEME_STORAGE_KEY = 'black_ledger_theme_v1';
-const LEGACY_THEME_STORAGE_KEY = 'black_ledger_theme';
+export const THEME_STORAGE_KEY = 'disorder_theme_v1';
+const LEGACY_THEME_STORAGE_KEY = 'disorder_theme';
 const NEON_FONTS_LINK_ID = 'bl-neon-synthwave-fonts';
 const NEON_FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap';

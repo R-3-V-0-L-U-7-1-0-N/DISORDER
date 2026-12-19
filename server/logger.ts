@@ -75,7 +75,7 @@ export function createLogger(
     const record: LogRecord = {
       ts: new Date().toISOString(),
       level,
-      service: 'black-ledger-server',
+      service: 'disorder-server',
       scope,
       msg,
       ...(meta ? { meta: sanitizeMeta(meta) } : {}),

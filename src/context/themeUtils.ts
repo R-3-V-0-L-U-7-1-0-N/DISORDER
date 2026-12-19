@@ -1,6 +1,6 @@
 export type GameTheme = 'classic' | 'neon' | 'velvet';
 
-export const THEME_STORAGE_KEY = 'black_ledger_theme_v1';
+export const THEME_STORAGE_KEY = 'disorder_theme_v1';
 
 export function readStoredTheme(): GameTheme {
   if (typeof window === 'undefined') return 'classic';

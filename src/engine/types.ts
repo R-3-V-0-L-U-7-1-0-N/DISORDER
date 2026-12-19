@@ -468,7 +468,7 @@ export type GodfatherDecree =
   | 'bribe_precinct'
   | 'martial_law';
 
-// === Phase 5 (Black Ledger 2.0): Godfather Council 2.0 Expanded Decrees & Legitimacy ===
+// === Phase 5 (DISORDER 2.0): Godfather Council 2.0 Expanded Decrees & Legitimacy ===
 export type ExpandedCouncilDecreeKind =
   | 'market_embargo'
   | 'price_floor'
@@ -500,7 +500,7 @@ export interface ExpandedDecreePayload {
 
 export type AutoVoteMode = 'manual' | 'self' | 'random';
 
-// === Phase 2 (Black Ledger 2.0): Actor-Agnostic Syndicate Entities & Rising Crews ===
+// === Phase 2 (DISORDER 2.0): Actor-Agnostic Syndicate Entities & Rising Crews ===
 export type SyndicateTier = 'don' | 'rising';
 
 export interface SyndicateActor {
@@ -574,7 +574,7 @@ export interface CommissionPetition {
   playerVote?: 'approve' | 'reject' | null;
 }
 
-// === Phase 4 (Black Ledger 2.0): Cartel Warfare, Casus Belli & Rational Blood Feuds ===
+// === Phase 4 (DISORDER 2.0): Cartel Warfare, Casus Belli & Rational Blood Feuds ===
 export type FacilityRaidMode = 'smash_grab' | 'loot_burn';
 
 export type RivalWarResponse = 'vendetta' | 'asymmetric' | 'concede';

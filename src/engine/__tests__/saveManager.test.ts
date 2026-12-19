@@ -53,7 +53,7 @@ describe('Singleplayer Save & Load Manager (Integrity, Crisis Lock & .blsave)', 
     installMemoryStorage();
   });
 
-  it('writes & reads Auto-Save and migrates legacy black_ledger_v03_save seamlessly', () => {
+  it('writes & reads Auto-Save and migrates legacy disorder_v03_save seamlessly', () => {
     const s = createInitialState('90d', 9001, 'medium');
     localStorage.setItem(LEGACY_AUTOSAVE_KEY, JSON.stringify({ ...s, day: 12 }));
 
