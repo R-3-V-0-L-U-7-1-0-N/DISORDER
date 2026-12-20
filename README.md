@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ DISORDER (`v5.4.0`)
+# ♠️ DISORDER (`v5.4.1`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 
@@ -52,7 +52,7 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 * **Godfather Council 2.0 & Operational Alert Center:** 6 expanded strategic decrees (`Market Embargo`, `Cartel Price Floor`, `Precursor Quota`, `Customs Corridor`, `Pax Mafiosa`, `Commission Sanction`), **Council Legitimacy & Emergency Coups**, **Audit Suspicion 2.0**, and a free live **Operational Alert Center** in the Top Bar.
 * **Main Menu, Persistent Boss Profile & Supabase Cloud Auth (`v3.0–v3.2`):** Full Main Menu with 1-tap `Continue Run` and inline `New Empire` wizard, persistent Boss Profile with customizable Character Name, 100 Achievements across 8 gameplay axes (4 Rarity Tiers, 10 Secret Challenges, sequential toast queue, live progress bars & smart search), filtered Top-10 Hall of Fame, 36 illustrated Mafia Noir WebP portraits, 24 sculpted 3D RGBA WebP bold frames (with luminous animated Premium halos & compact HUD fallback), and 24 luminous chamfered Boss Title nameplates, Pure Ironman verification, Forgot Password & server-enforced Premium @Username renames via hybrid Supabase authentication (`Guest`, `Google`, `Discord`, and email-free `@Username & Password`) with live `@Username` Premium Vault checks and typed `delete` account removal.
 * **Balanced Underworld Finance (`Loan Shark Desk 3.0` & Tiered Offshore):** Rank-gated lending tiers (`R1–R7`, up to `$50M`/contract and `$150M` portfolio cap, `7–90d` concave rates), principal-only default enforcement with KIA & WP risk, Legal Front wash-cap governance on routed repayments, and tiered Offshore monthly interest capped at `$500K/month`.
-* **Hardened Online Multiplayer, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence, rotating SHA-256 `authToken` security, fail-closed CORS, 5-Chapter Interactive Command Academy, and a searchable **16-Chapter Interactive Codex** with live engine tables.
+* **Hardened Online Multiplayer, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence (plus 24h TTL file fallback), rotating SHA-256 `authToken` security, per-player warfare/relation isolation & server-enforced Fog-of-War redaction, fail-closed CORS, strict Vercel CSP + Service Worker v2 (SWR), 5-Chapter Interactive Command Academy, and a searchable **16-Chapter Interactive Codex** with live engine tables.
 
 ---
 
@@ -65,13 +65,14 @@ disorder/
 │   └── store.ts          # Debounced Neon PostgreSQL room persistence + local file fallback
 ├── src/
 │   ├── engine/           # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
-│   │   └── __tests__/    # 88 Vitest automated engine, UI, security, localization, achievements & regression suites
+│   │   └── __tests__/    # 109 Vitest automated engine, UI, security, localization, achievements & regression suites (474 tests)
 │   ├── data/             # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex)
 │   ├── hooks/            # useMultiplayer.ts (Socket lifecycle, authToken storage, reconnects)
 │   ├── components/       # Unified Luxury Noir UI (7 main tabs, modals, TopBar, Pager & Live Toast)
 │   ├── tutorial/         # 5-chapter Interactive Command Academy (40 steps, Beginner → Sovereign 2.0)
 │   └── utils/            # Save Manager (.blsave + FNV-1a integrity seal), formatters & Web Audio SFX
-├── public/               # PWA manifest, icons & Service Worker (v3)
+├── supabase/migrations/  # PostgreSQL RLS triggers, @Username vault & PII-safe auth RPCs
+├── public/               # PWA manifest, icons, CSP-safe theme-init.js & Service Worker (v2 SWR)
 └── index.html
 ```
 
@@ -100,7 +101,7 @@ npm run build
 | Service | Role | Required Environment Variables |
 | :--- | :--- | :--- |
 | **Vercel** | Frontend Web / PWA | `VITE_SERVER_URL=https://<your-render-service>.onrender.com` |
-| **Render** | Node.js Socket.IO Server (`npm run start:server`) | `DATABASE_URL=<neon-pooled-url>`, `ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app` |
+| **Render** | Node.js Socket.IO Server (`npm run start:server`, `/ready` health check) | `DATABASE_URL=<neon-pooled-url>`, `ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app` |
 | **Neon** | Managed PostgreSQL | Auto-creates `disorder_rooms` table on startup |
 
 ---

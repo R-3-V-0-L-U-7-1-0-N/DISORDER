@@ -201,12 +201,12 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     briefingEn:
       'Dirty cash gets seized on arrest and cannot fund bank yields or federal fixers. Here you will scale your Legal Front, manage Heat & Suspicion, and survive your first Police Raid.',
     masteryTakeawaysAr: [
-      `تجاوز السقف اليومي للغسيل أو إيداع $${CTR_THRESHOLD.toLocaleString('en-US')}+ نقدًا في البنوك يرفع الشك المالي (Suspicion) — أبقِه تحت 65% لتفادي التفتيش الضريبي.`,
+      `تجاوز السقف اليومي للغسيل أو بلوغ إيداع $${CTR_THRESHOLD.toLocaleString('en-US')}+ نقدًا تراكميًا في نفس اليوم يرفع الشك المالي (Suspicion) — أبقِه تحت 65% لتفادي التفتيش الضريبي.`,
       `وضع الاختفاء (Go Dark) يبرّد فورًا -${HEAT_OPS_CONFIG.goDarkImmediateCool}% ثم -${HEAT_OPS_CONFIG.goDarkDailyCool}%/يوم ويخفض خطر المداهمة -65%، لكنه يكلف $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/يوم.`,
       'تذكّر دائمًا: أموال البنك والأوفشور محمية من الهروب ومن احتجاز الشرطة القصير.',
     ],
     masteryTakeawaysEn: [
-      `Exceeding your daily Front cap or depositing $${CTR_THRESHOLD.toLocaleString('en-US')}+ triggers CTR Suspicion—keep Suspicion under 65% to dodge Tax Audits.`,
+      `Exceeding your daily Front cap or crossing $${CTR_THRESHOLD.toLocaleString('en-US')}+ in cumulative daily cash deposits triggers CTR Suspicion—keep Suspicion under 65% to dodge Tax Audits.`,
       `Go Dark cools -${HEAT_OPS_CONFIG.goDarkImmediateCool}% instantly plus -${HEAT_OPS_CONFIG.goDarkDailyCool}%/d extra cooling and -65% raid risk at $${HEAT_OPS_CONFIG.goDarkDailyUpkeep}/d upkeep.`,
       'Bank Checking and Offshore funds survive Tactical Escapes and Police custody.',
     ],
@@ -257,9 +257,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         bodyEn:
           'Use the Money Laundering panel to convert Dirty Cash into Clean Cash. Staying within your daily Safe Cap prevents Suspicion spikes.',
         proTipAr:
-          `إيداع $${CTR_THRESHOLD.toLocaleString('en-US')}+ نقدًا في الحساب الجاري دفعة واحدة يطلق تقرير CTR (+4% شك مالي) — وزّع إيداعاتك تحت هذا الحد!`,
+          `بلوغ $${CTR_THRESHOLD.toLocaleString('en-US')}+ إيداعًا نقديًا تراكميًا في نفس اليوم يطلق تقرير CTR (+4% شك مالي) — وزّع إيداعاتك الكبيرة عبر عدة أيام لتفاديه!`,
         proTipEn:
-          `Depositing $${CTR_THRESHOLD.toLocaleString('en-US')}+ cash at once triggers a CTR audit flag (+4% Suspicion)—structure deposits below that threshold!`,
+          `Crossing $${CTR_THRESHOLD.toLocaleString('en-US')}+ in cumulative daily cash deposits triggers a CTR audit flag (+4% Suspicion)—split large deposits across separate days to avoid it!`,
         actionPromptAr: 'قم بعملية غسيل أموال واحدة على الأقل.',
         actionPromptEn: 'Execute at least one Money Laundering transaction.',
         isCompleted: (state, baseline) => state.launderedToday > baseline.launderedToday,

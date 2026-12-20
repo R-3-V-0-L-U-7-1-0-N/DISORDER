@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.4.0',
-    date: '2026-12-18',
+    version: 'v5.4.1',
+    date: '2026-12-20',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم المراجعة الشاملة v5.4.1 — تحصين الأمن، الاقتصاد، الحروب، الأونلاين، والـ PWA',
+    titleEn: 'v5.4.1 — Deep Audit Hardening Seal (Security, Economy, Warfare, MP Sync & PWA)',
+    summaryAr:
+      'إصدار استقرار وأمان شامل أُغلق فيه 56 خللًا وثغرة منطقية وبرمجية عبر 4 موجات متكاملة: تحصين قاعدة بيانات Supabase بـ RLS Trigger ومنع تسريب البريد الشخصي، إغلاق ثغرات ترحيل الأسعار وطباعة المال في Cartel Bulk P2P وتلاعب Squeeze/Skim، إصلاح انهيار حروب الـ AI وشرط نصر Domination في اليوم الأخير وPax Mafiosa، عزل كامل لبيانات الحرب وضباب الحرب في الأونلاين، توحيد واجهة البنك والعصابة والسوق والـ Sandbox والإنجازات، وترقية توافق Vercel CSP وService Worker v2 وفحص Render /ready.',
+    summaryEn:
+      'Comprehensive stability & security hardening release sealing 56 audited defects across 4 waves: Supabase RLS trigger protection & PII-safe username login; elimination of arrival-day price leaks, P2P Cartel Bulk money-printing, and same-day Squeeze/Skim flips; AI-vs-AI 0-site crash fix, strict Domination Last Don Standing final-day check, and full Pax Mafiosa ceasefires; server-enforced Multiplayer Fog-of-War & per-player warfare isolation; full UI-engine parity across Banking, Gang, Market, Sandbox & Achievements; plus strict Vercel CSP compliance, Service Worker v2 SWR caching, and 13 new deep-audit regression tests.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'الأمن وحماية البيانات والـ Cloud Profile: إضافة ترحيل Supabase جديد لحماية أعمدة @Username بـ Trigger ومنع كشف البريد الشخصي، تحصين خوادم ومحرك اللعبة ضد مفاتيح الـ Prototype، تشديد ختم النزاهة FNV-1a لملفات .blsave، وإصلاح فقدان تحديثات البروفايل السحابي وتزامن lastActionSeq عند إعادة الاتصال.',
+        en: 'Security, Supabase RLS & Cloud Profile Integrity: Hardened Supabase profiles with a column-guard trigger & PII-safe username login, blocked prototype-chain keys across server & engine lookups, enforced strict FNV-1a .blsave integrity seals, and fixed React 19 cloud profile overwrite races & reconnect actionSeq hydration.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إغلاق ثغرات الاقتصاد والسوق الجماعي والبنوك: مسح أسعار مدينة المغادرة عند الوصول، تسوية P2P Cartel Bulk عادلة بلا طباعة نقاء وتصفية إلغاء مرتبطة بتكلفة المنشأ (45%) وسقف 72 عرضًا لحماية الضمان، إغلاق التبديل اللحظي لـ Squeeze وSkim، تقييد مصادرة المرابي بضعف الدين، وتوثيق تعويضات وحصار الحرب داخل سجل daily_pnl.',
+        en: 'Economy, Cartel Bulk & Banking Seal: Cleared stale departure prices on arrival, sealed P2P Bulk purity minting & inflated cancel salvage (origin-anchored 45% + 72-listing escrow protection), closed same-day Squeeze & Skim mode flips, capped Loan Shark seizures to debt scale, and reconciled War Indemnities & Blockade drain in daily_pnl.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تثبيت الحروب، المجلس، وعزل اللعب الجماعي (Multiplayer): إصلاح انهيار حروب AI-vs-AI بلا منشآت، فرض شرط تصفية كل الدونات لنصر Domination ونقل كرسي العرّاب في الأونلاين، وقف الحروب فعليًا عند Pax Mafiosa، منع تكرار صرف عروض السلام، عزل حقول الحرب وعلاقات المنافسين وضباب الحرب (Fog of War) لكل لاعب في الأونلاين، وإضافة gang_bulk أونلاين.',
+        en: 'Warfare, Council & Multiplayer Isolation: Fixed AI-vs-AI 0-site crash, enforced Last Don Standing on Domination final-day escapes & MP Godfather transfers, made Pax Mafiosa halt active wars cleanly, prevented double Peace Offer claims, isolated per-player warfare state & server-side Fog-of-War redaction in MP, and added online gang_bulk.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تطابق الواجهة، الإنجازات، الـ PWA، والـ CSP: مطابقة تحذيرات CTR والسحب التراكمية اليومية وضريبة السلائف ورواتب العصابة ومدة صفقة المحاكمة وحظر الطيران بالعميل، إصلاح تعافي الـ Sandbox بعد Game Over وإنجازَي clean_credit وsecret_no_loan_shark، استخراج theme-init.js لتوافق Vercel CSP، وترقية sw.js إلى v2 (Stale-While-Revalidate) وRender إلى /ready.',
+        en: 'UI Parity, Achievements, PWA & CSP Compliance: Synced cumulative daily CTR/withdrawal warnings, Precursor quota pricing, difficulty-scaled Gang wages, dynamic Plea days, and Mole No-Fly bypasses; fixed Sandbox post-GameOver recovery & clean_credit/secret_no_loan_shark attribution; extracted /theme-init.js for strict Vercel CSP; and upgraded sw.js to v2 SWR & Render health check to /ready.',
+      },
+    ],
+  },
+  {
+    version: 'v5.4.0',
+    date: '2026-12-18',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'توحيد واجهة الحرب (Zero Clutter) + نظام الإنذارات الذكي 2.0 (Smart AI Ultimatums)',
     titleEn: 'v5.4.0 — Unified Warfare Command Deck & Smart AI Ultimatums 2.0',
     summaryAr:

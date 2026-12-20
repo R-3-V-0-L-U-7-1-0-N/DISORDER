@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LATEST_GAME_UPDATE } from '../../data/updates';
 import { normalizeGangState } from '../../data/upgrades';
 import { advanceMultiDaysWithHistory } from '../../utils/dayRewind';
 import { createDefaultProfile, evaluateLiveProfileProgress } from '../../utils/profileManager';
@@ -676,5 +677,6 @@ describe('v5.4.1 Deep Audit Seal — Engine, Economy, Warfare & Persistence Regr
     });
     expect(calls).toBe(1);
     expect(stallRes.capturedDays.length).toBe(0);
+    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
   });
 });
