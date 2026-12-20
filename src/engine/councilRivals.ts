@@ -748,6 +748,7 @@ function maybeIssueHostileAiEmbargo(params: {
   heatDelta: number;
   wpDelta: number;
   sanctionPlayerUntilDay: number;
+  haltAllWars?: boolean;
   gfCostPaid: number;
   gfId: string | null;
   nextPrng: number;
@@ -761,6 +762,7 @@ function maybeIssueHostileAiEmbargo(params: {
     heatDelta: 0,
     wpDelta: 0,
     sanctionPlayerUntilDay: 0,
+    haltAllWars: false,
     gfCostPaid: 0,
     gfId: null,
     nextPrng: params.rngStart,
@@ -849,6 +851,7 @@ function maybeIssueHostileAiEmbargo(params: {
       heatDelta: 0,
       wpDelta: 0,
       sanctionPlayerUntilDay: 0,
+      haltAllWars: true,
       gfCostPaid: paxFee,
       gfId: gfRival.id,
       nextPrng: rAiDec.nextState,
@@ -986,6 +989,7 @@ export function processRivalsAndCouncilTurn(
   heatDelta: number;
   wpDelta: number;
   sanctionPlayerUntilDay: number;
+  haltAllWars: boolean;
   newPlayerGrievances: CasusBelliRecord[];
   logs: CouncilLog[];
 } {
@@ -1092,6 +1096,7 @@ export function processRivalsAndCouncilTurn(
   heatDelta += aiDecRes.heatDelta;
   wpDelta += aiDecRes.wpDelta;
   sanctionPlayerUntilDay = Math.max(sanctionPlayerUntilDay, aiDecRes.sanctionPlayerUntilDay);
+  const haltAllWars = Boolean(aiDecRes.haltAllWars);
   if (aiDecRes.gfCostPaid > 0 && aiDecRes.gfId) {
     const gfIdx = nextRivals.findIndex((rv) => rv.id === aiDecRes.gfId);
     if (gfIdx !== -1) {
@@ -1218,6 +1223,7 @@ export function processRivalsAndCouncilTurn(
     heatDelta,
     wpDelta,
     sanctionPlayerUntilDay,
+    haltAllWars,
     newPlayerGrievances,
     logs,
   };
@@ -1401,13 +1407,16 @@ export function resolveMultiplayerElection(
       netWorth: safeNonNeg(p.netWorth),
       influence: Math.max(
         c.minCandidateScore,
-        15 + safeNonNegInt(p.frontLevel) * 10 + safeNonNeg(p.reputationBonus) + safeNonNeg(p.paramilitaryBonus)
+        15 +
+          safeNonNegInt(p.frontLevel) * 10 +
+          (Number.isFinite(p.reputationBonus) ? (p.reputationBonus ?? 0) : 0) +
+          safeNonNeg(p.paramilitaryBonus)
       ),
       score: Math.max(
         c.minHumanMpScore,
         (Math.sqrt(safeNonNeg(p.netWorth)) / 8 +
           safeNonNegInt(p.frontLevel) * 12 +
-          safeNonNeg(p.reputationBonus) +
+          (Number.isFinite(p.reputationBonus) ? (p.reputationBonus ?? 0) : 0) +
           safeNonNeg(p.paramilitaryBonus)) *
           (safeNonNeg(p.underworldWeightMult, 1) || 1)
       ),

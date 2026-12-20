@@ -43,7 +43,7 @@ function resolveRaidEscape(
   deferTimeAdvance: boolean
 ): RaidResolutionResult {
   if (roll > raid.escapeChance) {
-    return initiateLegalCase(state, rng, raid.agency, raid.reasonAr, raid.reasonEn);
+    return initiateLegalCase(state, rng, raid.agency, raid.reasonAr, raid.reasonEn, actorId);
   }
 
   const esc = COMBAT_CONSTANTS.escape;
@@ -70,7 +70,7 @@ function resolveRaidEscape(
     false,
     actorId
   );
-  const heatFloor = getPlayerHeatFloor(state, actorId);
+  const heatFloor = getPlayerHeatFloor({ ...state, inventory: {} }, actorId);
   const nextHeat = Math.max(heatFloor, roundTo(safeHeat - esc.heatRelief, 1));
   const heatDelta = roundTo(nextHeat - safeHeat, 1);
 
@@ -150,7 +150,8 @@ function resolveRaidFirefight(
       rng,
       raid.agency,
       'لا يوجد مقاتلون لخوض اشتباك مسلح — تم القبض عليك فورًا!',
-      'No fighters available for an armed firefight — arrested immediately!'
+      'No fighters available for an armed firefight — arrested immediately!',
+      actorId
     );
   }
 
@@ -279,7 +280,8 @@ function resolveRaidFirefight(
     attr.nextPrng,
     raid.agency,
     `${raid.reasonAr} (خسرت الاشتباك: ${attr.casualties} قتلى و${attr.weaponsLost} أسلحة مفقودة)`,
-    `${raid.reasonEn} (Lost firefight: ${attr.casualties} KIA & ${attr.weaponsLost} weapons lost)`
+    `${raid.reasonEn} (Lost firefight: ${attr.casualties} KIA & ${attr.weaponsLost} weapons lost)`,
+    actorId
   );
 }
 
@@ -496,7 +498,8 @@ function resolveRaidBribe(
     rng,
     raid.agency,
     'تم رفض الرشوة والقبض عليك متلبسًا!',
-    'Bribe rejected — arrested on the spot!'
+    'Bribe rejected — arrested on the spot!',
+    actorId
   );
 }
 

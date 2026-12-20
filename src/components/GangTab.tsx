@@ -36,11 +36,12 @@ import {
   getTotalArsenalWeapons,
   normalizeGangState,
 } from '../data/upgrades';
+import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { GameState, Lang } from '../engine/types';
 import { GangActionType, getAmmoDepotDowngradeStatus, getArmoryDowngradeStatus } from '../engine/turnProcessor';
 import { computeCombatDeployment, getEscapeChance } from '../engine/combat';
 import { getCargoCapacity, getCargoUsed, getNetWorth } from '../engine/market';
-import { getAvailableEnforcers } from '../engine/assets';
+import { getAvailableCombatUnitsByRank } from '../engine/assets';
 import { isLayingLow } from '../engine/heatOps';
 import {
   getEffectiveAmmoRestockCost,
@@ -141,22 +142,29 @@ export const GangTab: React.FC<Props> = React.memo(({
   const usedAmmo = getTotalArsenalAmmo(norm.arsenal);
   const freeAmmoSpace = Math.max(0, ammoDepot.ammoCapacity - usedAmmo);
 
-  const dailyPayroll = getGangDailyWages(norm);
-  const combatWages = COMBAT_RANKS.reduce(
-    (s, r) => s + norm.combatUnits[r.id] * (r.dailyWage + (currentEnforcerTier?.extraWagePerMember ?? 0)),
-    0
+  const diffUpkeepMult = DIFFICULTY_CONFIGS[state.difficulty || 'medium'].upkeepMult;
+  const dailyPayroll = Math.round(getGangDailyWages(norm) * diffUpkeepMult);
+  const combatWages = Math.round(
+    COMBAT_RANKS.reduce(
+      (s, r) => s + norm.combatUnits[r.id] * (r.dailyWage + (currentEnforcerTier?.extraWagePerMember ?? 0)),
+      0
+    ) * diffUpkeepMult
   );
-  const runnerWages = RUNNER_RANKS.reduce(
-    (s, r) => s + norm.runnerUnits[r.id] * (r.dailyWage + (currentRunnerTier?.extraWagePerMember ?? 0)),
-    0
+  const runnerWages = Math.round(
+    RUNNER_RANKS.reduce(
+      (s, r) => s + norm.runnerUnits[r.id] * (r.dailyWage + (currentRunnerTier?.extraWagePerMember ?? 0)),
+      0
+    ) * diffUpkeepMult
   );
-  const infraWages = armory.dailyUpkeep + ammoDepot.dailyUpkeep;
-  const specialistWages =
-    (norm.hasDriver ? GANG_PRICES.driverDailyWage : 0) +
-    (norm.hasLawyer ? GANG_PRICES.lawyerDailyWage : 0);
+  const infraWages = Math.round((armory.dailyUpkeep + ammoDepot.dailyUpkeep) * diffUpkeepMult);
+  const specialistWages = Math.round(
+    ((norm.hasDriver ? GANG_PRICES.driverDailyWage : 0) +
+      (norm.hasLawyer ? GANG_PRICES.lawyerDailyWage : 0)) *
+      diffUpkeepMult
+  );
   const unarmedFighters = Math.max(0, deployment.totalFighters - deployment.armedFighters);
   const bonusCost = getEffectiveGangBonusCost(norm, netWorth, state, myActorId);
-  const freeEnforcers = getAvailableEnforcers(state);
+  const freeCombatByRank = getAvailableCombatUnitsByRank(state);
   const uwAlign = getPlayerUnderworldAlignment(state);
   const convoyEscortFp = estimateConvoyEscortFp(state);
   const usedCargo = getCargoUsed(state.inventory);
@@ -605,9 +613,12 @@ export const GangTab: React.FC<Props> = React.memo(({
 
               {COMBAT_RANKS.map((rank) => {
                 const count = norm.combatUnits[rank.id];
+                const freeOfRank = freeCombatByRank[rank.id] || 0;
                 const unlocked = state.frontLevel >= rank.minFrontLevel;
                 const atCap = norm.enforcers >= maxEnforcers;
-                const effWage = rank.dailyWage + currentEnforcerTier.extraWagePerMember;
+                const effWage = Math.round(
+                  (rank.dailyWage + currentEnforcerTier.extraWagePerMember) * diffUpkeepMult
+                );
                 const effHireCost = Math.max(
                   500,
                   Math.round(rank.hireCost * (1 - uwAlign.combatHireDiscount))
@@ -643,12 +654,12 @@ export const GangTab: React.FC<Props> = React.memo(({
                       {count > 0 && (
                         <button
                           type="button"
-                          disabled={isCrisis || freeEnforcers <= 0}
+                          disabled={isCrisis || freeOfRank <= 0}
                           title={
-                            freeEnforcers <= 0
+                            freeOfRank <= 0
                               ? isAr
-                                ? 'اسحب حارسًا من حامية المصانع أولاً قبل التسريح.'
-                                : 'Unassign a site garrison guard before dismissing.'
+                                ? 'جميع أفراد هذه الرتبة مخصّصون لحماية المصانع — اسحب أحدهم أولاً.'
+                                : 'All fighters of this rank are assigned to site garrisons — unassign one first.'
                               : isAr
                               ? 'تسريح فرد واحد (إيقاف الراتب، -2 ولاء)'
                               : 'Dismiss 1 fighter (stops wage, -2 Loyalty)'
@@ -740,7 +751,9 @@ export const GangTab: React.FC<Props> = React.memo(({
                 const unlocked = state.cargoLevel >= rank.minCargoLevel;
                 const atCap = norm.runners >= maxRunners;
                 const effCargo = Math.round(rank.cargoBonus * currentRunnerTier.multiplier);
-                const effWage = rank.dailyWage + currentRunnerTier.extraWagePerMember;
+                const effWage = Math.round(
+                  (rank.dailyWage + currentRunnerTier.extraWagePerMember) * diffUpkeepMult
+                );
 
                 return (
                   <div

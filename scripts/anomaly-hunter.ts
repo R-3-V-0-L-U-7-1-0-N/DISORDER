@@ -109,6 +109,9 @@ import {
   negotiateWarTruce,
   normalizeWarfareState,
   raidRivalFacility,
+  resolveMafiaAmbushChoice,
+  respondToCallToArms,
+  respondToPeaceOffer,
   respondToUltimatum,
 } from '../src/engine/warfare';
 import {
@@ -697,12 +700,17 @@ function checkStateInvariants(
         emit('WARFARE_INVARIANT', 'P1_BUG', `Corrupt war record ${w.id}: ${w.actorA} vs ${w.actorB}`);
       }
     }
-    if (
-      state.warfare.pendingUltimatum &&
-      (!Number.isFinite(state.warfare.pendingUltimatum.demandCash) ||
-        state.warfare.pendingUltimatum.demandCash <= 0)
-    ) {
-      emit('WARFARE_INVARIANT', 'P1_BUG', `Invalid ultimatum cash ${state.warfare.pendingUltimatum.demandCash}`);
+    if (state.warfare.pendingUltimatum) {
+      const ult = state.warfare.pendingUltimatum;
+      const requiresCash =
+        !ult.demandKind || ult.demandKind === 'cash_tribute' || ult.demandKind === 'market_concession';
+      if (
+        !Number.isFinite(ult.demandCash) ||
+        ult.demandCash < 0 ||
+        (requiresCash && ult.demandCash <= 0)
+      ) {
+        emit('WARFARE_INVARIANT', 'P1_BUG', `Invalid ultimatum cash ${ult.demandCash}`);
+      }
     }
   }
 
@@ -738,11 +746,28 @@ function resolveAllPendingCrises(
 
   while (
     !cur.gameOver &&
-    (cur.activeRaid || cur.activeTrial || cur.council?.electionPending) &&
+    (cur.activeRaid ||
+      cur.activeTrial ||
+      cur.activeMafiaAmbush ||
+      cur.council?.electionPending ||
+      cur.warfare?.pendingPeaceOffer ||
+      cur.warfare?.pendingCallToArms) &&
     guard < 20
   ) {
     guard += 1;
-    if (cur.activeRaid) {
+    if (cur.activeMafiaAmbush) {
+      const a = cur.activeMafiaAmbush;
+      const liquid = getSpendableWithChecking(cur);
+      if (a.fightWinChance >= 55) {
+        cur = resolveMafiaAmbushChoice(cur, 'fight', 'player', false).nextState;
+      } else if (a.tributeCost > 0 && liquid >= a.tributeCost && (!a.isLethal || a.escapeChance < 55)) {
+        cur = resolveMafiaAmbushChoice(cur, 'pay_tribute', 'player', false).nextState;
+      } else if (a.escapeChance >= 40) {
+        cur = resolveMafiaAmbushChoice(cur, 'escape', 'player', false).nextState;
+      } else {
+        cur = resolveMafiaAmbushChoice(cur, 'fight', 'player', false).nextState;
+      }
+    } else if (cur.activeRaid) {
       const r = cur.activeRaid;
       const liquid = getSpendableWithChecking(cur);
       if (profile === 'aggressive_fbi_stress' && guard % 2 === 1) {
@@ -782,6 +807,10 @@ function resolveAllPendingCrises(
       }
     } else if (cur.council?.electionPending) {
       cur = castElectionVote(cur, 'player');
+    } else if (cur.warfare?.pendingPeaceOffer) {
+      cur = respondToPeaceOffer(cur, 'reject', 'player');
+    } else if (cur.warfare?.pendingCallToArms) {
+      cur = respondToCallToArms(cur, 'accept', 'player');
     }
   }
 

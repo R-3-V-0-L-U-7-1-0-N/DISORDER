@@ -10,11 +10,11 @@ import {
   normalizeGangState,
 } from '../data/upgrades';
 import { getAssetDailyOpEx, getAssetMaxStorage, isAssetStorageStandby } from './assets';
-import { PLAYER_LENDING_CONFIG } from './bankingOverhaul';
+import { PLAYER_LENDING_CONFIG, getFrontModeModifiers } from './bankingOverhaul';
 import { getInciteCoupCost } from './council';
 import { getCouncilLegitimacy } from './councilDecrees';
 import { getAssetPhysicsKind, getPrecursorsPerBatch } from './economy';
-import { HEAT_OPS_CONFIG, isLayingLow } from './heatOps';
+import { getGoDarkDailyUpkeep, isLayingLow } from './heatOps';
 import { normalizeLoanSharkState } from './loanShark';
 import { getCargoCapacity, getCargoUsed } from './market';
 import { DifficultyLevel, GameState } from './types';
@@ -386,7 +386,7 @@ export function computeOperationalAlerts(
     Math.round(getGangDailyWages(state.gang) * diff.upkeepMult) +
     stashUpkeep +
     assetOpEx +
-    (layingLow ? HEAT_OPS_CONFIG.goDarkDailyUpkeep : 0);
+    (layingLow ? getGoDarkDailyUpkeep(state, actorId) : 0);
   const checkingBal = Math.round(state.bank?.checking || 0);
   const pocketLiquidity = Math.round((state.dirtyCash || 0) + (state.cleanCash || 0));
   // BL-02 Fix: Stash House upkeep can be auto-paid from Checking via spendCash(..., true),
@@ -394,7 +394,10 @@ export function computeOperationalAlerts(
   const coreOnlyUpkeep = dailyFixedUpkeep - stashUpkeep;
   const effectiveUpkeepFromPocket =
     checkingBal >= stashUpkeep ? coreOnlyUpkeep : coreOnlyUpkeep + (stashUpkeep - checkingBal);
-  const netDailyBurn = Math.max(0, effectiveUpkeepFromPocket - front.passiveIncome);
+  const effectiveFrontPassive = Math.round(
+    front.passiveIncome * getFrontModeModifiers(state).passiveIncomeMult
+  );
+  const netDailyBurn = Math.max(0, effectiveUpkeepFromPocket - effectiveFrontPassive);
   if (state.day >= 2 && netDailyBurn > 0) {
     const runwayDays = Math.floor(pocketLiquidity / netDailyBurn);
     if (runwayDays <= 3) {
@@ -738,8 +741,11 @@ export function computeOperationalAlerts(
     if (!st || st.qty <= 0) continue;
     if ((st.condition ?? 100) <= 10) {
       jammedCount += st.qty;
-    } else if (st.ammo < w.ammoPerFight) {
-      unloadedCount += st.qty;
+    } else if (w.ammoPerFight > 0) {
+      const loadedGuns = Math.floor((st.ammo ?? 0) / w.ammoPerFight);
+      if (loadedGuns < st.qty) {
+        unloadedCount += st.qty - loadedGuns;
+      }
     }
   }
   if (jammedCount > 0) {
@@ -974,6 +980,22 @@ export function computeOperationalAlerts(
 
   const ult = state.warfare?.pendingUltimatum;
   if (ult) {
+    const ultDemandAr =
+      ult.demandKind === 'vassal_release'
+        ? `فك رعاية ${ult.demandVassalNameAr || 'عصابة تابعة'}`
+        : ult.demandKind === 'election_pledge'
+        ? 'التعهد بصوتك في انتخابات المجلس'
+        : ult.demandKind === 'market_concession'
+        ? `التنازل عن نفوذ محلي${ult.demandCash > 0 ? ` + $${ult.demandCash.toLocaleString('en-US')}` : ''}`
+        : `$${ult.demandCash.toLocaleString('en-US')}`;
+    const ultDemandEn =
+      ult.demandKind === 'vassal_release'
+        ? `release of ${ult.demandVassalNameEn || 'a sponsored vassal'}`
+        : ult.demandKind === 'election_pledge'
+        ? 'your Council election vote pledge'
+        : ult.demandKind === 'market_concession'
+        ? `local turf concession${ult.demandCash > 0 ? ` + $${ult.demandCash.toLocaleString('en-US')}` : ''}`
+        : `$${ult.demandCash.toLocaleString('en-US')}`;
     alerts.push({
       id: `ultimatum_${ult.id}`,
       severity: 'danger',
@@ -986,8 +1008,8 @@ export function computeOperationalAlerts(
       focusEntityId: 'council-ultimatum',
       titleAr: `إنذار حرب من ${ult.fromNameAr}!`,
       titleEn: `War Ultimatum from ${ult.fromNameEn}!`,
-      detailAr: `يطالب بـ $${ult.demandCash.toLocaleString('en-US')} قبل اليوم ${ult.deadlineDay} — ادفع أو تحدّاه في قسم المافيا.`,
-      detailEn: `Demands $${ult.demandCash.toLocaleString('en-US')} by Day ${ult.deadlineDay} — Pay or Defy in the Mafia Hub.`,
+      detailAr: `يطالب بـ ${ultDemandAr} قبل اليوم ${ult.deadlineDay} — استجب أو تحدّاه في قسم المافيا.`,
+      detailEn: `Demands ${ultDemandEn} by Day ${ult.deadlineDay} — Comply or Defy in the Mafia Hub.`,
       actionAr: 'الرد على الإنذار',
       actionEn: 'Respond Now',
       notifyToast: true,

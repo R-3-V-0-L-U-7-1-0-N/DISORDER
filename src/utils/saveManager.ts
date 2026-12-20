@@ -1055,23 +1055,28 @@ export function parseAndValidateSaveFile(rawText: string): SaveOpResult {
     const metaRec = isPlainRecord(parsed.meta) ? parsed.meta : null;
     let sandboxUsed = metaRec?.integrity === 'sandbox';
 
-    if (!sandboxUsed && parsed.magic === SAVE_MAGIC && metaRec) {
-      const claimedIntegrity: RunIntegrity =
-        metaRec.integrity === 'ironman'
-          ? 'ironman'
-          : metaRec.integrity === 'standard'
-          ? 'standard'
-          : 'sandbox';
-      if (typeof parsed.integritySeal === 'string') {
-        const expectedSeal = computeIntegritySeal(rawState, claimedIntegrity);
-        if (parsed.integritySeal !== expectedSeal) {
+    // Strict FNV-1a integrity verification: ANY non-sandbox import (standard OR ironman)
+    // must carry SAVE_MAGIC, meta, and a valid matching integritySeal. Forged/unsealed
+    // or unwrapped raw GameState imports are automatically downgraded to sandbox integrity.
+    if (!sandboxUsed) {
+      if (parsed.magic === SAVE_MAGIC && metaRec && typeof parsed.integritySeal === 'string') {
+        const claimedIntegrity: RunIntegrity =
+          metaRec.integrity === 'ironman'
+            ? 'ironman'
+            : metaRec.integrity === 'standard'
+            ? 'standard'
+            : 'sandbox';
+        if (claimedIntegrity === 'sandbox') {
           sandboxUsed = true;
+        } else {
+          const expectedSeal = computeIntegritySeal(rawState, claimedIntegrity);
+          if (parsed.integritySeal !== expectedSeal) {
+            sandboxUsed = true;
+          }
         }
-      } else if (claimedIntegrity === 'ironman') {
+      } else {
         sandboxUsed = true;
       }
-    } else if (!sandboxUsed && hydrated.difficulty === 'legendary') {
-      sandboxUsed = true;
     }
 
     const label =

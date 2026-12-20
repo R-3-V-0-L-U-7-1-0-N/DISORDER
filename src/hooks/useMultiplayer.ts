@@ -252,7 +252,7 @@ export function useMultiplayer({
 
     socket.on(
       'session_auth',
-      (auth: { code?: string; playerId?: string; authToken?: string }) => {
+      (auth: { code?: string; playerId?: string; authToken?: string; lastActionSeq?: number }) => {
         if (auth?.playerId) {
           playerIdRef.current = auth.playerId;
           try {
@@ -264,6 +264,9 @@ export function useMultiplayer({
         if (auth?.code && auth?.authToken) {
           activeAuthTokenRef.current = auth.authToken;
           writeStoredToken(auth.code, auth.authToken);
+        }
+        if (typeof auth?.lastActionSeq === 'number' && Number.isSafeInteger(auth.lastActionSeq) && auth.lastActionSeq >= 0) {
+          actionSeqRef.current = Math.max(actionSeqRef.current, auth.lastActionSeq);
         }
       }
     );

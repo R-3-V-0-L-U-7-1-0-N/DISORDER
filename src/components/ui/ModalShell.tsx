@@ -362,7 +362,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         className={panelClasses}
       >
         {formOnSubmit ? (
-          <form onSubmit={formOnSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <form onSubmit={formOnSubmit} noValidate className="flex flex-col flex-1 min-h-0 overflow-hidden">
             {innerContent}
           </form>
         ) : (

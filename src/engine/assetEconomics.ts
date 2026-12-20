@@ -298,10 +298,12 @@ export function getAssetDailyOpEx(
   allAssets?: ProductionAsset[]
 ): number {
   const c = ASSET_ENGINE_CONSTANTS;
-  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const bp = Object.hasOwn(ASSET_BLUEPRINT_MAP, asset.typeId) ? ASSET_BLUEPRINT_MAP[asset.typeId] : undefined;
   if (!bp) return 0;
   const tierCfg = getAssetTierConfig(asset.tier);
-  const methodCfg = PRODUCTION_METHODS[asset.method] || PRODUCTION_METHODS.standard;
+  const methodCfg = Object.hasOwn(PRODUCTION_METHODS, asset.method)
+    ? PRODUCTION_METHODS[asset.method]
+    : PRODUCTION_METHODS.standard;
   const drag = getAssetDuplicateDrag(asset, allAssets);
   const base = bp.baseDailyOpEx * tierCfg.opExMult * methodCfg.costMult * drag.opExMult;
   if (asset.mothballed) return Math.round(base * c.mothballOpExRatio);
@@ -311,11 +313,15 @@ export function getAssetDailyOpEx(
 }
 
 export function getAssetBatchInputCost(asset: ProductionAsset): number {
-  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const bp = Object.hasOwn(ASSET_BLUEPRINT_MAP, asset.typeId) ? ASSET_BLUEPRINT_MAP[asset.typeId] : undefined;
   if (!bp) return 0;
   const tierCfg = getAssetTierConfig(asset.tier);
-  const methodCfg = PRODUCTION_METHODS[asset.method] || PRODUCTION_METHODS.standard;
-  const contractCfg = INPUT_CONTRACTS[asset.inputContract] || INPUT_CONTRACTS.standard;
+  const methodCfg = Object.hasOwn(PRODUCTION_METHODS, asset.method)
+    ? PRODUCTION_METHODS[asset.method]
+    : PRODUCTION_METHODS.standard;
+  const contractCfg = Object.hasOwn(INPUT_CONTRACTS, asset.inputContract)
+    ? INPUT_CONTRACTS[asset.inputContract]
+    : INPUT_CONTRACTS.standard;
   const nonIdealMult = bp.idealCities.includes(asset.cityId)
     ? 1.0
     : ASSET_ENGINE_CONSTANTS.nonIdealInputMult;
@@ -329,10 +335,12 @@ export function getAssetBatchInputCost(asset: ProductionAsset): number {
 }
 
 export function getAssetBatchOutput(asset: ProductionAsset): number {
-  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const bp = Object.hasOwn(ASSET_BLUEPRINT_MAP, asset.typeId) ? ASSET_BLUEPRINT_MAP[asset.typeId] : undefined;
   if (!bp) return 1;
   const tierCfg = getAssetTierConfig(asset.tier);
-  const methodCfg = PRODUCTION_METHODS[asset.method] || PRODUCTION_METHODS.standard;
+  const methodCfg = Object.hasOwn(PRODUCTION_METHODS, asset.method)
+    ? PRODUCTION_METHODS[asset.method]
+    : PRODUCTION_METHODS.standard;
   const volScale = getCommodityVolumeScale(asset.typeId, asset.commodityId);
   return Math.max(
     1,
@@ -367,12 +375,16 @@ export function getAssetDailyHeatRate(asset: ProductionAsset, state: GameState):
   if (asset.mothballed || safeNonNeg(asset.sealedDaysLeft) > 0) return c.mothballOrSealedCoolRate;
   if (safeNonNeg(asset.storedQty) >= getAssetMaxStorage(asset)) return c.standbyCoolRate;
 
-  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const bp = Object.hasOwn(ASSET_BLUEPRINT_MAP, asset.typeId) ? ASSET_BLUEPRINT_MAP[asset.typeId] : undefined;
   if (!bp) return 0;
   const tierCfg = getAssetTierConfig(asset.tier);
-  const methodCfg = PRODUCTION_METHODS[asset.method] || PRODUCTION_METHODS.standard;
-  const contractCfg = INPUT_CONTRACTS[asset.inputContract] || INPUT_CONTRACTS.standard;
-  const city = CITY_MAP[asset.cityId];
+  const methodCfg = Object.hasOwn(PRODUCTION_METHODS, asset.method)
+    ? PRODUCTION_METHODS[asset.method]
+    : PRODUCTION_METHODS.standard;
+  const contractCfg = Object.hasOwn(INPUT_CONTRACTS, asset.inputContract)
+    ? INPUT_CONTRACTS[asset.inputContract]
+    : INPUT_CONTRACTS.standard;
+  const city = Object.hasOwn(CITY_MAP, asset.cityId) ? CITY_MAP[asset.cityId] : undefined;
   const diff = getDifficultyConfig(state.difficulty);
 
   const isIdeal = bp.idealCities.includes(asset.cityId);

@@ -1483,20 +1483,27 @@ function applyBlackmailSuccess(
   const strength = preview.compromiseStrengthPct / 100;
   const untilDay = origState.day + WANTED_CONFIG.compromiseDurationDays;
   const normW = normalizeWantedState(nextIn.wanted);
+  const existingMole = normW.compromisedOfficials.find(
+    (c) => c.agency === file.agency && c.untilDay > origState.day
+  );
   const filteredComp = normW.compromisedOfficials.filter((c) => c.agency !== file.agency);
   const persona = getMolePersona(file.agency, origState.seed ^ (origState.day * 37));
   const recruitedMole: CompromisedOfficial = {
     agency: file.agency,
-    untilDay,
-    strength,
-    codenameAr: persona.codenameAr,
-    codenameEn: persona.codenameEn,
-    roleAr: persona.roleAr,
-    roleEn: persona.roleEn,
-    recruitedDay: origState.day,
-    exposure: MOLE_NETWORK_CONFIG.initialExposure,
-    savesCount: 0,
-    favorCooldownUntil: origState.day,
+    untilDay: existingMole ? Math.max(existingMole.untilDay, untilDay) : untilDay,
+    strength: existingMole ? Math.max(existingMole.strength, strength) : strength,
+    codenameAr: existingMole?.codenameAr || persona.codenameAr,
+    codenameEn: existingMole?.codenameEn || persona.codenameEn,
+    roleAr: existingMole?.roleAr || persona.roleAr,
+    roleEn: existingMole?.roleEn || persona.roleEn,
+    recruitedDay: existingMole?.recruitedDay ?? origState.day,
+    exposure: existingMole
+      ? Math.min(existingMole.exposure ?? MOLE_NETWORK_CONFIG.initialExposure, MOLE_NETWORK_CONFIG.initialExposure)
+      : MOLE_NETWORK_CONFIG.initialExposure,
+    savesCount: existingMole?.savesCount ?? 0,
+    favorCooldownUntil: existingMole
+      ? Math.min(existingMole.favorCooldownUntil ?? origState.day, origState.day)
+      : origState.day,
     lastReportDay: origState.day,
     lastReportAr: 'تم التجنيد بنجاح — القناة المشفرة مفتوحة وجاهزة للأوامر الميدانية.',
     lastReportEn: 'Asset flipped — encrypted channel live and ready for field favors.',
@@ -1733,7 +1740,8 @@ export function executeDirectThreat(
               recruitedDay: state.day,
               exposure: MOLE_NETWORK_CONFIG.initialExposure,
               savesCount: 0,
-              favorCooldownUntil: state.day,
+              // Threat-coerced suppression grants passive window ONLY — does NOT unlock free institutional Mole Favors
+              favorCooldownUntil: mergedUntil,
               lastReportDay: state.day,
               lastReportAr: 'رضخ المسؤول للتهديد المباشر تحت ضغط القوة النارية.',
               lastReportEn: 'Official cowed under direct syndicate intimidation.',

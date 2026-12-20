@@ -1,5 +1,9 @@
 import { FRONT_UPGRADES } from '../data/upgrades';
-import { getAvailableEnforcers } from './assets';
+import {
+  clampAssetGarrisons,
+  getAvailableCombatUnitsByRank,
+  getAvailableEnforcers,
+} from './assets';
 import { isLayingLow } from './heatOps';
 import { LedgerEntryInput, recordLedger } from './ledger';
 import { computeLocalCombatUnits } from './localForce';
@@ -348,7 +352,7 @@ export function repayBankCreditLoan(
     next,
     {
       category: 'finance',
-      kind: 'bank_credit_repay',
+      kind: newBal <= 0 ? 'bank_credit_paid_off' : 'bank_credit_repay',
       cityId: state.cityId,
       cashDelta: -pay,
       titleAr:
@@ -394,7 +398,7 @@ export function repayBankLien(state: GameState, requestedAmount: number): GameSt
     },
     {
       category: 'finance',
-      kind: 'bank_credit_repay',
+      kind: 'bank_lien_repay',
       cityId: state.cityId,
       cashDelta: -pay,
       titleAr: nextLien <= 0 ? `رفع الحجز البنكي بالكامل (-$${formatUsd(pay)})` : `سداد جزء من الحجز البنكي (-$${formatUsd(pay)})`,
@@ -421,12 +425,31 @@ export function processDailyBankCreditTick(
   let autoDebitedCash = 0;
   let bankDefaulted = false;
 
+  const logs: Array<{ type: PagerMessage['type']; ar: string; en: string }> = [];
+  const ledgerEntries: LedgerEntryInput[] = [];
+
   // Auto-garnish Checking if a Bank Lien exists
   if (lien > 0 && checking > 0) {
     const garnish = Math.min(lien, checking);
     checking -= garnish;
     lien -= garnish;
     autoDebitedCash += garnish;
+    logs.push({
+      type: 'warn',
+      ar: `اقتطع البنك $${formatUsd(garnish)} تلقائيًا من الحساب الجاري لسداد الحجز البنكي (المتبقي: $${formatUsd(lien)}).`,
+      en: `Bank auto-garnished $${formatUsd(garnish)} from Checking toward your Bank Lien ($${formatUsd(lien)} remaining).`,
+    });
+    ledgerEntries.push({
+      category: 'finance',
+      kind: 'bank_lien_repay',
+      cityId: state.cityId,
+      cashDelta: -garnish,
+      titleAr: `اقتطاع حجز بنكي ($${formatUsd(garnish)})`,
+      titleEn: `Bank Lien Garnishment ($${formatUsd(garnish)})`,
+      detailAr: `سداد تلقائي من الحساب الجاري • متبقي $${formatUsd(lien)}`,
+      detailEn: `Auto-debited from Checking • $${formatUsd(lien)} remaining`,
+      severity: 'warn',
+    });
   }
 
   if (loans.length === 0 && autoDebitedCash === 0) {
@@ -434,8 +457,6 @@ export function processDailyBankCreditTick(
   }
 
   const remainingLoans: BankCreditLoan[] = [];
-  const logs: Array<{ type: PagerMessage['type']; ar: string; en: string }> = [];
-  const ledgerEntries: LedgerEntryInput[] = [];
   let nextSusp = safeNonNeg(state.suspicion);
   let wpAdd = 0;
   const diff = getDifficultyConfig(state.difficulty);
@@ -458,7 +479,7 @@ export function processDailyBankCreditTick(
         });
         ledgerEntries.push({
           category: 'finance',
-          kind: 'bank_credit_repay',
+          kind: 'bank_credit_paid_off',
           cityId: state.cityId,
           cashDelta: -debit,
           titleAr: `تسوية قرض بنكي عند الاستحقاق (-$${formatUsd(debit)})`,
@@ -1344,20 +1365,29 @@ export function resolveDefaultedLoan(
     const credited = creditRepaymentDestination(state, recoveredGross, dest, srcPool);
     const profit = credited.netCredited - loan.principal;
 
-    // Heavy-tier debt enforcement carries real casualty risk (1 fighter KIA)
+    // Heavy-tier debt enforcement carries real casualty risk (1 fighter KIA — deduct from un-garrisoned pool first)
     let nextGang = state.gang;
+    let nextAssets = state.assets;
+    let fighterKia = false;
     if (isHeavyTier && !skippedTown && r2.value < (loan.borrowerTier === 'cartel' ? 0.35 : 0.2)) {
       const cu = state.gang.combatUnits || { soldiers: 0, sicarios: 0, militia: 0, specops: 0 };
+      const availByRank = getAvailableCombatUnitsByRank(state);
       const order = ['soldiers', 'sicarios', 'militia', 'specops'] as const;
-      for (const k of order) {
-        if (safeNonNegInt(cu[k]) > 0) {
-          nextGang = {
-            ...state.gang,
-            enforcers: Math.max(0, safeNonNegInt(state.gang.enforcers) - 1),
-            combatUnits: { ...cu, [k]: Math.max(0, safeNonNegInt(cu[k]) - 1) },
-          };
-          break;
-        }
+      const pickRank =
+        order.find((k) => safeNonNegInt(availByRank[k]) > 0) ??
+        order.find((k) => safeNonNegInt(cu[k]) > 0);
+      if (pickRank) {
+        nextGang = {
+          ...state.gang,
+          enforcers: Math.max(0, safeNonNegInt(state.gang.enforcers) - 1),
+          combatUnits: { ...cu, [pickRank]: Math.max(0, safeNonNegInt(cu[pickRank]) - 1) },
+        };
+        nextAssets = clampAssetGarrisons(
+          state.assets || [],
+          nextGang.enforcers,
+          nextGang.combatUnits
+        );
+        fighterKia = true;
       }
     }
 
@@ -1369,6 +1399,7 @@ export function resolveDefaultedLoan(
       suspicion: credited.nextSuspicion,
       heat: clamp(roundTo(safeNonNeg(state.heat) + heatGain, 1), 0, 100),
       gang: nextGang,
+      assets: nextAssets,
       bank: {
         ...state.bank,
         checking: credited.nextChecking,
@@ -1413,28 +1444,40 @@ export function resolveDefaultedLoan(
           type: skippedTown ? ('warn' as const) : ('success' as const),
           textAr: skippedTown
             ? `هرب ${loan.borrowerNameAr} قبل وصول رجالك! استرددت $${formatUsd(credited.netCredited)} إلى ${credited.destLabelAr} (+${heatGain}% Heat).`
-            : `نجح مقاتلوك في تحصيل $${formatUsd(credited.netCredited)} بالقوة إلى ${credited.destLabelAr} من ${loan.borrowerNameAr} (+${heatGain}% Heat).`,
+            : `نجح مقاتلوك في تحصيل $${formatUsd(credited.netCredited)} بالقوة إلى ${credited.destLabelAr} من ${loan.borrowerNameAr} (+${heatGain}% Heat)${fighterKia ? ' — قُتل أحد مقاتليك في الاشتباك!' : ''}.`,
           textEn: skippedTown
             ? `${loan.borrowerNameEn} skipped town! Recovered $${formatUsd(credited.netCredited)} to ${credited.destLabelEn} (+${heatGain}% Heat).`
-            : `Enforcers collected $${formatUsd(credited.netCredited)} by force to ${credited.destLabelEn} from ${loan.borrowerNameEn} (+${heatGain}% Heat).`,
+            : `Enforcers collected $${formatUsd(credited.netCredited)} by force to ${credited.destLabelEn} from ${loan.borrowerNameEn} (+${heatGain}% Heat)${fighterKia ? ' — 1 fighter KIA in the clash!' : ''}.`,
         },
         ...(next.pagerLog || []),
       ].slice(0, 80),
     };
 
-    return recordLedger(next, {
-      category: 'finance',
-      kind: 'player_loan_enforce',
-      cityId: state.cityId,
-      cashDelta: credited.netCredited,
-      profit,
-      heatDelta: heatGain,
-      titleAr: `تحصيل قسري (${credited.destLabelAr}): ${loan.borrowerNameAr} (+$${formatUsd(credited.netCredited)})`,
-      titleEn: `Enforced Collection (${credited.destLabelEn}): ${loan.borrowerNameEn} (+$${formatUsd(credited.netCredited)})`,
-      detailAr: skippedTown ? 'هروب جزئي للمقترض • استرداد محدود' : 'تحصيل ميداني مباشر بالمقاتلين',
-      detailEn: skippedTown ? 'Partial skip-town recovery' : 'Direct enforcer collection',
-      severity: skippedTown ? 'warn' : 'positive',
-    });
+    return recordLedger(
+      next,
+      {
+        category: 'finance',
+        kind: 'player_loan_enforce',
+        cityId: state.cityId,
+        cashDelta: credited.netCredited,
+        profit,
+        heatDelta: heatGain,
+        titleAr: `تحصيل قسري (${credited.destLabelAr}): ${loan.borrowerNameAr} (+$${formatUsd(credited.netCredited)})`,
+        titleEn: `Enforced Collection (${credited.destLabelEn}): ${loan.borrowerNameEn} (+$${formatUsd(credited.netCredited)})`,
+        detailAr: skippedTown
+          ? 'هروب جزئي للمقترض • استرداد محدود'
+          : fighterKia
+          ? 'تحصيل ميداني مباشر بالمقاتلين • خسارة 1 مقاتل'
+          : 'تحصيل ميداني مباشر بالمقاتلين',
+        detailEn: skippedTown
+          ? 'Partial skip-town recovery'
+          : fighterKia
+          ? 'Direct enforcer collection • 1 fighter KIA'
+          : 'Direct enforcer collection',
+        severity: skippedTown || fighterKia ? 'warn' : 'positive',
+      },
+      fighterKia ? { totalFightersLost: 1 } : undefined
+    );
   }
 
   // Action === 'seize'
@@ -1453,6 +1496,15 @@ export function resolveDefaultedLoan(
       lendingContracts: contracts.filter((c) => c.id !== loanId),
     },
   };
+
+  if (credited.extraWp > 0) {
+    next = addWantedPoints(next, credited.extraWp, {
+      identifyOnAdd: false,
+      frontCoverApplies: false,
+      actorId,
+      agency: 'fbi',
+    });
+  }
 
   let gotKompromat = false;
   if (loan.borrowerTier === 'cartel' || loan.borrowerTier === 'crew' || loan.borrowerTier === 'broker') {

@@ -292,6 +292,14 @@ export function describeFactorNarrative(f: LedgerFactor, lang: Lang): string {
       return isAr
         ? `اضطررت لدفع إتاوة حماية ${absMoney} لعصابات الشوارع بسبب ضعف قوتك القتالية.`
         : `Rival street crews extorted ${absMoney} due to insufficient combat deterrence.`;
+    case 'war_indemnity':
+      return isAr
+        ? `استلمت تعويضات حرب يومية من دون مهزوم بقيمة ${signedMoney}.`
+        : `Collected ${signedMoney} in daily War Indemnity reparations from a rival Don.`;
+    case 'war_blockade_drain':
+      return isAr
+        ? `استنزف حصار حرب الكارتيل المعادي ${absMoney} من سيولتك النقدية اليومية.`
+        : `Enemy Cartel War blockade drained ${absMoney} from your liquid cash today.`;
     case 'unpaid_shortfall':
       return isAr
         ? `عجزت سيولتك عن سداد ${absMoney} من المصاريف، فهبط ولاء العصابة عقابًا على ذلك.`

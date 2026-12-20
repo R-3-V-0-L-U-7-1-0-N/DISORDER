@@ -236,19 +236,21 @@ function seizeLiquidFunds(
   dirtyCashIn: number,
   cleanCashIn: number,
   checkingIn: number,
-  seizeRatio: number
+  seizeRatio: number,
+  maxSeizeCap: number
 ): { dirtyCash: number; cleanCash: number; checking: number; seizedCash: number } {
   let dirtyCash = safeNonNeg(dirtyCashIn);
   let cleanCash = safeNonNeg(cleanCashIn);
   let checking = safeNonNeg(checkingIn);
   const accessibleLiquid = dirtyCash + cleanCash + checking;
 
-  if (accessibleLiquid < LOAN_SHARK_CONSTANTS.minCashSeizeFloor) {
+  if (accessibleLiquid < LOAN_SHARK_CONSTANTS.minCashSeizeFloor || maxSeizeCap <= 0) {
     return { dirtyCash, cleanCash, checking, seizedCash: 0 };
   }
 
   const targetSeize = Math.min(
     accessibleLiquid,
+    maxSeizeCap,
     Math.max(
       LOAN_SHARK_CONSTANTS.minCashSeizeFloor,
       Math.round(accessibleLiquid * clamp(seizeRatio, 0, 1))
@@ -270,7 +272,8 @@ function seizeLiquidFunds(
 /** Pure helper: confiscates a difficulty-scaled share of pocket cargo when liquid cash is below floor. */
 function seizePocketCargo(
   inventoryIn: GameState['inventory'],
-  cargoSeizeRatio: number
+  cargoSeizeRatio: number,
+  maxSeizeValueCap: number
 ): { inventory: GameState['inventory']; seizedUnits: number; seizedCargoVal: number } {
   const inventory = { ...inventoryIn };
   const ratio = clamp(cargoSeizeRatio, 0, 1);
@@ -279,10 +282,12 @@ function seizePocketCargo(
 
   const entries = Object.entries(inventory).filter(([, it]) => it && safeNonNeg(it.qty) > 0);
   for (const [cid, item] of entries) {
+    if (seizedCargoVal >= maxSeizeValueCap) break;
     const qty = safeNonNegInt(item.qty);
     if (qty <= 0) continue;
-    const take = Math.max(1, Math.floor(qty * ratio));
-    const unitRef = safeNonNeg(COMMODITY_MAP[cid]?.basePrice ?? item.avgCost);
+    const unitRef = Math.max(1, safeNonNeg(COMMODITY_MAP[cid]?.basePrice ?? item.avgCost));
+    const maxUnitsForDebt = Math.max(1, Math.ceil((maxSeizeValueCap - seizedCargoVal) / unitRef));
+    const take = Math.min(qty, maxUnitsForDebt, Math.max(1, Math.floor(qty * ratio)));
     seizedUnits += take;
     seizedCargoVal += Math.round(take * unitRef);
     const rem = qty - take;
@@ -344,11 +349,17 @@ export function processDebtCollectorTick(state: GameState): {
     return { nextState: state, triggered: false, logAr: '', logEn: '' };
   }
 
+  // Cap total punitive seizure to the exact gross amount required to retire currentDebt (prevents 100x over-seizure on tiny debts)
+  const maxSeizeCap = Math.max(
+    LOAN_SHARK_CONSTANTS.minCashSeizeFloor,
+    Math.ceil(currentDebt / Math.max(0.1, LOAN_SHARK_CONSTANTS.seizureDebtCreditRatio))
+  );
   const cashRes = seizeLiquidFunds(
     state.dirtyCash,
     state.cleanCash,
     state.bank?.checking ?? 0,
-    rules.cashSeizeRatio
+    rules.cashSeizeRatio,
+    maxSeizeCap
   );
   let inventory = { ...state.inventory };
   let gang = normalizeGangState(state.gang);
@@ -357,7 +368,7 @@ export function processDebtCollectorTick(state: GameState): {
   let enforcerLost = 0;
 
   if (cashRes.seizedCash === 0) {
-    const cargoRes = seizePocketCargo(state.inventory, rules.cargoSeizeRatio);
+    const cargoRes = seizePocketCargo(state.inventory, rules.cargoSeizeRatio, maxSeizeCap);
     inventory = cargoRes.inventory;
     seizedUnits = cargoRes.seizedUnits;
     seizedCargoVal = cargoRes.seizedCargoVal;

@@ -2,6 +2,7 @@ import { computeElasticProgressiveValue } from './elasticEconomics';
 import { CITY_MAP } from '../data/cities';
 import { getModeConfig } from '../data/modes';
 import { getActiveFirepower } from './combat';
+import { isPaxMafiosaActive } from './councilDecrees';
 import {
   evaluateOpportunisticWeaknessScore,
   getDonAiProfile,
@@ -246,7 +247,8 @@ function processBloodFeudRetaliation(
   state: GameState,
   actorId: string,
   warAgg: number,
-  rngStart: number
+  rngStart: number,
+  isInTransitOrCustody: boolean = false
 ): { nextState: GameState; nextPrng: number } {
   const c = WARFARE_CONSTANTS;
   const afterWf = normalizeWarfareState(state.warfare);
@@ -256,7 +258,9 @@ function processBloodFeudRetaliation(
     state.activeMafiaAmbush ||
     state.council?.electionPending ||
     state.gameOver ||
-    isLayingLow(state)
+    isLayingLow(state) ||
+    isInTransitOrCustody ||
+    isPaxMafiosaActive(state.council, state.day)
   ) {
     return { nextState: state, nextPrng: rngStart };
   }
@@ -432,6 +436,9 @@ function processAiVsAiWarfare(
   const preserveFinalTwo = Boolean(opts?.preserveFinalTwo);
   let cur = state;
   let rng = rngStart;
+  if (isPaxMafiosaActive(cur.council, cur.day)) {
+    return { nextState: cur, nextPrng: rng };
+  }
   const world = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
   const aliveDons = Object.values(world.dons).filter((d) => safeNonNegInt(d.disruptedDaysLeft) <= 0);
   if (aliveDons.length < 2) {
@@ -439,8 +446,9 @@ function processAiVsAiWarfare(
   }
 
   let wf = normalizeWarfareState(cur.warfare);
+  // Recognize AI-vs-AI wars strictly by checking both participants exist in world.dons (works for MP pl-... human IDs too!)
   const aiWars = wf.activeWars.filter(
-    (w) => w.expiresDay >= cur.day && w.actorA !== 'player' && w.actorB !== 'player'
+    (w) => w.expiresDay >= cur.day && Boolean(world.dons[w.actorA]) && Boolean(world.dons[w.actorB])
   );
 
   // 1. AI-vs-AI War Declaration (up to 3 in Spectator Mode, up to 1 live background feud in regular Cartel War!)
@@ -504,11 +512,12 @@ function processAiVsAiWarfare(
 
   // 2. Resolve active AI-vs-AI clashes (Facility Raids & Stronghold Assassinations)
   const freshWf = normalizeWarfareState(cur.warfare);
+  const freshWorld = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
   const readyAiWars = freshWf.activeWars.filter(
     (w) =>
       w.expiresDay >= cur.day &&
-      w.actorA !== 'player' &&
-      w.actorB !== 'player' &&
+      Boolean(freshWorld.dons[w.actorA]) &&
+      Boolean(freshWorld.dons[w.actorB]) &&
       cur.day >= safeNonNeg(w.lastStrikeDay) + 2
   );
 
@@ -590,7 +599,7 @@ function processAiVsAiWarfare(
         }
         continue;
       }
-    } else {
+    } else if (defActiveSites.length > 0) {
       // Path B: Raid & Burn an active rival facility!
       const targetSite = defActiveSites[0];
       const attFp = safeNonNeg(attacker.firepower, 80);
@@ -706,7 +715,8 @@ function processAiVsAiWarfare(
 /** Daily Cartel Warfare Tick (kinetic AI actions run only in Domination mode; expires old wars/CBs in all modes). */
 export function processDailyWarfareTick(
   state: GameState,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  isInTransitOrCustody: boolean = false
 ): GameState {
   const wf = normalizeWarfareState(state.warfare);
   const modeCfg = getModeConfig(state.gameMode);
@@ -789,8 +799,8 @@ export function processDailyWarfareTick(
   cur = ultRes.nextState;
   rng = ultRes.nextPrng;
 
-  // 4. Active Blood Feud retaliatory strike
-  const retRes = processBloodFeudRetaliation(cur, actorId, warAgg, rng);
+  // 4. Active Blood Feud retaliatory strike (blocked during transit/custody & Pax Mafiosa)
+  const retRes = processBloodFeudRetaliation(cur, actorId, warAgg, rng, isInTransitOrCustody);
   cur = retRes.nextState;
   rng = retRes.nextPrng;
 

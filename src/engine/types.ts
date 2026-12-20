@@ -1275,8 +1275,12 @@ export interface GameState {
   bankDepositedToday?: number;
   bankWithdrawnToday?: number;
   offshoreWithdrawnToday?: number;
-  /** Units bought from street/hoarded today (prevents same-day street-to-Bulk export flip) */
+  /** Units bought from street/hoarded today (prevents same-day street-to-Bulk export flip & Squeeze flip) */
   streetBoughtToday?: Record<string, number>;
+  /** Cities where the player executed a Squeeze sale today (prevents toggling back to balanced before day-end to dodge scrutiny) */
+  squeezeUsedCitiesToday?: Record<string, true>;
+  /** Set true when laundering occurred under Skim mode today (prevents toggling to Legit before day-end to dodge Skim suspicion) */
+  frontSkimUsedToday?: boolean;
   hustledToday: boolean;
   raidImmunityUntilDay?: number;
   policeRaidImmunityUntilDay?: number;

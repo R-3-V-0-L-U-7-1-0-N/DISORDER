@@ -87,6 +87,7 @@ export function openOrUpgradeStashHouse(
     dailyUpkeep: nextTier.upkeep,
     items: existing ? { ...existing.items } : {},
     ownerId: existing?.ownerId || actorId,
+    ...(existing?.maxHeatPause ? { maxHeatPause: existing.maxHeatPause } : {}),
   };
 
   const nextState = pushEcoLog(
@@ -245,22 +246,27 @@ export function hoardMarketToStash(
   if (safeQty <= 0 || isActionCrisisLocked(state) || isLayingLow(state)) return state;
 
   const house = state.stashHouses?.[state.cityId];
-  const item = COMMODITY_MAP[commodityId];
-  const entry = state.prices?.[commodityId];
-  const city = CITY_MAP[state.cityId];
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
+  const entry = state.prices && Object.hasOwn(state.prices, commodityId) ? state.prices[commodityId] : undefined;
+  const city = Object.hasOwn(CITY_MAP, state.cityId) ? CITY_MAP[state.cityId] : undefined;
   if (!house || !item || !entry || !city) return state;
 
   const ec = ECONOMY_CONSTANTS;
   const freeW = Math.max(0, safeNonNeg(house.capacity) - getStashUsedWeight(house));
-  const maxFit = Math.floor(freeW / getSafeItemWeight(item.weight));
+  const maxFit = Math.floor((freeW + 1e-9) / getSafeItemWeight(item.weight));
   const actualQty = Math.min(safeQty, safeNonNegInt(entry.stock), maxFit);
   if (actualQty <= 0) return state;
 
-  const brokerTax = getEffectiveBrokerTax(state);
+  const hoardItemCap = Math.max(
+    ec.hoardMinItemCap,
+    entry.maxStock || getEffectiveItemMarketCap(city, commodityId, 'stock')
+  );
+  const thirstGain = Math.min(ec.hoardThirstMaxGain, (actualQty / hoardItemCap) * ec.hoardThirstScale);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
   const thirstVal = safeNonNeg(entry.thirst ?? state.thirst?.[state.cityId]?.[commodityId]);
   const buySqueezeMult = Math.max(
     1.0,
-    getMonopolyPolicySellMultiplier(state, state.cityId, commodityId, thirstVal, actorId).mult
+    getMonopolyPolicySellMultiplier(state, state.cityId, commodityId, thirstVal + thirstGain, actorId).mult
   );
   const unitPrice = Math.round(safeNonNeg(entry.price) * buySqueezeMult * (1 + brokerTax));
   const cost = unitPrice * actualQty;
@@ -273,11 +279,6 @@ export function hoardMarketToStash(
   const diff = getDifficultyConfig(state.difficulty);
   const stealthMult = 1 - getDistributionStealthReduction(state.gang);
   const evPolMult = getCityCustomsEventModifiers(state.mapEvents, state.cityId).policeMult;
-  const hoardItemCap = Math.max(
-    ec.hoardMinItemCap,
-    entry.maxStock || getEffectiveItemMarketCap(city, commodityId, 'stock')
-  );
-  const thirstGain = Math.min(ec.hoardThirstMaxGain, (actualQty / hoardItemCap) * ec.hoardThirstScale);
   const nextThirst = adjustCityThirst(state.thirst, state.cityId, commodityId, thirstGain);
   const nextSat = applyTradeSaturation(state.saturation, state.cityId, commodityId, -actualQty);
 
@@ -581,7 +582,7 @@ export function peakDumpStash(
 
   const ec = ECONOMY_CONSTANTS;
   const thirstBefore = safeNonNeg(state.thirst?.[state.cityId]?.[commodityId] ?? entry.thirst);
-  const brokerTax = getEffectiveBrokerTax(state);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
   const monEval = getMonopolyPolicySellMultiplier(
     state,
     state.cityId,
@@ -589,10 +590,12 @@ export function peakDumpStash(
     thirstBefore,
     actorId
   );
+  const boughtTodayQty = safeNonNegInt(state.streetBoughtToday?.[commodityId]);
+  const effPolicyMult = boughtTodayQty > 0 && monEval.mult > 1.0 ? 1.0 : monEval.mult;
   const purity = safeNonNeg(stashed.purity, 1) || 1;
   const unitPrice = Math.max(
     1,
-    Math.round(safeNonNeg(entry.price) * purity * monEval.mult * (1 - brokerTax))
+    Math.round(safeNonNeg(entry.price) * purity * effPolicyMult * (1 - brokerTax))
   );
   const revenue = unitPrice * sellQty;
 
@@ -656,6 +659,14 @@ export function peakDumpStash(
       thirst: nextThirst,
       saturation: nextSat,
       marketControl: nextMarketControl,
+      ...(effPolicyMult > 1.0
+        ? {
+            squeezeUsedCitiesToday: {
+              ...(state.squeezeUsedCitiesToday || {}),
+              [state.cityId]: true as const,
+            },
+          }
+        : {}),
       stashHouses: {
         ...(state.stashHouses || {}),
         [state.cityId]: { ...house, items: nextHouseItems },
@@ -1049,6 +1060,7 @@ export function cancelWholesaleListing(
             items: {
               ...house.items,
               [listing.commodityId]: {
+                ...preserveStashItemRules(prev),
                 qty: merged.qty,
                 avgCost: merged.avgCost,
                 purity: merged.purity,

@@ -46,7 +46,7 @@ import {
   getActiveFirepower,
   getEscapeChance,
 } from './combat';
-import { getAssetDailyOpEx, getAssetMaxStorage, normalizeProductionAssets } from './assets';
+import { clampAssetGarrisons, getAssetDailyOpEx, getAssetMaxStorage, normalizeProductionAssets } from './assets';
 
 import { clampLegitimacy } from './councilDecrees';
 import { applyMarketShareGain } from './monopoly';
@@ -344,7 +344,14 @@ export function applySandboxAction(
   state: GameState,
   action: SandboxAction
 ): GameState {
-  if (state.gameOver) return state;
+  if (
+    state.gameOver &&
+    action.kind !== 'clear_crises' &&
+    action.kind !== 'apply_preset' &&
+    action.kind !== 'load_snapshot'
+  ) {
+    return state;
+  }
   switch (action.kind) {
     case 'set_wallets': {
       const capMoney = (n: number | undefined, fallback: number) =>
@@ -725,10 +732,12 @@ export function applySandboxAction(
     }
 
     case 'reset_gang_gear': {
+      const nextGang = createDefaultGangState();
       return appendLog(
         {
           ...state,
-          gang: createDefaultGangState(),
+          gang: nextGang,
+          assets: clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits),
         },
         'info',
         '[Sandbox] تم تصفير العصابة والترسانة والمعدات للوضع الابتدائي.',
@@ -771,17 +780,20 @@ export function applySandboxAction(
         Math.min(4, norm.runnerTier + safeDelta(action.runnerTierDelta))
       );
 
+      const nextGang = normalizeGangState({
+        ...norm,
+        armoryLevel: nextArmory,
+        ammoDepotLevel: nextDepot,
+        enforcerTier: nextEnfTier,
+        runnerTier: nextRunTier,
+        combatUnits: nextCombat,
+        runnerUnits: nextRunners,
+      });
+
       return {
         ...state,
-        gang: normalizeGangState({
-          ...norm,
-          armoryLevel: nextArmory,
-          ammoDepotLevel: nextDepot,
-          enforcerTier: nextEnfTier,
-          runnerTier: nextRunTier,
-          combatUnits: nextCombat,
-          runnerUnits: nextRunners,
-        }),
+        gang: nextGang,
+        assets: clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits),
       };
     }
 
@@ -1603,6 +1615,13 @@ export function applySandboxAction(
           };
         }
       }
+      const loadedGang = normalizeGangState(snap.gang);
+      const loadedAssets = clampAssetGarrisons(
+        normalizeProductionAssets(snap.assets),
+        loadedGang.enforcers,
+        loadedGang.combatUnits
+      );
+      const loadedRivals = Array.isArray(snap.rivals) ? snap.rivals : state.rivals;
       return {
         ...snap,
         day: Math.max(1, Math.floor(snap.day)),
@@ -1624,9 +1643,42 @@ export function applySandboxAction(
           lastOffshoreInterestDay: Math.max(0, Math.floor(Number(snap.bank.lastOffshoreInterestDay) || 0)),
           cds: Array.isArray(snap.bank.cds) ? snap.bank.cds : [],
           bonds: Array.isArray(snap.bank.bonds) ? snap.bank.bonds : [],
+          creditLoans: Array.isArray(snap.bank.creditLoans) ? snap.bank.creditLoans : [],
+          bankLienAmount: Math.max(
+            0,
+            typeof snap.bank.bankLienAmount === 'number' && Number.isFinite(snap.bank.bankLienAmount)
+              ? Math.round(snap.bank.bankLienAmount)
+              : 0
+          ),
+          lendingContracts: Array.isArray(snap.bank.lendingContracts) ? snap.bank.lendingContracts : [],
         },
-        gang: normalizeGangState(snap.gang),
-        assets: normalizeProductionAssets(snap.assets),
+        gang: loadedGang,
+        assets: loadedAssets,
+        rivals: loadedRivals,
+        council:
+          snap.council && typeof snap.council === 'object'
+            ? {
+                ...state.council,
+                ...snap.council,
+                activeDecrees: Array.isArray(snap.council.activeDecrees)
+                  ? snap.council.activeDecrees
+                  : [],
+              }
+            : state.council,
+        marketControl:
+          snap.marketControl && typeof snap.marketControl === 'object' && !Array.isArray(snap.marketControl)
+            ? snap.marketControl
+            : {},
+        stashHouses:
+          snap.stashHouses && typeof snap.stashHouses === 'object' && !Array.isArray(snap.stashHouses)
+            ? snap.stashHouses
+            : {},
+        syndicateWorld: normalizeSyndicateWorldState(
+          snap.syndicateWorld,
+          loadedRivals,
+          snap.difficulty || state.difficulty
+        ),
+        warfare: normalizeWarfareState(snap.warfare),
         reputation: normalizeReputationState(snap.reputation),
         loanShark: normalizeLoanSharkState(snap.loanShark),
         ledger: normalizeLedgerState(snap.ledger),
@@ -1893,11 +1945,12 @@ export function simulateSandboxDryRun(
   for (let i = 0; i < safeDays; i++) {
     if (sim.gameOver) break;
     // Clear blocking modals in dry-run clone so forecast can continue measuring multi-day survival
-    if (sim.activeRaid || sim.activeTrial || sim.council?.electionPending) {
+    if (sim.activeRaid || sim.activeTrial || sim.activeMafiaAmbush || sim.council?.electionPending) {
       sim = {
         ...sim,
         activeRaid: null,
         activeTrial: null,
+        activeMafiaAmbush: null,
         council: { ...sim.council, electionPending: false },
       };
     }

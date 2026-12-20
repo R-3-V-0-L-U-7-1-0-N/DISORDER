@@ -420,7 +420,9 @@ export function getEffectiveOffshoreSafeWireCap(state: GameState): number {
   const baseByFront =
     BANK_ENGINE_RULES.offshoreSafeWireBaseCap +
     safeNonNeg(state.frontLevel) * BANK_ENGINE_RULES.offshoreSafeWirePerFront;
-  const vaultShare = Math.round((safeNonNeg(state.bank?.offshore) * 0.15) / 1_000) * 1_000;
+  const startOfDayOffshore =
+    safeNonNeg(state.bank?.offshore) + safeNonNeg(state.offshoreWithdrawnToday);
+  const vaultShare = Math.round((startOfDayOffshore * 0.15) / 1_000) * 1_000;
   return Math.max(baseByFront, vaultShare);
 }
 
@@ -430,8 +432,9 @@ export function withdrawOffshore(state: GameState, amount: number): GameState {
   if (amt <= 0) return state;
 
   const feeRate = getEffectiveOffshoreRepatriationRate(state);
-  const fee = Math.round(amt * feeRate);
+  const fee = feeRate > 0 ? Math.max(1, Math.ceil(amt * feeRate)) : 0;
   const net = amt - fee;
+  if (net <= 0) return state;
   const feePct = Math.round(feeRate * 100);
 
   const safeWireCap = getEffectiveOffshoreSafeWireCap(state);

@@ -6,6 +6,7 @@ import {
 } from '../data/modes';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { DURATION_CONFIGS } from '../data/upgrades';
+import { getTotalBankCreditOwed } from './bankingOverhaul';
 import { getNetWorth } from './market';
 import { MONOPOLY_CONFIG, isCategoryLockedInCity } from './monopoly';
 import { getReputationEffects } from './reputation';
@@ -273,15 +274,16 @@ export function evaluateVictoryGoalStatus(
   }
 
   if (cfg.requireDebtFree) {
-    const free = state.debt <= 0;
+    const totalDebt = Math.max(0, state.debt) + getTotalBankCreditOwed(state);
+    const free = totalDebt <= 0;
     criteria.push({
       key: 'debt_free',
       met: free,
       pct: free ? 100 : 0,
       labelAr: 'تصفير الديون',
       labelEn: 'Zero Debt',
-      valueAr: free ? '$0 ✓' : `$${state.debt.toLocaleString('en-US')}`,
-      valueEn: free ? '$0 ✓' : `$${state.debt.toLocaleString('en-US')}`,
+      valueAr: free ? '$0 ✓' : `$${totalDebt.toLocaleString('en-US')}`,
+      valueEn: free ? '$0 ✓' : `$${totalDebt.toLocaleString('en-US')}`,
     });
   }
 

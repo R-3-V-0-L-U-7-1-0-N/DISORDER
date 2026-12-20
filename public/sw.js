@@ -1,12 +1,21 @@
-const CACHE_NAME = 'disorder-pwa-v1';
+const CACHE_NAME = 'disorder-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/theme-init.js',
   '/manifest.webmanifest',
+  '/favicon.png',
   '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];
+
+function offlineFallback(status = 504, text = '') {
+  return new Response(text, {
+    status,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,7 +50,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/socket.io') ||
     url.pathname.startsWith('/api/') ||
-    url.pathname === '/health'
+    url.pathname === '/health' ||
+    url.pathname === '/ready'
   ) {
     return;
   }
@@ -61,7 +71,9 @@ self.addEventListener('fetch', (event) => {
             }
             return res;
           })
-          .catch(() => caches.match(req))
+          .catch(() =>
+            caches.match(req).then((cached) => cached || offlineFallback(503, 'Offline'))
+          )
       );
       return;
     }
@@ -69,37 +81,69 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const contentType = res.headers.get('content-type') || '';
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
           if (res.ok && contentType.includes('text/html')) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put('/index.html', clone)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() =>
+          caches
+            .match('/index.html')
+            .then((cached) => cached || caches.match('/'))
+            .then((cached) => cached || offlineFallback(503, 'Offline'))
+        )
     );
     return;
   }
 
+  // Immutable content-hashed Vite chunks under /assets/ -> Cache-First with safe offline fallback
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req)
+          .then((res) => {
+            const contentType = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && !contentType.includes('text/html')) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => offlineFallback(504));
+      })
+    );
+    return;
+  }
+
+  // Unhashed visual assets -> Stale-While-Revalidate so updated icons/avatars/frames refresh cleanly
   if (
-    url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/avatars/') ||
     url.pathname.startsWith('/frames/')
   ) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((res) => {
-          const contentType = (res.headers.get('content-type') || '').toLowerCase();
-          // P0-01 Security/Cache Fix: Never cache Vercel SPA text/html fallback under /assets/ or /icons/!
-          if (res.ok && !contentType.includes('text/html')) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkPromise = fetch(req)
+            .then((res) => {
+              const contentType = (res.headers.get('content-type') || '').toLowerCase();
+              if (res.ok && !contentType.includes('text/html')) {
+                cache.put(req, res.clone()).catch(() => {});
+              }
+              return res;
+            })
+            .catch(() => cached || offlineFallback(504));
+
+          if (cached) {
+            event.waitUntil(networkPromise.catch(() => {}));
+            return cached;
           }
-          return res;
-        });
-      })
+          return networkPromise;
+        })
+      )
     );
     return;
   }
@@ -115,6 +159,8 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() =>
+        caches.match(req).then((cached) => cached || offlineFallback(504))
+      )
   );
 });

@@ -536,6 +536,7 @@ export function executeCustomUltimatum(
     }
 
     const nextRising = { ...world.risingCrews };
+    const nextDonsAfterUlt = { ...world.dons };
     let releasedCrewNameAr = '';
     let releasedCrewNameEn = '';
     if (payload.demandReleaseVassalId && nextRising[payload.demandReleaseVassalId]?.sponsorId === don.id) {
@@ -547,6 +548,17 @@ export function executeCustomUltimatum(
         sponsorId: null,
         sponsorLoyalty: 0,
         lastActionAr: `أُطلق سراحها من رعاية ${don.nameAr} بموجب إنذارك الحربي!`,
+        lastActionEn: `Released from ${don.nameEn}'s patronage under your War Ultimatum!`,
+      };
+    } else if (payload.demandReleaseVassalId && nextDonsAfterUlt[payload.demandReleaseVassalId]?.sponsorId === don.id) {
+      const vd = nextDonsAfterUlt[payload.demandReleaseVassalId];
+      releasedCrewNameAr = vd.nameAr;
+      releasedCrewNameEn = vd.nameEn;
+      nextDonsAfterUlt[payload.demandReleaseVassalId] = {
+        ...vd,
+        sponsorId: null,
+        sponsorLoyalty: 0,
+        lastActionAr: `أُطلق سراحه من رعاية ${don.nameAr} بموجب إنذارك الحربي!`,
         lastActionEn: `Released from ${don.nameEn}'s patronage under your War Ultimatum!`,
       };
     }
@@ -607,7 +619,7 @@ export function executeCustomUltimatum(
         ...world,
         risingCrews: nextRising,
         dons: {
-          ...world.dons,
+          ...nextDonsAfterUlt,
           [don.id]: {
             ...don,
             cash: nextDonCash,
@@ -1129,6 +1141,7 @@ export function executePlannedStrike(
   let nextThirst = state.thirst || {};
   let nextMarketControl = state.marketControl;
   let spoilsCash = 0;
+  let actualTreasuryDrain = 0;
   let burnedSite = false;
 
   const extraExhaustion = (payload.approach === 'shock_awe' ? 12 : 4) + (payload.strikeType === 'turf_ambush' ? 8 : 0);
@@ -1431,29 +1444,60 @@ export function executePlannedStrike(
         computeElasticProgressiveValue(safeNonNeg(don.cash), treasuryShare, { floor: isBurnOp ? 3_000 : 6_000, roundStep: 100 })
       );
       spoilsCash = treasuryLoot + fencedCargoCash;
+      // Track actual treasury drain separately from already-removed stored cargo so Don isn't double-drained
+      actualTreasuryDrain = treasuryLoot;
     } else if (payload.strikeType === 'convoy') {
-      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.1, { floor: 4_000, roundStep: 100 });
+      const rawConvoySpoils = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.1, { floor: 4_000, roundStep: 100 });
+      spoilsCash = Math.min(rawConvoySpoils, safeNonNeg(don.cash));
+      actualTreasuryDrain = spoilsCash;
       const specId = don.specialtyCommodities?.[0] || 'cocaine';
       const spec = COMMODITY_MAP[specId];
       if (spec) {
         const uw = getSafeItemWeight(spec.weight);
-        const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
-        const units = Math.min(18, Math.floor(freeW / Math.max(0.1, uw)));
-        if (units > 0) {
-          const ex = nextInventory[specId];
-          const pq = safeNonNegInt(ex?.qty);
-          nextInventory[specId] = {
-            qty: pq + units,
-            avgCost: pq > 0 ? Math.round((ex!.avgCost * pq) / (pq + units)) : 0,
-            purity: ex?.purity ?? 1,
-          };
+        if (state.cityId === targetCityId) {
+          const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
+          const units = Math.min(18, Math.floor((freeW + 1e-9) / Math.max(0.1, uw)));
+          if (units > 0) {
+            const ex = nextInventory[specId];
+            const pq = safeNonNegInt(ex?.qty);
+            nextInventory[specId] = {
+              qty: pq + units,
+              avgCost: pq > 0 ? Math.round((ex!.avgCost * pq) / (pq + units)) : 0,
+              purity: ex?.purity ?? 1,
+            };
+            cargoLootedUnits += units;
+          }
+        } else if (nextStashHouses[targetCityId]) {
+          const sh = nextStashHouses[targetCityId];
+          const shFreeW = Math.max(0, safeNonNeg(sh.capacity) - getStashUsedWeight(sh));
+          const units = Math.min(18, Math.floor((shFreeW + 1e-9) / Math.max(0.1, uw)));
+          if (units > 0) {
+            const ex = sh.items[specId];
+            const pq = safeNonNegInt(ex?.qty);
+            nextStashHouses[targetCityId] = {
+              ...sh,
+              items: {
+                ...sh.items,
+                [specId]: {
+                  ...(ex || { dripEnabled: false }),
+                  qty: pq + units,
+                  avgCost: pq > 0 ? Math.round((ex!.avgCost * pq) / (pq + units)) : 0,
+                  purity: ex?.purity ?? 1,
+                  dripEnabled: ex?.dripEnabled ?? false,
+                },
+              },
+            };
+            cargoLootedUnits += units;
+          }
         }
       }
     } else {
-      spoilsCash = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.12, { floor: 5_000, roundStep: 100 });
+      const rawTurfSpoils = computeElasticProgressiveValue(safeNonNeg(don.cash), 0.12, { floor: 5_000, roundStep: 100 });
+      spoilsCash = Math.min(rawTurfSpoils, safeNonNeg(don.cash));
+      actualTreasuryDrain = spoilsCash;
     }
 
-    const donTreasuryDrain = Math.min(spoilsCash, safeNonNeg(don.cash));
+    const donTreasuryDrain = Math.min(actualTreasuryDrain, safeNonNeg(don.cash));
     nextDirtyCash += spoilsCash;
     const fpFactor =
       payload.strikeType === 'turf_ambush'
@@ -1639,13 +1683,43 @@ export function executePlannedStrike(
       : `PLANNED OP (${payload.approach}) REPELLED by ${don.nameEn} in ${city?.nameEn || targetCityId} (-${playerKia} KIA).`;
   }
 
-  // Clean any broken non-aggression pact if attacked directly
+  // Clean any broken non-aggression pact & dissolved Blood Alliances when war erupts
   const brokePact = !falseFlagHeld && hasActiveNonAggressionPact(wf, actorId, don.id, state.day);
   const nextPacts = brokePact
     ? (wf.nonAggressionPacts || []).filter(
         (p) => !((p.actorA === actorId && p.actorB === don.id) || (p.actorA === don.id && p.actorB === actorId))
       )
     : wf.nonAggressionPacts || [];
+
+  // Dissolve any Blood Alliance with newly hostile actors (e.g., blown False Flag against a framed Blood Ally)
+  let nextAlliances = wf.bloodAlliances || [];
+  if (isFalseFlag && framedDon && !falseFlagHeld) {
+    nextAlliances = nextAlliances.filter(
+      (a) =>
+        !(
+          (a.actorA === actorId && (a.actorB === don.id || a.actorB === framedDon.id)) ||
+          (a.actorB === actorId && (a.actorA === don.id || a.actorA === framedDon.id))
+        )
+    );
+  }
+  // Grant Casus Belli to victim Don on unmasked direct strike
+  if (!falseFlagHeld) {
+    nextGrievances.push({
+      id: `cb-plan-${don.id}-${actorId}-${state.day}`,
+      victimId: don.id,
+      againstId: actorId,
+      reasonAr: `عملية تكتيكية (${payload.strikeType}) استهدفت شبكته`,
+      reasonEn: `Tactical strike (${payload.strikeType}) targeting their syndicate`,
+      createdDay: state.day,
+      expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+      consumed: false,
+    });
+  }
+  // Consume Counter-Hit window on failed field_assassination too (so failed hit doesn't retain +12% forever)
+  const nextCounterHitOnResolve =
+    payload.strikeType === 'field_assassination'
+      ? Object.fromEntries(Object.entries(wf.counterHitUntil || {}).filter(([k]) => k !== don.id))
+      : wf.counterHitUntil;
 
   const sanctionedTarget = isActorCouncilSanctioned(state.council, don.id, state.day);
   const hasJustCause = sanctionedTarget || hasValidCasusBelli(wf, actorId, don.id, state.day);
@@ -1678,8 +1752,10 @@ export function executePlannedStrike(
     warfare: {
       ...wf,
       activeWars: nextWars,
+      bloodAlliances: nextAlliances,
       grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
       nonAggressionPacts: nextPacts,
+      counterHitUntil: nextCounterHitOnResolve,
       raidCooldownUntil: nextCd,
       ...(payload.strikeType === 'field_assassination' ? { assassinationCooldownUntil: state.day + DIPLOMACY_CONFIG.remoteAssassinationCooldownDays } : {}),
       sanctionedUntilDay: nextSanctionedUntil,
@@ -1691,7 +1767,10 @@ export function executePlannedStrike(
     },
   };
   next = addWantedPoints(next, prev.estWpGain, {
-    identifyOnAdd: false,
+    identifyOnAdd:
+      payload.strikeType === 'field_assassination' ||
+      payload.approach === 'shock_awe' ||
+      burnedSite,
     frontCoverApplies: true,
     godfatherApplies: true,
     actorId,
@@ -1922,9 +2001,16 @@ export function executePeaceTreaty(
   }
 
   const nextRising = { ...world.risingCrews };
+  const nextDonsForTreaty = { ...world.dons };
   if (payload.demandReleaseVassalId && nextRising[payload.demandReleaseVassalId]?.sponsorId === don.id) {
     nextRising[payload.demandReleaseVassalId] = {
       ...nextRising[payload.demandReleaseVassalId],
+      sponsorId: null,
+      sponsorLoyalty: 0,
+    };
+  } else if (payload.demandReleaseVassalId && nextDonsForTreaty[payload.demandReleaseVassalId]?.sponsorId === don.id) {
+    nextDonsForTreaty[payload.demandReleaseVassalId] = {
+      ...nextDonsForTreaty[payload.demandReleaseVassalId],
       sponsorId: null,
       sponsorLoyalty: 0,
     };
@@ -1974,7 +2060,7 @@ export function executePeaceTreaty(
       ...world,
       risingCrews: nextRising,
       dons: {
-        ...world.dons,
+        ...nextDonsForTreaty,
         [don.id]: {
           ...don,
           cash: donCash,
@@ -1988,6 +2074,7 @@ export function executePeaceTreaty(
     warfare: {
       ...wf,
       activeWars: nextWars,
+      pendingPeaceOffer: wf.pendingPeaceOffer?.fromRivalId === don.id ? null : wf.pendingPeaceOffer ?? null,
       warHistory: [archived, ...(wf.warHistory || [])].slice(0, 16),
       indemnities: nextIndemnities.slice(-12),
       nonAggressionPacts: nextPacts.slice(-16),
@@ -2409,6 +2496,7 @@ export function proposeJointWarPact(
   if (ally.relation < SYMMETRIC_POLITICS_CONFIG.jointWarPactMinRelation) return state;
   if (isAtWar(wf, actorId, allyDonId, state.day)) return state;
   if (isAtWar(wf, allyDonId, targetDonId, state.day)) return state;
+  if (areBloodAllies(wf, allyDonId, targetDonId) || areBloodAllies(wf, actorId, targetDonId)) return state;
   if (isCommissionGraceActive(target, state.day)) return state;
 
   const pactCost = getJointWarPactCost(target);
@@ -2535,15 +2623,19 @@ export function respondToPeaceOffer(
     );
   }
 
-  // Accept -> Settle reparations + Non-Aggression Pact + Archive war!
+  // Accept -> Verify target Don is alive & active war still exists (prevents double-paid peace reparations!)
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const don = world.dons[offer.fromRivalId];
-  const paidCash = don ? Math.min(offer.offerCash, Math.max(4_000, safeNonNeg(don.cash))) : offer.offerCash;
   const matchingWars = wf.activeWars.filter(
     (w) =>
-      (w.actorA === actorId && w.actorB === offer.fromRivalId) ||
-      (w.actorB === actorId && w.actorA === offer.fromRivalId)
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === offer.fromRivalId) ||
+        (w.actorB === actorId && w.actorA === offer.fromRivalId))
   );
+  if (!don || matchingWars.length === 0) {
+    return { ...state, warfare: { ...wf, pendingPeaceOffer: null } };
+  }
+  const paidCash = Math.min(offer.offerCash, safeNonNeg(don.cash));
   const archived = matchingWars.map((w) => archiveResolvedWar(state, w, 'reparations', actorId, actorId));
   const nextWars = wf.activeWars.filter(
     (w) =>

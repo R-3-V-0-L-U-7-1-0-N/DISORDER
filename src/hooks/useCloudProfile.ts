@@ -75,16 +75,25 @@ export function useCloudProfile({
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
   const profileRef = useRef<PlayerProfileState>(profile);
+  const onUpdateProfileRef = useRef(onUpdateProfile);
   const lastPushedSigRef = useRef<string>('');
+  const lastHydratedKeyRef = useRef<string>('');
+  const hydratingKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     profileRef.current = profile;
   }, [profile]);
 
+  useEffect(() => {
+    onUpdateProfileRef.current = onUpdateProfile;
+  }, [onUpdateProfile]);
+
   const hydrateFromSession = useCallback(
-    async (session: Session | null) => {
+    async (session: Session | null, force: boolean = false) => {
       const user = session?.user ?? null;
       if (!user) {
+        lastHydratedKeyRef.current = '';
+        hydratingKeyRef.current = null;
         setUserId(null);
         setProvider('none');
         setCloudUsername(null);
@@ -92,6 +101,12 @@ export function useCloudProfile({
         setSyncStatus(configured ? 'idle' : 'offline');
         return;
       }
+
+      const sessionKey = `${user.id}:${session?.access_token ?? ''}`;
+      if (!force && (hydratingKeyRef.current === sessionKey || lastHydratedKeyRef.current === sessionKey)) {
+        return;
+      }
+      hydratingKeyRef.current = sessionKey;
 
       const detected = detectCloudProvider(user);
       setUserId(user.id);
@@ -103,17 +118,18 @@ export function useCloudProfile({
         const { row, entitlements } = await fetchCloudProfileBundle(user.id);
         setCloudUsername(typeof row?.username === 'string' ? row.username : null);
 
-        let mergedSnapshot: PlayerProfileState | null = null;
-        onUpdateProfile((prev) => {
-          const merged = mergeCloudWithLocalProfile(prev, row, entitlements, detected);
-          mergedSnapshot = merged;
-          return merged;
-        });
+        // Compute merged profile synchronously BEFORE queueing React 19 state update so
+        // pushCloudProfile NEVER overwrites the cloud row with an unmerged local Guest profile.
+        const merged = mergeCloudWithLocalProfile(profileRef.current, row, entitlements, detected);
+        profileRef.current = merged;
+        onUpdateProfileRef.current((prev) =>
+          mergeCloudWithLocalProfile(prev, row, entitlements, detected)
+        );
 
-        const toPush = mergedSnapshot || profileRef.current;
-        const ok = await pushCloudProfile(user.id, toPush);
+        const ok = await pushCloudProfile(user.id, merged);
         if (ok) {
-          lastPushedSigRef.current = `${user.id}:${toPush.syncVersion}:${toPush.updatedAt}`;
+          lastPushedSigRef.current = `${user.id}:${merged.syncVersion}:${merged.updatedAt}`;
+          lastHydratedKeyRef.current = sessionKey;
           setSyncStatus('synced');
           setLastSyncedAt(Date.now());
         } else {
@@ -121,12 +137,16 @@ export function useCloudProfile({
         }
       } catch {
         setSyncStatus('error');
+      } finally {
+        if (hydratingKeyRef.current === sessionKey) {
+          hydratingKeyRef.current = null;
+        }
       }
     },
-    [configured, onUpdateProfile]
+    [configured]
   );
 
-  // Initialize Supabase session listener
+  // Initialize Supabase session listener ONCE per auth client lifecycle (never torn down on gameplay clicks)
   useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
@@ -137,9 +157,10 @@ export function useCloudProfile({
       void hydrateFromSession(data.session ?? null);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      void hydrateFromSession(session ?? null);
+      const force = event === 'SIGNED_IN' || event === 'USER_UPDATED';
+      void hydrateFromSession(session ?? null, force);
     });
 
     return () => {

@@ -148,15 +148,15 @@ export function isCrossBorderRoute(fromCityId: string, toCityId: string): boolea
   return Boolean(current.isInternational || target.isInternational);
 }
 
-export function getEffectiveBrokerTax(state: GameState): number {
+export function getEffectiveBrokerTax(state: GameState, actorId: string = 'player'): number {
   const heatTax = getHeatEffects(state.heat).brokerTax;
   const rawUwDelta = safeFinite(getPlayerUnderworldAlignment(state).brokerTaxDelta, 0);
   const uwDelta =
     heatTax === 0 && rawUwDelta > 0 ? rawUwDelta * MARKET_CONSTANTS.calmInfamyTaxScale : rawUwDelta;
   const activeWarEnemyIds = new Set(
     (state.warfare?.activeWars || [])
-      .filter((w) => w.expiresDay >= state.day && (w.actorA === 'player' || w.actorB === 'player'))
-      .map((w) => (w.actorA === 'player' ? w.actorB : w.actorA))
+      .filter((w) => w.expiresDay >= state.day && (w.actorA === actorId || w.actorB === actorId))
+      .map((w) => (w.actorA === actorId ? w.actorB : w.actorA))
   );
   let hostileTurfSurcharge = 0;
   if (activeWarEnemyIds.size > 0 && state.syndicateWorld?.dons) {
@@ -189,7 +189,7 @@ export function getCargoUsed(inventory: GameState['inventory']): number {
   let used = 0;
   for (const [id, item] of Object.entries(inventory || {})) {
     const qty = safeNonNeg(item?.qty);
-    const com = COMMODITY_MAP[id];
+    const com = Object.hasOwn(COMMODITY_MAP, id) ? COMMODITY_MAP[id] : undefined;
     if (qty > 0 && com) {
       used += qty * com.weight;
     }

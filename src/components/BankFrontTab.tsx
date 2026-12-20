@@ -38,7 +38,10 @@ import {
   getPlayerLendingPreview,
   getTotalBankCreditOwed,
 } from '../engine/bankingOverhaul';
+import { getAvailableEnforcers } from '../engine/assets';
+import { computeLocalCombatUnits } from '../engine/localForce';
 import { getLoanSharkStatus } from '../engine/loanShark';
+import { STREET_ACTION_CONSTANTS } from '../engine/streetActions';
 import { isLayingLow } from '../engine/heatOps';
 import { CITY_MAP } from '../data/cities';
 import {
@@ -551,10 +554,20 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
             </button>
           </div>
           {launderAmt > safeRemaining && launderAmt <= state.dirtyCash && (() => {
-            const nextTot = state.launderedToday + launderAmt;
-            const excessRatio = (nextTot - effectiveDailyCap) / Math.max(1, effectiveDailyCap);
+            const prevTot = Math.max(0, state.launderedToday || 0);
+            const nextTot = prevTot + launderAmt;
             const citySuspMult = CITY_MAP[state.cityId]?.traits?.launderSuspMult ?? 1.0;
-            const estSuspAdd = Math.round((8 + excessRatio * 18) * citySuspMult * diff.suspicionMult);
+            const computeCumSusp = (total: number) => {
+              if (total <= effectiveDailyCap) return 0;
+              const ratio = (total - effectiveDailyCap) / Math.max(1, effectiveDailyCap);
+              return (
+                (STREET_ACTION_CONSTANTS.launderExcessBaseSusp +
+                  ratio * STREET_ACTION_CONSTANTS.launderExcessSlopeSusp) *
+                citySuspMult *
+                diff.suspicionMult
+              );
+            };
+            const estSuspAdd = Math.max(1, Math.round(computeCumSusp(nextTot) - computeCumSusp(prevTot)));
             return (
               <div
                 data-bank-excess-launder-warn="true"
@@ -1625,11 +1638,21 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                       </span>
                     </div>
 
-                    {isDef && onResolveDefaultedLoan && (
+                    {isDef && onResolveDefaultedLoan && (() => {
+                      const canEnforce =
+                        Math.max(computeLocalCombatUnits(state).localFighters, getAvailableEnforcers(state)) >= 1;
+                      return (
                       <div className="grid grid-cols-3 gap-1.5">
                         <button
                           type="button"
-                          disabled={isCrisis || isLayingLow(state)}
+                          disabled={isCrisis || isLayingLow(state) || !canEnforce}
+                          title={
+                            !canEnforce
+                              ? isAr
+                                ? 'يتطلب مقاتلًا متاحًا واحدًا على الأقل غير مخصّص لحماية مصنع.'
+                                : 'Requires at least 1 unassigned fighter (not garrisoned at a site).'
+                              : undefined
+                          }
                           onClick={() => onResolveDefaultedLoan(c.id, 'enforce')}
                           className="min-h-[38px] md:min-h-[32px] px-2 py-1 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 disabled:opacity-35 text-rose-100 border border-rose-500/45 font-bold text-[10px] cursor-pointer"
                         >
@@ -1656,7 +1679,8 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
                           {isAr ? 'مصادرة ضمان' : 'Seize'}
                         </button>
                       </div>
-                    )}
+                      );
+                    })()}
                   </div>
                 );
               })}

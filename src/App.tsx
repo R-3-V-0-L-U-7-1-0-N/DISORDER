@@ -524,12 +524,56 @@ export default function App() {
     ]
   );
 
+  const effectiveProfileRef = useRef<PlayerProfileState>(effectiveProfile);
+  const liveProfileCtxRef = useRef({
+    localState,
+    sandboxEverUsed,
+    rewindUsedInRun,
+    academyCompletedCount: tutorialProgress.completedChapterIds.length,
+    isOnline,
+    tutorialActive: tutorialChapterId !== null,
+  });
+
+  useEffect(() => {
+    effectiveProfileRef.current = effectiveProfile;
+    liveProfileCtxRef.current = {
+      localState,
+      sandboxEverUsed,
+      rewindUsedInRun,
+      academyCompletedCount: tutorialProgress.completedChapterIds.length,
+      isOnline,
+      tutorialActive: tutorialChapterId !== null,
+    };
+  }, [
+    effectiveProfile,
+    isOnline,
+    localState,
+    rewindUsedInRun,
+    sandboxEverUsed,
+    tutorialChapterId,
+    tutorialProgress.completedChapterIds.length,
+  ]);
+
+  const commitEffectiveProfile = useCallback(() => {
+    const latest = effectiveProfileRef.current;
+    writeSavedProfile(latest);
+    setProfile((prev) => (latest.syncVersion > prev.syncVersion ? latest : prev));
+  }, []);
+
   const [achievementQueue, setAchievementQueue] = useState<ProfileAchievementDef[]>([]);
   const seenAchievementsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     writeSavedProfile(effectiveProfile);
-  }, [effectiveProfile]);
+    if (effectiveProfile.syncVersion > profile.syncVersion && typeof window !== 'undefined') {
+      const commitTimer = window.setTimeout(() => {
+        setProfile((prev) =>
+          effectiveProfile.syncVersion > prev.syncVersion ? effectiveProfile : prev
+        );
+      }, 0);
+      return () => window.clearTimeout(commitTimer);
+    }
+  }, [effectiveProfile, profile.syncVersion]);
 
   useEffect(() => {
     const keys = Object.keys(effectiveProfile.unlockedAchievements);
@@ -563,28 +607,22 @@ export default function App() {
 
   const handleUpdateProfile = useCallback(
     (updater: (prev: PlayerProfileState) => PlayerProfileState) => {
+      const ctx = liveProfileCtxRef.current;
       setProfile((prev) => {
-        const synced = evaluateLiveProfileProgress(prev, localState, {
+        const synced = evaluateLiveProfileProgress(prev, ctx.localState, {
           myActorId: 'player',
-          sandboxUsed: sandboxEverUsed,
-          rewindUsed: rewindUsedInRun || Boolean(localState.rewindEverUsed),
-          academyCompletedCount: tutorialProgress.completedChapterIds.length,
-          isOnline,
-          tutorialActive: tutorialChapterId !== null,
+          sandboxUsed: ctx.sandboxEverUsed,
+          rewindUsed: ctx.rewindUsedInRun || Boolean(ctx.localState.rewindEverUsed),
+          academyCompletedCount: ctx.academyCompletedCount,
+          isOnline: ctx.isOnline,
+          tutorialActive: ctx.tutorialActive,
         });
         const next = updater(synced);
         writeSavedProfile(next);
         return next;
       });
     },
-    [
-      isOnline,
-      localState,
-      rewindUsedInRun,
-      sandboxEverUsed,
-      tutorialChapterId,
-      tutorialProgress.completedChapterIds.length,
-    ]
+    []
   );
 
   const handleDeleteLocalProfile = useCallback(() => {
@@ -622,10 +660,11 @@ export default function App() {
 
   const handleStartTutorialChapter = useCallback(
     (chapterId: Parameters<typeof startTutorialChapter>[0]) => {
+      commitEffectiveProfile();
       setInMainMenu(false);
       startTutorialChapter(chapterId);
     },
-    [startTutorialChapter]
+    [commitEffectiveProfile, startTutorialChapter]
   );
 
   // Persist Auto-Save & Day Rewind History for non-tutorial solo runs
@@ -648,12 +687,12 @@ export default function App() {
   }, []);
 
   const rewindTargetDay =
-    !isOnline && tutorialChapterId === null && !localState.spectatorMode
+    !showMainMenu && !isOnline && tutorialChapterId === null && !localState.spectatorMode
       ? getPreviousRewindDay(rewindHistory, localState.day)
       : null;
 
   const handleRewindDay = useCallback(() => {
-    if (isOnline || tutorialChapterId !== null || localState.spectatorMode) return;
+    if (showMainMenu || isOnline || tutorialChapterId !== null || localState.spectatorMode) return;
     const targetDay = getPreviousRewindDay(rewindHistory, localState.day);
     if (targetDay === null) return;
     stopAutoEndDay();
@@ -676,7 +715,7 @@ export default function App() {
         setRewindToastDay(null);
       }, 2600);
     }
-  }, [isOnline, localState.day, localState.spectatorMode, rewindHistory, stopAutoEndDay, tutorialChapterId]);
+  }, [isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
 
   const handleSelectTab = useCallback((nextTab: TabId, scrollTop: boolean = false) => {
     setTab(nextTab);
@@ -962,6 +1001,7 @@ export default function App() {
       victoryGoal?: VictoryGoalId
     ) => {
       if (mpRoom) handleLeaveRoom();
+      commitEffectiveProfile();
       const targetDiff = diff || localState.difficulty || 'medium';
       const targetGameMode = gameMode || localState.gameMode || 'tycoon';
       const targetGoal = victoryGoal || localState.victoryGoal || 'open';
@@ -979,6 +1019,7 @@ export default function App() {
       setTab('market');
     },
     [
+      commitEffectiveProfile,
       handleLeaveRoom,
       localSandbox,
       localState.difficulty,
@@ -992,6 +1033,7 @@ export default function App() {
   const handleStartSpectatorMode = useCallback(
     (diff?: DifficultyLevel, gm: GameMode = 'domination', dur: DurationMode = 'endless') => {
       if (mpRoom) handleLeaveRoom();
+      commitEffectiveProfile();
       const targetDiff = diff || localState.difficulty || 'medium';
       clearPersistedRewindHistory();
       const freshWorld = enterSpectatorMode(
@@ -1010,7 +1052,7 @@ export default function App() {
       setAutoSpeedMult(4);
       setTab('council');
     },
-    [handleLeaveRoom, localState.difficulty, mpRoom, setAutoSpeedMult, stopAutoEndDay]
+    [commitEffectiveProfile, handleLeaveRoom, localState.difficulty, mpRoom, setAutoSpeedMult, stopAutoEndDay]
   );
 
   const handleNewGame = useCallback(
@@ -1098,6 +1140,7 @@ export default function App() {
 
   const handleLoadSave = useCallback(
     (envelope: SaveEnvelope) => {
+      commitEffectiveProfile();
       SFX.pager();
       stopAutoEndDay();
       clearPersistedRewindHistory();
@@ -1112,7 +1155,7 @@ export default function App() {
       setInMainMenu(false);
       setTab('market');
     },
-    [stopAutoEndDay]
+    [commitEffectiveProfile, stopAutoEndDay]
   );
 
   // Scoped dependency array (fixes redundant per-render handler re-registration)
@@ -1177,7 +1220,12 @@ export default function App() {
         return true;
       }
 
-      if (state.activeRaid || state.activeTrial || state.council?.electionPending) {
+      if (
+        state.activeRaid ||
+        state.activeTrial ||
+        state.activeMafiaAmbush ||
+        state.council?.electionPending
+      ) {
         return true;
       }
 
@@ -1236,6 +1284,7 @@ export default function App() {
     closeMobilePager,
     state.activeRaid,
     state.activeTrial,
+    state.activeMafiaAmbush,
     state.council?.electionPending,
     tab,
   ]);
@@ -1788,7 +1837,7 @@ export default function App() {
       )}
       {Boolean(state.activeTrial) && (
         <Suspense fallback={null}>
-          <TrialModal state={state} lang={lang} onChoice={handleTrialChoice} />
+          <TrialModal state={state} lang={lang} isOnline={Boolean(mpRoom)} onChoice={handleTrialChoice} />
         </Suspense>
       )}
       {(Boolean(state.activeMafiaAmbush) || Boolean(state.warfare?.pendingUltimatum)) && (
@@ -2109,17 +2158,20 @@ export default function App() {
           profile={effectiveProfile}
           pureIronman={!sandboxEverUsed && !rewindUsedInRun && !localState.rewindEverUsed}
           onContinueEndless={() => {
-            // v4.9.0 Fix: Commit victory Hall of Fame, Career XP & Pure Ironman into profile BEFORE clearing gameOver!
-            setProfile(effectiveProfile);
-            writeSavedProfile(effectiveProfile);
+            commitEffectiveProfile();
             onContinueEndless();
           }}
-          onEnterSpectatorMode={onEnterSpectatorMode}
+          onEnterSpectatorMode={() => {
+            commitEffectiveProfile();
+            onEnterSpectatorMode();
+          }}
           onRestartOrLeave={() => {
+            commitEffectiveProfile();
             if (mpRoom) handleLeaveRoom();
             else handleNewGame(state.durationMode);
           }}
           onReturnToMainMenu={() => {
+            commitEffectiveProfile();
             setInMainMenu(true);
           }}
         />

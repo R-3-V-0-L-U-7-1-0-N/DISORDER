@@ -260,13 +260,6 @@ function processStashHousesTick(params: {
     dirtyCashDelta -= scaledStashUpkeep;
     stashUpkeepTotal += scaledStashUpkeep;
 
-    // Stash 2.0 Heat Circuit Breaker: pause automated sales when current Heat >= house threshold
-    const houseHeatPaused = Boolean(
-      house.maxHeatPause &&
-        house.maxHeatPause > 0 &&
-        safeNonNeg(state.heat) + heatDelta >= house.maxHeatPause
-    );
-
     for (const [itemId, rawStashed] of Object.entries(house.items)) {
       const item = COMMODITY_MAP[itemId];
       const stQty = safeNonNegInt(rawStashed?.qty);
@@ -274,6 +267,13 @@ function processStashHousesTick(params: {
         delete house.items[itemId];
         continue;
       }
+
+      // Stash 2.0 Heat Circuit Breaker: re-evaluate per item so prior dumps in the same house trigger the pause!
+      const houseHeatPaused = Boolean(
+        house.maxHeatPause &&
+          house.maxHeatPause > 0 &&
+          safeNonNeg(state.heat) + heatDelta >= house.maxHeatPause
+      );
 
       const stashed = { ...rawStashed, qty: stQty, purity: safeNonNeg(rawStashed.purity, 1) || 1 };
 
@@ -749,10 +749,10 @@ function processSmugglerArbitrageMagnet(
   for (const city of CITIES) {
     const cThirst = nextThirst[city.id];
     if (!cThirst) continue;
-    const cityMagnetMult =
-      actorId === 'player'
-        ? CARTEL_POLICY_CONFIG[getEffectiveCartelPolicy(state, city.id)].magnetMult
-        : 1.0;
+    const effectivePolicyForMagnet = state.squeezeUsedCitiesToday?.[city.id]
+      ? 'squeeze'
+      : getEffectiveCartelPolicy(state, city.id);
+    const cityMagnetMult = CARTEL_POLICY_CONFIG[effectivePolicyForMagnet].magnetMult;
     for (const [itemId, val] of Object.entries(cThirst)) {
       if (val >= tk.magnetMinThirst) {
         const rMag = nextRand(rng);

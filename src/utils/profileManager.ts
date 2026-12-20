@@ -398,7 +398,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     },
     hallOfFame,
     recordedRunSignatures: Array.isArray(src.recordedRunSignatures)
-      ? src.recordedRunSignatures.filter((s): s is string => typeof s === 'string').slice(-30)
+      ? src.recordedRunSignatures.filter((s): s is string => typeof s === 'string').slice(-40)
       : [],
     preferences: {
       autoResumeLastRun: Boolean(src.preferences?.autoResumeLastRun),
@@ -601,7 +601,7 @@ export function evaluateLiveProfileProgress(
     }
 
     if (state.gameOver) {
-      const sig = `${state.seed}_${state.day}_${nw}_${rep.rank}_${state.difficulty || 'medium'}_${state.durationMode}_${state.gameMode || 'tycoon'}_${state.victory ? 'W' : 'L'}`;
+      const sig = `run_${state.seed}_${state.victory ? 'W' : 'L'}`;
       if (!recordedRunSignatures.includes(sig)) {
         const runXp =
           Math.min(600, state.day * 2) +

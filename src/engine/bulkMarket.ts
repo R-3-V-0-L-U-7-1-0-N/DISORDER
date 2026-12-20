@@ -12,7 +12,12 @@ import { getStashUsedWeight } from './economy';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { LOCAL_FORCE_CONSTANTS, getWeaponConditionMultiplier } from './localForce';
-import { applyTradeSaturation, getCargoCapacity, getCargoUsed } from './market';
+import {
+  applyTradeSaturation,
+  getCargoCapacity,
+  getCargoUsed,
+  getEffectiveBrokerTax,
+} from './market';
 import {
   clamp,
   formatUsd,
@@ -236,7 +241,7 @@ export function normalizeBulkMarketState(
   const globalListings: GlobalBulkListing[] = [];
   if (Array.isArray(b.globalListings)) {
     for (const g of b.globalListings) {
-      if (globalListings.length >= 24) break;
+      if (globalListings.length >= GLOBAL_BULK_CONFIG.maxBoardListings) break;
       if (!g || typeof g !== 'object' || typeof g.id !== 'string' || !g.id.trim()) continue;
       if (typeof g.commodityId !== 'string' || !COMMODITY_MAP[g.commodityId]) continue;
       if (typeof g.originCityId !== 'string' || !CITY_MAP[g.originCityId]) continue;
@@ -687,7 +692,8 @@ export function getBulkTenderPreview(
     ? Math.max(0, safeNonNeg(localStash.capacity) - getStashUsedWeight(localStash))
     : 0;
   const pocketFreeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
-  const maxUnitFit = Math.floor(stashFreeW / unitWeight) + Math.floor(pocketFreeW / unitWeight);
+  const maxUnitFit =
+    Math.floor((stashFreeW + 1e-9) / unitWeight) + Math.floor((pocketFreeW + 1e-9) / unitWeight);
   const freeStorageWeight = roundTo(maxUnitFit * unitWeight, 1);
   const requiredWeight = roundTo(safeNonNeg(tender.qty) * unitWeight, 1);
 
@@ -788,7 +794,7 @@ function placeContainerCargo(
     const sh = nextStashHouses[cid];
     if (!sh || toPlace <= 0) return;
     const freeW = Math.max(0, safeNonNeg(sh.capacity) - getStashUsedWeight(sh));
-    const fitStash = Math.min(toPlace, Math.floor(freeW / unitWeight));
+    const fitStash = Math.min(toPlace, Math.floor((freeW + 1e-9) / unitWeight));
     if (fitStash <= 0) return;
     const prevSt = sh.items[commodityId] || {
       qty: 0,
@@ -821,7 +827,7 @@ function placeContainerCargo(
   const nextInv = { ...state.inventory };
   if (toPlace > 0) {
     const pocketFreeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(nextInv));
-    const safePocketUnits = Math.min(toPlace, Math.floor(pocketFreeW / unitWeight));
+    const safePocketUnits = Math.min(toPlace, Math.floor((pocketFreeW + 1e-9) / unitWeight));
     if (safePocketUnits > 0) {
       const prevInv = nextInv[commodityId] || { qty: 0, avgCost: unitPrice, purity: safePur };
       const prevQty = safeNonNegInt(prevInv.qty);
@@ -1182,6 +1188,7 @@ export const GLOBAL_BULK_CONFIG = {
   minContainerQty: 25,
   listingLifetimeDays: 5,
   maxActiveGlobalListings: 6,
+  maxBoardListings: 72,
   tierMult: { undercut: 0.9, market: 1.0, premium: 1.1 } as Record<WholesalePriceTier, number>,
   baseFillChance: { undercut: 0.62, market: 0.42, premium: 0.24 } as Record<WholesalePriceTier, number>,
   expiryLiquidationRatio: 0.65,
@@ -1333,10 +1340,11 @@ export function getGlobalBulkPostPreview(
   requestedQty: number,
   priceTier: WholesalePriceTier,
   useEscort: boolean,
-  opts?: { side?: GlobalBulkOrderSide; customUnitPrice?: number }
+  opts?: { side?: GlobalBulkOrderSide; customUnitPrice?: number; actorId?: string }
 ): GlobalBulkPostPreview {
   const side: GlobalBulkOrderSide = opts?.side === 'buy' ? 'buy' : 'sell';
-  const item = COMMODITY_MAP[commodityId];
+  const actorId = opts?.actorId || 'player';
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
   const cfg = BULK_MARKET_CONFIG;
   const gCfg = GLOBAL_BULK_CONFIG;
   const localAvailableQty = item
@@ -1387,12 +1395,15 @@ export function getGlobalBulkPostPreview(
     ? Math.max(0, safeNonNeg(localStash.capacity) - getStashUsedWeight(localStash))
     : 0;
   const pocketFreeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
-  const freeStorageWeight = roundTo(stashFreeW + pocketFreeW, 1);
+  const maxUnitFit =
+    Math.floor((stashFreeW + 1e-9) / unitW) + Math.floor((pocketFreeW + 1e-9) / unitW);
+  const freeStorageWeight = roundTo(maxUnitFit * unitW, 1);
 
   const bm = normalizeBulkMarketState(state.bulkMarket);
   const myGlobalCount = (bm.globalListings || []).filter(
-    (l) => l.isHuman && (l.sellerId === 'player' || l.sellerId === state.council?.godfatherId)
+    (l) => l.isHuman && l.sellerId === actorId
   ).length;
+  const totalBoardListings = (bm.globalListings || []).length;
   const liquidFunds = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
   const totalUpfrontCash = escrowRequired + escortFee;
   // v4.9.0 Fix: Use actual local stock weighted purity so Preview Fill % matches Posted Card 1:1!
@@ -1439,6 +1450,9 @@ export function getGlobalBulkPostPreview(
   } else if (myGlobalCount >= gCfg.maxActiveGlobalListings) {
     lockReasonAr = `بلغت الحد الأقصى لأوامر الكارتيل النشطة (${gCfg.maxActiveGlobalListings}).`;
     lockReasonEn = `Active Cartel Bulk order cap reached (${gCfg.maxActiveGlobalListings}).`;
+  } else if (totalBoardListings >= 72) {
+    lockReasonAr = 'لوحة أوامر الكارتيل ممتلئة حاليًا (72 أمرًا نشطًا).';
+    lockReasonEn = 'Global Cartel Order Book is full (72 active listings).';
   } else if (qty < gCfg.minContainerQty) {
     lockReasonAr = `الحد الأدنى لصفقة الكارتيل ${gCfg.minContainerQty} وحدة.`;
     lockReasonEn = `Cartel Bulk orders require at least ${gCfg.minContainerQty}u.`;
@@ -1448,7 +1462,7 @@ export function getGlobalBulkPostPreview(
   } else if (side === 'sell' && qty > localAvailableQty) {
     lockReasonAr = `الكمية المطلوبة (${qty}) تتجاوز المتاح محليًا (${localAvailableQty}).`;
     lockReasonEn = `Requested (${qty}u) exceeds available local stock (${localAvailableQty}u).`;
-  } else if (side === 'buy' && freeStorageWeight + 0.001 < requiredWeight) {
+  } else if (side === 'buy' && maxUnitFit < qty) {
     lockReasonAr = `تحتاج سعة تخزين ${requiredWeight}w لاستلام الشحنة (المتاح ${freeStorageWeight}w — افتح/رقِّ المخزن).`;
     lockReasonEn = `Need ${requiredWeight}w free storage to receive cargo (${freeStorageWeight}w free — upgrade Stash).`;
   } else if (useEscort && freeEnf <= 0) {
@@ -1502,9 +1516,12 @@ export function postGlobalBulkListing(
   opts?: { side?: GlobalBulkOrderSide; customUnitPrice?: number }
 ): GameState {
   const side: GlobalBulkOrderSide = opts?.side === 'buy' ? 'buy' : 'sell';
-  const prev = getGlobalBulkPostPreview(state, commodityId, requestedQty, priceTier, useEscort, opts);
+  const prev = getGlobalBulkPostPreview(state, commodityId, requestedQty, priceTier, useEscort, {
+    ...opts,
+    actorId,
+  });
   if (!prev.canPost) return state;
-  const item = COMMODITY_MAP[commodityId];
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
   if (!item) return state;
 
   const derivedTier =
@@ -1545,7 +1562,7 @@ export function postGlobalBulkListing(
       prngState: r.nextState,
       bulkMarket: {
         ...bm,
-        globalListings: [buyOrder, ...(bm.globalListings || [])].slice(0, 24),
+        globalListings: [buyOrder, ...(bm.globalListings || [])],
       },
     };
     next = recordLedger(
@@ -1613,7 +1630,7 @@ export function postGlobalBulkListing(
     inventory: pull.nextInv,
     bulkMarket: {
       ...bm,
-      globalListings: [listing, ...(bm.globalListings || [])].slice(0, 24),
+      globalListings: [listing, ...(bm.globalListings || [])],
     },
   };
   if (prev.escortFee > 0) {
@@ -1646,16 +1663,23 @@ export function postGlobalBulkListing(
 export function settleGlobalBulkSaleForSeller(
   sellerState: GameState,
   listing: GlobalBulkListing,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  opts?: { isP2p?: boolean }
 ): { nextState: GameState; intercepted: boolean; finalPayout: number } {
-  const item = COMMODITY_MAP[listing.commodityId];
+  const item = Object.hasOwn(COMMODITY_MAP, listing.commodityId)
+    ? COMMODITY_MAP[listing.commodityId]
+    : undefined;
   if (!item) return { nextState: sellerState, intercepted: false, finalPayout: 0 };
   const cfg = BULK_MARKET_CONFIG;
   const r = nextRand(sellerState.prngState);
   const intercepted = r.value * 100 < listing.lockedRiskPct;
 
   const grossBase = Math.round(listing.qty * listing.unitPrice);
-  const grossPayout = Math.round(grossBase * Math.min(cfg.sellMaxPurityBonus, Math.max(1, listing.purity)));
+  // In P2P online sales, buyer pays exact grossBase (listing.qty * unitPrice), so seller MUST NOT
+  // receive an extra purity multiplier minted from thin air (prevents 1.38^N infinite money loop).
+  const grossPayout = opts?.isP2p
+    ? grossBase
+    : Math.round(grossBase * Math.min(cfg.sellMaxPurityBonus, Math.max(1, listing.purity)));
   const finalPayout = intercepted ? Math.round(grossPayout * cfg.sellPayoutRatioOnAmbush) : grossPayout;
   const origCostTotal = Math.round(listing.qty * (listing.origAvgCost ?? item.basePrice));
   const realizedProfit = finalPayout - origCostTotal - listing.escortFeePaid;
@@ -1877,7 +1901,7 @@ export function cancelGlobalBulkListing(
   actorId: string = 'player',
   reason: 'manual' | 'expired' = 'manual'
 ): GameState {
-  if (isActionCrisisLocked(state)) return state;
+  if (reason !== 'expired' && isActionCrisisLocked(state)) return state;
   const bm = normalizeBulkMarketState(state.bulkMarket);
   const listing = (bm.globalListings || []).find((l) => l.id === listingId && l.sellerId === actorId);
   if (!listing) return state;
@@ -2009,11 +2033,22 @@ export function cancelGlobalBulkListing(
     );
   }
 
+  const originCity = CITY_MAP[listing.originCityId];
+  const originCityPrice = originCity
+    ? Math.max(1, Math.round(item.basePrice * getCommodityCityPriceMult(originCity, listing.commodityId)))
+    : item.basePrice;
   const refSalvageUnit = Math.min(
     listing.unitPrice,
-    Math.max(item.basePrice, safeNonNeg(listing.origAvgCost, item.basePrice) * 1.4)
+    originCityPrice,
+    safeNonNeg(listing.origAvgCost, originCityPrice)
   );
-  const salvage = Math.round(listing.qty * refSalvageUnit * GLOBAL_BULK_CONFIG.expiryLiquidationRatio);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
+  const salvageRatio =
+    reason === 'manual'
+      ? 0.45 * (1 - brokerTax)
+      : GLOBAL_BULK_CONFIG.expiryLiquidationRatio * (1 - brokerTax);
+  const salvagePctLabel = Math.round(salvageRatio * 100);
+  const salvage = Math.round(listing.qty * refSalvageUnit * salvageRatio);
   let next: GameState = {
     ...state,
     dirtyCash: safeNonNeg(state.dirtyCash) + salvage,
@@ -2028,15 +2063,15 @@ export function cancelGlobalBulkListing(
     cashDelta: salvage,
     titleAr: `تصفية إلغاء شحنة: ${listing.qty} ${item.nameAr}`,
     titleEn: `Bulk Cancel Salvage: ${listing.qty}x ${item.nameEn}`,
-    detailAr: `تصفية 65% (+$${formatUsd(salvage)}) لعدم توفر مساحة بالمخزن أو الشنطة`,
-    detailEn: `Liquidated at 65% (+$${formatUsd(salvage)}) due to no Stash/Cargo space`,
+    detailAr: `تصفية ${salvagePctLabel}% (+$${formatUsd(salvage)}) لعدم توفر مساحة بالمخزن أو الشنطة`,
+    detailEn: `Liquidated at ${salvagePctLabel}% (+$${formatUsd(salvage)}) due to no Stash/Cargo space`,
     severity: 'warn',
   });
   return pushBulkLog(
     next,
     'warn',
-    `تم إلغاء عرض البيع وتصفيته بـ 65% ($${formatUsd(salvage)}) لعدم توفر مساحة بالمخزن أو الشنطة.`,
-    `Cancelled Cartel Sell Order — liquidated at 65% ($${formatUsd(salvage)}) due to no Stash/Cargo capacity.`
+    `تم إلغاء عرض البيع وتصفيته بـ ${salvagePctLabel}% ($${formatUsd(salvage)}) لعدم توفر مساحة بالمخزن أو الشنطة.`,
+    `Cancelled Cartel Sell Order — liquidated at ${salvagePctLabel}% ($${formatUsd(salvage)}) due to no Stash/Cargo capacity.`
   );
 }
 
@@ -2125,11 +2160,12 @@ export function buyGlobalBulkListing(
   if (availFunds < totalPaid) return { nextBuyerState: buyerState, bought: false, totalPaid: 0 };
 
   const unitW = Math.max(BULK_MARKET_CONFIG.minUnitWeight, item.weight);
-  const needW = listing.qty * unitW;
   const localStash = buyerState.stashHouses?.[buyerState.cityId];
   const stashFreeW = localStash ? Math.max(0, safeNonNeg(localStash.capacity) - getStashUsedWeight(localStash)) : 0;
   const pocketFreeW = Math.max(0, getCargoCapacity(buyerState) - getCargoUsed(buyerState.inventory));
-  if (stashFreeW + pocketFreeW + 0.001 < needW) {
+  const maxUnitFit =
+    Math.floor((stashFreeW + 1e-9) / unitW) + Math.floor((pocketFreeW + 1e-9) / unitW);
+  if (maxUnitFit < listing.qty) {
     return { nextBuyerState: buyerState, bought: false, totalPaid: 0 };
   }
 

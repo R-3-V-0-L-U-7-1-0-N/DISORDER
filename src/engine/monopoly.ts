@@ -782,7 +782,9 @@ export function processDailyMonopolyTick(
   for (const [cityId, items] of Object.entries(mc)) {
     const city = CITY_MAP[cityId];
     if (!city) continue;
-    const cityPolicy = getEffectiveCartelPolicy(state, cityId);
+    const cityPolicy = state.squeezeUsedCitiesToday?.[cityId]
+      ? 'squeeze'
+      : getEffectiveCartelPolicy(state, cityId);
 
     const { nextCity, counterDumpLog, counterDumpCosts: cityCosts } = advanceCityMarketShares({
       city,

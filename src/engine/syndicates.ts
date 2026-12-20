@@ -371,10 +371,13 @@ export function normalizeSyndicateWorldState(
     }
   });
 
+  const isHumanSponsorId = (sid: string | null | undefined): boolean =>
+    Boolean(sid && (sid === 'player' || sid.startsWith('pl-')));
+
   const risingCrews: Record<string, SyndicateActor> = {};
-  // Auto-heal orphaned sponsorId references pointing to eliminated Dons
+  // Auto-heal orphaned sponsorId references pointing to eliminated AI Dons (preserve solo 'player' & MP 'pl-*' sponsors!)
   for (const d of Object.values(dons)) {
-    if (d.sponsorId && d.sponsorId !== 'player' && !dons[d.sponsorId]) {
+    if (d.sponsorId && !isHumanSponsorId(d.sponsorId) && !dons[d.sponsorId]) {
       d.sponsorId = null;
     }
   }
@@ -383,7 +386,7 @@ export function normalizeSyndicateWorldState(
     for (const [id, entry] of Object.entries(raw.risingCrews)) {
       const clean = sanitizeActor({ ...entry, id }, 'rising');
       if (clean && !dons[clean.id]) {
-        if (clean.sponsorId && clean.sponsorId !== 'player' && !dons[clean.sponsorId]) {
+        if (clean.sponsorId && !isHumanSponsorId(clean.sponsorId) && !dons[clean.sponsorId]) {
           clean.sponsorId = null;
         }
         risingCrews[clean.id] = clean;
@@ -763,17 +766,35 @@ export function poachRivalVassal(
     cleanCash: paid.cleanCash,
     bank: { ...state.bank, checking: paid.checking },
     rivals: state.rivals.map((rv) =>
-      rv.id === patronId ? { ...rv, relation: Math.max(-100, rv.relation - 25) } : rv
+      rv.id === patronId
+        ? { ...rv, relation: Math.max(-100, rv.relation - 25) }
+        : !isRising && rv.id === targetId
+        ? {
+            ...rv,
+            relation: updatedVassal.relation,
+            lastActionAr: updatedVassal.lastActionAr,
+            lastActionEn: updatedVassal.lastActionEn,
+          }
+        : rv
     ),
     syndicateWorld: { ...world, dons: nextDons, risingCrews: nextRising },
-    ...(state.warfare
-      ? {
-          warfare: {
-            ...state.warfare,
-            proxyStrikeCooldownUntil: state.day + SPONSORSHIP_CONFIG.poachCooldownDays,
-          },
-        }
-      : {}),
+    warfare: {
+      ...(state.warfare || {
+        activeWars: [],
+        grievances: [],
+        pendingUltimatum: null,
+        raidCooldownUntil: 1,
+        sanctionedUntilDay: 0,
+        eliminatedCount: 0,
+        playerEliminatedCount: 0,
+        warHistory: [],
+        cityWarzone: {},
+        donIntel: {},
+        indemnities: [],
+        nonAggressionPacts: [],
+      }),
+      proxyStrikeCooldownUntil: state.day + SPONSORSHIP_CONFIG.poachCooldownDays,
+    },
   };
 
   next = appendSyndicateLog(

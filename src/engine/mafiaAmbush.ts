@@ -4,6 +4,7 @@ import { deductCombatUnits, normalizeGangState } from '../data/upgrades';
 import { clampAssetGarrisons } from './assets';
 import {
   COMBAT_CONSTANTS,
+  applyRelocationAndTime,
   computeCombatDeployment,
   getEscapeChance,
   spendCashOrChecking,
@@ -11,6 +12,7 @@ import {
 import { getDonAiProfile } from './donStrategyAI';
 import { recordLedger } from './ledger';
 import {
+  computeLocalCombatUnits,
   deductCombatUnitsByRank,
   deductGarrisonCasualties,
   resolveAssetGarrisonUnits,
@@ -621,12 +623,13 @@ export function resolveMafiaAmbushChoice(
   // ==================== 2. BODYGUARD REARGUARD SACRIFICE ====================
   if (choice === 'bodyguard_cover') {
     const norm = normalizeGangState(state.gang);
-    if (norm.enforcers < ambush.bodyguardCountRequired) {
+    const localForces = computeLocalCombatUnits(state);
+    if (localForces.localFighters < ambush.bodyguardCountRequired) {
       return {
         nextState: state,
         logType: 'warn',
-        ar: `تحتاج ${ambush.bodyguardCountRequired} مقاتلين على الأقل لتغطية انسحابك!`,
-        en: `Need at least ${ambush.bodyguardCountRequired} combat fighters for Bodyguard Cover!`,
+        ar: `تحتاج ${ambush.bodyguardCountRequired} مقاتلين متاحين محليًا على الأقل لتغطية انسحابك!`,
+        en: `Need at least ${ambush.bodyguardCountRequired} available local combat fighters for Bodyguard Cover!`,
       };
     }
 
@@ -854,17 +857,37 @@ export function resolveMafiaAmbushChoice(
     }
     const cashLost = Math.round(safeNonNeg(state.dirtyCash) * 0.45);
     const cargoRes = lootPlayerCargoFraction(state.inventory, 0.5);
+    let defenselessAssets = state.assets;
+    if (ambush.kind === 'facility_siege' && ambush.targetAssetId) {
+      defenselessAssets = state.assets.map((a) =>
+        a.id === ambush.targetAssetId
+          ? {
+              ...a,
+              storedQty: Math.max(0, Math.floor(safeNonNegInt(a.storedQty) * (1 - mc.facilityLootShare))),
+              sealedDaysLeft: Math.max(safeNonNegInt(a.sealedDaysLeft), mc.facilityBurnSealDays),
+            }
+          : a
+      );
+    }
+    const defenselessStashRes =
+      ambush.kind === 'stash_raid'
+        ? lootStashHouseFraction(state.stashHouses, ambush.cityId, mc.stashLootShare)
+        : { nextStashHouses: state.stashHouses, lostUnits: 0 };
+    const totalDefenselessLostUnits = cargoRes.lostUnits + defenselessStashRes.lostUnits;
     let next: GameState = {
       ...state,
       prngState: rng,
       dirtyCash: Math.max(0, safeNonNeg(state.dirtyCash) - cashLost),
       inventory: cargoRes.nextInventory,
+      assets: defenselessAssets,
+      stashHouses: defenselessStashRes.nextStashHouses,
       activeMafiaAmbush: null,
       warfare: updateWarAfterAmbush(state, ambush, actorId, false, {
         playerWon: false,
         playerKia: 0,
         enemyKia: 0,
         cashLooted: cashLost,
+        siteBurned: ambush.kind === 'facility_siege',
         summaryAr: `نهب دون مقاومة من ${ambush.attackerNameAr} (-$${formatUsd(cashLost)})`,
         summaryEn: `Robbed defenseless by ${ambush.attackerNameEn} (-$${formatUsd(cashLost)})`,
       }),
@@ -873,8 +896,8 @@ export function resolveMafiaAmbushChoice(
     return {
       nextState: next,
       logType: 'danger',
-      ar: `بلا أي مقاتل للدفاع عنك، نهبت فرقة ${ambush.attackerNameAr} $${formatUsd(cashLost)} و${cargoRes.lostUnits} وحدة بضاعة!`,
-      en: `Defenseless with 0 fighters! ${ambush.attackerNameEn}'s crew robbed $${formatUsd(cashLost)} & ${cargoRes.lostUnits}u cargo!`,
+      ar: `بلا أي مقاتل للدفاع عنك، نهبت فرقة ${ambush.attackerNameAr} $${formatUsd(cashLost)} و${totalDefenselessLostUnits} وحدة بضاعة${ambush.kind === 'facility_siege' ? ' ودمّرت المنشأة' : ''}!`,
+      en: `Defenseless with 0 fighters! ${ambush.attackerNameEn}'s crew robbed $${formatUsd(cashLost)} & ${totalDefenselessLostUnits}u cargo${ambush.kind === 'facility_siege' ? ' and torched the facility' : ''}!`,
     };
   }
 
@@ -1103,11 +1126,23 @@ export function resolveMafiaAmbushChoice(
     { firefightsLost: 1, totalFightersLost: defeatKia }
   );
 
+  if (!deferTimeAdvance && recoveryDays > 0) {
+    const recovered = applyRelocationAndTime(
+      loseState,
+      loseState.prngState,
+      loseState.cityId,
+      recoveryDays,
+      false,
+      actorId
+    );
+    loseState = { ...loseState, ...recovered };
+  }
+
   return {
     nextState: loseState,
     logType: 'danger',
-    ar: `خسرت الاشتباك ضد فرقة ${ambush.attackerNameAr}! سقط ${defeatKia} مقاتلين ونُهب $${formatUsd(cashLost)} و${cargoRes.lostUnits + stashLootedUnits} وحدة${ambush.isLethal ? ' — نجوت بأعجوبة عبر مخبأك السري!' : ''}.`,
-    en: `Lost the shootout against ${ambush.attackerNameEn}'s squad! ${defeatKia} KIA, $${formatUsd(cashLost)} & ${cargoRes.lostUnits + stashLootedUnits}u looted${ambush.isLethal ? ' — barely survived via Safe House extraction!' : ''}.`,
+    ar: `خسرت الاشتباك ضد فرقة ${ambush.attackerNameAr}! سقط ${defeatKia} مقاتلين ونُهب $${formatUsd(cashLost)} و${cargoRes.lostUnits + stashLootedUnits} وحدة${ambush.isLethal ? ` — نجوت بأعجوبة عبر مخبأك السري (تعافٍ ${recoveryDays} أيام)!` : ''}.`,
+    en: `Lost the shootout against ${ambush.attackerNameEn}'s squad! ${defeatKia} KIA, $${formatUsd(cashLost)} & ${cargoRes.lostUnits + stashLootedUnits}u looted${ambush.isLethal ? ` — barely survived via Safe House extraction (${recoveryDays}d hospital recovery)!` : ''}.`,
     ...(deferTimeAdvance && recoveryDays > 0 ? { deferredDays: recoveryDays } : {}),
   };
 }

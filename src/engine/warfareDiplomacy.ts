@@ -740,9 +740,10 @@ export function callAllyToArms(
 export function respondToCallToArms(
   state: GameState,
   choice: 'accept' | 'decline',
-  actorId: string = 'player'
+  actorId: string = 'player',
+  opts?: { isExpiry?: boolean }
 ): GameState {
-  if (isActionCrisisLocked(state)) return state;
+  if (!opts?.isExpiry && isActionCrisisLocked(state)) return state;
   const wf = normalizeWarfareState(state.warfare);
   const req = wf.pendingCallToArms;
   if (!req) return state;
@@ -778,6 +779,14 @@ export function respondToCallToArms(
         lastStrikeDay: state.day,
       });
     }
+    // Dissolve any pre-existing Blood Alliance between actorId and targetEnemyId (prevents simultaneous Ally + War!)
+    const nextAlliances = (wf.bloodAlliances || []).filter(
+      (a) =>
+        !(
+          (a.actorA === actorId && a.actorB === req.targetEnemyId) ||
+          (a.actorB === actorId && a.actorA === req.targetEnemyId)
+        )
+    );
     const cb: CasusBelliRecord = {
       id: `cb-cta-${actorId}-${req.targetEnemyId}-${state.day}`,
       victimId: actorId,
@@ -807,6 +816,7 @@ export function respondToCallToArms(
       warfare: {
         ...wf,
         activeWars: nextWars,
+        bloodAlliances: nextAlliances,
         grievances: [...wf.grievances, cb].slice(-WARFARE_CONSTANTS.grievancesCap),
         pendingCallToArms: null,
       },
@@ -902,7 +912,7 @@ export function processDiplomacyDailyTick(
   };
 
   if (wf.pendingCallToArms && state.day > wf.pendingCallToArms.expiresDay) {
-    cur = respondToCallToArms(cur, 'decline', actorId);
+    cur = respondToCallToArms(cur, 'decline', actorId, { isExpiry: true });
   }
 
   if (dons.length >= 2 && state.day >= 6 && state.day % 4 === 0) {

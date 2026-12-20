@@ -61,14 +61,14 @@ export function advanceMultiDaysWithHistory(
       break;
     }
     const next = stepOneDay(cur);
+    if (next === cur) {
+      // No day progress possible (e.g. blocked state)
+      break;
+    }
     if (next.day > cur.day) {
       capturedDays.push(cloneGameState(cur));
     }
     cur = next;
-    if (next === cur && i === 0 && capturedDays.length === 0) {
-      // No day progress possible (e.g. blocked state)
-      break;
-    }
   }
 
   return { nextState: cur, capturedDays };

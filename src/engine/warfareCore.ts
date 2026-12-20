@@ -1000,7 +1000,8 @@ export function eliminateSyndicateDon(
   const targetRival = state.rivals.find((r) => r.id === targetId);
   if (!targetDon && !targetRival) return state;
 
-  const isPlayerKill = eliminatorId === 'player';
+  const isAiDonKiller = Boolean(world.dons[eliminatorId]);
+  const isPlayerKill = eliminatorId !== 'bankruptcy' && !isAiDonKiller;
 
   const fallenEntry: FallenSyndicate = {
     id: targetId,
@@ -1038,7 +1039,11 @@ export function eliminateSyndicateDon(
   const nextGrievances = wf.grievances.filter(
     (g) => g.victimId !== targetId && g.againstId !== targetId
   );
-  const nextUlt = wf.pendingUltimatum?.fromRivalId === targetId ? null : wf.pendingUltimatum;
+  const nextUlt =
+    wf.pendingUltimatum?.fromRivalId === targetId ||
+    wf.pendingUltimatum?.demandVassalId === targetId
+      ? null
+      : wf.pendingUltimatum;
   const nextPeaceOff: RivalPeaceOffer | null =
     wf.pendingPeaceOffer?.fromRivalId === targetId ? null : wf.pendingPeaceOffer ?? null;
   const nextAlliances = (wf.bloodAlliances || []).filter(
@@ -1051,10 +1056,32 @@ export function eliminateSyndicateDon(
       : wf.pendingCallToArms ?? null;
   const nextCounterHit = { ...(wf.counterHitUntil || {}) };
   delete nextCounterHit[targetId];
+  const nextIndemnities = (wf.indemnities || []).filter(
+    (ind) => ind.payerId !== targetId && ind.receiverId !== targetId
+  );
+  const nextPacts = (wf.nonAggressionPacts || []).filter(
+    (p) => p.actorA !== targetId && p.actorB !== targetId
+  );
+  const nextDonIntel = { ...(wf.donIntel || {}) };
+  delete nextDonIntel[targetId];
+  const nextDonRelations: Record<string, Record<string, number>> = {};
+  for (const [k, row] of Object.entries(wf.donRelations || {})) {
+    if (k === targetId || !row) continue;
+    const cleanedRow: Record<string, number> = {};
+    for (const [innerK, val] of Object.entries(row)) {
+      if (innerK !== targetId) cleanedRow[innerK] = val;
+    }
+    nextDonRelations[k] = cleanedRow;
+  }
 
-  let nextCouncil = state.council;
+  let nextCouncil = {
+    ...state.council,
+    activeDecrees: (state.council.activeDecrees || []).filter(
+      (dec) => dec.targetRivalId !== targetId && dec.issuedBy !== targetId
+    ),
+  };
   if (state.council.godfatherId === targetId) {
-    // Only transfer chair to player if the player eliminated the Godfather or no AI Dons remain!
+    // Only transfer chair to human eliminator if a human killed the Godfather or no AI Dons remain!
     const aiSuccessor =
       !isPlayerKill && eliminatorId !== 'bankruptcy' && nextDons[eliminatorId]
         ? nextDons[eliminatorId]
@@ -1063,7 +1090,7 @@ export function eliminateSyndicateDon(
         : undefined;
     if (aiSuccessor) {
       nextCouncil = {
-        ...state.council,
+        ...nextCouncil,
         godfatherId: aiSuccessor.id,
         godfatherNameAr: aiSuccessor.nameAr,
         godfatherNameEn: aiSuccessor.nameEn,
@@ -1072,8 +1099,8 @@ export function eliminateSyndicateDon(
       };
     } else {
       nextCouncil = {
-        ...state.council,
-        godfatherId: 'player',
+        ...nextCouncil,
+        godfatherId: isPlayerKill ? eliminatorId : 'player',
         godfatherNameAr: 'أنت (الزعيم)',
         godfatherNameEn: 'You (Boss)',
         lastElectionSummaryAr: `أنت (الزعيم) تترأس مجلس العرّاب حاليًا بعد سقوط ${fallenEntry.nameAr}.`,
@@ -1108,6 +1135,10 @@ export function eliminateSyndicateDon(
       bloodAlliances: nextAlliances,
       pendingCallToArms: nextCta,
       counterHitUntil: nextCounterHit,
+      indemnities: nextIndemnities,
+      nonAggressionPacts: nextPacts,
+      donIntel: nextDonIntel,
+      donRelations: nextDonRelations,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
       playerEliminatedCount:
         safeNonNegInt(wf.playerEliminatedCount) + (isPlayerKill ? 1 : 0),

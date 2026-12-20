@@ -97,9 +97,9 @@ export function buyCommodity(
 ): GameState {
   const safeQty = Number.isFinite(qty) ? Math.floor(qty) : 0;
   if (safeQty <= 0 || isActionCrisisLocked(state) || isLayingLow(state)) return state;
-  const item = COMMODITY_MAP[commodityId];
-  const entry = state.prices?.[commodityId];
-  const city = CITY_MAP[state.cityId];
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
+  const entry = state.prices && Object.hasOwn(state.prices, commodityId) ? state.prices[commodityId] : undefined;
+  const city = Object.hasOwn(CITY_MAP, state.cityId) ? CITY_MAP[state.cityId] : undefined;
   if (!item || !entry || !city) return state;
 
   const sc = STREET_ACTION_CONSTANTS;
@@ -107,11 +107,16 @@ export function buyCommodity(
   const actualQty = Math.min(safeQty, availableStock);
   if (actualQty <= 0) return state;
 
-  const brokerTax = getEffectiveBrokerTax(state);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
+  const itemStockCap = Math.max(
+    sc.minItemCap,
+    entry.maxStock || getEffectiveItemMarketCap(city, commodityId, 'stock')
+  );
+  const thirstDelta = Math.min(sc.buyThirstMax, (actualQty / itemStockCap) * sc.buyThirstScale);
   const thirstVal = safeNonNeg(entry.thirst ?? state.thirst?.[state.cityId]?.[commodityId]);
   const buySqueezeMult = Math.max(
     1.0,
-    getMonopolyPolicySellMultiplier(state, state.cityId, commodityId, thirstVal, actorId).mult
+    getMonopolyPolicySellMultiplier(state, state.cityId, commodityId, thirstVal + thirstDelta, actorId).mult
   );
   const effectiveUnitPrice = Math.round(safeNonNeg(entry.price) * buySqueezeMult * (1 + brokerTax));
   const cost = effectiveUnitPrice * actualQty;
@@ -127,10 +132,6 @@ export function buyCommodity(
   const diff = getDifficultyConfig(state.difficulty);
   const stealthMult = 1 - getDistributionStealthReduction(state.gang);
   const evPolMult = getCityCustomsEventModifiers(state.mapEvents, state.cityId).policeMult;
-  const itemStockCap = Math.max(
-    sc.minItemCap,
-    entry.maxStock || getEffectiveItemMarketCap(city, commodityId, 'stock')
-  );
   const heatGain = computeTradeHeatGain({
     qty: actualQty,
     weightPerUnit: item.weight,
@@ -147,7 +148,6 @@ export function buyCommodity(
   });
 
   const nextSat = applyTradeSaturation(state.saturation, state.cityId, commodityId, -actualQty);
-  const thirstDelta = Math.min(sc.buyThirstMax, (actualQty / itemStockCap) * sc.buyThirstScale);
   const nextThirst = adjustCityThirst(state.thirst, state.cityId, commodityId, thirstDelta);
 
   return recordLedger(
@@ -209,10 +209,10 @@ export function sellCommodity(
 ): GameState {
   const safeQty = Number.isFinite(qty) ? Math.floor(qty) : 0;
   if (safeQty <= 0 || isActionCrisisLocked(state) || isLayingLow(state)) return state;
-  const item = COMMODITY_MAP[commodityId];
-  const owned = state.inventory[commodityId];
-  const entry = state.prices?.[commodityId];
-  const city = CITY_MAP[state.cityId];
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
+  const owned = state.inventory && Object.hasOwn(state.inventory, commodityId) ? state.inventory[commodityId] : undefined;
+  const entry = state.prices && Object.hasOwn(state.prices, commodityId) ? state.prices[commodityId] : undefined;
+  const city = Object.hasOwn(CITY_MAP, state.cityId) ? CITY_MAP[state.cityId] : undefined;
   const ownedQty = safeNonNegInt(owned?.qty);
   if (!item || !owned || ownedQty <= 0 || !entry || !city) return state;
 
@@ -221,11 +221,13 @@ export function sellCommodity(
   const actualQty = Math.min(safeQty, ownedQty, availableDemand);
   if (actualQty <= 0) return state;
 
-  const brokerTax = getEffectiveBrokerTax(state);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
   const purityMult = safeNonNeg(owned.purity, 1) || 1;
   const thirstVal = safeNonNeg(entry.thirst ?? state.thirst?.[state.cityId]?.[commodityId]);
   const monEval = getMonopolyPolicySellMultiplier(state, state.cityId, commodityId, thirstVal, actorId);
-  const policyMult = monEval.mult;
+  // Anti-arbitrage: prevent same-day buy-under-balanced -> flip-to-squeeze -> sell flip
+  const boughtTodayQty = safeNonNegInt(state.streetBoughtToday?.[commodityId]);
+  const policyMult = boughtTodayQty > 0 && monEval.mult > 1.0 ? 1.0 : monEval.mult;
 
   const effectiveUnitPrice = Math.max(
     1,
@@ -291,6 +293,14 @@ export function sellCommodity(
     saturation: nextSat,
     thirst: nextThirst,
     marketControl: nextMarketControl,
+    ...(policyMult > 1.0
+      ? {
+          squeezeUsedCitiesToday: {
+            ...(state.squeezeUsedCitiesToday || {}),
+            [state.cityId]: true as const,
+          },
+        }
+      : {}),
   };
 
   const avgCost = safeNonNeg(owned.avgCost);
@@ -591,18 +601,22 @@ export function launderMoney(state: GameState, amount: number): GameState {
   const front = FRONT_UPGRADES[frontIdx];
   const effectiveCap = getEffectiveDailyLaunderCap(state);
   const citySuspMult = CITY_MAP[state.cityId]?.traits?.launderSuspMult ?? 1.0;
-  const netClean = Math.round(amt * (1 - front.feeRate));
-  const nextLaunderedToday = safeNonNeg(state.launderedToday) + amt;
+  const launderFee = front.feeRate > 0 ? Math.max(1, Math.ceil(amt * front.feeRate)) : 0;
+  const netClean = amt - launderFee;
+  if (netClean <= 0) return state;
+  const prevLaunderedToday = safeNonNeg(state.launderedToday);
+  const nextLaunderedToday = prevLaunderedToday + amt;
 
   const diffSuspMult = getDifficultyConfig(state.difficulty).suspicionMult;
   let suspicionGain = 0;
   if (nextLaunderedToday > effectiveCap) {
-    const excessRatio = (nextLaunderedToday - effectiveCap) / Math.max(1, effectiveCap);
-    suspicionGain = Math.round(
-      (sc.launderExcessBaseSusp + excessRatio * sc.launderExcessSlopeSusp) *
-        citySuspMult *
-        diffSuspMult
-    );
+    const computeCumSusp = (total: number) => {
+      if (total <= effectiveCap) return 0;
+      const ratio = (total - effectiveCap) / Math.max(1, effectiveCap);
+      return (sc.launderExcessBaseSusp + ratio * sc.launderExcessSlopeSusp) * citySuspMult * diffSuspMult;
+    };
+    const delta = computeCumSusp(nextLaunderedToday) - computeCumSusp(prevLaunderedToday);
+    suspicionGain = Math.max(1, Math.round(delta));
   }
 
   let next: GameState = {
@@ -610,6 +624,7 @@ export function launderMoney(state: GameState, amount: number): GameState {
     dirtyCash: safeNonNeg(state.dirtyCash) - amt,
     cleanCash: safeNonNeg(state.cleanCash) + netClean,
     launderedToday: nextLaunderedToday,
+    frontSkimUsedToday: state.frontSkimUsedToday || state.frontMode === 'skim',
     suspicion: clamp(safeNonNeg(state.suspicion) + suspicionGain, 0, 100),
   };
 
@@ -621,7 +636,6 @@ export function launderMoney(state: GameState, amount: number): GameState {
       `Exceeded safe daily laundering cap! Audit suspicion rose (+${suspicionGain}%).`
     );
   }
-  const launderFee = amt - netClean;
   return recordLedger(
     next,
     {

@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
-import { normalizeGangState } from '../data/upgrades';
 import { computeCombatDeployment } from '../engine/combat';
+import { computeLocalCombatUnits } from '../engine/localForce';
 import { GameState, Lang, MafiaAmbushChoice, UltimatumResponseChoice } from '../engine/types';
 import { WARFARE_CONSTANTS, getUltimatumResponsePreview } from '../engine/warfare';
 import { ModalShell } from './ui';
@@ -50,20 +50,26 @@ export const MafiaAmbushModal: React.FC<Props> = ({
   // ==================== MODE A: LIVE KINETIC MAFIA AMBUSH / SIEGE / ASSASSINATION ====================
   if (ambush) {
     const deployment = computeCombatDeployment(state);
-    const normGang = normalizeGangState(state.gang);
+    const localCombat = computeLocalCombatUnits(state);
     const diff = DIFFICULTY_CONFIGS[state.difficulty || 'medium'];
     const targetAsset = ambush.targetAssetId
       ? state.assets.find((a) => a.id === ambush.targetAssetId)
       : undefined;
     const garrisonCount =
       ambush.kind === 'facility_siege' && targetAsset ? Math.max(0, targetAsset.garrison || 0) : 0;
-    const garrisonSupportFp =
-      garrisonCount * WARFARE_CONSTANTS.retaliationGarrisonPowerPerGuard;
-    const playerDefenseFp = deployment.totalFirepower + garrisonSupportFp;
+    const garrisonInsideMult = ambush.aiApproach === 'inside_job' && !ambush.moleCountered ? 0.75 : 1.0;
+    const garrisonSupportFp = Math.round(
+      garrisonCount * WARFARE_CONSTANTS.retaliationGarrisonPowerPerGuard * garrisonInsideMult
+    );
+    const defenderExhMult = Math.max(0.7, 1 - (ambush.defenderExhaustionPenaltyPct ?? 0) / 100);
+    const allyDefMult = ambush.allySupportNameEn ? 1.12 : 1.0;
+    const playerDefenseFp = Math.round(
+      (deployment.totalFirepower + garrisonSupportFp) * defenderExhMult * allyDefMult
+    );
     const totalDefenders = deployment.totalFighters + garrisonCount;
     const canFight = totalDefenders > 0 && ambush.fightWinChance > 0;
     const canAffordTribute = totalFunds >= ambush.tributeCost;
-    const canBodyguardCover = normGang.enforcers >= ambush.bodyguardCountRequired;
+    const canBodyguardCover = localCombat.localFighters >= ambush.bodyguardCountRequired;
     const cityObj = CITY_MAP[ambush.cityId];
     const cityLabel = cityObj ? (isAr ? cityObj.nameAr : cityObj.nameEn) : ambush.cityId;
 
@@ -316,12 +322,16 @@ export const MafiaAmbushModal: React.FC<Props> = ({
                 {isAr
                   ? `نجاح: تنجو بحياتك مقابل ترك 22% من الكاش القذر و25% من البضاعة • فشل: ${
                       ambush.isLethal
-                        ? 'تصفية فورية (إلا بمخبأ سري خارج أرض العدو)!'
+                        ? state.difficulty === 'legendary'
+                          ? 'تصفية فورية (المخبأ السري معطّل في الصعوبة الأسطورية)!'
+                          : 'تصفية فورية (إلا بمخبأ سري خارج أرض العدو)!'
                         : 'نهب 35% كاش و45% بضاعة وخسائر رجال.'
                     }`
                   : `Success: Escape alive dropping 22% dirty cash & 25% cargo • Fail: ${
                       ambush.isLethal
-                        ? 'Lethal execution (unless Safe House outside hostile turf)!'
+                        ? state.difficulty === 'legendary'
+                          ? 'Lethal execution (Safe House rescue disabled on Legendary)!'
+                          : 'Lethal execution (unless Safe House outside hostile turf)!'
                         : '35% cash & 45% cargo looted + casualties.'
                     }`}
               </p>

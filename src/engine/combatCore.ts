@@ -874,7 +874,14 @@ export function createRaidEncounter(
     reasonAr,
     reasonEn,
     fallGuyCost,
-    fallGuyCount: isFBI ? (severity >= fg.fbiHighSevThreshold ? 2 : 1) : severity >= fg.policeHighSevThreshold ? 2 : 1,
+    fallGuyCount:
+      isFBI
+        ? severity >= fg.fbiHighSevThreshold || netWorth >= fg.richPlayerNetWorthGate
+          ? 2
+          : 1
+        : severity >= fg.policeHighSevThreshold || netWorth >= fg.richPlayerNetWorthGate
+        ? 2
+        : 1,
     fallGuyMinRank: isFBI ? 3 : severity >= fg.policeHighSevThreshold ? 2 : 1,
     fallGuyAltCount: isFBI ? (severity >= fg.fbiHighSevThreshold ? 6 : 4) : 2,
     fallGuyLoyaltyHit: isFBI
@@ -1047,11 +1054,11 @@ function applyCombatCasualties(
 
       const rankWeapons = deployment.assignments.filter((a) => a.rankId === rankId);
       let droppedForRank = 0;
-      for (let i = 0; i < take; i++) {
+      for (let i = 0; i < take && droppedForRank < rankWeapons.length; i++) {
         const rDrop = nextRand(rng);
         rng = rDrop.nextState;
         if (rDrop.value < (won ? att.dropChanceWin : att.dropChanceLoss)) {
-          const targetAsgn = rankWeapons[droppedForRank % Math.max(1, rankWeapons.length)];
+          const targetAsgn = rankWeapons[droppedForRank];
           if (targetAsgn && nextArsenal[targetAsgn.weaponId].qty > 0) {
             nextArsenal[targetAsgn.weaponId].qty -= 1;
             weaponsDropped += 1;
@@ -1197,7 +1204,16 @@ export function applyRelocationAndTime(
       endVictory = false;
       endReasonAr = `انتهت مدة الجولة (${state.maxDays} يوم) أثناء قضائك عقوبة السجن أو الاحتجاز القانوني.`;
       endReasonEn = `The ${state.maxDays}-day run expired while you were serving a prison or custody sentence.`;
-    } else if (state.victoryGoal && state.victoryGoal !== 'open' && state.gameMode !== 'domination') {
+    } else if (state.gameMode === 'domination') {
+      const survivingDons = Object.keys(state.syndicateWorld?.dons || {}).length;
+      endVictory = survivingDons === 0;
+      endReasonAr = endVictory
+        ? 'أنهيت حرب الكارتيلات كالدون الوحيد الناجي في العالم السفلي!'
+        : `انتهت مدة الجولة (${state.maxDays} يوم) وما زال ${survivingDons} دون منافس على قيد الحياة.`;
+      endReasonEn = endVictory
+        ? 'You won Cartel War as the Last Don Standing!'
+        : `Time expired (${state.maxDays}d) with ${survivingDons} rival Don(s) still standing.`;
+    } else if (state.victoryGoal && state.victoryGoal !== 'open') {
       const evalGoal = evaluateVictoryGoalStatus({ ...state, day: nextDay, cityId: targetCityId }, actorId);
       endVictory = evalGoal.won;
       endReasonAr = evalGoal.won
@@ -1241,7 +1257,8 @@ export function initiateLegalCase(
   rng: number,
   agency: 'police' | 'fbi',
   reasonAr: string,
-  reasonEn: string
+  reasonEn: string,
+  actorId: string = 'player'
 ): {
   nextState: GameState;
   logType: 'danger';
@@ -1254,7 +1271,7 @@ export function initiateLegalCase(
   const safeDirty = safeNonNeg(state.dirtyCash);
   const safeHeat = safeNonNeg(state.heat);
   const safeSusp = safeNonNeg(state.suspicion);
-  const playerNetWorth = getNetWorth(state);
+  const playerNetWorth = getNetWorth(state, actorId);
   const seizedCargoValue = getInventoryValue(state);
   const seizedDirtyCash = isFBI ? safeDirty : Math.round(safeDirty * tr.policeSeizeDirtyRatio);
   const lawyerDisc = state.gang.hasLawyer ? COMBAT_CONSTANTS.lawyerDiscountMult : 1.0;
@@ -1373,6 +1390,7 @@ export function initiateLegalCase(
       identifyOnAdd: true,
       countArrest: true,
       frontCoverApplies: true,
+      actorId,
       agency: isFBI ? 'fbi' : 'local_pd',
     }
   );

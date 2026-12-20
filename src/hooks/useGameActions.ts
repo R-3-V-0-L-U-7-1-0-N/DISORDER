@@ -225,16 +225,18 @@ export function useGameActions({
   }, [emitMp]);
 
   const onContinueEndless = useCallback(() => {
+    if (isOnline) return;
     SFX.pager();
     setLocalState((s) => continueAfterVictory(s));
-  }, [setLocalState]);
+  }, [isOnline, setLocalState]);
 
   const onEnterSpectatorMode = useCallback(() => {
+    if (isOnline) return;
     SFX.pager();
     stopAutoEndDay();
     setLocalState((s) => enterSpectatorMode(s, 'post_defeat'));
     setTab('council');
-  }, [setLocalState, setTab, stopAutoEndDay]);
+  }, [isOnline, setLocalState, setTab, stopAutoEndDay]);
 
   const onAdvanceMonth = useCallback(() => {
     SFX.pager();
@@ -441,12 +443,11 @@ export function useGameActions({
         if (isOnline) emitMp('cartel_set_policy', { policy });
         else setLocalState((s) => setCartelPolicy(s, policy));
       },
-      onSetCityCartelPolicy: isOnline
-        ? undefined
-        : (cityId: string, policy: CartelPricingPolicy) => {
-            SFX.pager();
-            setLocalState((s) => setCityCartelPolicy(s, cityId, policy));
-          },
+      onSetCityCartelPolicy: (cityId: string, policy: CartelPricingPolicy) => {
+        SFX.pager();
+        if (isOnline) emitMp('city_cartel_policy', { cityId, policy });
+        else setLocalState((s) => setCityCartelPolicy(s, cityId, policy));
+      },
       onBuyPrecursors: (drums: number) => {
         SFX.cash();
         if (isOnline) emitMp('buy_precursors', { drums });
@@ -706,7 +707,7 @@ export function useGameActions({
       const safeN = Math.max(1, Math.min(50, Math.floor(count)));
       SFX.cash();
       if (isOnline) {
-        for (let i = 0; i < safeN; i++) emitMp('gang', { action: act });
+        emitMp('gang_bulk', { action: act, count: safeN });
       } else {
         applyLocalWithBankruptcy((s) => executeGangBulkAction(s, act, safeN));
       }
@@ -800,89 +801,129 @@ export function useGameActions({
         if (isOnline) emitMp('warfare_respond_ultimatum', { choice });
         else applyLocalWithBankruptcy((s) => respondToUltimatum(s, choice, 'player'));
       },
-      onSendUltimatum: (targetRivalId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => sendWarUltimatumToDon(s, targetRivalId, 'player'));
-      },
-      onSpringTurfAmbush: (targetRivalId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => springTurfAmbushOnDon(s, targetRivalId, 'player'));
-      },
-      onFieldAssassination: (targetRivalId: string, mode?: AssassinationMode) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executeFieldAssassination(s, targetRivalId, 'player', mode ?? 'auto'));
-      },
-      onInterceptConvoy: (targetRivalId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => interceptDonConvoy(s, targetRivalId, 'player'));
-      },
-      onDemandReparations: (rivalId: string) => {
-        SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => demandWarReparations(s, rivalId, 'player'));
-      },
-      onPoachVassal: (crewId: string) => {
-        SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => poachRivalVassal(s, crewId, 'player'));
-      },
-      onOrderProxyStrike: (vassalId: string, targetDonId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => orderVassalProxyStrike(s, vassalId, targetDonId, 'player'));
-      },
-      onRunDonRecon: (targetRivalId: string) => {
-        SFX.pager();
-        if (!isOnline) applyLocalWithBankruptcy((s) => runDonRecon(s, targetRivalId));
-      },
-      onPlantCartelMole: (targetRivalId: string) => {
-        SFX.pager();
-        if (!isOnline) applyLocalWithBankruptcy((s) => plantCartelMole(s, targetRivalId, 'player'));
-      },
-      onSendCustomUltimatum: (payload: CustomUltimatumPayload) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executeCustomUltimatum(s, payload, 'player'));
-      },
-      onExecutePlannedStrike: (payload: PlannedStrikePayload) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executePlannedStrike(s, payload, 'player'));
-      },
-      onSetWarStance: (warId: string, stance: WarStance) => {
-        SFX.pager();
-        if (!isOnline) applyLocalWithBankruptcy((s) => setWarStance(s, warId, stance, 'player'));
-      },
-      onExecutePeaceTreaty: (payload: PeaceTreatyPayload) => {
-        SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executePeaceTreaty(s, payload, 'player'));
-      },
-      onInciteCoup: () => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => inciteCommissionCoup(s, 'player'));
-      },
-      onAnonymousPoliceLeak: (targetRivalId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => executeAnonymousPoliceLeak(s, targetRivalId, 'player'));
-      },
-      onProposeJointWarPact: (allyDonId: string, targetDonId: string) => {
-        SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => proposeJointWarPact(s, allyDonId, targetDonId, 'player'));
-      },
+      onSendUltimatum: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => sendWarUltimatumToDon(s, targetRivalId, 'player'));
+          },
+      onSpringTurfAmbush: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => springTurfAmbushOnDon(s, targetRivalId, 'player'));
+          },
+      onFieldAssassination: isOnline
+        ? undefined
+        : (targetRivalId: string, mode?: AssassinationMode) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => executeFieldAssassination(s, targetRivalId, 'player', mode ?? 'auto'));
+          },
+      onInterceptConvoy: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => interceptDonConvoy(s, targetRivalId, 'player'));
+          },
+      onDemandReparations: isOnline
+        ? undefined
+        : (rivalId: string) => {
+            SFX.cash();
+            applyLocalWithBankruptcy((s) => demandWarReparations(s, rivalId, 'player'));
+          },
+      onPoachVassal: isOnline
+        ? undefined
+        : (crewId: string) => {
+            SFX.cash();
+            applyLocalWithBankruptcy((s) => poachRivalVassal(s, crewId, 'player'));
+          },
+      onOrderProxyStrike: isOnline
+        ? undefined
+        : (vassalId: string, targetDonId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => orderVassalProxyStrike(s, vassalId, targetDonId, 'player'));
+          },
+      onRunDonRecon: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.pager();
+            applyLocalWithBankruptcy((s) => runDonRecon(s, targetRivalId));
+          },
+      onPlantCartelMole: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.pager();
+            applyLocalWithBankruptcy((s) => plantCartelMole(s, targetRivalId, 'player'));
+          },
+      onSendCustomUltimatum: isOnline
+        ? undefined
+        : (payload: CustomUltimatumPayload) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => executeCustomUltimatum(s, payload, 'player'));
+          },
+      onExecutePlannedStrike: isOnline
+        ? undefined
+        : (payload: PlannedStrikePayload) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => executePlannedStrike(s, payload, 'player'));
+          },
+      onSetWarStance: isOnline
+        ? undefined
+        : (warId: string, stance: WarStance) => {
+            SFX.pager();
+            applyLocalWithBankruptcy((s) => setWarStance(s, warId, stance, 'player'));
+          },
+      onExecutePeaceTreaty: isOnline
+        ? undefined
+        : (payload: PeaceTreatyPayload) => {
+            SFX.cash();
+            applyLocalWithBankruptcy((s) => executePeaceTreaty(s, payload, 'player'));
+          },
+      onInciteCoup: isOnline
+        ? undefined
+        : () => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => inciteCommissionCoup(s, 'player'));
+          },
+      onAnonymousPoliceLeak: isOnline
+        ? undefined
+        : (targetRivalId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => executeAnonymousPoliceLeak(s, targetRivalId, 'player'));
+          },
+      onProposeJointWarPact: isOnline
+        ? undefined
+        : (allyDonId: string, targetDonId: string) => {
+            SFX.cash();
+            applyLocalWithBankruptcy((s) => proposeJointWarPact(s, allyDonId, targetDonId, 'player'));
+          },
       onRespondPeaceOffer: (choice: 'accept' | 'reject') => {
         SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => respondToPeaceOffer(s, choice, 'player'));
+        if (isOnline) emitMp('warfare_respond_peace_offer', { choice });
+        else applyLocalWithBankruptcy((s) => respondToPeaceOffer(s, choice, 'player'));
       },
-      onForgeBloodAlliance: (targetDonId: string) => {
-        SFX.cash();
-        if (!isOnline) applyLocalWithBankruptcy((s) => forgeBloodAlliance(s, targetDonId, 'player'));
-      },
-      onBreakBloodAlliance: (allyDonId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => breakBloodAlliance(s, allyDonId, 'player'));
-      },
-      onCallAllyToArms: (allyDonId: string, targetEnemyId: string) => {
-        SFX.danger();
-        if (!isOnline) applyLocalWithBankruptcy((s) => callAllyToArms(s, allyDonId, targetEnemyId, 'player'));
-      },
+      onForgeBloodAlliance: isOnline
+        ? undefined
+        : (targetDonId: string) => {
+            SFX.cash();
+            applyLocalWithBankruptcy((s) => forgeBloodAlliance(s, targetDonId, 'player'));
+          },
+      onBreakBloodAlliance: isOnline
+        ? undefined
+        : (allyDonId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => breakBloodAlliance(s, allyDonId, 'player'));
+          },
+      onCallAllyToArms: isOnline
+        ? undefined
+        : (allyDonId: string, targetEnemyId: string) => {
+            SFX.danger();
+            applyLocalWithBankruptcy((s) => callAllyToArms(s, allyDonId, targetEnemyId, 'player'));
+          },
       onRespondCallToArms: (choice: 'accept' | 'decline') => {
         SFX.pager();
-        if (!isOnline) applyLocalWithBankruptcy((s) => respondToCallToArms(s, choice, 'player'));
+        if (isOnline) emitMp('warfare_respond_call_to_arms', { choice });
+        else applyLocalWithBankruptcy((s) => respondToCallToArms(s, choice, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]

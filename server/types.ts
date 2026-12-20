@@ -42,6 +42,7 @@ export interface PlayerSlot {
   inTransit?: { cityId: string; daysLeft: number; withBribe: boolean; paidUpfront?: boolean } | null;
   inCustodyDaysLeft?: number;
   bribedRivals: string[];
+  betrayedRivals?: string[];
   rivalRelations?: Record<string, number>;
   state: GameState;
 }

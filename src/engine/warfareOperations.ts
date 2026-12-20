@@ -931,8 +931,11 @@ export function executeStrongholdElimination(
   }
 
   const spoils = Math.min(
-    c.strongholdWinSpoilsMax,
-    Math.round(safeNonNeg(don.cash) * c.strongholdWinSpoilsShare)
+    safeNonNeg(don.cash),
+    computeElasticProgressiveValue(safeNonNeg(don.cash), c.strongholdWinSpoilsShare, {
+      floor: 0,
+      roundStep: 100,
+    })
   );
   let next: GameState = {
     ...state,
@@ -1006,15 +1009,41 @@ export function negotiateWarTruce(
   const nextWars = wf.activeWars.filter(
     (w) => !((w.actorA === actorId && w.actorB === rivalId) || (w.actorA === rivalId && w.actorB === actorId))
   );
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const don = world.dons[rivalId];
+  const nextDonCash = don ? safeNonNeg(don.cash) + cost : 0;
+  const nextDonNw = don ? safeNonNeg(don.netWorth) + cost : 0;
+  const nextPacts: NonAggressionPact[] = [
+    ...(wf.nonAggressionPacts || []).filter(
+      (p) => !((p.actorA === actorId && p.actorB === rivalId) || (p.actorA === rivalId && p.actorB === actorId))
+    ),
+    { actorA: actorId, actorB: rivalId, expiresDay: state.day + 15 },
+  ].slice(-16);
+
   const next = appendWarLog(
     {
       ...state,
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
+      rivals: don
+        ? state.rivals.map((rv) => (rv.id === rivalId ? { ...rv, netWorth: nextDonNw } : rv))
+        : state.rivals,
+      syndicateWorld: don
+        ? {
+            ...world,
+            dons: {
+              ...world.dons,
+              [rivalId]: { ...don, cash: nextDonCash, netWorth: nextDonNw },
+            },
+          }
+        : state.syndicateWorld,
       warfare: {
         ...wf,
         activeWars: nextWars,
+        nonAggressionPacts: nextPacts,
+        pendingPeaceOffer:
+          wf.pendingPeaceOffer?.fromRivalId === rivalId ? null : wf.pendingPeaceOffer ?? null,
         warHistory: [...archivedTruces, ...(wf.warHistory || [])].slice(0, 16),
       },
     },
@@ -1576,8 +1605,7 @@ export function sendWarUltimatumToDon(
   const nextUltCd = state.day + 10;
 
   if (powerRatio >= foldThresh) {
-    const paidCash = Math.min(prev.demandCash, Math.max(0, safeNonNeg(don.cash) - 2_000));
-    const payout = Math.max(4_000, paidCash);
+    const payout = Math.min(prev.demandCash, safeNonNeg(don.cash));
     const nextDonCash = Math.max(0, safeNonNeg(don.cash) - payout);
     const nextDonNw = Math.max(10_000, safeNonNeg(don.netWorth) - payout);
     const nextRel = Math.max(-100, don.relation - 35);
@@ -2211,19 +2239,19 @@ export function executeFieldAssassination(
       startedDay: state.day,
       expiresDay: state.day + WARFARE_CONFIG.warDurationDays,
       aggressorId: actorId,
-      casualtiesA: loss,
-      casualtiesB: 1,
+      casualtiesA: 0,
+      casualtiesB: 0,
       battlesWonA: 0,
-      battlesWonB: 1,
+      battlesWonB: 0,
       sitesBurnedA: 0,
       sitesBurnedB: 0,
       cashLootedA: 0,
       cashLootedB: 0,
-      warScoreA: -18,
+      warScoreA: 0,
       stanceA: 'guerrilla',
       stanceB: 'total_war',
-      exhaustionA: 8,
-      exhaustionB: 4,
+      exhaustionA: 0,
+      exhaustionB: 0,
       recentEvents: [],
       lastStrikeDay: state.day,
     });
@@ -2366,7 +2394,7 @@ export function getConvoyInterceptPreview(
   return {
     eligible: lockReasonEn === '',
     winOddsPct: Math.round(winOdds * 100),
-    playerFp,
+    playerFp: effConvPlayerFp,
     enemyFp,
     opCost: 0,
     estSpoils,
@@ -2382,7 +2410,7 @@ export function interceptDonConvoy(
   targetRivalId: string,
   actorId: string = 'player'
 ): GameState {
-  const prev = getConvoyInterceptPreview(state, targetRivalId);
+  const prev = getConvoyInterceptPreview(state, targetRivalId, actorId);
   if (!prev.eligible) return state;
 
   const wf = normalizeWarfareState(state.warfare);
@@ -2412,19 +2440,45 @@ export function interceptDonConvoy(
   const specComm = COMMODITY_MAP[specCommId];
   let stolenUnits = 0;
   const nextInventory = { ...state.inventory };
+  const nextStashHouses = state.stashHouses ? { ...state.stashHouses } : {};
   if (victory && specComm) {
     const unitW = getSafeItemWeight(specComm.weight);
-    const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
-    stolenUnits = Math.min(15, Math.floor(freeW / Math.max(0.1, unitW)));
-    if (stolenUnits > 0) {
-      const existing = nextInventory[specCommId];
-      const prevQty = safeNonNegInt(existing?.qty);
-      const totalQty = prevQty + stolenUnits;
-      nextInventory[specCommId] = {
-        qty: totalQty,
-        avgCost: prevQty > 0 ? Math.round((existing!.avgCost * prevQty) / totalQty) : 0,
-        purity: existing?.purity ?? 1.0,
-      };
+    if (state.cityId === don.cityId) {
+      const freeW = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
+      stolenUnits = Math.min(15, Math.floor((freeW + 1e-9) / Math.max(0.1, unitW)));
+      if (stolenUnits > 0) {
+        const existing = nextInventory[specCommId];
+        const prevQty = safeNonNegInt(existing?.qty);
+        const totalQty = prevQty + stolenUnits;
+        nextInventory[specCommId] = {
+          qty: totalQty,
+          avgCost: prevQty > 0 ? Math.round((existing!.avgCost * prevQty) / totalQty) : 0,
+          purity: existing?.purity ?? 1.0,
+        };
+      }
+    } else if (nextStashHouses[don.cityId]) {
+      // Remote convoy intercept deposits cargo into that city's local Stash House (no cross-continent pocket teleport!)
+      const sh = nextStashHouses[don.cityId];
+      const shFreeW = Math.max(0, safeNonNeg(sh.capacity) - getStashUsedWeight(sh));
+      stolenUnits = Math.min(15, Math.floor((shFreeW + 1e-9) / Math.max(0.1, unitW)));
+      if (stolenUnits > 0) {
+        const existing = sh.items[specCommId];
+        const prevQty = safeNonNegInt(existing?.qty);
+        const totalQty = prevQty + stolenUnits;
+        nextStashHouses[don.cityId] = {
+          ...sh,
+          items: {
+            ...sh.items,
+            [specCommId]: {
+              ...(existing || { dripEnabled: false }),
+              qty: totalQty,
+              avgCost: prevQty > 0 ? Math.round((existing!.avgCost * prevQty) / totalQty) : 0,
+              purity: existing?.purity ?? 1.0,
+              dripEnabled: existing?.dripEnabled ?? false,
+            },
+          },
+        };
+      }
     }
   }
 
@@ -2459,6 +2513,23 @@ export function interceptDonConvoy(
   const nextSanctionedUntil = brokeGrace
     ? Math.max(wf.sanctionedUntilDay, state.day + WARFARE_CONFIG.graceBreakSanctionDays)
     : wf.sanctionedUntilDay;
+  const nextPactsAfterConvoy = (wf.nonAggressionPacts || []).filter(
+    (p) =>
+      !((p.actorA === actorId && p.actorB === targetRivalId) || (p.actorA === targetRivalId && p.actorB === actorId))
+  );
+  const nextGrievancesAfterConvoy: CasusBelliRecord[] = [
+    ...wf.grievances,
+    {
+      id: `cb-convoy-${targetRivalId}-${actorId}-${state.day}`,
+      victimId: targetRivalId,
+      againstId: actorId,
+      reasonAr: 'اعتراض قافلة إمداد تابعة له',
+      reasonEn: 'Intercepted one of their supply convoys',
+      createdDay: state.day,
+      expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+      consumed: false,
+    },
+  ].slice(-WARFARE_CONSTANTS.grievancesCap);
 
   let next: GameState = {
     ...state,
@@ -2466,6 +2537,7 @@ export function interceptDonConvoy(
     dirtyCash: safeNonNeg(state.dirtyCash) + lootCash,
     heat: clamp(roundTo(safeNonNeg(state.heat) + (victory ? 8 : 10) * diff.heatGainMult, 1), 0, 100),
     inventory: nextInventory,
+    stashHouses: nextStashHouses,
     gang: nextGang,
     assets: playerKia > 0 ? clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits) : state.assets,
     rivals: state.rivals.map((rv) => {
@@ -2509,6 +2581,8 @@ export function interceptDonConvoy(
     warfare: {
       ...wf,
       activeWars: nextWars,
+      grievances: nextGrievancesAfterConvoy,
+      nonAggressionPacts: nextPactsAfterConvoy,
       raidCooldownUntil: nextCd,
       sanctionedUntilDay: nextSanctionedUntil,
     },
@@ -2581,7 +2655,7 @@ export function demandWarReparations(
   const don = world.dons[rivalId];
   if (!don) return state;
 
-  const actualPaid = Math.min(reparations, Math.max(4_000, safeNonNeg(don.cash)));
+  const actualPaid = Math.min(reparations, safeNonNeg(don.cash));
   const nextDonCash = Math.max(0, safeNonNeg(don.cash) - actualPaid);
   const nextDonNw = Math.max(0, safeNonNeg(don.netWorth) - actualPaid);
   const nextMarketControl = applySabotageMarketShareHit(
@@ -2624,6 +2698,8 @@ export function demandWarReparations(
     warfare: {
       ...wf,
       activeWars: nextWars,
+      pendingPeaceOffer:
+        wf.pendingPeaceOffer?.fromRivalId === rivalId ? null : wf.pendingPeaceOffer ?? null,
       warHistory: [archived, ...(wf.warHistory || [])].slice(0, 16),
     },
   };

@@ -311,8 +311,21 @@ export function reconcileReputationRank(
   const eligible = computeEligibleRank(state, rep.rp, actorId);
   let nextRank = rep.rank;
 
-  if (eligible > rep.rank) {
-    nextRank = eligible;
+  // Check promotions strictly from currentRank + 1 upward so non-monotonic earlier gates
+  // (e.g. Rank 6 minEnforcers=2 when Ranks 7-10 require 0) never soft-lock promotion.
+  let promotedRank = rep.rank;
+  for (const cfg of REPUTATION_RANKS) {
+    if (cfg.level <= rep.rank) continue;
+    const checks = checkRankGates(state, cfg, rep.rp, actorId);
+    if (checks.every((c) => c.met)) {
+      promotedRank = cfg.level;
+    } else {
+      break;
+    }
+  }
+
+  if (promotedRank > rep.rank) {
+    nextRank = promotedRank;
   } else if (rep.rank > MIN_RANK) {
     const curCfg = getRankConfig(rep.rank);
     const demoteThreshold = Math.floor(

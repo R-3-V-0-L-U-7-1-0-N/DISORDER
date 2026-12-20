@@ -93,7 +93,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
   const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename || isAdmin);
   const emailInput = emailDraft ?? cloudAuth?.accountEmail ?? '';
 
-  const usernameCheck = validateUsername(usernameInput);
+  const usernameCheck = validateUsername(usernameInput, { allowReserved: isAdmin });
   const authUsernameCheck = validateUsername(authUsername);
   const isSameAsCurrentHandle = Boolean(
     currentHandle &&

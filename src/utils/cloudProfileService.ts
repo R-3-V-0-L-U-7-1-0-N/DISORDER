@@ -218,7 +218,7 @@ export function mergeCloudWithLocalProfile(
       ...(Array.isArray(cloudRow.recorded_run_signatures) ? cloudRow.recorded_run_signatures : []),
       ...local.recordedRunSignatures,
     ])
-  ).slice(-30);
+  ).slice(-40);
 
   const cloudSyncVer = typeof cloudRow.sync_version === 'number' ? cloudRow.sync_version : 1;
   const preferCloudCosmetics = cloudSyncVer > local.syncVersion;
@@ -587,6 +587,14 @@ export async function signInWithUsernamePassword(
           messageEn: 'This handle is linked to Google or Discord — sign in using that provider.',
         };
       }
+      if (resolved.code === 'use_email_login') {
+        return {
+          ok: false,
+          code: 'use_email_login',
+          messageAr: 'هذا الحساب محمي ببريد إلكتروني شخصي — سجّل الدخول بالبريد الإلكتروني أو مزوّد OAuth المرتبط.',
+          messageEn: 'This account has a personal recovery email linked — sign in with your email or OAuth provider.',
+        };
+      }
       return {
         ok: false,
         code: 'not_found',
@@ -947,9 +955,13 @@ export async function deleteCloudAccount(): Promise<{ ok: boolean; error?: strin
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) return { ok: true };
 
-    const { error } = await supabase.rpc('delete_my_account');
+    const { data, error } = await supabase.rpc('delete_my_account');
     if (error) {
       return { ok: false, error: error.message };
+    }
+    const rpcRes = data as { ok?: boolean; code?: string } | null;
+    if (rpcRes && rpcRes.ok === false) {
+      return { ok: false, error: rpcRes.code || 'delete_rejected' };
     }
     await supabase.auth.signOut();
     return { ok: true };

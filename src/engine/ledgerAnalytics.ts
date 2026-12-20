@@ -1,7 +1,8 @@
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { CARGO_UPGRADES, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
 import { getAssetDailyOpEx } from './assets';
-import { HEAT_OPS_CONFIG, isLayingLow } from './heatOps';
+import { getFrontModeModifiers } from './bankingOverhaul';
+import { getGoDarkDailyUpkeep, isLayingLow } from './heatOps';
 import { normalizeLedgerState } from './ledger';
 import { getNetWorth } from './market';
 import {
@@ -157,6 +158,8 @@ export function buildDailyCashFactors(params: {
   collectorCashSeized: number;
   taxAuditActualFine: number;
   powerVacuumExtorted?: number;
+  warIndemnityReceived?: number;
+  warBlockadeDrain?: number;
 }): LedgerFactor[] {
   const out: LedgerFactor[] = [];
   if (params.frontPassive > 0) {
@@ -258,6 +261,12 @@ export function buildDailyCashFactors(params: {
   }
   if (params.powerVacuumExtorted && params.powerVacuumExtorted > 0) {
     out.push({ code: 'power_vacuum_extort', val: -params.powerVacuumExtorted, unit: '$', tone: 'neg' });
+  }
+  if (params.warIndemnityReceived && params.warIndemnityReceived > 0) {
+    out.push({ code: 'war_indemnity', val: params.warIndemnityReceived, unit: '$', tone: 'pos' });
+  }
+  if (params.warBlockadeDrain && params.warBlockadeDrain > 0) {
+    out.push({ code: 'war_blockade_drain', val: -params.warBlockadeDrain, unit: '$', tone: 'neg' });
   }
   if (params.unpaidUpkeepShortfall > 0) {
     out.push({ code: 'unpaid_shortfall', val: params.unpaidUpkeepShortfall, unit: '$', tone: 'warn' });
@@ -462,7 +471,7 @@ export function computeEmpireAnalytics(
         (sum, a) => sum + (a.sealedDaysLeft > 0 ? 0 : getAssetDailyOpEx(a, state.assets)),
         0
       );
-  const hideoutUpkeep = layingLow ? HEAT_OPS_CONFIG.goDarkDailyUpkeep : 0;
+  const hideoutUpkeep = layingLow ? getGoDarkDailyUpkeep(state, actorId) : 0;
 
   const dailyFixedUpkeep =
     scaledFrontUpkeep +
@@ -471,7 +480,9 @@ export function computeEmpireAnalytics(
     stashUpkeep +
     assetOpEx +
     hideoutUpkeep;
-  const dailyPassiveIncome = front.passiveIncome;
+  const dailyPassiveIncome = Math.round(
+    front.passiveIncome * getFrontModeModifiers(state).passiveIncomeMult
+  );
   const netDailyBurn = Math.max(0, dailyFixedUpkeep - dailyPassiveIncome);
   const netDailySurplus = Math.max(0, dailyPassiveIncome - dailyFixedUpkeep);
   const pocketLiquidity = Math.round((state.dirtyCash || 0) + (state.cleanCash || 0));
@@ -552,7 +563,11 @@ export function computeEmpireAnalytics(
         e.kind === 'bulk_container_buy'
       ) {
         rec.boughtQty += qty;
-        rec.totalSpent += Math.abs(e.cashDelta || 0);
+        if (e.kind === 'bulk_container_buy' && (e.cashDelta === undefined || e.cashDelta >= 0)) {
+          rec.totalSpent += Math.round(qty * Math.max(0, e.unitPrice || 0));
+        } else {
+          rec.totalSpent += Math.abs(e.cashDelta || 0);
+        }
       } else {
         rec.soldQty += qty;
         rec.totalRevenue += Math.max(0, e.cashDelta || 0);
@@ -579,7 +594,7 @@ export function computeEmpireAnalytics(
       };
       cRec.eventsCount += 1;
       if (crisis) cRec.crisesCount += 1;
-      if (typeof e.cashDelta === 'number') {
+      if (e.kind !== 'daily_pnl' && typeof e.cashDelta === 'number') {
         if (e.cashDelta > 0) cRec.inflow += e.cashDelta;
         else if (e.cashDelta < 0) cRec.outflow += Math.abs(e.cashDelta);
         cRec.netCashFlow += e.cashDelta;

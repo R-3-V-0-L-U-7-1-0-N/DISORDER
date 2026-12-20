@@ -84,7 +84,7 @@ import {
   isCrossBorderRoute,
 } from '../src/engine/market';
 import { clamp, formatUsd, roundTo, safeNonNeg } from '../src/engine/mathGuards';
-import { setCityCartelPolicy } from '../src/engine/monopoly';
+import { purgeActorFromMarketControl, setCityCartelPolicy } from '../src/engine/monopoly';
 import {
   setVassalTributeRate,
   sponsorRisingCrew,
@@ -96,6 +96,8 @@ import {
   negotiateWarTruce,
   raidRivalFacility,
   resolveMafiaAmbushChoice,
+  respondToCallToArms,
+  respondToPeaceOffer,
   respondToUltimatum,
 } from '../src/engine/warfare';
 import { awardReputation, computeTradeProfitRp } from '../src/engine/reputation';
@@ -117,6 +119,7 @@ import {
   downgradeCargo,
   downgradeFront,
   dumpCargo,
+  executeGangBulkAction,
   gangAction,
   launderMoney,
   payDebt,
@@ -169,6 +172,7 @@ import {
   parseCartelPolicy,
   parseCityId,
   parseCombatRankId,
+  parseCommodityId,
   parseGangActionType,
   parseGodfatherDecree,
   parseInputContract,
@@ -230,15 +234,22 @@ const BLOCKED_MP_SANDBOX_KINDS = new Set<string>([
   'set_difficulty',
 ]);
 
-/** Shared DRY helper: mirrors rival net-worth/disruption updates to room while keeping per-player relations isolated. */
+/** Shared DRY helper: mirrors rival net-worth/disruption updates to room while keeping per-player relations & betrayals isolated. */
 function syncRivalDeltaToRoom(room: Room, slot: PlayerSlot): void {
   slot.rivalRelations = Object.fromEntries(slot.state.rivals.map((r) => [r.id, r.relation]));
+  slot.betrayedRivals = slot.state.rivals
+    .filter((r) => Boolean(r.betrayedByPlayer))
+    .map((r) => r.id);
   const prevRelById = new Map(room.rivals.map((r) => [r.id, r.relation]));
   room.rivals = slot.state.rivals.map((r) => ({
     ...r,
     relation: prevRelById.get(r.id) ?? r.relation,
     bribedForElection: false,
+    betrayedByPlayer: false,
   }));
+  if (slot.state.syndicateWorld) {
+    room.syndicateWorld = slot.state.syndicateWorld;
+  }
 }
 
 /** BUG-002 Fix: Mirrors SyndicateWorld & CartelWarfare mutations (from ANY player, Host or Guest) to room authority. */
@@ -283,7 +294,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
   switch (type) {
     case 'buy': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       const prevStock = slot.state.prices?.[id]?.stock ?? 0;
       slot.state = buyCommodity(slot.state, id, qty, slot.playerId);
@@ -296,7 +307,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
     }
     case 'sell': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       const prevDemand = slot.state.prices?.[id]?.demand ?? 0;
       slot.state = sellCommodity(slot.state, id, qty, slot.playerId);
@@ -310,7 +321,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
     }
     case 'dump_cargo': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       slot.state = dumpCargo(slot.state, id, qty, slot.playerId);
       return true;
@@ -323,7 +334,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       return true;
     case 'stash_hoard': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       const prevStock = slot.state.prices?.[id]?.stock ?? 0;
       slot.state = hoardMarketToStash(slot.state, id, qty, slot.playerId);
@@ -336,29 +347,29 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
     }
     case 'stash_deposit': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       slot.state = depositCargoToStash(slot.state, id, qty);
       return true;
     }
     case 'stash_withdraw': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!qty || !id) return true;
       slot.state = withdrawStashToCargo(slot.state, id, qty);
       return true;
     }
     case 'stash_toggle_drip': {
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!id) return true;
-      const cityId = cleanStr(p.cityId, 32) || undefined;
+      const cityId = parseCityId(p.cityId) || undefined;
       slot.state = toggleStashDrip(slot.state, id, cityId);
       return true;
     }
     case 'stash_set_item_rules': {
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!id) return true;
-      const cityId = cleanStr(p.cityId, 32) || undefined;
+      const cityId = parseCityId(p.cityId) || undefined;
       const rawRules: UnknownRecord =
         p.rules && typeof p.rules === 'object' && !Array.isArray(p.rules)
           ? (p.rules as UnknownRecord)
@@ -389,7 +400,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       return true;
     }
     case 'stash_set_heat_breaker': {
-      const cityId = cleanStr(p.cityId, 32) || undefined;
+      const cityId = parseCityId(p.cityId) || undefined;
       const maxHeatPause =
         typeof p.maxHeatPause === 'number' && Number.isFinite(p.maxHeatPause) && p.maxHeatPause > 0
           ? p.maxHeatPause
@@ -398,7 +409,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       return true;
     }
     case 'stash_peak_dump': {
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       if (!id) return true;
       const prevStock = slot.state.prices?.[id]?.stock ?? 0;
       const prevDemand = slot.state.prices?.[id]?.demand ?? 0;
@@ -425,7 +436,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       return true;
     }
     case 'city_cartel_policy': {
-      const cid = cleanStr(p.cityId, 32);
+      const cid = parseCityId(p.cityId);
       const policy = parseCartelPolicy(p.policy);
       if (cid && policy) slot.state = setCityCartelPolicy(slot.state, cid, policy);
       return true;
@@ -513,7 +524,8 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
         sellerSlot.state = settleGlobalBulkSaleForSeller(
           sellerSlot.state,
           target,
-          sellerSlot.playerId
+          sellerSlot.playerId,
+          { isP2p: true }
         ).nextState;
       }
       room.sharedGlobalBulkListings = allGlobal.filter((l) => l.id !== listingId);
@@ -774,7 +786,18 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
     case 'warfare_stronghold_eliminate': {
       const targetRivalId = cleanStr(p.targetRivalId, 64);
       if (targetRivalId) {
+        const prevGf = room.council.godfatherId;
         slot.state = executeStrongholdElimination(slot.state, targetRivalId, slot.playerId);
+        if (prevGf === targetRivalId && slot.state.council.godfatherId !== prevGf) {
+          room.council = {
+            ...room.council,
+            godfatherId: slot.state.council.godfatherId,
+            godfatherNameAr: slot.state.council.godfatherId === slot.playerId ? slot.name : slot.state.council.godfatherNameAr,
+            godfatherNameEn: slot.state.council.godfatherId === slot.playerId ? slot.name : slot.state.council.godfatherNameEn,
+            lastElectionSummaryAr: slot.state.council.lastElectionSummaryAr,
+            lastElectionSummaryEn: slot.state.council.lastElectionSummaryEn,
+          };
+        }
         syncWorldAndWarfareToRoom(room, slot);
       }
       return true;
@@ -798,14 +821,29 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
       }
       return true;
     }
+    case 'warfare_respond_peace_offer': {
+      const choice = p.choice === 'accept' || p.choice === 'reject' ? p.choice : null;
+      if (choice) {
+        slot.state = respondToPeaceOffer(slot.state, choice, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_respond_call_to_arms': {
+      const choice = p.choice === 'accept' || p.choice === 'decline' ? p.choice : null;
+      if (choice) {
+        slot.state = respondToCallToArms(slot.state, choice, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
     case 'mafia_family_extort': {
       const rivalId = cleanStr(p.rivalId, 32);
       if (rivalId) {
         const prevCash = slot.state.dirtyCash;
-        slot.state = executeFamilyExtort(slot.state, rivalId);
+        slot.state = executeFamilyExtort(slot.state, rivalId, slot.playerId);
         if (slot.state.dirtyCash !== prevCash) {
-          syncRivalDeltaToRoom(room, slot);
-          syncRoomCouncilToPlayers(room);
+          syncWorldAndWarfareToRoom(room, slot);
         }
       }
       return true;
@@ -1046,6 +1084,12 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
     case 'gang': {
       const act = parseGangActionType(p.action);
       if (act) slot.state = gangAction(slot.state, act, slot.playerId);
+      return true;
+    }
+    case 'gang_bulk': {
+      const act = parseGangActionType(p.action);
+      const count = posInt(p.count, 50);
+      if (act && count) slot.state = executeGangBulkAction(slot.state, act, count, slot.playerId);
       return true;
     }
     case 'bank_deposit': {
@@ -1311,6 +1355,7 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
       return true;
     }
     case 'sandbox_force_turn':
+      if (slot.state.gameOver) return true;
       if (canUseSandbox(room, slot)) {
         // BUG-005 Fix: Enforce same 3/min sandbox_ff rate limit on sandbox_force_turn
         if (!rateLimiter.allow(clientIp, 'sandbox_ff', 3, 60_000)) {
@@ -1355,6 +1400,9 @@ async function handleGovernanceAction(
       delete room.electionVotes[targetId];
       purgePlayerListings(room, targetId);
       clearGhostGodfather(room, targetId);
+      if (room.sharedMarketControl) {
+        room.sharedMarketControl = purgeActorFromMarketControl(room.sharedMarketControl, targetId);
+      }
       applyRoomGov(room, nextGov);
       if (kickedIpHash) {
         const nextIps = new Set(room.kickedIpHashes || []);
@@ -1377,6 +1425,7 @@ async function handleGovernanceAction(
         );
       }
       syncSharedEconomyToPlayers(room);
+      syncRoomCouncilToPlayers(room);
       if (room.council.electionPending) {
         room.council.candidates = buildElectionCandidates(room);
         sync.checkAndFinalizeSharedElection(room);
@@ -1552,8 +1601,17 @@ export async function dispatchPlayerAction(
   const isLockedInTransitOrCustody =
     Boolean(slot.inTransit) || (slot.inCustodyDaysLeft ?? 0) > 0;
   const isGovernanceAction = GOVERNANCE_ACTIONS.has(type);
+  const isResolvingOpenCrisis =
+    (type === 'mafia_ambush_choice' && Boolean(slot.state.activeMafiaAmbush)) ||
+    (type === 'raid_choice' && Boolean(slot.state.activeRaid)) ||
+    (type === 'trial_choice' && Boolean(slot.state.activeTrial));
 
-  if (isLockedInTransitOrCustody && !isGovernanceAction && !TRANSIT_ALLOWED_ACTIONS.has(type)) {
+  if (
+    isLockedInTransitOrCustody &&
+    !isGovernanceAction &&
+    !isResolvingOpenCrisis &&
+    !TRANSIT_ALLOWED_ACTIONS.has(type)
+  ) {
     return false;
   }
 

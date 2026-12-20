@@ -1,6 +1,7 @@
 import { CITY_MAP } from '../data/cities';
 import { buildVictoryPresetConfig } from '../data/modes';
 import {
+  BANK_CONSTANTS,
   CARGO_UPGRADES,
   DURATION_CONFIGS,
   FRONT_UPGRADES,
@@ -309,7 +310,10 @@ export function isBankrupt(state: GameState, actorId: string = 'player'): boolea
   for (const [shCityId, sh] of Object.entries(state.stashHouses || {})) {
     if (!sh) continue;
     const hasActiveDrip = Object.values(sh.items || {}).some(
-      (it) => it && safeNonNeg(it.qty) > 0 && it.dripEnabled
+      (it) =>
+        it &&
+        safeNonNeg(it.qty) > 0 &&
+        (it.dripEnabled || safeNonNegInt(it.autoPeakDumpPrice) > 0 || it.spoilageGuard)
     );
     const shCity = CITY_MAP[shCityId];
     const isLocalSameRegion = !shCity?.isInternational && !CITY_MAP[state.cityId]?.isInternational;
@@ -385,7 +389,7 @@ export function isBankrupt(state: GameState, actorId: string = 'player'): boolea
 
   if (totalLiquid <= 0) return true;
 
-  const brokerTax = getEffectiveBrokerTax(state);
+  const brokerTax = getEffectiveBrokerTax(state, actorId);
   let cheapestBuyPrice = Number.POSITIVE_INFINITY;
   for (const entry of Object.values(state.prices || {})) {
     if (!entry || safeNonNegInt(entry.stock) <= 0) continue;
@@ -394,7 +398,7 @@ export function isBankrupt(state: GameState, actorId: string = 'player'): boolea
   }
 
   const netDailyDrain = Math.max(0, totalUpkeep - front.passiveIncome);
-  const hasOffshoreYield = safeOffshore > 0;
+  const hasOffshoreYield = Math.round(safeOffshore * BANK_CONSTANTS.offshoreMonthlyRate) > 0;
   if (
     cheapestBuyPrice !== Number.POSITIVE_INFINITY &&
     totalLiquid < cheapestBuyPrice &&

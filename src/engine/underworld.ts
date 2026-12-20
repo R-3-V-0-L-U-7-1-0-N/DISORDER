@@ -3,7 +3,7 @@ import { deductWalletFunds } from './assetEconomics';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
-import { syncRivalsToSyndicateWorld } from './rivalSync';
+import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import { LOCAL_FORCE_CONSTANTS, canDeployHeavyWeapons } from './localForce';
 import {
   clamp,
@@ -805,12 +805,17 @@ export function getEffectiveFamilyExtortPayout(state: GameState, rivalId: string
   );
 }
 
-export function executeFamilyExtort(state: GameState, rivalId: string): GameState {
+export function executeFamilyExtort(
+  state: GameState,
+  rivalId: string,
+  actorId: string = 'player'
+): GameState {
   if (isActionCrisisLocked(state) || safeNonNegInt(state.heatOps?.layingLowDaysLeft) > 0) {
     return state;
   }
   const cur = normalizeUnderworldRepState(state.underworldRep);
   if (state.day < cur.familyActionCooldownUntil) return state;
+  if (hasBloodAllianceBetween(state.warfare, actorId, rivalId)) return state;
 
   const c = UNDERWORLD_CONSTANTS;
   const freeEnforcers = getFreeEnforcersCount(state);
@@ -869,9 +874,9 @@ export function executeFamilyExtort(state: GameState, rivalId: string): GameStat
         grievances: [
           ...state.warfare.grievances,
           {
-            id: `cb-extort-${rivalId}-player-${state.day}`,
+            id: `cb-extort-${rivalId}-${actorId}-${state.day}`,
             victimId: rivalId,
-            againstId: 'player',
+            againstId: actorId,
             reasonAr: `فرض خاوة قسرية (-$${formatUsd(payout)})`,
             reasonEn: `Forced extortion tribute (-$${formatUsd(payout)})`,
             createdDay: state.day,

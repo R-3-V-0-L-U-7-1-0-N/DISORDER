@@ -233,10 +233,12 @@ export function getCouncilPrecursorModifiers(
   active: boolean;
 } {
   const active = getActiveCouncilDecrees(council, currentDay);
-  const quota = active.find((d) => d.kind === 'precursor_quota');
-  if (!quota) {
+  const quotas = active.filter((d) => d.kind === 'precursor_quota');
+  if (quotas.length === 0) {
     return { buyMult: 1, chemInputMult: 1, active: false };
   }
+  const ownQuota = quotas.find((d) => d.issuedBy === actorId);
+  const quota = ownQuota ?? quotas[quotas.length - 1];
   if (quota.issuedBy === actorId) {
     return {
       buyMult: COUNCIL_V2_CONFIG.precursorBuyMult,

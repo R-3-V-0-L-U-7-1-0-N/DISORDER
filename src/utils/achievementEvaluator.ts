@@ -34,10 +34,12 @@ const PHYSICAL_VISIT_LEDGER_KINDS = new Set<string>([
   'asset_collect',
   'street_hustle',
   'launder',
+  'firefight_win',
   'raid_victory',
   'raid_escape',
   'raid_bribe',
   'raid_surrender',
+  'fallguy',
   'raid_fall_guy',
   'trial_acquittal',
   'trial_police_acquittal',
@@ -259,6 +261,8 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
     ledgerKinds.has('hoard') ||
     ledgerKinds.has('sabotage') ||
     ledgerKinds.has('decree_embargo') ||
+    ledgerKinds.has('war_loot_burn') ||
+    ledgerKinds.has('war_planned_facility_burn') ||
     ledgerKinds.has('war_raid_burn');
   let playerMaxThirst = 0;
   for (const [cityId, cityThirst] of Object.entries(state.thirst || {})) {
@@ -325,13 +329,12 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
   const everLaundered =
     totalLaunderFees > 0 || ledgerKinds.has('launder') || (state.launderedToday ?? 0) > 0;
   // Formal Bank Credit Lines MUST NOT disqualify "Zero-Debt Purist" (Loan Shark only)!
-  const hasFormalCredit =
-    ledgerKinds.has('bank_credit_borrow') || (state.bank?.creditLoans?.length ?? 0) > 0;
+  // Rely strictly on persistent Loan Shark counters + loan_shark ledger kind so ledger rotation
+  // after 400+ entries never falsely triggers on Bank Credit stats.totalLoansBorrowed.
   const everUsedLoanShark =
     (state.loanShark?.loansTaken ?? 0) > 0 ||
     (state.loanShark?.totalLoansTaken ?? 0) > 0 ||
-    ledgerKinds.has('loan_shark') ||
-    (!hasFormalCredit && Math.round(stats?.totalLoansBorrowed ?? 0) > 0);
+    ledgerKinds.has('loan_shark');
 
   return {
     nw,
@@ -426,7 +429,7 @@ export function evaluateAllAchievements(
   if (state.frontLevel >= 5) grant('shadow_banker', d);
   if (t.cdAndBondCount >= 3 || t.totalBankYield >= 100_000) grant('bond_baron', d);
   if (t.totalPassiveIncome >= 1_000_000) grant('passive_tycoon', d);
-  if (t.ledgerKinds.has('bank_credit_repay') && t.bankLienAmount === 0) grant('clean_credit', d);
+  if (t.ledgerKinds.has('bank_credit_paid_off') && t.bankLienAmount === 0) grant('clean_credit', d);
   if (t.activeLendingCount >= 1 || t.ledgerKinds.has('player_loan_issue')) grant('loan_shark_desk', d);
   if (t.activeLendingCount >= 3 || t.activeLendingPrincipal >= 150_000) grant('lending_syndicate', d);
   if (t.ledgerKinds.has('player_loan_enforce') || t.ledgerKinds.has('player_loan_seize')) {
@@ -486,7 +489,15 @@ export function evaluateAllAchievements(
   }
   if (t.hasSupremeDecree) grant('pax_mafiosa_lord', d);
   if (t.sponsorsRisingCrew) grant('kingmaker', d);
-  if (t.ledgerKinds.has('sabotage')) grant('sabotage_specialist', d);
+  if (
+    t.ledgerKinds.has('sabotage') ||
+    t.ledgerKinds.has('war_planned_convoy_intercept') ||
+    t.ledgerKinds.has('war_planned_facility_burn') ||
+    t.ledgerKinds.has('war_loot_burn') ||
+    t.ledgerKinds.has('war_convoy_intercept')
+  ) {
+    grant('sabotage_specialist', d);
+  }
   if (t.playerEliminatedCount >= 1) grant('family_slayer', d);
   if (t.playerEliminatedCount >= 3) grant('empire_breaker', d);
   if (t.activeWarsCount >= 2) grant('two_front_war', d);

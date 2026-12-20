@@ -158,19 +158,37 @@ export function parseVictoryGoal(val: unknown, fallback: VictoryGoalId = 'open')
   return typeof val === 'string' && VICTORY_GOALS.has(val) ? (val as VictoryGoalId) : fallback;
 }
 
+const FORBIDDEN_PROTO_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toLocaleString',
+]);
+
+export function cleanPlayerId(val: unknown, maxLen: number = 64): string {
+  const s = cleanStr(val, maxLen);
+  if (!s || FORBIDDEN_PROTO_KEYS.has(s)) return '';
+  return /^[a-zA-Z0-9_-]+$/.test(s) ? s : '';
+}
+
 export function parseAssetTypeId(val: unknown): AssetTypeId | null {
   const s = cleanStr(val, 32);
-  return s && s in ASSET_BLUEPRINT_MAP ? (s as AssetTypeId) : null;
+  return s && Object.hasOwn(ASSET_BLUEPRINT_MAP, s) ? (s as AssetTypeId) : null;
 }
 
 export function parseProductionMethod(val: unknown): ProductionMethod | null {
   const s = cleanStr(val, 32);
-  return s && s in PRODUCTION_METHODS ? (s as ProductionMethod) : null;
+  return s && Object.hasOwn(PRODUCTION_METHODS, s) ? (s as ProductionMethod) : null;
 }
 
 export function parseInputContract(val: unknown): InputContractType | null {
   const s = cleanStr(val, 32);
-  return s && s in INPUT_CONTRACTS ? (s as InputContractType) : null;
+  return s && Object.hasOwn(INPUT_CONTRACTS, s) ? (s as InputContractType) : null;
 }
 
 export function parseWholesaleTier(val: unknown): WholesalePriceTier | null {
@@ -263,12 +281,12 @@ export function parseCombatRankId(val: unknown): CombatRankId | null {
 
 export function parseCityId(val: unknown): string | null {
   const s = cleanStr(val, 32);
-  return s && Boolean(CITY_MAP[s]) ? s : null;
+  return s && Object.hasOwn(CITY_MAP, s) ? s : null;
 }
 
 export function parseCommodityId(val: unknown): string | null {
   const s = cleanStr(val, 32);
-  return s && Boolean(COMMODITY_MAP[s]) ? s : null;
+  return s && Object.hasOwn(COMMODITY_MAP, s) ? s : null;
 }
 
 export function parseGangActionType(val: unknown): GangActionType | null {
@@ -329,7 +347,7 @@ export function parseCreateRoomPayload(raw: unknown): ParseResult<CreateRoomInpu
     ok: true,
     data: {
       playerName,
-      playerId: cleanStr(r.playerId, 48),
+      playerId: cleanPlayerId(r.playerId, 48),
       durationMode: parseDuration(r.durationMode, '90d'),
       difficulty: parseDifficulty(r.difficulty, 'medium'),
       gameMode: parseGameMode(r.gameMode, 'tycoon'),
@@ -361,7 +379,7 @@ export function parseJoinRoomPayload(raw: unknown): ParseResult<JoinRoomInput> {
       roomCode,
       playerName: cleanStr(r.playerName, 24),
       password: cleanStr(r.password, 32),
-      playerId: cleanStr(r.playerId, 64),
+      playerId: cleanPlayerId(r.playerId, 64),
       authToken: cleanStr(r.authToken, 128),
     },
   };
@@ -376,7 +394,7 @@ export interface RejoinRoomInput {
 export function parseRejoinRoomPayload(raw: unknown): ParseResult<RejoinRoomInput> {
   const r = asUnknownRecord(raw);
   const roomCode = cleanStr(r.code ?? r.roomCode, 16).toUpperCase();
-  const playerId = cleanStr(r.playerId, 64);
+  const playerId = cleanPlayerId(r.playerId, 64);
   const authToken = cleanStr(r.authToken, 128);
   if (!roomCode || !playerId || !authToken) {
     return { ok: false, error: 'بيانات الجلسة أو كود الغرفة ناقصة / Missing code, playerId, or authToken' };
@@ -398,7 +416,7 @@ export function parseLeaveRoomPayload(raw: unknown): ParseResult<LeaveRoomInput>
     ok: true,
     data: {
       roomCode,
-      playerId: cleanStr(r.playerId, 64),
+      playerId: cleanPlayerId(r.playerId, 64),
       authToken: cleanStr(r.authToken, 128),
     },
   };
@@ -420,7 +438,7 @@ export function parseSendChatPayload(raw: unknown): ParseResult<SendChatInput> {
     ok: true,
     data: {
       roomCode,
-      playerId: cleanStr(r.playerId, 64),
+      playerId: cleanPlayerId(r.playerId, 64),
       authToken: cleanStr(r.authToken, 128),
       text,
     },
@@ -452,7 +470,7 @@ export function parsePlayerActionEnvelope(raw: unknown): ParseResult<PlayerActio
     ok: true,
     data: {
       roomCode,
-      playerId: cleanStr(r.playerId, 64),
+      playerId: cleanPlayerId(r.playerId, 64),
       authToken: cleanStr(r.authToken, 128),
       type,
       payload: asUnknownRecord(r.payload),

@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Gavel, Handshake, Scale, ShieldAlert, ShieldCheck, UserX } from 'lucide-react';
+import { COMBAT_CONSTANTS } from '../engine/combatCore';
 import { GameState, Lang } from '../engine/types';
 import { ModalShell } from './ui';
 
 interface Props {
   state: GameState;
   lang: Lang;
+  isOnline?: boolean;
   onChoice: (
     choice: 'bail' | 'acquittal' | 'detention' | 'defense' | 'plea' | 'flip',
     targetRivalId?: string
   ) => void;
 }
 
-export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
+export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onChoice }) => {
   const trial = state.activeTrial;
   const [flipTarget, setFlipTarget] = useState(state.rivals[0]?.id || '');
   const [confirmChoice, setConfirmChoice] = useState<'defense' | 'flip' | null>(null);
@@ -34,6 +36,15 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
   const defenseShortfall = Math.max(0, trial.defenseLegalFee - totalFunds);
   const flipFine = Math.round(trial.pleaFine * 0.25);
   const flipShortfall = Math.max(0, flipFine - totalFunds);
+  const pleaDays =
+    COMBAT_CONSTANTS.trial.pleaPrisonDays +
+    (!isOnline
+      ? state.difficulty === 'legendary'
+        ? 2
+        : state.difficulty === 'hard'
+        ? 1
+        : 0
+      : 0);
 
   return (
     <ModalShell
@@ -259,8 +270,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, onChoice }) => {
                   <div className="text-[11px] text-zinc-400">
                     {canAffordPlea
                       ? isAr
-                        ? '5 أيام سجن + تسوية نقدية كاملة من الكاش/الجاري، مع حماية الأوفشور.'
-                        : '5 days prison + full settlement fine from Cash/Checking, keeping Offshore safe.'
+                        ? `${pleaDays} أيام سجن + تسوية نقدية كاملة من الكاش/الجاري، مع حماية الأوفشور.`
+                        : `${pleaDays} days prison + full settlement fine from Cash/Checking, keeping Offshore safe.`
                       : isAr
                       ? `مغلق — يتطلب $${trial.pleaFine.toLocaleString('en-US')} في الكاش/الجاري (المتاح: $${totalFunds.toLocaleString('en-US')}).`
                       : `Locked — requires $${trial.pleaFine.toLocaleString('en-US')} in Cash/Checking (Available: $${totalFunds.toLocaleString('en-US')}).`}

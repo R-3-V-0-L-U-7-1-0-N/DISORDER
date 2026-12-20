@@ -142,7 +142,7 @@ export function createRoomStore(): RoomStore {
       return;
     }
 
-    localCache[code] = data;
+    localCache[code] = { __storeEnvelope: true, updatedAt: Date.now(), payload: data };
     await writeLocalFileAtomic(JSON.stringify(localCache));
   };
 
@@ -247,7 +247,36 @@ export function createRoomStore(): RoomStore {
         }
         return out;
       }
-      return { ...(localCache as Record<string, T>) };
+      // Enforce same 24-hour TTL & MAX_LOADED_ROOMS cap in local file-fallback mode as Postgres mode
+      const now = Date.now();
+      const cutoff = now - STALE_ROOM_HOURS * 60 * 60 * 1000;
+      const entries: Array<{ code: string; payload: T; updatedAt: number }> = [];
+      let pruned = false;
+      for (const [code, rawVal] of Object.entries(localCache)) {
+        const rec = rawVal as { __storeEnvelope?: boolean; updatedAt?: number; payload?: T } | T;
+        if (rec && typeof rec === 'object' && (rec as { __storeEnvelope?: boolean }).__storeEnvelope) {
+          const env = rec as { updatedAt?: number; payload: T };
+          const ts = typeof env.updatedAt === 'number' ? env.updatedAt : now;
+          if (ts < cutoff) {
+            delete localCache[code];
+            pruned = true;
+            continue;
+          }
+          entries.push({ code, payload: env.payload, updatedAt: ts });
+        } else {
+          entries.push({ code, payload: rawVal as T, updatedAt: now });
+        }
+      }
+      entries.sort((a, b) => b.updatedAt - a.updatedAt);
+      const capped = entries.slice(0, MAX_LOADED_ROOMS);
+      if (pruned) {
+        await writeLocalFileAtomic(JSON.stringify(localCache)).catch(() => {});
+      }
+      const out: Record<string, T> = Object.create(null);
+      for (const e of capped) {
+        out[e.code] = e.payload;
+      }
+      return out;
     },
 
     scheduleSave(code: string, data: unknown): void {

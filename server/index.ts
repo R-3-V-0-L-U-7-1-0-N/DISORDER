@@ -4,6 +4,7 @@ import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
 import { createInitialCouncil } from '../src/engine/council';
+import { purgeActorFromMarketControl } from '../src/engine/monopoly';
 import { generateCityPrices } from '../src/engine/market';
 import { getReputationEffects } from '../src/engine/reputation';
 import {
@@ -91,13 +92,16 @@ const readyHandler = async (_req: express.Request, res: express.Response) => {
   if (!cachedReadyHealth || now - cachedReadyHealth.ts >= 5_000) {
     cachedReadyHealth = { ts: now, health };
   }
+  if (!health.ok && health.error) {
+    logger.error('Readiness health check failed', { mode: health.mode, err: health.error });
+  }
   const payload: ReadinessResponse = {
     ok: health.ok,
     version: '2.0.0',
     persistence: health.mode,
     storeLatencyMs: health.latencyMs,
     activeRooms: Object.keys(rooms).length,
-    ...(health.error ? { error: health.error } : {}),
+    ...(!health.ok ? { error: 'persistence_unavailable' } : {}),
   };
   res.status(health.ok ? 200 : 503).json(payload);
 };
@@ -165,6 +169,20 @@ io.on('connection', (socket) => {
       if (!input.playerName) {
         socket.emit('room_error', 'يجب إدخال اسم مستعار / Nickname is required');
         return;
+      }
+
+      // Prevent a single socket from occupying multiple active rooms concurrently
+      for (const existingRoom of Object.values(rooms)) {
+        const activeSlot = Object.values(existingRoom.players).find(
+          (pl) => pl.socketId === socket.id && pl.connected
+        );
+        if (activeSlot) {
+          socket.emit(
+            'room_error',
+            'أنت متصل بالفعل في غرفة أخرى — غادرها أولًا / Already connected to an active room — leave it first'
+          );
+          return;
+        }
       }
 
       const pid = input.playerId || generateFallbackPlayerId();
@@ -245,7 +263,7 @@ io.on('connection', (socket) => {
       rooms[code] = room;
       persistRoom(room);
       socket.join(code);
-      socket.emit('session_auth', { code, playerId: pid, authToken });
+      socket.emit('session_auth', { code, playerId: pid, authToken, lastActionSeq: 0 });
       broadcastRoom(room);
     } catch (err) {
       logger.error('create_room error', { err });
@@ -297,15 +315,30 @@ io.on('connection', (socket) => {
           existing.socketId = socket.id;
           existing.connected = true;
           existing.disconnectedAt = null;
+          existing.lastIpHash = hashClientIp(clientIp, room.ipBanSalt || room.code);
           if (!nameTakenByOther) existing.name = input.playerName;
           socket.join(cleanCode);
-          socket.emit('session_auth', { code: cleanCode, playerId: pid, authToken: rotatedToken });
+          socket.emit('session_auth', {
+            code: cleanCode,
+            playerId: pid,
+            authToken: rotatedToken,
+            lastActionSeq: existing.lastActionSeq ?? 0,
+          });
           syncRoomCouncilToPlayers(room);
           persistRoom(room);
           broadcastRoom(room);
           return;
         }
         pid = generateFallbackPlayerId();
+      }
+
+      // Prevent a single socket from occupying multiple player slots inside the same room (slot-stuffing / ghost-slot leak)
+      if (Object.values(room.players).some((pl) => pl.socketId === socket.id && pl.connected)) {
+        socket.emit(
+          'room_error',
+          'هذا الاتصال موجود بالفعل في الغرفة / This connection already occupies a slot in this room'
+        );
+        return;
       }
 
       const ipSalt = room.ipBanSalt || room.code;
@@ -366,6 +399,13 @@ io.on('connection', (socket) => {
       }
       if (room.players[pid]) {
         pid = generateFallbackPlayerId();
+      }
+      if (Object.values(room.players).some((pl) => pl.socketId === socket.id && pl.connected)) {
+        socket.emit(
+          'room_error',
+          'هذا الاتصال موجود بالفعل في الغرفة / This connection already occupies a slot in this room'
+        );
+        return;
       }
       if (Object.keys(room.players).length >= ROOM_SYNC_CONSTANTS.maxPlayersPerRoom) {
         socket.emit('room_error', 'الغرفة ممتلئة / Room is full');
@@ -440,7 +480,7 @@ io.on('connection', (socket) => {
       persistRoom(room);
 
       socket.join(cleanCode);
-      socket.emit('session_auth', { code: cleanCode, playerId: pid, authToken: newAuthToken });
+      socket.emit('session_auth', { code: cleanCode, playerId: pid, authToken: newAuthToken, lastActionSeq: 0 });
       broadcastRoom(room);
     } catch (err) {
       logger.error('join_room error', { err });
@@ -474,8 +514,21 @@ io.on('connection', (socket) => {
     slot.socketId = socket.id;
     slot.connected = true;
     slot.disconnectedAt = null;
+    slot.lastIpHash = hashClientIp(clientIp, room.ipBanSalt || room.code);
     socket.join(cleanCode);
-    socket.emit('session_auth', { code: cleanCode, playerId: slot.playerId, authToken: rotatedToken });
+    socket.emit('session_auth', {
+      code: cleanCode,
+      playerId: slot.playerId,
+      authToken: rotatedToken,
+      lastActionSeq: slot.lastActionSeq ?? 0,
+    });
+    if (
+      room.council.electionPending &&
+      room.council.electionDeadlineTs &&
+      Date.now() >= room.council.electionDeadlineTs
+    ) {
+      checkAndFinalizeSharedElection(room, false);
+    }
     syncRoomCouncilToPlayers(room);
     persistRoom(room);
     broadcastRoom(room);
@@ -496,6 +549,9 @@ io.on('connection', (socket) => {
     delete room.electionVotes[slot.playerId];
     clearGhostGodfather(room, slot.playerId);
     purgePlayerListings(room, slot.playerId);
+    if (room.sharedMarketControl) {
+      room.sharedMarketControl = purgeActorFromMarketControl(room.sharedMarketControl, slot.playerId);
+    }
     socket.leave(cleanCode);
 
     const remainingIds = Object.keys(room.players);
@@ -610,10 +666,15 @@ io.on('connection', (socket) => {
     if (curIpCount <= 1) activeSocketsByIp.delete(clientIp);
     else activeSocketsByIp.set(clientIp, curIpCount - 1);
     for (const room of Object.values(rooms)) {
-      const slot = Object.values(room.players).find((p) => p.socketId === socket.id);
-      if (slot) {
-        slot.connected = false;
-        slot.disconnectedAt = Date.now();
+      let changed = false;
+      for (const slot of Object.values(room.players)) {
+        if (slot.socketId === socket.id) {
+          slot.connected = false;
+          slot.disconnectedAt = Date.now();
+          changed = true;
+        }
+      }
+      if (changed) {
         persistRoom(room);
         broadcastRoom(room);
       }
@@ -629,8 +690,9 @@ async function bootstrap() {
 
   for (const [code, data] of Object.entries(saved)) {
     if (!data || !data.players || Object.keys(data.players).length === 0) continue;
-    const restoredPlayers: Record<string, PlayerSlot> = {};
+    const restoredPlayers: Record<string, PlayerSlot> = Object.create(null);
     for (const [pid, rawSlot] of Object.entries(data.players)) {
+      if (pid === '__proto__' || pid === 'constructor' || pid === 'prototype') continue;
       const legacy = rawSlot as PlayerSlot & { authToken?: string };
       const { authToken: legacyPlain, ...cleanSlot } = legacy;
       const authTokenHash =

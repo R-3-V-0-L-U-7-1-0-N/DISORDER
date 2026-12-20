@@ -47,6 +47,8 @@ import {
   getLocalBulkAvailableQty,
   normalizeBulkMarketState,
 } from '../engine/bulkMarket';
+import { getCouncilPrecursorModifiers } from '../engine/councilDecrees';
+import { ECONOMY_CONSTANTS } from '../engine/economyCore';
 import {
   AGRICULTURAL_COMMODITIES,
   estimateStashUnitPrice,
@@ -274,7 +276,20 @@ export const MarketTab: React.FC<Props> = React.memo(({
     state.cityId,
     localStash?.level ?? 0
   );
-  const precursorPrice = getPrecursorCityPrice(state.cityId);
+  const basePrecursorPrice = getPrecursorCityPrice(state.cityId);
+  const precursorQuotaMod = getCouncilPrecursorModifiers(state.council, myActorId, state.day);
+  const precursorPrice = basePrecursorPrice
+    ? Math.max(
+        ECONOMY_CONSTANTS.precursorMinBuyPrice,
+        Math.round(basePrecursorPrice * precursorQuotaMod.buyMult)
+      )
+    : null;
+  const precursorSellUnit = basePrecursorPrice
+    ? Math.min(
+        ECONOMY_CONSTANTS.precursorSellUnitCap,
+        Math.round(basePrecursorPrice * ECONOMY_CONSTANTS.precursorSellRatio)
+      )
+    : 0;
   const stashDown = getStashDowngradeInfo(state);
 
   const visible = useMemo(
@@ -503,6 +518,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                 {onSellPrecursors && (state.precursors ?? 0) > 0 && (
                   <button
                     type="button"
+                    disabled={isCrisis || layingLow}
                     onClick={() => {
                       if (confirmKey === 'sell_prec') {
                         setConfirmKey(null);
@@ -513,10 +529,10 @@ export const MarketTab: React.FC<Props> = React.memo(({
                     }}
                     title={
                       isAr
-                        ? `بيع 5 براميل (55% = $${Math.round(precursorPrice * 0.55)}/برميل)`
-                        : `Sell 5 drums (55% = $${Math.round(precursorPrice * 0.55)}/drum)`
+                        ? `بيع 5 براميل (55% = $${precursorSellUnit}/برميل)`
+                        : `Sell 5 drums (55% = $${precursorSellUnit}/drum)`
                     }
-                    className={`min-h-[30px] md:min-h-0 px-2 py-0.5 rounded-lg font-bold cursor-pointer transition ${
+                    className={`min-h-[30px] md:min-h-0 px-2 py-0.5 rounded-lg font-bold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed transition ${
                       confirmKey === 'sell_prec'
                         ? 'bg-amber-500 text-zinc-950'
                         : 'bg-zinc-900 hover:bg-rose-950/70 text-rose-300 border border-rose-500/40'
@@ -1421,7 +1437,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               {onOpenOrUpgradeStash && stashUpgradeCost !== null && (
                 <button
-                  disabled={totalWithChecking < stashUpgradeCost}
+                  disabled={isCrisis || totalWithChecking < stashUpgradeCost}
                   onClick={onOpenOrUpgradeStash}
                   className="w-full sm:w-auto min-h-[42px] sm:min-h-0 bg-amber-500 hover:bg-amber-400 disabled:opacity-30 text-zinc-950 font-bold px-3.5 py-2 rounded-xl sm:rounded-lg font-mono cursor-pointer"
                 >
@@ -1806,8 +1822,9 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5">
                             {onToggleDrip && (
                               <button
+                                disabled={isCrisis}
                                 onClick={() => onToggleDrip(cid)}
-                                className={`min-h-[38px] sm:min-h-0 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border text-[11px] sm:text-xs ${
+                                className={`min-h-[38px] sm:min-h-0 flex items-center justify-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg font-bold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed border text-[11px] sm:text-xs ${
                                   st.dripEnabled
                                     ? 'bg-sky-600 text-white border-sky-400'
                                     : 'bg-zinc-900 text-zinc-300 border-zinc-700 hover:bg-zinc-800'
@@ -1828,7 +1845,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
 
                             {onPeakDump && (
                               <button
-                                disabled={layingLow || (state.prices[cid]?.demand ?? 0) <= 0}
+                                disabled={isCrisis || layingLow || (state.prices[cid]?.demand ?? 0) <= 0}
                                 onClick={() => {
                                   const pk = `peak_dump_${cid}`;
                                   if (confirmKey === pk) {

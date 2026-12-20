@@ -15,17 +15,7 @@
       href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,700&family=Aref+Ruqaa:wght@700&family=Audiowide&family=Black+Ops+One&family=Bungee+Shade&family=Chakra+Petch:wght@700&family=Changa:wght@700;800&family=Cinzel+Decorative:wght@700;900&family=Great+Vibes&family=Gulzar&family=Lalezar&family=Marhey:wght@700&family=Monoton&family=Nosifer&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,800;1,700;1,900&family=Rakkas&family=Reem+Kufi:wght@700&family=Syne:wght@800&family=UnifrakturMaguntia&display=swap"
       rel="stylesheet"
     />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem('disorder_theme_v1');
-          var theme = saved === 'neon' || saved === 'velvet' ? saved : 'classic';
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'classic');
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"

@@ -17,7 +17,8 @@ import {
   getNetWorth,
   isCrossBorderRoute,
 } from '../src/engine/market';
-import { formatUsd, safeNonNeg } from '../src/engine/mathGuards';
+import { clamp, formatUsd, roundTo, safeNonNeg } from '../src/engine/mathGuards';
+import { processDailyMonopolyTick, purgeActorFromMarketControl } from '../src/engine/monopoly';
 import { awardReputation, getReputationEffects } from '../src/engine/reputation';
 import {
   RoomGovernanceState,
@@ -28,9 +29,9 @@ import {
   pickSuccessorHost,
 } from '../src/engine/roomGovernance';
 import { advanceDays, appendLog, spendCash } from '../src/engine/turnProcessor';
-import { ElectionCandidate } from '../src/engine/types';
+import { CartelWarfareState, ElectionCandidate, SyndicateWorldState } from '../src/engine/types';
 import { getPlayerUnderworldAlignment } from '../src/engine/underworld';
-import { isWantedNoFlyActive } from '../src/engine/wanted';
+import { addWantedPoints, isWantedNoFlyActive } from '../src/engine/wanted';
 import { StructuredLogger } from './logger';
 import { RoomStore } from './store';
 import {
@@ -207,12 +208,84 @@ export function syncCityMarketDeltaToOthers(
   }
 }
 
+function mergeSharedWarfareWithPrivate(
+  roomWarfare: CartelWarfareState,
+  playerWarfare: CartelWarfareState | undefined
+): CartelWarfareState {
+  // Keep shared world warfare fields from room authority while preserving each player's private
+  // cooldowns, sanctions, pending diplomatic prompts, intel, and kill counters!
+  return {
+    ...roomWarfare,
+    raidCooldownUntil: playerWarfare?.raidCooldownUntil ?? 1,
+    sanctionedUntilDay: playerWarfare?.sanctionedUntilDay ?? 0,
+    pendingUltimatum: playerWarfare?.pendingUltimatum ?? null,
+    pendingPeaceOffer: playerWarfare?.pendingPeaceOffer ?? null,
+    pendingCallToArms: playerWarfare?.pendingCallToArms ?? null,
+    donIntel: playerWarfare?.donIntel ?? {},
+    oathbreakerUntilDay: playerWarfare?.oathbreakerUntilDay ?? 0,
+    assassinationCooldownUntil: playerWarfare?.assassinationCooldownUntil ?? 1,
+    counterHitUntil: playerWarfare?.counterHitUntil ?? {},
+    playerEliminatedCount: playerWarfare?.playerEliminatedCount ?? 0,
+    ultimatumCooldownUntil: playerWarfare?.ultimatumCooldownUntil ?? 1,
+    proxyStrikeCooldownUntil: playerWarfare?.proxyStrikeCooldownUntil ?? 1,
+  };
+}
+
+function projectSyndicateWorldForPlayer(
+  roomWorld: SyndicateWorldState,
+  p: PlayerSlot,
+  redactFogOfWar: boolean
+): SyndicateWorldState {
+  const intelMap = p.state.warfare?.donIntel || {};
+  const projectedDons: SyndicateWorldState['dons'] = {};
+  for (const [id, don] of Object.entries(roomWorld.dons || {})) {
+    const rel =
+      p.rivalRelations && typeof p.rivalRelations[id] === 'number'
+        ? p.rivalRelations[id]
+        : don.relation;
+    const bribed = p.bribedRivals.includes(id);
+    const intel = intelMap[id];
+    const hasIntel = Boolean(
+      intel && ((intel.reconUntilDay ?? 0) >= p.state.day || (intel.moleUntilDay ?? 0) >= p.state.day)
+    );
+    if (redactFogOfWar && !hasIntel) {
+      projectedDons[id] = {
+        ...don,
+        relation: rel,
+        bribedForElection: bribed,
+        cash: 0,
+        firepower: 0,
+        enforcers: 0,
+        heat: 0,
+        wantedPoints: 0,
+        aiStrategyTag: undefined,
+        assets: (don.assets || []).map((a) => ({
+          ...a,
+          garrison: 0,
+          storedQty: 0,
+        })),
+      };
+    } else {
+      projectedDons[id] = {
+        ...don,
+        relation: rel,
+        bribedForElection: bribed,
+      };
+    }
+  }
+  return {
+    ...roomWorld,
+    dons: projectedDons,
+  };
+}
+
 export function syncRoomCouncilToPlayers(room: Room): void {
   const daysToElection = Math.max(0, room.council.nextElectionDay - room.day);
   const cooldownRemaining = Math.max(0, room.council.decreeCooldownUntil - room.day);
   const marketTaxRemaining = Math.max(0, room.council.marketTaxActiveUntil - room.day);
 
   for (const p of Object.values(room.players)) {
+    const betrayedSet = new Set(p.betrayedRivals || []);
     p.state = {
       ...p.state,
       saturation: room.sharedSaturation,
@@ -227,8 +300,12 @@ export function syncRoomCouncilToPlayers(room: Room): void {
             },
           }
         : {}),
-      ...(room.syndicateWorld ? { syndicateWorld: room.syndicateWorld } : {}),
-      ...(room.warfare ? { warfare: room.warfare } : {}),
+      ...(room.syndicateWorld
+        ? { syndicateWorld: projectSyndicateWorldForPlayer(room.syndicateWorld, p, false) }
+        : {}),
+      ...(room.warfare
+        ? { warfare: mergeSharedWarfareWithPrivate(room.warfare, p.state.warfare) }
+        : {}),
       mapEvents: room.sharedMapEvents || [],
       council: {
         ...room.council,
@@ -244,6 +321,7 @@ export function syncRoomCouncilToPlayers(room: Room): void {
             ? p.rivalRelations[r.id]
             : r.relation,
         bribedForElection: p.bribedRivals.includes(r.id),
+        betrayedByPlayer: betrayedSet.has(r.id),
       })),
     };
   }
@@ -284,6 +362,15 @@ export function buildPlayerRoomUpdatePayload(
     wholesaleListings: redactedLots,
     ...(player.state.bulkMarket
       ? { bulkMarket: { ...player.state.bulkMarket, globalListings: redactedGlobalBulk } }
+      : {}),
+    ...(player.state.syndicateWorld && !room.sandbox
+      ? {
+          syndicateWorld: projectSyndicateWorldForPlayer(
+            player.state.syndicateWorld,
+            player,
+            true
+          ),
+        }
       : {}),
     ...(compactLedger ? { ledger: compactLedger } : {}),
     pagerLog: (player.state.pagerLog || []).slice(0, 30),
@@ -489,7 +576,8 @@ export function createRoomSyncController(deps: {
           );
         }
       }
-      checkAndFinalizeSharedElection(room, true);
+      // All active players now have votes in room.electionVotes — finalize even if all players are momentarily disconnected (e.g. post-restart)!
+      checkAndFinalizeSharedElection(room, false);
       persistRoom(room);
       broadcastRoom(room);
     }, Math.max(ROOM_SYNC_CONSTANTS.electionTimerMinDelayMs, delayMs));
@@ -711,6 +799,53 @@ export function createRoomSyncController(deps: {
         if (p.state.warfare) {
           room.warfare = p.state.warfare;
         }
+      } else {
+        // Settle per-player Monopoly skim/scrutiny & Vassal tributes for non-idx0 players so they aren't skipped!
+        const monTick = processDailyMonopolyTick(p.state, p.playerId);
+        room.sharedMarketControl = monTick.nextMarketControl;
+        p.state = { ...p.state, marketControl: monTick.nextMarketControl };
+        if (monTick.streetSkimDirtyCash > 0) {
+          p.state = {
+            ...p.state,
+            dirtyCash: safeNonNeg(p.state.dirtyCash) + monTick.streetSkimDirtyCash,
+          };
+        }
+        if (monTick.scrutinyHeatDelta > 0) {
+          p.state = {
+            ...p.state,
+            heat: clamp(roundTo(safeNonNeg(p.state.heat) + monTick.scrutinyHeatDelta, 1), 0, 100),
+          };
+        }
+        if (monTick.scrutinyWpDelta > 0) {
+          p.state = addWantedPoints(p.state, monTick.scrutinyWpDelta, {
+            identifyOnAdd: false,
+            frontCoverApplies: true,
+            godfatherApplies: true,
+            actorId: p.playerId,
+            agency: 'fbi',
+          });
+        }
+        for (const l of monTick.logs) {
+          p.state = appendLog(p.state, l.type, l.ar, l.en);
+        }
+        if (room.syndicateWorld) {
+          let vassalTrib = 0;
+          for (const crew of Object.values(room.syndicateWorld.risingCrews || {})) {
+            if (crew.sponsorId === p.playerId && safeNonNeg(crew.disruptedDaysLeft) <= 0) {
+              const rate = clamp(crew.tributeRate ?? 0.15, 0.05, 0.35);
+              vassalTrib += Math.min(safeNonNeg(crew.cash), Math.max(150, Math.round(safeNonNeg(crew.netWorth) * 0.015 * rate)));
+            }
+          }
+          for (const don of Object.values(room.syndicateWorld.dons || {})) {
+            if (don.sponsorId === p.playerId && safeNonNeg(don.disruptedDaysLeft) <= 0) {
+              const rate = clamp(don.tributeRate ?? 0.15, 0.05, 0.35);
+              vassalTrib += Math.min(safeNonNeg(don.cash), Math.max(250, Math.round(safeNonNeg(don.netWorth) * 0.01 * rate)));
+            }
+          }
+          if (vassalTrib > 0) {
+            p.state = { ...p.state, dirtyCash: safeNonNeg(p.state.dirtyCash) + vassalTrib };
+          }
+        }
       }
       p.pendingTravel = null;
       if (p.state.gameOver) {
@@ -810,6 +945,9 @@ export function createRoomSyncController(deps: {
           delete room.electionVotes[pid];
           purgePlayerListings(room, pid);
           clearGhostGodfather(room, pid);
+          if (room.sharedMarketControl) {
+            room.sharedMarketControl = purgeActorFromMarketControl(room.sharedMarketControl, pid);
+          }
           changed = true;
         }
       }
@@ -832,6 +970,7 @@ export function createRoomSyncController(deps: {
         }
         room.adminPlayerIds = normalizeAdminIds(room.hostPlayerId, room.adminPlayerIds, remainingIds);
         syncSharedEconomyToPlayers(room);
+        syncRoomCouncilToPlayers(room);
         if (room.council.electionPending) {
           room.council.candidates = buildElectionCandidates(room);
           checkAndFinalizeSharedElection(room);

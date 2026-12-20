@@ -311,7 +311,7 @@ export function setAssetMethod(
 ): GameState {
   if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
   const asset = (state.assets || []).find((a) => a.id === assetId);
-  const methodCfg = PRODUCTION_METHODS[method];
+  const methodCfg = Object.hasOwn(PRODUCTION_METHODS, method) ? PRODUCTION_METHODS[method] : undefined;
   if (!asset || safeNonNeg(asset.sealedDaysLeft) > 0 || !methodCfg || asset.method === method) return state;
   if (state.day < safeNonNegInt(asset.methodCooldownUntil, 1)) return state;
   if (safeNonNegInt(state.frontLevel) < methodCfg.minFrontLevel) return state;
@@ -338,7 +338,7 @@ export function setAssetContract(
 ): GameState {
   if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
   const asset = (state.assets || []).find((a) => a.id === assetId);
-  const cfg = INPUT_CONTRACTS[contract];
+  const cfg = Object.hasOwn(INPUT_CONTRACTS, contract) ? INPUT_CONTRACTS[contract] : undefined;
   if (!asset || safeNonNeg(asset.sealedDaysLeft) > 0 || !cfg || asset.inputContract === contract) return state;
   if (safeNonNegInt(state.frontLevel) < cfg.minFrontLevel) return state;
 
@@ -457,7 +457,7 @@ export function collectAssetOutput(
 
   const freeCargo = Math.max(0, getCargoCapacity(state) - getCargoUsed(state.inventory));
   const unitWeight = Math.max(ASSET_ENGINE_CONSTANTS.minItemWeight, item.weight);
-  const maxFit = Math.floor(freeCargo / unitWeight);
+  const maxFit = Math.floor((freeCargo + 1e-9) / unitWeight);
   const safeReq =
     typeof requestedQty === 'number' && Number.isFinite(requestedQty) && requestedQty > 0
       ? Math.floor(requestedQty)

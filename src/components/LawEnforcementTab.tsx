@@ -30,6 +30,7 @@ import {
   getMoleCoverTracksCost,
   getWantedAgencyLabel,
   getWantedProgress,
+  isWantedNoFlyActive,
   normalizeWantedState,
 } from '../engine/wanted';
 import {
@@ -148,6 +149,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   const wanted = normalizeWantedState(state.wanted);
   const progress = getWantedProgress(wanted.points);
   const stars = progress.stars;
+  const noFlyActive = isWantedNoFlyActive(state);
   const agencyLabel = getWantedAgencyLabel(stars);
   const ops = getHeatOpsStatus(state, myActorId);
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
@@ -356,19 +358,21 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
               </div>
               <div
                 className={`text-sm font-black mt-0.5 ${
-                  stars >= 3 && !state.gang.hasFakePassport
-                    ? 'text-rose-400'
-                    : 'text-emerald-400'
+                  noFlyActive ? 'text-rose-400' : 'text-emerald-400'
                 }`}
               >
-                {stars >= 3
+                {noFlyActive
+                  ? isAr
+                    ? 'حظر طيران'
+                    : 'NO-FLY'
+                  : stars >= 3
                   ? state.gang.hasFakePassport
                     ? isAr
                       ? 'متجاوز'
                       : 'BYPASSED'
                     : isAr
-                    ? 'حظر طيران'
-                    : 'NO-FLY'
+                    ? 'متجاوز (عميل)'
+                    : 'BYPASSED (MOLE)'
                   : isAr
                   ? 'مفتوح'
                   : 'CLEAR'}

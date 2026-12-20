@@ -85,6 +85,7 @@ import {
   maybeTriggerHostileTurfTravelAmbush,
   processDailyWarfareTick,
 } from './warfare';
+import { archiveResolvedWar } from './warfareCore';
 import { normalizeMapEvents, processGlobalMapEventsTick } from './worldEvents';
 
 /** Named constants for daily turn progression, customs transit, audits, extortion & nightly raids. */
@@ -601,11 +602,22 @@ function applyLivingEconomyStage(
     if (paid) {
       current = paid;
     } else {
-      const paidPartial = safeNonNeg(current.dirtyCash);
-      unpaidEcoUpkeep = Math.max(0, cost - paidPartial);
+      let rem = cost;
+      const takeDirty = Math.min(safeNonNeg(current.dirtyCash), rem);
+      rem -= takeDirty;
+      const takeClean = Math.min(safeNonNeg(current.cleanCash), rem);
+      rem -= takeClean;
+      const takeCheck = Math.min(safeNonNeg(current.bank?.checking), rem);
+      rem -= takeCheck;
+      unpaidEcoUpkeep = Math.max(0, rem);
       current = {
         ...current,
-        dirtyCash: 0,
+        dirtyCash: Math.max(0, safeNonNeg(current.dirtyCash) - takeDirty),
+        cleanCash: Math.max(0, safeNonNeg(current.cleanCash) - takeClean),
+        bank: {
+          ...current.bank,
+          checking: Math.max(0, safeNonNeg(current.bank?.checking) - takeCheck),
+        },
         gang: normalizeGangState({
           ...current.gang,
           loyalty: Math.max(0, current.gang.loyalty - dc.unpaidEcoLoyaltyPenalty),
@@ -712,7 +724,8 @@ function applyPowerVacuumExtortionStage(
 function applyWorldPoliticsStage(
   currentIn: GameState,
   actorId: string,
-  generateMarketMakers: boolean
+  generateMarketMakers: boolean,
+  isInTransitOrCustody: boolean = false
 ): {
   state: GameState;
   councilDirtyCashDelta: number;
@@ -720,6 +733,8 @@ function applyWorldPoliticsStage(
   vassalTributeDelta: number;
   monopolySkimDelta: number;
   councilHeatDelta: number;
+  warIndemnityReceived: number;
+  warBlockadeDrain: number;
 } {
   if (!generateMarketMakers) {
     return {
@@ -729,6 +744,8 @@ function applyWorldPoliticsStage(
       vassalTributeDelta: 0,
       monopolySkimDelta: 0,
       councilHeatDelta: 0,
+      warIndemnityReceived: 0,
+      warBlockadeDrain: 0,
     };
   }
 
@@ -773,13 +790,29 @@ function applyWorldPoliticsStage(
     });
   }
   if (
-    (councilRes.sanctionPlayerUntilDay > current.day || councilRes.newPlayerGrievances.length > 0) &&
+    (councilRes.sanctionPlayerUntilDay > current.day ||
+      councilRes.newPlayerGrievances.length > 0 ||
+      councilRes.haltAllWars) &&
     current.warfare
   ) {
+    const archivedAiPax = councilRes.haltAllWars
+      ? (current.warfare.activeWars || []).map((w) =>
+          archiveResolvedWar(current, w, 'truce', null, actorId)
+        )
+      : [];
     current = {
       ...current,
       warfare: {
         ...current.warfare,
+        ...(councilRes.haltAllWars
+          ? {
+              activeWars: [],
+              pendingUltimatum: null,
+              pendingPeaceOffer: null,
+              pendingCallToArms: null,
+              warHistory: [...archivedAiPax, ...(current.warfare.warHistory || [])].slice(0, 16),
+            }
+          : {}),
         sanctionedUntilDay: Math.max(
           safeNonNeg(current.warfare.sanctionedUntilDay),
           councilRes.sanctionPlayerUntilDay
@@ -869,7 +902,11 @@ function applyWorldPoliticsStage(
     current = appendLog(current, l.type, l.ar, l.en);
   }
 
-  current = processDailyWarfareTick(current, actorId);
+  const preWarfareCash = getTotalLiquidAndBank(current);
+  current = processDailyWarfareTick(current, actorId, isInTransitOrCustody);
+  const warfareCashDelta = getTotalLiquidAndBank(current) - preWarfareCash;
+  const warIndemnityReceived = warfareCashDelta > 0 ? warfareCashDelta : 0;
+  const warBlockadeDrain = warfareCashDelta < 0 ? -warfareCashDelta : 0;
 
   return {
     state: current,
@@ -878,6 +915,8 @@ function applyWorldPoliticsStage(
     vassalTributeDelta,
     monopolySkimDelta,
     councilHeatDelta,
+    warIndemnityReceived,
+    warBlockadeDrain,
   };
 }
 
@@ -1424,8 +1463,16 @@ export function advanceDays(
 
     const diff = getDifficultyConfig(current.difficulty);
     const isInTransitToday = (pendingArrival !== null && i < safeDays - 1) || isExternalTransitOrCustody;
+    const arrivedNewCity = Boolean(
+      pendingArrival && i === safeDays - 1 && pendingArrival.cityId !== current.cityId
+    );
     if (pendingArrival && i === safeDays - 1) {
-      current = { ...current, cityId: pendingArrival.cityId };
+      current = {
+        ...current,
+        cityId: pendingArrival.cityId,
+        // Clear departure city live prices before arrival-day Stash/Bulk ticks so departure prices never leak to destination city
+        ...(arrivedNewCity ? { prices: {} } : {}),
+      };
     }
     if (pendingArrival && i === safeDays - 1 && !pendingCustomsIntercept) {
       current = applyCityArrival(current, pendingArrival, actorId);
@@ -1434,7 +1481,7 @@ export function advanceDays(
 
     const heatOpsNorm = normalizeHeatOpsState(current.heatOps);
     const layingLowToday = heatOpsNorm.layingLowDaysLeft > 0;
-    const hideoutUpkeep = layingLowToday ? getGoDarkDailyUpkeep(state, actorId) : 0;
+    const hideoutUpkeep = layingLowToday ? getGoDarkDailyUpkeep(current, actorId) : 0;
 
     const frontIdx = clamp(safeNonNegInt(current.frontLevel), 0, FRONT_UPGRADES.length - 1);
     const cargoIdx = clamp(safeNonNegInt(current.cargoLevel), 0, CARGO_UPGRADES.length - 1);
@@ -1507,7 +1554,10 @@ export function advanceDays(
     const heatDecay = roundTo(HEAT_OPS_CONFIG.baseDailyCool + bonusCool * diff.heatCoolMult, 1);
     const rawCooledHeat = roundTo(preCoolHeat - heatDecay, 1);
     const clampedByHeatFloor = heatFloor > 0 && rawCooledHeat < heatFloor;
-    const frontModeMod = getFrontModeModifiers(current);
+    // If player laundered under Skim today and switched to Legit before End Day, enforce Skim suspicion/decay
+    const frontModeMod = getFrontModeModifiers(
+      current.frontSkimUsedToday ? { ...current, frontMode: 'skim' } : current
+    );
     const suspDecayTotal =
       (DAY_ADVANCER_CONSTANTS.baseSuspicionDailyDecay + (front.suspicionDecayBonus ?? 0)) *
       suspDecayMult *
@@ -1539,7 +1589,7 @@ export function advanceDays(
       const seqNum = Number(le.id.split('-').pop()) || 0;
       if (seqNum <= preBulkSeq) break;
       if (typeof le.cashDelta === 'number' && le.cashDelta > 0) {
-        if (le.kind === 'bulk_buy_order_refund') {
+        if (le.kind === 'bulk_buy_order_refund' || le.kind === 'bulk_container_buy') {
           bulkAutoRefundsTotal += le.cashDelta;
         } else if (le.kind === 'bulk_contract_sell' || le.kind === 'bulk_cancel_salvage') {
           bulkAutoSalesTotal += le.cashDelta;
@@ -1555,11 +1605,12 @@ export function advanceDays(
     current = pvRes.state;
     const powerVacuumExtorted = pvRes.powerVacuumExtorted;
 
-    const polRes = applyWorldPoliticsStage(current, actorId, generateMarketMakers);
-    current = polRes.state;
-    if (current.gameOver) {
-      break;
-    }
+    const polRes = applyWorldPoliticsStage(current, actorId, generateMarketMakers, isInTransitToday);
+    current = {
+      ...polRes.state,
+      squeezeUsedCitiesToday: {},
+      frontSkimUsedToday: false,
+    };
 
     const totalUnpaidUpkeep = coreUpkeep.unpaidCoreUpkeep + unpaidEcoUpkeep;
     const dayBankYield = bankTick.bankYieldEarned;
@@ -1644,6 +1695,8 @@ export function advanceDays(
         collectorCashSeized,
         taxAuditActualFine,
         powerVacuumExtorted,
+        warIndemnityReceived: polRes.warIndemnityReceived,
+        warBlockadeDrain: polRes.warBlockadeDrain,
       });
 
       // QA-05 / BL-17 / BL-18 / BL-21 Fix:
@@ -1705,11 +1758,16 @@ export function advanceDays(
       });
     };
 
+    if (current.gameOver) {
+      commitDaySnapshot();
+      break;
+    }
+
     const worldMarketCtx = buildWorldMarketContext(current, current.cityId);
     const pRes = generateCityPrices(
       current.cityId,
       current.saturation,
-      current.prices,
+      arrivedNewCity ? null : current.prices,
       current.prngState,
       current.difficulty,
       false,
@@ -1720,6 +1778,8 @@ export function advanceDays(
       worldMarketCtx
     );
     current = { ...current, prices: pRes.prices, prngState: pRes.nextPrng };
+    // Reconcile reputation rank BEFORE evaluating victory / maxDays so final-day promotions count!
+    current = reconcileReputationRank(current, actorId);
 
     if (
       current.gameMode !== 'domination' &&

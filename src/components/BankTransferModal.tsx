@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
+import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { BANK_CONSTANTS } from '../data/upgrades';
+import { BANK_ENGINE_RULES } from '../engine/bank';
 import {
   getEffectiveCityOffshoreFeeRate,
   getEffectiveOffshoreRepatriationRate,
@@ -56,25 +58,25 @@ export const BankTransferModal: React.FC<Props> = ({
   onWithdrawOffshore,
 }) => {
   const isAr = lang === 'ar';
+  const initialTo = getDefaultDestination(initialFrom, state.bank.offshoreUnlocked);
   const [fromAcc, setFromAcc] = useState<BankAccountId>(initialFrom);
-  const [toAcc, setToAcc] = useState<BankAccountId>(
-    getDefaultDestination(initialFrom, state.bank.offshoreUnlocked)
-  );
-  const [amountInput, setAmountInput] = useState<string>(() => {
-    const bal =
-      initialFrom === 'clean'
+  const [toAcc, setToAcc] = useState<BankAccountId>(initialTo);
+  const getTransferableBalance = (from: BankAccountId, to: BankAccountId): number => {
+    const raw =
+      from === 'clean'
         ? state.cleanCash
-        : initialFrom === 'checking'
+        : from === 'checking'
         ? state.bank.checking
         : state.bank.offshore;
+    if (from === 'checking' && to === 'offshore') {
+      return Math.max(0, raw - getTotalBankCreditOwed(state));
+    }
+    return raw;
+  };
+  const [amountInput, setAmountInput] = useState<string>(() => {
+    const bal = getTransferableBalance(initialFrom, initialTo);
     return bal > 0 ? String(bal) : '';
   });
-
-  const getBalance = (acc: BankAccountId): number => {
-    if (acc === 'clean') return state.cleanCash;
-    if (acc === 'checking') return state.bank.checking;
-    return state.bank.offshore;
-  };
 
   // Auto-close if a crisis interrupts mid-transfer
   useEffect(() => {
@@ -215,16 +217,35 @@ export const BankTransferModal: React.FC<Props> = ({
   const feeAmt = Math.round(clampedAmt * activeDest.feeRate);
   const netAmt = Math.max(0, clampedAmt - feeAmt);
 
+  const diffSuspMult = DIFFICULTY_CONFIGS[state.difficulty || 'medium'].suspicionMult;
+  const prevDepToday = Math.max(0, state.bankDepositedToday ?? 0);
+  const ctrCrossed = Math.max(
+    0,
+    Math.floor((prevDepToday + clampedAmt) / BANK_CONSTANTS.ctrDepositThreshold) -
+      Math.floor(prevDepToday / BANK_CONSTANTS.ctrDepositThreshold)
+  );
+  const ctrBump =
+    ctrCrossed > 0
+      ? Math.max(1, Math.round(ctrCrossed * BANK_CONSTANTS.ctrSuspicionBump * diffSuspMult))
+      : 0;
   const ctrWarning =
-    fromAcc === 'clean' &&
-    activeDest.id === 'checking' &&
-    clampedAmt >= BANK_CONSTANTS.ctrDepositThreshold;
+    fromAcc === 'clean' && activeDest.id === 'checking' && ctrBump > 0;
 
+  const prevWithToday = Math.max(0, state.bankWithdrawnToday ?? 0);
+  const withCrossed = Math.max(
+    0,
+    Math.floor((prevWithToday + clampedAmt) / BANK_CONSTANTS.highHeatWithdrawThreshold) -
+      Math.floor(prevWithToday / BANK_CONSTANTS.highHeatWithdrawThreshold)
+  );
+  const highHeatWithdrawBump =
+    state.heat >= BANK_ENGINE_RULES.highHeatWithdrawMinHeat && withCrossed > 0
+      ? Math.min(
+          BANK_ENGINE_RULES.highHeatWithdrawMaxSuspicion,
+          Math.max(1, Math.round(withCrossed * BANK_CONSTANTS.highHeatWithdrawSuspicion * diffSuspMult))
+        )
+      : 0;
   const highHeatWithdrawWarning =
-    fromAcc === 'checking' &&
-    activeDest.id === 'clean' &&
-    state.heat >= 80 &&
-    clampedAmt >= BANK_CONSTANTS.highHeatWithdrawThreshold;
+    fromAcc === 'checking' && activeDest.id === 'clean' && highHeatWithdrawBump > 0;
 
   const belowMinWarning =
     activeDest.minAmount > 1 &&
@@ -241,7 +262,7 @@ export const BankTransferModal: React.FC<Props> = ({
     const nextTo = fromAcc;
     setFromAcc(nextFrom);
     setToAcc(nextTo);
-    const nextBal = getBalance(nextFrom);
+    const nextBal = getTransferableBalance(nextFrom, nextTo);
     setAmountInput(nextBal > 0 ? String(nextBal) : '');
   };
 
@@ -373,7 +394,14 @@ export const BankTransferModal: React.FC<Props> = ({
                     key={dest.id}
                     type="button"
                     disabled={dest.locked}
-                    onClick={() => setToAcc(dest.id)}
+                    onClick={() => {
+                      setToAcc(dest.id);
+                      const cap = getTransferableBalance(fromAcc, dest.id);
+                      const curVal = Math.max(0, Math.floor(Number(amountInput) || 0));
+                      if (curVal > cap) {
+                        setAmountInput(cap > 0 ? String(cap) : '');
+                      }
+                    }}
                     className={`w-full rounded-xl border p-3 text-start transition flex items-center justify-between gap-3 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       selected
                         ? 'bg-sky-950/35 border-sky-400 ring-1 ring-sky-400/40'
@@ -522,8 +550,8 @@ export const BankTransferModal: React.FC<Props> = ({
               <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
                 {isAr
-                  ? `تقرير CTR مصرفي: إيداع $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')}+ نقدًا دفعة واحدة يرفع الشك المالي +${BANK_CONSTANTS.ctrSuspicionBump}% (قسّم الإيداع تحت $25K لتفاديه).`
-                  : `Bank CTR Alert: Cash deposits of $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')}+ add +${BANK_CONSTANTS.ctrSuspicionBump}% Audit Suspicion (split under $25K to avoid).`}
+                  ? `تقرير CTR مصرفي: بلوغ $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')}+ إيداعًا نقديًا تراكميًا اليوم يرفع الشك المالي +${ctrBump}% (حد يومي تراكمي — وزّع الإيداعات عبر عدة أيام لتفاديه).`
+                  : `Bank CTR Alert: Cumulative daily cash deposits crossing $${BANK_CONSTANTS.ctrDepositThreshold.toLocaleString('en-US')} add +${ctrBump}% Audit Suspicion (cumulative daily limit — split across days to avoid).`}
               </span>
             </div>
           )}
@@ -533,8 +561,8 @@ export const BankTransferModal: React.FC<Props> = ({
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <span>
                 {isAr
-                  ? `رقابة مشددة (Heat 80%+): سحب $10,000+ نقدًا الآن يضيف +${BANK_CONSTANTS.highHeatWithdrawSuspicion}% شك مالي.`
-                  : `High-Heat Watch (80%+): Withdrawing $10,000+ cash adds +${BANK_CONSTANTS.highHeatWithdrawSuspicion}% Suspicion.`}
+                  ? `رقابة مشددة (Heat 80%+): السحب النقدي التراكمي اليوم فوق $${BANK_CONSTANTS.highHeatWithdrawThreshold.toLocaleString('en-US')} يضيف +${highHeatWithdrawBump}% شك مالي.`
+                  : `High-Heat Watch (80%+): Cumulative daily cash withdrawals crossing $${BANK_CONSTANTS.highHeatWithdrawThreshold.toLocaleString('en-US')} add +${highHeatWithdrawBump}% Suspicion.`}
               </span>
             </div>
           )}

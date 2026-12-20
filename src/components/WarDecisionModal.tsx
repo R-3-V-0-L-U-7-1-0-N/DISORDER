@@ -82,8 +82,11 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
     [don]
   );
   const donVassals = useMemo(
-    () => Object.values(world.risingCrews).filter((c) => c.sponsorId === targetRivalId),
-    [world.risingCrews, targetRivalId]
+    () => [
+      ...Object.values(world.risingCrews).filter((c) => c.sponsorId === targetRivalId),
+      ...Object.values(world.dons).filter((d) => d.sponsorId === targetRivalId),
+    ],
+    [world.risingCrews, world.dons, targetRivalId]
   );
   const thirdPartyDons = useMemo(
     () => Object.values(world.dons).filter((d) => d.id !== targetRivalId),

@@ -29,6 +29,7 @@ import {
   GodfatherDecree,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
+import { archiveResolvedWar } from './warfareCore';
 
 const CATEGORY_LABELS: Record<CommodityCategory, { ar: string; en: string }> = {
   cannabis: { ar: 'القنب', en: 'Cannabis' },
@@ -390,7 +391,12 @@ function applyMarketEmbargoDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecre
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
         legitimacy: clampLegitimacy(curLegit + cfg.legitimacyDelta),
-        activeDecrees: [...liveDecrees, decree],
+        activeDecrees: [
+          ...liveDecrees.filter(
+            (d) => !(d.kind === 'market_embargo' && d.cityId === cityId && d.commodityId === commodityId)
+          ),
+          decree,
+        ],
       },
     },
     'warn',
@@ -441,7 +447,10 @@ function applyPriceFloorDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDecreePa
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
         legitimacy: clampLegitimacy(curLegit + cfg.legitimacyDelta),
-        activeDecrees: [...liveDecrees, decree],
+        activeDecrees: [
+          ...liveDecrees.filter((d) => !(d.kind === 'price_floor' && d.category === category)),
+          decree,
+        ],
       },
     },
     'success',
@@ -487,7 +496,7 @@ function applyPrecursorQuotaDecree(ctx: ExpandedDecreeCtx): GameState {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
         legitimacy: clampLegitimacy(curLegit + cfg.legitimacyDelta),
-        activeDecrees: [...liveDecrees, decree],
+        activeDecrees: [...liveDecrees.filter((d) => d.kind !== 'precursor_quota'), decree],
       },
     },
     'success',
@@ -575,8 +584,18 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
     ...r,
     relation: Math.min(100, r.relation + c.paxMafiosaRelBoost),
   }));
+  const archivedPaxWars = (paid.warfare?.activeWars || []).map((w) =>
+    archiveResolvedWar(origState, w, 'truce', null, myActorId)
+  );
   const nextWarfare = paid.warfare
-    ? { ...paid.warfare, activeWars: [], pendingUltimatum: null }
+    ? {
+        ...paid.warfare,
+        activeWars: [],
+        pendingUltimatum: null,
+        pendingPeaceOffer: null,
+        pendingCallToArms: null,
+        warHistory: [...archivedPaxWars, ...(paid.warfare.warHistory || [])].slice(0, 16),
+      }
     : paid.warfare;
   let next = appendCouncilLog(
     {
@@ -588,7 +607,7 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
         legitimacy: clampLegitimacy(curLegit + cfg.legitimacyDelta),
-        activeDecrees: [...liveDecrees, decree],
+        activeDecrees: [...liveDecrees.filter((d) => d.kind !== 'pax_mafiosa'), decree],
       },
     },
     'success',
@@ -656,8 +675,12 @@ function applyCouncilSanctionDecree(ctx: ExpandedDecreeCtx, payload: ExpandedDec
               ...paid.syndicateWorld.dons,
               [target.id]: {
                 ...donTarget,
+                relation: -100,
+                bribedForElection: false,
                 commissionGraceUntilDay: origState.day,
                 disruptedDaysLeft: Math.max(safeNonNeg(donTarget.disruptedDaysLeft), c.sanctionDisruptDays),
+                lastActionAr: 'تحت عقوبة المجلس! رُفعت عنه الحماية وجُمّدت عروضه.',
+                lastActionEn: 'Under Commission Sanction! Protection stripped & listings wiped.',
               },
             }
           : paid.syndicateWorld.dons,
