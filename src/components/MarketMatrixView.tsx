@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { getPurityPercentage } from '../data/assets';
 import { formatSignedMoney } from '../utils/format';
 import { subscribeNestedBack } from '../utils/nativeBridge';
 import { OverlayPortal } from './ui/OverlayPortal';
@@ -451,7 +452,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                   {isAr ? 'بحوزتك:' : 'Owned:'}{' '}
                   <strong className="text-sky-300">{ownedQty}</strong>
                   {ownedQty > 0 && purity > 1.01 && (
-                    <span className="text-emerald-400 ms-1">({purity.toFixed(2)}x)</span>
+                    <span className="text-emerald-400 ms-1">({getPurityPercentage(purity)}%)</span>
                   )}
                 </span>
                 {inv && ownedQty > 0 && (
@@ -728,7 +729,7 @@ export const MarketMatrixView: React.FC<Props> = ({
                 </div>
                 <div className="font-bold text-sky-300">
                   {ownedQty}
-                  {ownedQty > 0 && purity > 1.01 ? ` (${purity.toFixed(1)}x)` : ''}
+                  {ownedQty > 0 && purity > 1.01 ? ` (${getPurityPercentage(purity)}%)` : ''}
                 </div>
               </div>
             </div>

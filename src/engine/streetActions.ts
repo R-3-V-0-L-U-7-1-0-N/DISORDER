@@ -380,6 +380,73 @@ export function sellCommodity(
   );
 }
 
+/**
+ * Market 4.0: Cut / Dilute High-Purity Batch (+30% quantity, resets Purity to 70% street baseline 1.00x).
+ * Useful for rapid Market Share flooding or Drought exploitation at the cost of -35 Honor (Infamy) & +2% Heat.
+ */
+export function cutProductBatch(
+  state: GameState,
+  commodityId: string
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const item = Object.hasOwn(COMMODITY_MAP, commodityId) ? COMMODITY_MAP[commodityId] : undefined;
+  const owned = state.inventory && Object.hasOwn(state.inventory, commodityId) ? state.inventory[commodityId] : undefined;
+  const ownedQty = safeNonNegInt(owned?.qty);
+  const curPurity = safeNonNeg(owned?.purity, 1) || 1;
+  if (!item || !owned || ownedQty <= 0 || curPurity <= 1.07) return state;
+
+  const cap = getCargoCapacity(state);
+  const used = getCargoUsed(state.inventory);
+  const freeWeight = Math.max(0, cap - used);
+  const maxAddByWeight = Math.floor((freeWeight + 1e-9) / Math.max(0.05, item.weight));
+  const targetAdd = Math.max(1, Math.floor(ownedQty * 0.3));
+  const addedQty = Math.min(targetAdd, maxAddByWeight);
+  if (addedQty <= 0) return state;
+
+  const nextQty = ownedQty + addedQty;
+  const totalBookCost = ownedQty * safeNonNeg(owned.avgCost);
+  const nextAvgCost = Math.max(1, Math.round(totalBookCost / nextQty));
+  const nextHeat = clamp(roundTo(safeNonNeg(state.heat) + 2, 1), 0, 100);
+
+  let next: GameState = {
+    ...state,
+    heat: nextHeat,
+    inventory: {
+      ...state.inventory,
+      [commodityId]: {
+        qty: nextQty,
+        avgCost: nextAvgCost,
+        purity: 1.0,
+      },
+    },
+  };
+  next = shiftUnderworldRep(
+    next,
+    -35,
+    `تخفيف وتقطيع شحنة ${item.nameAr} (+${addedQty} وحدة)`,
+    `Cut high-purity ${item.nameEn} batch (+${addedQty}u diluted to 70% street grade)`
+  );
+  next = appendLog(
+    next,
+    'warn',
+    `تقطيع شحنة ${item.nameAr}: زادت الكمية +${addedQty} (${ownedQty} ← ${nextQty}) بنقاء 70% قياسي (-35 شرف، +2% Heat).`,
+    `CUT PRODUCT (${item.nameEn}): Expanded batch +${addedQty}u (${ownedQty} → ${nextQty}u) at 70% street grade (-35 Honor, +2% Heat).`
+  );
+  return recordLedger(next, {
+    category: 'trade',
+    kind: 'cut_product',
+    cityId: state.cityId,
+    itemId: commodityId,
+    qty: addedQty,
+    heatDelta: 2,
+    titleAr: `تقطيع شحنة: ${item.nameAr} (+${addedQty})`,
+    titleEn: `Cut Batch: ${item.nameEn} (+${addedQty}u)`,
+    detailAr: `الكمية الآن ${nextQty} بنقاء 70% (قياسي) • -35 شرف • +2% Heat`,
+    detailEn: `Batch now ${nextQty}u @ 70% Pure (Std) • -35 Honor • +2% Heat`,
+    severity: 'warn',
+  });
+}
+
 export function dumpCargo(
   state: GameState,
   commodityId: string,

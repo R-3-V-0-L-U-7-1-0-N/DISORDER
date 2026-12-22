@@ -677,6 +677,14 @@ function applyLivingEconomyStage(
       }),
     };
   }
+  if (ecoRes.stashBustWpDelta > 0) {
+    current = addWantedPoints(current, ecoRes.stashBustWpDelta, {
+      identifyOnAdd: false,
+      frontCoverApplies: true,
+      actorId,
+      agency: 'local_pd',
+    });
+  }
   for (const l of ecoRes.logs) {
     current = appendLog(current, l.type, l.ar, l.en);
   }

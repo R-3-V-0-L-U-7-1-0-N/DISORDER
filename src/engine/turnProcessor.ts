@@ -22,6 +22,7 @@ export {
 export {
   STREET_ACTION_CONSTANTS,
   buyCommodity,
+  cutProductBatch,
   doStreetHustle,
   downgradeCargo,
   downgradeFront,

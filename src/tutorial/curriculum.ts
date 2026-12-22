@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت منظومة DISORDER v6.2.0 المتكافئة بالكامل (شاملة المصانع 4.0 بفيزياء النقاء 70%–99% والتصفية الاضطرارية والتوجيه التلقائي لـ Premium): البنك 2.1 (الإقراض السفّاح حتى 250% وSwiss Lombard)، المافيا 4.1 (ضباب الاستخبارات المتماثل، الخاوة النسبية غير المضمونة، والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي، رشاوى المدن، كمين IA Sting، وتكتيكات المحكمة)، والعصابة 4.0 (الولاء والانشقاق، خبير الترسانة والطبيب، أوضاع الأسطول، والوثائق القابلة للحرق)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت منظومة DISORDER v6.3.0 الأوفلاين المتكافئة بالكامل (السوق 4.0 بمداهمات المخازن وتقطيع الشحنات، المصانع 4.0، البنك 2.1، المافيا 4.1، القانون 4.0، والعصابة 4.0): البنك 2.1 (الإقراض السفّاح حتى 250% وSwiss Lombard)، المافيا 4.1 (ضباب الاستخبارات المتماثل، الخاوة النسبية غير المضمونة، والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي، رشاوى المدن، كمين IA Sting، وتكتيكات المحكمة)، والعصابة 4.0 (الولاء والانشقاق، خبير الترسانة والطبيب، أوضاع الأسطول، والوثائق القابلة للحرق)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete DISORDER v6.2.0 Grand Symmetry simulation (including Assets 4.0 real 70%–99% Purity, Fire-Sale rules, Site Scrub & Premium Auto-Logistics)—Elastic Contextual Economics, Bank 2.1 (250% Loan Shark Desk & Swiss Lombard), Mafia 4.1 (Symmetric Fog of War, Non-Guaranteed Extortion & Plots), Law 4.0 (4-Stage Agency Cases, City Bribes, IA Stings & Courtroom Tactics), and Gang 4.0 (Morale/Desertion, Armorer/Medic, Fleet Postures & Burnable Gear)! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.3.0 Grand Symmetry Offline simulation (Market 4.0 Stash Busts & Cut Batch, Assets 4.0 real 70%–99% Purity & Premium Auto-Logistics)—Elastic Contextual Economics, Bank 2.1 (250% Loan Shark Desk & Swiss Lombard), Mafia 4.1 (Symmetric Fog of War, Non-Guaranteed Extortion & Plots), Law 4.0 (4-Stage Agency Cases, City Bribes, IA Stings & Courtroom Tactics), and Gang 4.0 (Morale/Desertion, Armorer/Medic, Fleet Postures & Burnable Gear)! Exit Academy to return straight to your real save.',
       },
     ],
   },

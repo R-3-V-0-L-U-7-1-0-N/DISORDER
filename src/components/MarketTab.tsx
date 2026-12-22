@@ -15,6 +15,7 @@ import {
   Warehouse,
   Zap,
 } from 'lucide-react';
+import { getPurityPercentage } from '../data/assets';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { CITY_MAP } from '../data/cities';
 import {
@@ -27,6 +28,7 @@ import {
   WholesalePriceTier,
 } from '../engine/types';
 import {
+  getBrokerTaxBreakdown,
   getCargoCapacity,
   getCargoUsed,
   getEffectiveBrokerTax,
@@ -78,6 +80,7 @@ interface Props {
   myActorId?: string;
   onBuy: (id: string, qty: number) => void;
   onSell: (id: string, qty: number) => void;
+  onCutProduct?: (id: string) => void;
   onOpenOrUpgradeStash?: () => void;
   onDowngradeOrCloseStash?: () => void;
   onHoardStash?: (id: string, qty: number) => void;
@@ -135,6 +138,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
   myActorId = 'player',
   onBuy,
   onSell,
+  onCutProduct,
   onOpenOrUpgradeStash,
   onDowngradeOrCloseStash,
   onHoardStash,
@@ -461,13 +465,27 @@ export const MarketTab: React.FC<Props> = React.memo(({
                     ? `وصول الشبكة ${networkAccessMult.toFixed(2)}× (R${syndicateRank})`
                     : `Network ${networkAccessMult.toFixed(2)}× (R${syndicateRank})`}
                 </span>
-                {effectiveBrokerTax > 0 && (
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/35 text-rose-300 font-bold">
-                    {isAr
-                      ? `وسطاء ${Math.round(effectiveBrokerTax * 100)}%`
-                      : `Broker ${Math.round(effectiveBrokerTax * 100)}%`}
-                  </span>
-                )}
+                {(() => {
+                  const taxBreak = getBrokerTaxBreakdown(state, myActorId);
+                  if (taxBreak.total <= 0 && taxBreak.tradePactMult >= 1) return null;
+                  const tipAr = `حرارة: ${Math.round(taxBreak.heatTax * 100)}% • سمعة: ${taxBreak.underworldDelta >= 0 ? '+' : ''}${Math.round(taxBreak.underworldDelta * 100)}%${taxBreak.hostileTurfSurcharge > 0 ? ' • أرض عدو: +6%' : ''}${taxBreak.tradePactMult < 1 ? ' • معاهدة تجارة: -20%' : ''}`;
+                  const tipEn = `Heat: ${Math.round(taxBreak.heatTax * 100)}% • Standing: ${taxBreak.underworldDelta >= 0 ? '+' : ''}${Math.round(taxBreak.underworldDelta * 100)}%${taxBreak.hostileTurfSurcharge > 0 ? ' • Hostile Turf: +6%' : ''}${taxBreak.tradePactMult < 1 ? ' • Trade Pact: -20%' : ''}`;
+                  return (
+                    <span
+                      data-market-broker-breakdown="true"
+                      title={isAr ? tipAr : tipEn}
+                      className={`font-mono text-[10px] px-2 py-0.5 rounded-md border font-bold ${
+                        taxBreak.total > 0
+                          ? 'bg-rose-500/15 border-rose-500/35 text-rose-300'
+                          : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                      }`}
+                    >
+                      {isAr
+                        ? `وسطاء ${Math.round(taxBreak.total * 100)}%${taxBreak.tradePactMult < 1 ? ' (معاهدة -20%)' : ''}`
+                        : `Broker ${Math.round(taxBreak.total * 100)}%${taxBreak.tradePactMult < 1 ? ' (Pact -20%)' : ''}`}
+                    </span>
+                  );
+                })()}
                 {lockedCatsInCity.size > 0 && (
                   <span className="font-mono text-[10px] px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-200 font-bold inline-flex items-center gap-1">
                     <Crown className="w-3 h-3 text-amber-400" />
@@ -956,7 +974,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                             {ownedQty}
                             {purity > 1.01 && (
                               <span className="text-[9px] text-emerald-400 ms-0.5">
-                                ({purity.toFixed(1)}x)
+                                ({getPurityPercentage(purity)}%)
                               </span>
                             )}
                           </span>
@@ -1072,6 +1090,19 @@ export const MarketTab: React.FC<Props> = React.memo(({
                         >
                           {isAr ? `بيع الكل (${maxSell})` : `Sell All (${maxSell})`}
                         </button>
+                        {onCutProduct && purity > 1.07 && (
+                          <button
+                            type="button"
+                            data-market-cut-btn={c.id}
+                            disabled={freeCargo < c.weight}
+                            onClick={() => onCutProduct(c.id)}
+                            className="col-span-2 min-h-[34px] px-2 py-1 rounded-xl bg-fuchsia-500/15 active:bg-fuchsia-500/30 disabled:opacity-30 text-fuchsia-200 border border-fuchsia-500/35 font-bold text-[11px] cursor-pointer"
+                          >
+                            {isAr
+                              ? `تقطيع الشحنة (+30% كمية ← نقاء 70% • -35 شرف)`
+                              : `Cut Batch (+30% qty → 70% Pure • -35 Honor)`}
+                          </button>
+                        )}
                       </div>
                     )}
                       </>
@@ -1314,7 +1345,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                               {ownedQty}
                               {purity > 1.01 && (
                                 <span className="ms-1 text-[10px] text-emerald-400">
-                                  ({purity.toFixed(2)}x)
+                                  ({getPurityPercentage(purity)}%)
                                 </span>
                               )}
                             </span>
@@ -1397,6 +1428,22 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           >
                             {isAr ? 'الكل' : 'All'}
                           </button>
+                          {onCutProduct && ownedQty > 0 && purity > 1.07 && (
+                            <button
+                              type="button"
+                              data-market-cut-desktop={c.id}
+                              disabled={freeCargo < c.weight}
+                              title={
+                                isAr
+                                  ? 'تقطيع وتخفيف الشحنة (+30% كمية ← نقاء 70% قياسي • -35 شرف و+2% Heat)'
+                                  : 'Cut Batch (+30% qty → 70% Pure Std • -35 Honor & +2% Heat)'
+                              }
+                              onClick={() => onCutProduct(c.id)}
+                              className="shrink-0 whitespace-nowrap px-2 py-1 rounded bg-fuchsia-600/20 hover:bg-fuchsia-600/35 disabled:opacity-30 text-fuchsia-200 border border-fuchsia-500/40 font-semibold cursor-pointer"
+                            >
+                              {isAr ? 'تقطيع' : 'Cut'}
+                            </button>
+                          )}
                         </div>
                         )}
                       </td>
@@ -1746,7 +1793,7 @@ export const MarketTab: React.FC<Props> = React.memo(({
                               {isAr ? item.nameAr : item.nameEn}
                               <span className="font-mono text-sky-300">{st.qty}u</span>
                               <span className="font-mono text-[10px] text-emerald-400">
-                                ({st.purity.toFixed(2)}x)
+                                ({getPurityPercentage(st.purity)}%)
                               </span>
                               <span className="font-mono text-[10px] text-zinc-500">
                                 {item.weight}w/u
@@ -2056,8 +2103,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
                                 />
                                 <span>
                                   {isAr
-                                    ? 'حماية التلف الزراعي: بيع تلقائي فوري إذا انخفض النقاء إلى 0.88× أو أقل'
-                                    : 'Agricultural Spoilage Guard: auto-sell if purity drops to 0.88x or lower'}
+                                    ? 'حماية التلف الزراعي: بيع تلقائي فوري إذا انخفض النقاء إلى 61% أو أقل'
+                                    : 'Agricultural Spoilage Guard: auto-sell if purity drops to 61% or lower'}
                                 </span>
                               </label>
                             )}

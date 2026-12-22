@@ -1606,6 +1606,7 @@ export default function App() {
               myActorId={myActorId}
               onBuy={marketActions.onBuy}
               onSell={marketActions.onSell}
+              onCutProduct={!mpRoom ? marketActions.onCutProduct : undefined}
               onOpenOrUpgradeStash={marketActions.onOpenOrUpgradeStash}
               onDowngradeOrCloseStash={marketActions.onDowngradeOrCloseStash}
               onHoardStash={marketActions.onHoardStash}

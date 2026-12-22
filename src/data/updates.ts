@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.2.0',
+    version: 'v6.3.0',
     date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'السوق والبورصة 4.0 — اكتمال منظومة الأوفلاين المتكافئة (v6.3.0)',
+    titleEn: 'v6.3.0 — Market & Economy 4.0 (Unified Purity %, Stash Busts, Cut Batch, Bulk Sync & AI Parity)',
+    summaryAr:
+      'المرحلة الختامية لتطوير النسخة الأوفلاين المتكافئة (Grand Symmetry) عبر ترقية قسم السوق والبورصة (Market 4.0): توحيد عرض النقاء الكيميائي الحقيقي (70%–99%) عبر السوق والجدول والمصفوفة والشنطة والمخازن السرية، إضافة قرار «تقطيع الشحنة (Cut Batch)» لمضاعفة الكمية +30% على حساب النقاء والشرف، إضافة خطر «مداهمة المخزن السري (Stash Bust)» للمخازن الممتلئة ≥60% تحت حرارة ≥70% (ومحمية برشوة القسم والجواسيس)، شريط شفافية تفصيل ضريبة الوسطاء، ربط حراسة وكمين قوافل Cartel Bulk بولاء العصابة وخبير الترسانة وأوضاع الأسطول، ومنع الدونات الـ AI من نشر شحنات جملة من الهواء بدون مصانع نشطة.',
+    summaryEn:
+      'Completes the Offline Grand Symmetry overhaul with Market & Economy 4.0: unified realistic chemical Purity percentages (70%–99%) across Street, Matrix, Stash, Cargo & Assets; new Cut Product tactic (+30% batch quantity diluted to 70% street grade for −35 Honor & +2% Heat); realistic Stash House Bust Risk for packed stashes (≥60% full) under extreme Heat (≥70%, shielded by city Precinct Payroll, PD/DEA Moles, or Go Dark); live Broker Tax breakdown transparency; Cartel Bulk 2.0 escorts & convoy ambush odds synced with Gang Loyalty, Armorer & Fleet Postures; and AI Market Maker parity requiring active facilities to post new supply.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'توحيد النقاء الكيميائي (70%–99%) وتقطيع الشحنات (Cut Batch): اختفاء أرقام النقاء المربكة (1.25x) من السوق والمصفوفة والمخزن والشنطة واستبدالها بنسبة نقاء حقيقية، مع زر «تقطيع الشحنة» لزيادة كمية أي دفعة عالية النقاء +30% عند 70% قياسي (-35 شرف و+2% Heat).',
+        en: 'Unified Purity % (70%–99%) & Cut Batch: Replaced raw multiplier labels across Market, Matrix, Stash & Cargo with real chemical Purity percentages, plus a Cut Batch action (+30% quantity diluted to 70% street grade for −35 Honor & +2% Heat).',
+      },
+      {
+        kind: 'feature',
+        ar: 'خطر مداهمة المخزن السري (Stash Bust Risk): المخازن السرية الممتلئة ≥60% تحت حرارة ≥70% لم تعد محصّنة 100% — تتعرض لمداهمة تصادر 35% من المخزون وتضيف +6% Heat و+65 WP (وتُخفّض بقوة برشوة قسم المدينة أو جواسيس الشرطة/DEA أو الاختفاء).',
+        en: 'Stash House Bust Risk: Packed Stash Houses (≥60% full) under extreme Heat (≥70%) now face real narcotics raids seizing 35% of stored stock (+6% Heat & +65 WP), mitigated by city-scoped Precinct Payroll, PD/DEA Moles, or Go Dark.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'شفافية ضريبة الوسطاء وتكامل قوافل Cartel Bulk: شريط تفصيل حي لضريبة الوسطاء (حرارة + سمعة + أرض معادية + معاهدة تجارة -20%)، وربط قوة حراسة قوافل الحاويات بولاء العصابة وخبير الترسانة وربط خطر الكمين بأوضاع الأسطول (Stealth -15% / Overload +15%).',
+        en: 'Broker Tax Transparency & Cartel Bulk Sync: Live Broker Tax factor breakdown in Market header, plus Cartel Bulk convoy escorts synced with Gang Loyalty & Armorer and ambush odds scaled by Fleet Postures (Stealth −15% / Overload +15%).',
+      },
+      {
+        kind: 'fix',
+        ar: 'تماثل سوق الجملة للـ AI (Grand Symmetry): ربط شحنات الدونات الـ AI في السوق بامتلاك مصانع نشطة غير مشمّعة — تدمير أو تشميع مصانع الدون يقطع قدرته على طرح شحنات جملة جديدة فورًا.',
+        en: 'AI Market Maker Parity: AI Dons can no longer conjure wholesale listings when all of their production facilities are sealed or destroyed.',
+      },
+    ],
+  },
+  {
+    version: 'v6.2.0',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إمبراطورية الإنتاج 4.0 — النقاء الواقعي (70%–99%)، التوجيه التلقائي، وتماثل المصانع v6.2.0',
     titleEn: 'v6.2.0 — Production Assets 4.0 (Real 70%–99% Purity, Premium Auto-Logistics, Site Scrub & AI Parity)',
     summaryAr:

@@ -96,6 +96,7 @@ import {
   appendLog,
   buyCommodity,
   checkBankruptcy,
+  cutProductBatch,
   doStreetHustle,
   downgradeCargo,
   downgradeFront,
@@ -448,6 +449,10 @@ export function useGameActions({
         SFX.danger();
         if (isOnline) emitMp('dump_cargo', { id, qty });
         else setLocalState((s) => dumpCargo(s, id, qty, 'player'));
+      },
+      onCutProduct: (id: string) => {
+        SFX.pager();
+        if (!isOnline) setLocalState((s) => cutProductBatch(s, id));
       },
       onOpenOrUpgradeStash: () => {
         SFX.cash();

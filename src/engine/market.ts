@@ -152,10 +152,22 @@ export function isCrossBorderRoute(fromCityId: string, toCityId: string): boolea
   return Boolean(current.isInternational || target.isInternational);
 }
 
-export function getEffectiveBrokerTax(state: GameState, actorId: string = 'player'): number {
+export interface BrokerTaxBreakdown {
+  total: number;
+  heatTax: number;
+  underworldDelta: number;
+  hostileTurfSurcharge: number;
+  tradePactMult: number;
+}
+
+/** Market 4.0: Single Source of Truth for Broker Tax breakdown (Heat, Standing, Hostile Turf & Trade Pact). */
+export function getBrokerTaxBreakdown(
+  state: GameState,
+  actorId: string = 'player'
+): BrokerTaxBreakdown {
   const heatTax = getHeatEffects(state.heat).brokerTax;
   const rawUwDelta = safeFinite(getPlayerUnderworldAlignment(state).brokerTaxDelta, 0);
-  const uwDelta =
+  const underworldDelta =
     heatTax === 0 && rawUwDelta > 0 ? rawUwDelta * MARKET_CONSTANTS.calmInfamyTaxScale : rawUwDelta;
   const activeWarEnemyIds = new Set(
     (state.warfare?.activeWars || [])
@@ -176,11 +188,22 @@ export function getEffectiveBrokerTax(state: GameState, actorId: string = 'playe
     }
   }
   const tradePactTaxMult = getTradePactModifiers(state, state.cityId, undefined, actorId).brokerTaxMult;
-  return clamp(
-    Number(((heatTax + uwDelta + hostileTurfSurcharge) * tradePactTaxMult).toFixed(3)),
+  const total = clamp(
+    Number(((heatTax + underworldDelta + hostileTurfSurcharge) * tradePactTaxMult).toFixed(3)),
     0,
     MARKET_CONSTANTS.brokerTaxMax
   );
+  return {
+    total,
+    heatTax,
+    underworldDelta,
+    hostileTurfSurcharge,
+    tradePactMult: tradePactTaxMult,
+  };
+}
+
+export function getEffectiveBrokerTax(state: GameState, actorId: string = 'player'): number {
+  return getBrokerTaxBreakdown(state, actorId).total;
 }
 
 export function doesCustomsBribeApply(state: GameState, targetCityId: string): boolean {

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
-import { ASSET_BLUEPRINT_MAP } from '../data/assets';
+import { ASSET_BLUEPRINT_MAP, formatPurityLabel, getPurityPercentage } from '../data/assets';
 import { CARGO_UPGRADES } from '../data/upgrades';
 import {
   getCargoCapacity,
@@ -376,7 +376,7 @@ export const CargoModal: React.FC<Props> = ({
                                 </span>
                                 {purity > 1.01 && (
                                   <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded">
-                                    {purity.toFixed(2)}x
+                                    {getPurityPercentage(purity)}%
                                   </span>
                                 )}
                                 <span
@@ -674,7 +674,7 @@ export const CargoModal: React.FC<Props> = ({
                                     {isAr ? com?.nameAr : com?.nameEn}{' '}
                                     <strong className="text-sky-300">×{st.qty}</strong>{' '}
                                     <span className="text-emerald-400">
-                                      ({st.purity.toFixed(2)}x)
+                                      ({getPurityPercentage(st.purity)}%)
                                     </span>
                                     <span className="ms-1.5 text-[10px] text-sky-300 underline">
                                       {isAr ? 'سحب' : 'Move'}
@@ -688,7 +688,7 @@ export const CargoModal: React.FC<Props> = ({
                                     {isAr ? com?.nameAr : com?.nameEn}{' '}
                                     <strong className="text-sky-300">×{st.qty}</strong>{' '}
                                     <span className="text-emerald-400">
-                                      ({st.purity.toFixed(2)}x)
+                                      ({getPurityPercentage(st.purity)}%)
                                     </span>
                                     {st.dripEnabled && (
                                       <span className="ms-1 text-amber-300">• Drip</span>
@@ -814,7 +814,7 @@ export const CargoModal: React.FC<Props> = ({
                                 {a.storedQty} {isAr ? com?.nameAr : com?.nameEn}
                               </div>
                               <div className="text-[10px] text-zinc-400">
-                                {a.storedPurity.toFixed(2)}x {isAr ? 'نقاء' : 'Purity'}
+                                {formatPurityLabel(a.storedPurity, lang)}
                               </div>
                             </div>
                           </div>

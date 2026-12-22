@@ -159,6 +159,6 @@ describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Op
     expect(gangFleetHtml).toContain('data-cargo-next-synergy="true"');
     expect(gangFleetHtml).toContain('Dealers Cap: 16');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.2.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
   });
 });

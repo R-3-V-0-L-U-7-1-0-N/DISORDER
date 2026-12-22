@@ -5,6 +5,7 @@ import {
   COMBAT_RANKS,
   ENFORCER_TIERS,
   WEAPON_CATALOG,
+  getLoyaltyCombatMultiplier,
   normalizeGangState,
 } from '../data/upgrades';
 import { getAvailableEnforcers } from './assets';
@@ -317,7 +318,8 @@ export function estimateConvoyEscortFp(state: GameState): number {
     if (slotsLeft <= 0) break;
     const stock = norm.arsenal[w.id];
     const cond = stock?.condition ?? 100;
-    if (!stock || stock.qty <= 0 || cond <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) continue;
+    const jamCutoff = norm.hasArmorer ? 4 : LOCAL_FORCE_CONSTANTS.jammedConditionMax;
+    if (!stock || stock.qty <= 0 || cond <= jamCutoff) continue;
     const ammoSupported = Math.floor(safeNonNeg(stock.ammo) / Math.max(1, w.ammoPerFight));
     const readyCount = Math.min(safeNonNegInt(stock.qty), ammoSupported, slotsLeft);
     if (readyCount <= 0) continue;
@@ -328,7 +330,8 @@ export function estimateConvoyEscortFp(state: GameState): number {
       BULK_MARKET_CONFIG.escortWeaponBonusScale;
     slotsLeft -= readyCount;
   }
-  return Math.round((baseFp + weaponFp) * freeRatio * tierMult);
+  const moraleMult = getLoyaltyCombatMultiplier(norm.loyalty);
+  return Math.round((baseFp + weaponFp) * freeRatio * tierMult * moraleMult);
 }
 
 /** Counts total available units of a commodity across Pocket + Local Stash + Local Production Assets. */
@@ -673,9 +676,12 @@ export function getBulkTenderPreview(
     (w) => w.expiresDay >= state.day && (w.actorA === 'player' || w.actorB === 'player')
   ).length;
   const warConvoyRiskAdd = Math.min(24, activeWarCount * 12);
+  const fleetAmbushMult =
+    state.fleetMode === 'stealth' ? 0.85 : state.fleetMode === 'overload' ? 1.15 : 1.0;
   const rawRisk =
     (safeNonNeg(tender.baseRiskPct) + warConvoyRiskAdd) *
     diff.warAggressionMult *
+    fleetAmbushMult *
     (1 - escortMitigation) *
     (1 - infamousMitigation) *
     (1 - deaMoleSupp);

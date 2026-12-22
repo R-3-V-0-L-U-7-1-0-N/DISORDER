@@ -50,6 +50,8 @@ import {
   PagerMessage,
   WholesaleListing,
 } from './types';
+import { getPurityPercentage } from '../data/assets';
+import { getAgencySuppression, isPrecinctPayrollActive } from './wanted';
 import { getCityMarketEventModifiers } from './worldEvents';
 
 type EcoLog = { type: PagerMessage['type']; ar: string; en: string };
@@ -229,6 +231,7 @@ function processStashHousesTick(params: {
   marketControl: GameState['marketControl'];
   dirtyCashDelta: number;
   heatDelta: number;
+  stashBustWpDelta: number;
   tradeRpEarned: number;
   stashUpkeepTotal: number;
   dripRevenueTotal: number;
@@ -251,6 +254,7 @@ function processStashHousesTick(params: {
   let dripRevenueTotal = 0;
   let peakDumpRevenueTotal = 0;
   let dripProfitTotal = 0;
+  let stashBustWpDelta = 0;
 
   for (const [cid, rawHouse] of Object.entries(state.stashHouses || {})) {
     const city = CITY_MAP[cid];
@@ -424,10 +428,11 @@ function processStashHousesTick(params: {
               );
 
               if (spoilageTriggered) {
+                const pctPure = getPurityPercentage(stashed.purity);
                 logs.push({
                   type: 'warn',
-                  ar: `إنقاذ قبل التلف (${city.nameAr}): انخفض نقاء ${item.nameAr} إلى ${stashed.purity.toFixed(2)}× فباع المخزن ${dripQty} وحدة مقابل $${formatUsd(rev)}.`,
-                  en: `Spoilage Guard (${city.nameEn}): ${item.nameEn} purity hit ${stashed.purity.toFixed(2)}x — auto-sold ${dripQty}u for $${formatUsd(rev)}.`,
+                  ar: `إنقاذ قبل التلف (${city.nameAr}): انخفض نقاء ${item.nameAr} إلى ${pctPure}% فباع المخزن ${dripQty} وحدة مقابل $${formatUsd(rev)}.`,
+                  en: `Spoilage Guard (${city.nameEn}): ${item.nameEn} purity hit ${pctPure}% — auto-sold ${dripQty}u for $${formatUsd(rev)}.`,
                 });
               } else if (cid === state.cityId || rev >= tk.dripLogMinRev) {
                 logs.push({
@@ -445,6 +450,42 @@ function processStashHousesTick(params: {
       else house.items[itemId] = stashed;
     }
 
+    // Market 4.0: Stash House Bust Risk when heavily stocked (>=60%) under extreme Heat (>=70%) while not Laying Low!
+    // Uses deterministic FNV-1a hash -> ZERO PRNG stream drift for existing tests!
+    const liveHeatNow = safeNonNeg(state.heat) + heatDelta;
+    const capW = Math.max(1, safeNonNeg(house.capacity, 120));
+    const usedW = getStashUsedWeight(house);
+    const fillRatio = usedW / capW;
+    if (!pausePlayerSales && !state.spectatorMode && liveHeatNow >= 70 && fillRatio >= 0.6 && Object.keys(house.items).length > 0) {
+      const payrollShield = isPrecinctPayrollActive(state, cid) ? 0.45 : 1.0;
+      const moleShield = 1 - Math.max(getAgencySuppression(state, 'local_pd'), getAgencySuppression(state, 'customs_dea'));
+      const baseBustProb = clamp(
+        (0.06 + ((liveHeatNow - 70) / 30) * 0.14) * Math.max(0.8, city.policeMult) * payrollShield * moleShield,
+        0.01,
+        0.24
+      );
+      const bustRoll = (hashRemoteQuoteKey(`stashbust:${state.seed}:${state.day}:${cid}`) % 10_000) / 10_000;
+      if (bustRoll < baseBustProb) {
+        let totalSeizedUnits = 0;
+        for (const [sItemId, sLot] of Object.entries(house.items)) {
+          const seized = Math.max(1, Math.round(safeNonNegInt(sLot.qty) * 0.35));
+          const rem = Math.max(0, safeNonNegInt(sLot.qty) - seized);
+          totalSeizedUnits += seized;
+          if (rem <= 0) delete house.items[sItemId];
+          else house.items[sItemId] = { ...sLot, qty: rem };
+        }
+        if (totalSeizedUnits > 0) {
+          heatDelta += 6;
+          stashBustWpDelta += 65;
+          logs.push({
+            type: 'danger',
+            ar: `مداهمة مخزن سري (${city.nameAr})! داهمت المباحث مخزنك الممتلئ وصادرت ${totalSeizedUnits} وحدة (+6% Heat و+65 WP)!`,
+            en: `STASH HOUSE BUST (${city.nameEn})! Narcotics squad raided your packed stash and seized ${totalSeizedUnits}u (+6% Heat & +65 WP)!`,
+          });
+        }
+      }
+    }
+
     nextHouses[cid] = house;
   }
 
@@ -455,6 +496,7 @@ function processStashHousesTick(params: {
     marketControl: nextMarketControl,
     dirtyCashDelta,
     heatDelta,
+    stashBustWpDelta,
     tradeRpEarned,
     stashUpkeepTotal,
     dripRevenueTotal,
@@ -686,6 +728,11 @@ function postAiMarketMakerLots(
     const rPost = nextRand(rng);
     rng = rPost.nextState;
     if (rPost.value > tk.mmPostRollMax) continue;
+    // Market 4.0 Grand Symmetry: AI Market Makers require at least 1 active facility to post new supply!
+    const synDon = state.syndicateWorld?.dons?.[r.id];
+    if (synDon && !synDon.assets.some((a) => safeNonNeg(a.sealedDaysLeft) <= 0 && !a.mothballed)) {
+      continue;
+    }
 
     const cityId = CITY_MAP[r.cityId] ? r.cityId : 'bronx';
     const city = CITY_MAP[cityId];
@@ -833,6 +880,7 @@ export function processLivingEconomyTick(
   marketControl: GameState['marketControl'];
   dirtyCashDelta: number;
   heatDelta: number;
+  stashBustWpDelta: number;
   loyaltyDelta: number;
   tradeRpEarned: number;
   stashUpkeepTotal: number;
@@ -892,6 +940,7 @@ export function processLivingEconomyTick(
     marketControl: phaseB.marketControl,
     dirtyCashDelta: phaseA.dirtyCashDelta + phaseB.dirtyCashDelta,
     heatDelta: phaseA.heatDelta + phaseB.heatDelta,
+    stashBustWpDelta: phaseA.stashBustWpDelta,
     loyaltyDelta: 0,
     tradeRpEarned: phaseA.tradeRpEarned + phaseB.tradeRpEarned,
     stashUpkeepTotal: phaseA.stashUpkeepTotal,
