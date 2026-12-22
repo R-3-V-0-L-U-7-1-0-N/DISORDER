@@ -169,6 +169,7 @@ describe('Difficulty 2.0 Overhaul — Realistic Systemic Scaling Across Easy, Me
       }),
     };
     const ext = executeFamilyExtort(armed, 'marco');
-    expect(ext.dirtyCash).toBeGreaterThan(armed.dirtyCash);
+    expect(ext.dirtyCash).toBeGreaterThanOrEqual(armed.dirtyCash);
+    expect(ext.heat).toBeGreaterThan(armed.heat);
   });
 });

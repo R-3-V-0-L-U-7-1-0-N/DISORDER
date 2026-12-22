@@ -867,6 +867,70 @@ function applyWorldPoliticsStage(
   for (const l of synTick.logs) {
     current = appendLog(current, l.type, l.ar, l.en);
   }
+  // v6.0.3 Law 4.0 Grand Symmetry: Handle incoming AI Don RICO framing against Player!
+  if (synTick.incomingAiRico && !current.spectatorMode) {
+    const rico = synTick.incomingAiRico;
+    if (hasActiveMole(current, 'fbi')) {
+      current = recordMoleIntercept(
+        current,
+        'fbi',
+        'raid',
+        `أحبط تلفيق ملف RICO من الدون ${rico.fromNameAr} قبل وصوله للقاضي الفيدرالي!`,
+        `Killed a fake RICO dossier planted by ${rico.fromNameEn} before it reached the federal judge!`
+      );
+      if (current.warfare) {
+        current = {
+          ...current,
+          warfare: {
+            ...current.warfare,
+            grievances: [
+              ...(current.warfare.grievances || []),
+              {
+                id: `cb-airico-${rico.fromDonId}-${actorId}-${current.day}`,
+                victimId: actorId,
+                againstId: rico.fromDonId,
+                reasonAr: `حاول تلفيق قضية RICO فيدرالية ضدك`,
+                reasonEn: `Attempted to frame you with a fake Federal RICO dossier`,
+                createdDay: current.day,
+                expiresDay: current.day + 18,
+                consumed: false,
+              },
+            ].slice(-40),
+          },
+        };
+      }
+      current = appendLog(
+        current,
+        'success',
+        `جاسوسك في الـ FBI أحبط تلفيق قضية RICO من ${rico.fromNameAr} وكشف اسمه (حق ثأر ضدّه)!`,
+        `Your FBI Mole intercepted a fake RICO frame-up by ${rico.fromNameEn} and exposed them (Casus Belli gained)!`
+      );
+    } else {
+      const wNorm = normalizeWantedState(current.wanted);
+      current = {
+        ...current,
+        wanted: {
+          ...wNorm,
+          agencyCases: {
+            ...wNorm.agencyCases,
+            fbi: clamp(wNorm.agencyCases.fbi + rico.fbiCaseAdd, 0, 100),
+          },
+        },
+      };
+      current = addWantedPoints(current, rico.wpAdd, {
+        identifyOnAdd: false,
+        frontCoverApplies: false,
+        actorId,
+        agency: 'fbi',
+      });
+      current = appendLog(
+        current,
+        'danger',
+        `ملف RICO ملفّق! قُدّمت أدلة غامضة للـ FBI ضد شبكتك (+${rico.fbiCaseAdd}% ملف FBI و+${rico.wpAdd} WP)!`,
+        `ANONYMOUS RICO TIP! A rival fed federal prosecutors a dossier on you (+${rico.fbiCaseAdd}% FBI Case & +${rico.wpAdd} WP)!`
+      );
+    }
+  }
 
   const monTick = processDailyMonopolyTick(current, actorId);
   let monopolySkimDelta = 0;
@@ -1155,7 +1219,11 @@ function resolveTaxAuditStage(
   let current: GameState = { ...currentIn, prngState: rAud.nextState };
   const isSevereAudit = curSusp >= severeAuditSusp;
   const fbiTapBonus = current.wanted?.activeWiretaps?.fbi ? 0.15 : 0;
-  const baseAuditProb = Math.min(0.85, (isSevereAudit ? dc.auditSevereProb : dc.auditNormalProb) + fbiTapBonus);
+  const fbiCaseAuditBonus = (current.wanted?.agencyCases?.fbi ?? 0) >= 40 ? 0.12 : 0;
+  const baseAuditProb = Math.min(
+    0.88,
+    (isSevereAudit ? dc.auditSevereProb : dc.auditNormalProb) + fbiTapBonus + fbiCaseAuditBonus
+  );
   // Law 3.0: Genuine FBI Mole actively suppresses Federal Tax Audits and records verified intercepts!
   const fbiMoleSupp = hasActiveMole(current, 'fbi') ? getAgencySuppression(current, 'fbi') : 0;
   const auditProb = baseAuditProb * (1 - fbiMoleSupp);
@@ -1271,14 +1339,80 @@ function resolveNightlyRaidStage(
   const hc = HEAT_OPS_CONFIG;
   const raidHeatRef =
     preCoolHeat >= dc.preCoolManhuntHeatCutoff ? preCoolHeat : safeNonNeg(currentIn.heat);
+  const fbiCasePct = safeNonNeg(currentIn.wanted?.agencyCases?.fbi, 0);
+  const pdCasePct = safeNonNeg(currentIn.wanted?.agencyCases?.local_pd, 0);
+  const tipoff = currentIn.wanted?.activeRaidTipoff;
+  const scheduledWarrantDue = Boolean(
+    tipoff &&
+      currentIn.day >= tipoff.scheduledDay &&
+      tipoff.cityId === currentIn.cityId &&
+      !layingLowToday
+  );
+  const indictmentRaidDue = !layingLowToday && (fbiCasePct >= 95 || pdCasePct >= 95);
   const isFbiThreat =
-    raidHeatRef >= hc.fbiHeatThreshold || getPlayerWantedStars(currentIn) >= hc.fbiWantedStarMin;
+    (scheduledWarrantDue && tipoff?.agency === 'fbi') ||
+    fbiCasePct >= 95 ||
+    raidHeatRef >= hc.fbiHeatThreshold ||
+    getPlayerWantedStars(currentIn) >= hc.fbiWantedStarMin;
   const hasRaidImmunity =
     currentIn.day < safeNonNeg(currentIn.raidImmunityUntilDay) ||
     (!isFbiThreat && currentIn.day < safeNonNeg(currentIn.policeRaidImmunityUntilDay));
 
-  if (isInTransitToday || hasRaidImmunity || raidHeatRef < diff.raidHeatThreshold) {
+  if (
+    isInTransitToday ||
+    hasRaidImmunity ||
+    (!scheduledWarrantDue && !indictmentRaidDue && raidHeatRef < diff.raidHeatThreshold)
+  ) {
     return { state: currentIn, triggered: false };
+  }
+
+  // Law 4.0: Real Scheduled Warrant (Mole Tip-Off) or 95%+ Indictment executes deterministically if player stayed in town!
+  if (scheduledWarrantDue || indictmentRaidDue) {
+    const warrantAgency: 'fbi' | 'police' = isFbiThreat ? 'fbi' : 'police';
+    const clearWanted = currentIn.wanted
+      ? {
+          ...currentIn.wanted,
+          activeRaidTipoff: null,
+          ...(indictmentRaidDue && currentIn.wanted.agencyCases
+            ? {
+                agencyCases: {
+                  ...currentIn.wanted.agencyCases,
+                  [warrantAgency === 'fbi' ? 'fbi' : 'local_pd']: Math.max(
+                    35,
+                    (warrantAgency === 'fbi' ? fbiCasePct : pdCasePct) - 40
+                  ),
+                },
+              }
+            : {}),
+        }
+      : currentIn.wanted;
+    const baseWithCleared: GameState = { ...currentIn, wanted: clearWanted };
+    const activeRaid = createRaidEncounter(
+      baseWithCleared,
+      warrantAgency,
+      indictmentRaidDue
+        ? warrantAgency === 'fbi'
+          ? 'صدرت لائحة اتهام RICO (95%+) — قوة FBI الفيدرالية تنفّذ أمر القبض الآن!'
+          : 'اكتمل ملف الشرطة المحلية (95%+) — قوة تكتيكية تنفّذ أمر التفتيش!'
+        : warrantAgency === 'fbi'
+        ? 'نُفّذ أمر المداهمة الفيدرالية الذي حذّرك منه جاسوسك!'
+        : 'نُفّذ أمر كبسة الشرطة الذي حذّرك منه جاسوسك!',
+      indictmentRaidDue
+        ? warrantAgency === 'fbi'
+          ? 'FEDERAL INDICTMENT (95%+ Case): FBI task force executing arrest warrant!'
+          : 'LOCAL INDICTMENT (95%+ Case): Police tactical warrant raid in progress!'
+        : warrantAgency === 'fbi'
+        ? 'Scheduled Federal FBI raid warrant executed on your location!'
+        : 'Scheduled Local PD raid warrant executed on your location!',
+      actorId
+    );
+    const outState = appendLog(
+      { ...baseWithCleared, activeRaid },
+      'danger',
+      warrantAgency === 'fbi' ? 'تنفيذ أمر قبض FBI! اختر خطة النجاة.' : 'تنفيذ أمر تفتيش شرطة! اختر خطتك.',
+      warrantAgency === 'fbi' ? 'FBI WARRANT RAID! Choose your survival plan.' : 'POLICE WARRANT RAID! Choose your move.'
+    );
+    return { state: outState, triggered: true };
   }
 
   const rRaid = nextRand(currentIn.prngState);
@@ -1298,14 +1432,15 @@ function resolveNightlyRaidStage(
       (current.wanted?.hasIronNerve ? 0.85 : 1.0);
   const raidAgency = isFbiThreat ? 'fbi' : 'local_pd';
   const wiretapRaidBoost = current.wanted?.activeWiretaps?.[raidAgency] ? 1.15 : 1.0;
+  const warrantCaseBoost = (current.wanted?.agencyCases?.[raidAgency] ?? 0) >= 70 ? 1.18 : 1.0;
   const moleSupp = getAgencySuppression(current, raidAgency);
   const noMoleRawProb = Math.min(
     hc.raidProbMax,
-    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost
+    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost * warrantCaseBoost
   );
   const rawRaidProb = Math.min(
     hc.raidProbMax,
-    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost * (1 - moleSupp)
+    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost * warrantCaseBoost * (1 - moleSupp)
   );
   const hideMult =
     raidHeatRef >= hc.manhuntHeatThreshold ? hc.goDarkManhuntRaidMult : hc.goDarkRaidMult;

@@ -15,14 +15,18 @@ import {
 } from './mathGuards';
 import { nextRand } from './prng';
 import {
+  AgencyCaseStage,
+  AgencyCaseStageInfo,
   LAW_OPS3_CONFIG,
   acquireCleanIdentity,
   activatePortGreenlane,
   activatePrecinctPayroll,
   executeIdentityPurge,
   getActiveWiretapsCount,
+  getAgencyCaseStage,
   getDetectedWiretaps,
   getLawOpCost,
+  getLawOpStingRisk,
   isPortGreenlaneActive,
   isPrecinctPayrollActive,
   plantRicoEvidenceOnRival,
@@ -51,13 +55,16 @@ export {
   activatePrecinctPayroll,
   executeIdentityPurge,
   getActiveWiretapsCount,
+  getAgencyCaseStage,
   getDetectedWiretaps,
   getLawOpCost,
+  getLawOpStingRisk,
   isPortGreenlaneActive,
   isPrecinctPayrollActive,
   plantRicoEvidenceOnRival,
   runCounterSurveillanceSweep,
 };
+export type { AgencyCaseStage, AgencyCaseStageInfo };
 
 export const DIRECT_THREAT_ALLOWED_AGENCIES = new Set<LawAgencyId>(['local_pd', 'customs_dea']);
 
@@ -525,11 +532,14 @@ export function createInitialWanted(): NormalizedWantedState {
     intimidatedAgencies: {},
     precinctPayrollUntilDay: 0,
     portGreenlaneUntilDay: 0,
+    precinctPayrollByCity: {},
+    portGreenlaneByCity: {},
     cleanIdentityCharges: 0,
     cleanIdentityUses: 0,
     activeRaidTipoff: null,
     agencyOpCooldownUntil: 1,
     plantEvidenceCooldownUntil: 1,
+    identityPurgeCooldownUntil: 1,
   };
 }
 
@@ -691,11 +701,30 @@ export function normalizeWantedState(w?: Partial<WantedState> | null): Normalize
     intimidatedAgencies,
     precinctPayrollUntilDay: safeNonNegInt(w.precinctPayrollUntilDay, 0),
     portGreenlaneUntilDay: safeNonNegInt(w.portGreenlaneUntilDay, 0),
+    precinctPayrollByCity:
+      w.precinctPayrollByCity && typeof w.precinctPayrollByCity === 'object'
+        ? Object.fromEntries(
+            Object.entries(w.precinctPayrollByCity)
+              .filter(([k]) => Boolean(k) && typeof k === 'string')
+              .map(([k, v]) => [k.slice(0, 32), safeNonNegInt(v, 0)])
+              .filter(([, v]) => (v as number) > 0)
+          )
+        : {},
+    portGreenlaneByCity:
+      w.portGreenlaneByCity && typeof w.portGreenlaneByCity === 'object'
+        ? Object.fromEntries(
+            Object.entries(w.portGreenlaneByCity)
+              .filter(([k]) => Boolean(k) && typeof k === 'string')
+              .map(([k, v]) => [k.slice(0, 32), safeNonNegInt(v, 0)])
+              .filter(([, v]) => (v as number) > 0)
+          )
+        : {},
     cleanIdentityCharges: safeNonNegInt(w.cleanIdentityCharges, 0),
     cleanIdentityUses: safeNonNegInt(w.cleanIdentityUses, 0),
     activeRaidTipoff,
     agencyOpCooldownUntil: Math.max(1, safeNonNegInt(w.agencyOpCooldownUntil, 1)),
     plantEvidenceCooldownUntil: Math.max(1, safeNonNegInt(w.plantEvidenceCooldownUntil, 1)),
+    identityPurgeCooldownUntil: Math.max(1, safeNonNegInt(w.identityPurgeCooldownUntil, 1)),
   };
 }
 
@@ -794,12 +823,12 @@ export function getWantedCustomsBonus(stars: WantedStars): number {
 export function isWantedNoFlyActive(state: GameState): boolean {
   const w = normalizeWantedState(state.wanted);
   const stars = getPlayerWantedStars(state);
-  if (stars < WANTED_CONFIG.noFlyMinStars) return false;
-  // Clean Identity Diplomatic Pouch or genuine Interpol Mole clears BOTH 3★–4★ Watchlist and 5★ Biometric Red Notice!
+  const interpolIndicted = (w.agencyCases?.interpol ?? 0) >= 95;
+  if (stars < WANTED_CONFIG.noFlyMinStars && !interpolIndicted) return false;
+  // Clean Identity Diplomatic Pouch or genuine Interpol Mole clears Watchlist, Interpol Indictment, & 5★ Biometric Red Notice!
   if (w.cleanIdentityCharges > 0) return false;
   if (hasActiveMole(state, 'interpol')) return false;
-  // Law 3.0 Biometric Red Notice (5★): Fake Passport alone only clears 3★–4★; 5★ demands Interpol Mole, Clean Identity, or Customs Bribe!
-  if (stars >= 5) return true;
+  if (stars >= 5 || interpolIndicted) return true;
   if (state.gang.hasFakePassport) return false;
   return true;
 }
@@ -1091,12 +1120,19 @@ export function processDailyWantedTick(
     }
   }
 
-  // 1-Day Advance Mole Raid Tip-Off when Heat crosses raid threshold & genuine mole is inside the threatening agency
+  // Law 4.0: Real Scheduled Warrant & 1-Day Advance Mole Tip-Off (driven by Heat OR Agency Case >= 70%!)
   let nextRaidTipoff =
-    w.activeRaidTipoff && w.activeRaidTipoff.scheduledDay > state.day ? w.activeRaidTipoff : null;
+    w.activeRaidTipoff && w.activeRaidTipoff.scheduledDay >= state.day ? w.activeRaidTipoff : null;
   const curHeatNow = safeNonNeg(state.heat);
-  if (!opts.layingLow && curHeatNow >= diff.raidHeatThreshold) {
-    const threatAgency = curHeatNow >= 75 || getWantedStars(nextPoints) >= 3 ? 'fbi' : 'local_pd';
+  const fbiWarrantReady = nextCases.fbi >= 70;
+  const pdWarrantReady = nextCases.local_pd >= 70;
+  if (
+    !nextRaidTipoff &&
+    !opts.layingLow &&
+    (curHeatNow >= diff.raidHeatThreshold || fbiWarrantReady || pdWarrantReady)
+  ) {
+    const threatAgency: LawAgencyId =
+      fbiWarrantReady || curHeatNow >= 75 || getWantedStars(nextPoints) >= 3 ? 'fbi' : 'local_pd';
     const insideMole = survivingMoles.find((m) => m.agency === threatAgency && m.untilDay > state.day);
     if (insideMole) {
       nextRaidTipoff = {
@@ -1109,13 +1145,19 @@ export function processDailyWantedTick(
     }
   }
 
-  // Clean expired intimidatedAgencies
+  // Clean expired intimidatedAgencies & city-scoped Precinct/Port bribes
   const nextIntimidated: NormalizedWantedState['intimidatedAgencies'] = {};
   for (const [ag, rec] of Object.entries(w.intimidatedAgencies)) {
     if (rec && rec.untilDay > state.day) {
       nextIntimidated[ag as LawAgencyId] = rec;
     }
   }
+  const nextPayrollByCity = Object.fromEntries(
+    Object.entries(w.precinctPayrollByCity || {}).filter(([, until]) => until > state.day)
+  );
+  const nextGreenlaneByCity = Object.fromEntries(
+    Object.entries(w.portGreenlaneByCity || {}).filter(([, until]) => until > state.day)
+  );
 
   let out: GameState = {
     ...state,
@@ -1130,6 +1172,8 @@ export function processDailyWantedTick(
       agencyCases: nextCases,
       activeWiretaps: nextWiretaps,
       intimidatedAgencies: nextIntimidated,
+      precinctPayrollByCity: nextPayrollByCity,
+      portGreenlaneByCity: nextGreenlaneByCity,
       activeRaidTipoff: nextRaidTipoff,
     },
   };

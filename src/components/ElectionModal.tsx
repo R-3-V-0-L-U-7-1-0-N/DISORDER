@@ -320,7 +320,13 @@ export const ElectionModal: React.FC<Props> = ({
                           )}
                         </div>
                         <div className="text-[11px] text-zinc-400 font-mono">
-                          {formatMoney(h.netWorth)}
+                          {isMe
+                            ? formatMoney(h.netWorth)
+                            : h.netWorth >= 1_000_000
+                            ? isAr ? 'النفوذ: إمبراطورية' : 'Influence: Empire'
+                            : h.netWorth >= 350_000
+                            ? isAr ? 'النفوذ: كبير' : 'Influence: Heavyweight'
+                            : isAr ? 'النفوذ: صاعد' : 'Influence: Rising'}
                         </div>
                       </div>
                       <span
@@ -380,7 +386,11 @@ export const ElectionModal: React.FC<Props> = ({
                       {isAr ? r.nameAr : r.nameEn}
                     </div>
                     <div className="text-[10px] text-zinc-400 font-mono">
-                      ${r.netWorth.toLocaleString('en-US')}
+                      {r.netWorth >= 1_000_000
+                        ? isAr ? 'نفوذ: إمبراطورية' : 'Tier: Empire'
+                        : r.netWorth >= 350_000
+                        ? isAr ? 'نفوذ: ثقيل' : 'Tier: Heavyweight'
+                        : isAr ? 'نفوذ: متوسط' : 'Tier: Rising'}
                     </div>
                   </div>
                   <span className="text-[11px] text-amber-400 font-bold">

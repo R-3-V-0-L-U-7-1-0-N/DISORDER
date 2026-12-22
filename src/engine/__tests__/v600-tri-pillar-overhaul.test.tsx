@@ -236,6 +236,20 @@ describe('DISORDER v6.0.0 — Tri-Pillar Restructuring (Bank 2.0, Law 3.0 & Mafi
             codenameAr: 'العميل الشبح',
             codenameEn: 'Agent Ghost',
           },
+          {
+            agency: 'local_pd',
+            untilDay: 30,
+            strength: 0.3,
+            exposure: 10,
+            savesCount: 0,
+          },
+          {
+            agency: 'customs_dea',
+            untilDay: 30,
+            strength: 0.3,
+            exposure: 10,
+            savesCount: 0,
+          },
         ],
       }),
     };

@@ -3,6 +3,7 @@ import { CITY_MAP } from '../data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { DifficultyConfig } from '../data/difficulty';
 import { getModeConfig } from '../data/modes';
+import { hasTreatyTierOrHigher } from './treatyQueries';
 import {
   clamp,
   getDifficultyConfig,
@@ -779,15 +780,10 @@ export function processDailyMonopolyTick(
   const playerPresence = buildPlayerPresenceSet(state);
   const donByHomeComm = buildTurfDonMap(state.rivals);
   const tradePartnerIds = new Set<string>();
-  for (const t of state.warfare?.treaties || []) {
-    if (t.expiresDay > 0 && t.expiresDay < state.day) continue;
-    if (t.tier === 'nap') continue;
-    if (t.actorA === actorId) tradePartnerIds.add(t.actorB);
-    else if (t.actorB === actorId) tradePartnerIds.add(t.actorA);
-  }
-  for (const ba of state.warfare?.bloodAlliances || []) {
-    if (ba.actorA === actorId) tradePartnerIds.add(ba.actorB);
-    else if (ba.actorB === actorId) tradePartnerIds.add(ba.actorA);
+  for (const r of state.rivals || []) {
+    if (hasTreatyTierOrHigher(state.warfare, actorId, r.id, 'trade', state.day)) {
+      tradePartnerIds.add(r.id);
+    }
   }
   const maxHeatCap = roundTo(MONOPOLY_CONFIG.squeezeScrutinyHeatCap * diff.heatGainMult, 1);
   const maxWpCap = Math.round(MONOPOLY_CONFIG.squeezeScrutinyWpCap * diff.wantedGainMult);

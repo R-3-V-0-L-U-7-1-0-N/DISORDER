@@ -27,6 +27,7 @@ import {
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
+import { estimatePlayerSurfaceWealth } from './treatyQueries';
 import {
   formatUsd,
   isActionCrisisLocked,
@@ -440,7 +441,7 @@ function tickSingleRival(params: {
   logs: CouncilLog[];
 } {
   const c = COUNCIL_CONSTANTS;
-  const { rival, state, actorId, mm } = params;
+  const { rival, state, mm } = params;
   const aiProf = getDonAiProfile(state.difficulty);
   let rng = params.rngStart;
   let nextSaturation = params.saturation;
@@ -691,7 +692,7 @@ function tickSingleRival(params: {
   }
 
   // v4.1.0 Asymmetric Dirty War: hostile outgunned Ghost/Snitch Dons leak intel to Police/FBI!
-  const playerNwNow = getNetWorth(state, actorId);
+  const playerNwNow = estimatePlayerSurfaceWealth(state);
   const playerFpNow = computeTotalSyndicateFirepower(state);
   const donFpNow = safeNonNeg(donActor?.firepower, 120);
   const isDirtyWarActor =
@@ -1021,7 +1022,7 @@ export function processRivalsAndCouncilTurn(
   const logs: CouncilLog[] = [];
   const mm = DIFFICULTY_MARKET_MAKER_MULT[state.difficulty || 'medium'] ?? 1.0;
 
-  const playerNwForHegemony = getNetWorth(state, actorId);
+  const playerNwForHegemony = estimatePlayerSurfaceWealth(state);
   const avgRivalNw =
     state.rivals.length > 0
       ? state.rivals.reduce((s, rv) => s + safeNonNeg(rv.netWorth), 0) / state.rivals.length

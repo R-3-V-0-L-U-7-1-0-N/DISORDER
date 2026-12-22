@@ -840,6 +840,8 @@ export default function App() {
     handleRaidChoice,
     handleTrialChoice,
     handleUseKompromatInTrial,
+    handleIntimidateWitness,
+    handleCourtFallGuy,
     handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,
@@ -1846,6 +1848,8 @@ export default function App() {
             isOnline={Boolean(mpRoom)}
             onChoice={handleTrialChoice}
             onUseKompromat={handleUseKompromatInTrial}
+            onIntimidateWitness={!mpRoom ? handleIntimidateWitness : undefined}
+            onCourtFallGuy={!mpRoom ? handleCourtFallGuy : undefined}
           />
         </Suspense>
       )}

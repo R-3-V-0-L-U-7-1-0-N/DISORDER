@@ -20,6 +20,7 @@ import {
 } from './localForce';
 import { computeElasticProgressiveValue } from './elasticEconomics';
 import { getNetWorth } from './market';
+import { getDefensiveOverwatchBonus } from './treatyQueries';
 import {
   clamp,
   formatUsd,
@@ -185,7 +186,8 @@ export function createMafiaAmbushEncounter(params: {
         d.id !== attacker.id &&
         (d.cityId === ambushCityId || d.homeCityId === ambushCityId)
     );
-  const allyDefMult = backingAlly ? 1.12 : 1.0;
+  const overwatchBonus = getDefensiveOverwatchBonus(state, ambushCityId, actorId);
+  const allyDefMult = overwatchBonus > 0 ? 1 + overwatchBonus : backingAlly ? 1.12 : 1.0;
 
   const approachFpMult =
     aiApproach === 'shock_awe' ? 1.12 : aiApproach === 'surgical' ? 0.92 : 1.0;

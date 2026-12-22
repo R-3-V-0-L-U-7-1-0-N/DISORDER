@@ -121,7 +121,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
 
   const donName = isAr ? don.nameAr : don.nameEn;
 
-  const maxUltCashBound = Math.max(25_000, Math.round((don.netWorth * 0.15) / 1_000) * 1_000);
+  const maxUltCashBound = intel && intel.level >= 3 ? Math.max(25_000, Math.round((don.netWorth * 0.15) / 1_000) * 1_000) : 150_000;
   const clampedUltCash = Math.min(ultCash, maxUltCashBound);
   const ultPayload: CustomUltimatumPayload = {
     targetRivalId,

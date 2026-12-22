@@ -2,6 +2,7 @@ import { getModeConfig } from '../data/modes';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { getNetWorth } from './market';
+import { getActorOathbreakerUntil, setActorOathbreakerUntil } from './treatyQueries';
 import {
   clamp,
   formatUsd,
@@ -340,7 +341,7 @@ export function getBloodAlliancePreview(
     ? getBloodAllianceCost(state, don, actorId)
     : { cost: DIPLOMACY_CONFIG.ratios.bloodAllianceFloor, commonEnemyDiscount: false, commonEnemiesCount: 0 };
   const alreadyAllied = areBloodAllies(wf, actorId, targetDonId);
-  const oathLeft = Math.max(0, safeNonNegInt(wf.oathbreakerUntilDay) - state.day);
+  const oathLeft = Math.max(0, getActorOathbreakerUntil(wf, actorId) - state.day);
   const requiredRelation =
     (commonEnemies.length > 0
       ? DIPLOMACY_CONFIG.commonEnemyMinRelationForAlliance
@@ -533,7 +534,7 @@ export function breakBloodAlliance(
       ...wf,
       bloodAlliances: nextAlliances,
       pendingCallToArms: nextCta,
-      oathbreakerUntilDay: Math.max(safeNonNegInt(wf.oathbreakerUntilDay), state.day + 12),
+      ...setActorOathbreakerUntil(wf, actorId, state.day + 12),
     },
   };
   next = shiftUnderworldRep(
@@ -631,7 +632,7 @@ export function applyDiplomaticRippleOnHostility(
       donRelations: matrix,
       bloodAlliances: nextAlliances,
       grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
-      oathbreakerUntilDay: oathbreakerUntil,
+      ...setActorOathbreakerUntil(wf, actorId, oathbreakerUntil),
     },
   };
 
@@ -869,7 +870,7 @@ export function respondToCallToArms(
       ...wf,
       bloodAlliances: nextAlliances,
       pendingCallToArms: null,
-      oathbreakerUntilDay: state.day + DIPLOMACY_CONFIG.oathbreakerDurationDays,
+      ...setActorOathbreakerUntil(wf, actorId, state.day + DIPLOMACY_CONFIG.oathbreakerDurationDays),
     },
   };
   next = shiftUnderworldRep(

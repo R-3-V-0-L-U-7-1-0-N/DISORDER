@@ -10,11 +10,11 @@ import {
 } from './combatCore';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
-import { formatUsd, getDifficultyConfig, safeNonNeg } from './mathGuards';
+import { clamp, formatUsd, getDifficultyConfig, roundTo, safeNonNeg, safeNonNegInt } from './mathGuards';
 import { nextRand } from './prng';
 import { awardReputation, penalizeReputation } from './reputation';
 import { GameState, LegalCase } from './types';
-import { shiftUnderworldRep } from './underworld';
+import { getPlayerUnderworldAlignment, shiftUnderworldRep } from './underworld';
 import { addWantedPoints, normalizeWantedState, reduceWantedPoints } from './wanted';
 
 export interface TrialResolutionResult {
@@ -735,5 +735,184 @@ export function applyKompromatInTrial(state: GameState, fileId: string): GameSta
     detailAr: `قوة الأدلة ${trial.caseStrength}% → ${nextStrength}% • فوز الدفاع الآن ${nextDef}%`,
     detailEn: `Case Strength ${trial.caseStrength}% → ${nextStrength}% • Defense Odds now ${nextDef}%`,
     severity: 'positive',
+  });
+}
+
+
+/**
+ * Law 4.0 Courtroom Tactic #2: Witness Intimidation (once per trial, requires >= 2 Enforcers).
+ * Success cuts Prosecution Case Strength by -24%; failure adds Obstruction of Justice (+14% Case, +110 WP, +8% Heat)!
+ */
+export function intimidateTrialWitness(
+  state: GameState,
+  actorId: string = 'player'
+): GameState {
+  const trial = state.activeTrial;
+  if (!trial || trial.witnessIntimidated || state.gameOver) return state;
+  const ng = normalizeGangState(state.gang);
+  if (ng.enforcers < 2) return state;
+
+  const tr = COMBAT_CONSTANTS.trial;
+  const uw = getPlayerUnderworldAlignment(state);
+  const infamyBonus = uw.side === 'infamy' ? uw.level * 6 : 0;
+  const nerveBonus = state.wanted?.hasIronNerve ? 10 : 0;
+  const successOdds = clamp(Math.round(35 + ng.enforcers * 3 + infamyBonus + nerveBonus), 30, 85);
+
+  const r = nextRand(state.prngState);
+  const succeeded = r.value * 100 <= successOdds;
+
+  if (succeeded) {
+    const nextStrength = Math.max(tr.caseMinStrength, trial.caseStrength - 24);
+    const drop = Math.max(0, trial.caseStrength - nextStrength);
+    const nextAcq = Math.min(tr.acquittalMax, trial.acquittalChance + drop);
+    const nextDef = Math.min(tr.defenseMax, trial.defenseWinChance + drop);
+    let next: GameState = {
+      ...state,
+      prngState: r.nextState,
+      activeTrial: {
+        ...trial,
+        caseStrength: nextStrength,
+        acquittalChance: nextAcq,
+        defenseWinChance: nextDef,
+        witnessIntimidated: true,
+      },
+    };
+    next = shiftUnderworldRep(
+      next,
+      -45,
+      'ترهيب شهود الادعاء قبل جلسة الحكم',
+      'Intimidated prosecution key witnesses before verdict'
+    );
+    return recordLedger(next, {
+      category: 'empire',
+      kind: 'trial_witness_intimidation',
+      cityId: state.cityId,
+      titleAr: `ترهيب شهود القضية (-${drop}% قوة الأدلة)`,
+      titleEn: `Key Witnesses Silenced (-${drop}% Case Strength)`,
+      detailAr: `انهارت شهادة الادعاء (${trial.caseStrength}% → ${nextStrength}%) • -45 رهبة`,
+      detailEn: `Prosecution witness recanted (${trial.caseStrength}% → ${nextStrength}%) • -45 Infamy`,
+      severity: 'positive',
+    });
+  }
+
+  const nextStrength = Math.min(tr.caseMaxStrength, trial.caseStrength + 14);
+  const bump = Math.max(0, nextStrength - trial.caseStrength);
+  const nextAcq = Math.max(tr.acquittalMin, trial.acquittalChance - bump);
+  const nextDef = Math.max(tr.defenseMin, trial.defenseWinChance - bump);
+  let failState: GameState = {
+    ...state,
+    prngState: r.nextState,
+    heat: clamp(roundTo(safeNonNeg(state.heat) + 8, 1), 0, 100),
+    activeTrial: {
+      ...trial,
+      caseStrength: nextStrength,
+      acquittalChance: nextAcq,
+      defenseWinChance: nextDef,
+      witnessIntimidated: true,
+    },
+  };
+  failState = addWantedPoints(failState, 110, {
+    identifyOnAdd: true,
+    frontCoverApplies: false,
+    actorId,
+    agency: trial.agency === 'fbi' ? 'fbi' : 'local_pd',
+  });
+  failState = shiftUnderworldRep(
+    failState,
+    -55,
+    'فشل ترهيب شاهد وإضافة تهمة إعاقة العدالة',
+    'Botched witness intimidation — Obstruction of Justice added'
+  );
+  return recordLedger(failState, {
+    category: 'empire',
+    kind: 'trial_witness_backfire',
+    cityId: state.cityId,
+    heatDelta: 8,
+    titleAr: `فشل ترهيب الشهود (+${bump}% أدلة و+110 WP)`,
+    titleEn: `Witness Intimidation Backfired (+${bump}% Case & +110 WP)`,
+    detailAr: 'أُضيفت تهمة إعاقة العدالة الفيدرالية لملف المحاكمة',
+    detailEn: 'Obstruction of Justice charge added to active trial',
+    severity: 'danger',
+  });
+}
+
+/**
+ * Law 4.0 Courtroom Tactic #3: Courtroom Fall Guy (sacrifice 1 crew member to take the indictment fall).
+ * Cuts Case Strength -16%, reduces Plea Fine & Bail by -35%, costs -1 crew member & -18 Gang Loyalty.
+ */
+export function deployCourtFallGuy(state: GameState): GameState {
+  const trial = state.activeTrial;
+  if (!trial || trial.fallGuyDeployed || state.gameOver) return state;
+  const ng = normalizeGangState(state.gang);
+  if (ng.runners <= 0 && ng.enforcers <= 0) return state;
+
+  let nextGang = ng;
+  let sacrificedAr = 'موزّع';
+  let sacrificedEn = 'Dealer';
+  if (ng.runners > 0) {
+    const ru = { ...ng.runnerUnits };
+    const pick = (['mules', 'couriers', 'lieutenants', 'capos'] as const).find(
+      (k) => safeNonNegInt(ru[k]) > 0
+    );
+    if (pick) ru[pick] = Math.max(0, ru[pick] - 1);
+    nextGang = {
+      ...ng,
+      runners: Math.max(0, ng.runners - 1),
+      runnerUnits: ru,
+      loyalty: Math.max(0, ng.loyalty - 18),
+    };
+  } else {
+    const cu = { ...ng.combatUnits };
+    const pick = (['soldiers', 'sicarios', 'militia', 'specops'] as const).find(
+      (k) => safeNonNegInt(cu[k]) > 0
+    );
+    if (pick) cu[pick] = Math.max(0, cu[pick] - 1);
+    sacrificedAr = 'مقاتل';
+    sacrificedEn = 'Fighter';
+    nextGang = {
+      ...ng,
+      enforcers: Math.max(0, ng.enforcers - 1),
+      combatUnits: cu,
+      loyalty: Math.max(0, ng.loyalty - 18),
+    };
+  }
+
+  const tr = COMBAT_CONSTANTS.trial;
+  const nextStrength = Math.max(tr.caseMinStrength, trial.caseStrength - 16);
+  const drop = Math.max(0, trial.caseStrength - nextStrength);
+  const nextAcq = Math.min(tr.acquittalMax, trial.acquittalChance + drop);
+  const nextDef = Math.min(tr.defenseMax, trial.defenseWinChance + drop);
+  const nextBail = Math.max(500, Math.round(trial.bailCost * 0.65));
+  const nextPlea = Math.max(1_000, Math.round(trial.pleaFine * 0.65));
+
+  let next: GameState = {
+    ...state,
+    gang: nextGang,
+    activeTrial: {
+      ...trial,
+      caseStrength: nextStrength,
+      acquittalChance: nextAcq,
+      defenseWinChance: nextDef,
+      bailCost: nextBail,
+      pleaFine: nextPlea,
+      fallGuyDeployed: true,
+    },
+  };
+  next = shiftUnderworldRep(
+    next,
+    -35,
+    `تقديم كبش فداء (${sacrificedAr}) لتحمّل التهمة بالمحكمة`,
+    `Sacrificed a crew ${sacrificedEn} as courtroom Fall Guy`
+  );
+  return recordLedger(next, {
+    category: 'gang',
+    kind: 'trial_fall_guy',
+    cityId: state.cityId,
+    loyaltyDelta: -18,
+    titleAr: `كبش فداء في المحكمة (-${drop}% أدلة • -35% غرامات)`,
+    titleEn: `Courtroom Fall Guy (-${drop}% Case • -35% Fines)`,
+    detailAr: `التضحية بـ 1 ${sacrificedAr} • -18 ولاء العصابة`,
+    detailEn: `Sacrificed 1 ${sacrificedEn} • -18 Gang Loyalty`,
+    severity: 'warn',
   });
 }

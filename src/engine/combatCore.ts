@@ -1304,6 +1304,15 @@ export function initiateLegalCase(
   let caseStrength: number = (isFBI ? tr.baseCaseFbi : tr.baseCasePolice) + diffCaseMod;
   caseStrength += Math.round(safeHeat * tr.caseHeatWeight);
   caseStrength += Math.round(safeSusp * tr.caseSuspWeight);
+  // Law 4.0: Real Agency Case File progress (0..100%) & active Wiretaps directly strengthen prosecution evidence!
+  const caseAgencyKey = isFBI ? 'fbi' : 'local_pd';
+  const agencyCasePct = safeNonNeg(state.wanted?.agencyCases?.[caseAgencyKey], 0);
+  if (agencyCasePct >= 20) {
+    caseStrength += Math.round(agencyCasePct * 0.22);
+  }
+  if (state.wanted?.activeWiretaps?.[caseAgencyKey]) {
+    caseStrength += 14;
+  }
   if (seizedCargoValue > 0) {
     caseStrength += Math.min(tr.caseCargoMaxBonus, Math.round(Math.log10(seizedCargoValue + 10) * 5));
   }

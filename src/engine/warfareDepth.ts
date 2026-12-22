@@ -41,6 +41,12 @@ import {
   WarStance,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
+import {
+  estimatePlayerSurfaceWealth,
+  getDefensiveOverwatchBonus,
+  hasActiveBloodVendetta,
+  hasTreatyTierOrHigher,
+} from './treatyQueries';
 import { addWantedPoints } from './wanted';
 import {
   DIPLOMACY_CONFIG,
@@ -146,7 +152,7 @@ export function getDonIntelProfile(
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const don = world.dons[donId];
   const wf = normalizeWarfareState(state.warfare);
-  const rec = wf.donIntel?.[donId];
+  const rec = wf.intelMatrix?.[actorId]?.[donId] ?? (actorId === 'player' ? wf.donIntel?.[donId] : undefined);
   const reconDaysLeft = rec ? Math.max(0, rec.reconUntilDay - state.day) : 0;
   const moleDaysLeft = rec ? Math.max(0, rec.moleUntilDay - state.day) : 0;
   const atWar = isAtWar(wf, actorId, donId, state.day);
@@ -157,6 +163,8 @@ export function getDonIntelProfile(
   let level: IntelVisibilityLevel = 1;
   let source: DonIntelProfile['source'] = 'neutral';
 
+  // v6.0.2 Grand Symmetry Fog of War: casual friendliness NEVER opens secret ledgers!
+  // Only Blood Alliance, Vassalage, or an active planted Mole grants Level 3 exact wealth.
   if (don && areBloodAllies(wf, actorId, don.id)) {
     level = 3;
     source = 'alliance';
@@ -166,10 +174,7 @@ export function getDonIntelProfile(
   } else if (moleDaysLeft > 0) {
     level = 3;
     source = 'mole';
-  } else if (don && don.relation >= WARFARE_DEPTH_CONFIG.friendlyFullIntelRel && !atWar) {
-    level = 3;
-    source = 'friendly';
-  } else if (reconDaysLeft > 0) {
+  } else if (reconDaysLeft > 0 || (don && hasTreatyTierOrHigher(wf, actorId, don.id, 'trade', state.day))) {
     level = 2;
     source = 'recon';
   } else if (atWar || (don && don.relation <= WARFARE_DEPTH_CONFIG.hostileFogRel)) {
@@ -177,24 +182,44 @@ export function getDonIntelProfile(
     source = 'fog';
   } else {
     level = 1;
-    source = 'neutral';
+    source = don && don.relation >= WARFARE_DEPTH_CONFIG.friendlyFullIntelRel ? 'friendly' : 'neutral';
   }
 
-  // Deterministic masked range for Fog of War (never flickers randomly during same day)
-  const maskSpread = level === 0 ? 0.32 : 0.14;
-  const fpLo = Math.max(20, Math.round((exactFp * (1 - maskSpread)) / 10) * 10);
-  const fpHi = Math.max(fpLo + 30, Math.round((exactFp * (1 + maskSpread)) / 10) * 10);
+  // Deterministic masked ranges (never flicker randomly during same day)
+  const dayHash = (((Math.imul(state.day + 17, 2654435761) ^ donId.length * 97) >>> 0) % 100) / 100;
+  const nwSpread = level === 0 ? 0.45 : level === 1 ? 0.35 : 0.15;
+  const fpSpread = level === 0 ? 0.42 : 0.25;
+  const fpLo = Math.max(20, Math.round((exactFp * (1 - fpSpread)) / 10) * 10);
+  const fpHi = Math.max(fpLo + 30, Math.round((exactFp * (1 + fpSpread)) / 10) * 10);
+  const nwJitter = 1 + (dayHash - 0.5) * nwSpread * 0.4;
+  const nwLo = Math.max(10_000, Math.round((exactNw * nwJitter * (1 - nwSpread)) / 5_000) * 5_000);
+  const nwHi = Math.max(nwLo + 15_000, Math.round((exactNw * nwJitter * (1 + nwSpread)) / 5_000) * 5_000);
 
   const exactFpVisible = level >= 2;
-  const exactCashVisible = level >= 3 || source === 'friendly' || source === 'vassal';
-  const allSitesVisible = level >= 1;
+  const exactCashVisible = level >= 3;
+  const allSitesVisible = level >= 2;
 
-  const fpDisplay = exactFpVisible ? `${exactFp} FP` : `~${fpLo}–${fpHi} FP?`;
+  const wealthTierLabel =
+    exactNw >= 1_500_000
+      ? 'Empire ($1M+)'
+      : exactNw >= 450_000
+      ? 'Heavyweight'
+      : exactNw >= 150_000
+      ? 'Established'
+      : 'Modest';
+
+  const fpDisplay = exactFpVisible
+    ? `${exactFp} FP`
+    : level === 0
+    ? '??? FP'
+    : `~${fpLo}–${fpHi} FP?`;
   const cashDisplay = exactCashVisible
     ? `$${exactNw.toLocaleString('en-US')}`
     : level === 2
-    ? `~$${Math.round(exactNw / 5000) * 5}K`
-    : '~$??K';
+    ? `~$${Math.round(nwLo / 1000)}K–$${Math.round(nwHi / 1000)}K`
+    : level === 1
+    ? `~$${Math.round(nwLo / 1000)}K–$${Math.round(nwHi / 1000)}K?`
+    : wealthTierLabel;
 
   // Live tactical vulnerability revealed at Intel Lv.2+ (Recon, Mole, Friendly, or Vassal)
   let vulnerabilityAr: string | null = null;
@@ -257,6 +282,94 @@ export function getDonIntelProfile(
   };
 }
 
+export interface PerceivedActorProfile {
+  observerId: string;
+  targetId: string;
+  level: IntelVisibilityLevel;
+  perceivedNetWorth: number;
+  perceivedFirepower: number;
+  perceivedCash: number;
+  hasMole: boolean;
+  hasRecon: boolean;
+}
+
+/**
+ * Symmetric Fog of War for AI Dons AND Players (zero omniscient peeking!).
+ * At L0-L1 against the Player, Offshore Vault & hidden Dirty Cash are strictly invisible;
+ * AI estimates strictly from visible surface footprint (Front, unhidden Assets, visible Gang) with deterministic noise.
+ */
+export function getPerceivedActorProfile(
+  state: GameState,
+  observerId: string,
+  targetId: string
+): PerceivedActorProfile {
+  const wf = normalizeWarfareState(state.warfare);
+  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  const rec =
+    wf.intelMatrix?.[observerId]?.[targetId] ??
+    (observerId === 'player' ? wf.donIntel?.[targetId] : undefined);
+  const hasRecon = Boolean(rec && safeNonNegInt(rec.reconUntilDay) > state.day);
+  const hasMole = Boolean(rec && safeNonNegInt(rec.moleUntilDay) > state.day);
+  const targetDon = world.dons[targetId];
+  const isBlood = areBloodAllies(wf, observerId, targetId);
+  const isVassal = Boolean(targetDon?.sponsorId === observerId);
+  const atWar = isAtWar(wf, observerId, targetId, state.day);
+  const hasTrade = hasTreatyTierOrHigher(wf, observerId, targetId, 'trade', state.day);
+
+  let level: IntelVisibilityLevel = 1;
+  if (observerId === targetId || isBlood || isVassal || hasMole) level = 3;
+  else if (hasRecon || hasTrade) level = 2;
+  else if (atWar) level = 0;
+  else level = 1;
+
+  const isPlayerTarget = targetId === 'player' || (!targetDon && targetId !== observerId);
+  const realNw = isPlayerTarget
+    ? estimatePlayerSurfaceWealth(state)
+    : safeNonNeg(targetDon?.netWorth, 50_000);
+  const realCash = isPlayerTarget
+    ? Math.max(0, safeNonNeg(state.bank?.checking) * 0.35 + safeNonNeg(state.cleanCash) * 0.25)
+    : safeNonNeg(targetDon?.cash, 20_000);
+  const realFp = isPlayerTarget ? getActiveFirepower(state) : safeNonNeg(targetDon?.firepower, 80);
+
+  if (level >= 3) {
+    return {
+      observerId,
+      targetId,
+      level,
+      perceivedNetWorth: isPlayerTarget
+        ? Math.max(realNw, Math.round(safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking)))
+        : safeNonNeg(targetDon?.netWorth, 50_000),
+      perceivedFirepower: realFp,
+      perceivedCash: isPlayerTarget
+        ? Math.round(safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking))
+        : safeNonNeg(targetDon?.cash, 20_000),
+      hasMole,
+      hasRecon,
+    };
+  }
+
+  const hash =
+    ((Math.imul(state.day + 31, 0x9e3779b9) ^
+      Math.imul(observerId.length + 7, 1315423911) ^
+      targetId.length * 257) >>>
+      0) /
+    0xffffffff;
+  const spread = level === 0 ? 0.45 : level === 1 ? 0.32 : 0.14;
+  const mult = clamp(1 + (hash - 0.5) * 2 * spread, 0.55, 1.45);
+  const fpMult = level >= 2 ? 1.0 : clamp(1 + (hash - 0.5) * 1.4 * spread, 0.65, 1.35);
+
+  return {
+    observerId,
+    targetId,
+    level,
+    perceivedNetWorth: Math.max(15_000, Math.round((realNw * mult) / 1_000) * 1_000),
+    perceivedFirepower: Math.max(10, Math.round(realFp * fpMult)),
+    perceivedCash: Math.max(5_000, Math.round((realCash * mult) / 1_000) * 1_000),
+    hasMole,
+    hasRecon,
+  };
+}
+
 /** Check whether an active Non-Aggression Pact currently binds two actors. */
 export function hasActiveNonAggressionPact(
   warfare: GameState['warfare'] | undefined,
@@ -290,15 +403,17 @@ export function runDonRecon(
   const wf = normalizeWarfareState(state.warfare);
   const prevRec = wf.donIntel?.[targetRivalId];
   const nextUntil = state.day + WARFARE_DEPTH_CONFIG.reconDurationDays;
-  const nextIntel = {
-    ...(wf.donIntel || {}),
-    [targetRivalId]: {
-      donId: targetRivalId,
-      reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextUntil),
-      moleUntilDay: prevRec?.moleUntilDay ?? 0,
-      ...(prevRec?.moleCodenameAr ? { moleCodenameAr: prevRec.moleCodenameAr } : {}),
-      ...(prevRec?.moleCodenameEn ? { moleCodenameEn: prevRec.moleCodenameEn } : {}),
-    },
+  const reconEntry = {
+    donId: targetRivalId,
+    reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextUntil),
+    moleUntilDay: prevRec?.moleUntilDay ?? 0,
+    ...(prevRec?.moleCodenameAr ? { moleCodenameAr: prevRec.moleCodenameAr } : {}),
+    ...(prevRec?.moleCodenameEn ? { moleCodenameEn: prevRec.moleCodenameEn } : {}),
+  };
+  const nextIntel = { ...(wf.donIntel || {}), [targetRivalId]: reconEntry };
+  const nextMatrix = {
+    ...(wf.intelMatrix || {}),
+    player: { ...(wf.intelMatrix?.player || {}), [targetRivalId]: reconEntry },
   };
 
   const next = appendWarLog(
@@ -307,7 +422,7 @@ export function runDonRecon(
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
-      warfare: { ...wf, donIntel: nextIntel },
+      warfare: { ...wf, donIntel: nextIntel, intelMatrix: nextMatrix },
     },
     'info',
     `استطلاع ميداني ناجح ضد ${don.nameAr}! تم كشف قوته الحقيقية (${don.firepower} FP) ومنشآته ونقاط ضعفه لمدة ${WARFARE_DEPTH_CONFIG.reconDurationDays} أيام (-8% دفاع للعدو).`,
@@ -348,15 +463,18 @@ export function plantCartelMole(
       Math.abs((state.seed + state.day + targetRivalId.length * 7) % CARTEL_MOLE_CODENAMES.length)
     ];
   const nextMoleUntil = state.day + WARFARE_DEPTH_CONFIG.moleDurationDays;
-  const nextIntel = {
-    ...(wf.donIntel || {}),
-    [targetRivalId]: {
-      donId: targetRivalId,
-      reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextMoleUntil),
-      moleUntilDay: nextMoleUntil,
-      moleCodenameAr: code.ar,
-      moleCodenameEn: code.en,
-    },
+  const moleEntry = {
+    donId: targetRivalId,
+    reconUntilDay: Math.max(prevRec?.reconUntilDay ?? 0, nextMoleUntil),
+    moleUntilDay: nextMoleUntil,
+    moleCodenameAr: code.ar,
+    moleCodenameEn: code.en,
+    moleExposure: 10,
+  };
+  const nextIntel = { ...(wf.donIntel || {}), [targetRivalId]: moleEntry };
+  const nextMatrix = {
+    ...(wf.intelMatrix || {}),
+    [actorId]: { ...(wf.intelMatrix?.[actorId] || {}), [targetRivalId]: moleEntry },
   };
 
   let next = appendWarLog(
@@ -365,7 +483,7 @@ export function plantCartelMole(
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
-      warfare: { ...wf, donIntel: nextIntel },
+      warfare: { ...wf, donIntel: nextIntel, intelMatrix: nextMatrix },
     },
     'success',
     `اختراق استخباراتي! تم زرع المخبر «${code.ar}» داخل عائلة ${don.nameAr} لمدة ${WARFARE_DEPTH_CONFIG.moleDurationDays} يومًا — كشف كامل + ضعف دفاعات العدو -18%!`,
@@ -417,8 +535,11 @@ export function getCustomUltimatumPreview(
   const don = world.dons[payload.targetRivalId];
   const cdLeft = Math.max(0, safeNonNegInt(wf.ultimatumCooldownUntil, 1) - state.day);
   const playerFp = getActiveFirepower(state);
+  const intelForCap = don ? getDonIntelProfile(state, don.id, actorId) : null;
   const maxCashDemand = don
-    ? Math.max(10_000, Math.round((safeNonNeg(don.netWorth) * 0.15) / 1_000) * 1_000)
+    ? intelForCap && intelForCap.level >= 3
+      ? Math.max(10_000, Math.round((safeNonNeg(don.netWorth) * 0.15) / 1_000) * 1_000)
+      : 150_000
     : 10_000;
   const reqCash = clamp(Math.round(safeNonNeg(payload.demandCash)), 0, maxCashDemand);
 
@@ -856,8 +977,10 @@ export function getPlannedStrikePreview(
   const capoSabotageActive = Boolean(
     don && safeNonNegInt(wf.capoSabotageUntil?.[don.id]) >= state.day
   );
+  const targetOverwatch = don ? getDefensiveOverwatchBonus(state, targetCityId, don.id) : 0;
   let defMult =
     (1 - (intel?.defenseDebuffPct ?? 0) / 100) *
+    (1 + targetOverwatch) *
     (capoSabotageActive ? 0.6 : 1.0) *
     (payload.strikeType === 'capture_intact' ? 1.12 : 1.0);
   let heatMult = 1.0;
@@ -1941,7 +2064,8 @@ export function getPeaceTreatyPreview(
 
   let playerLeverage = 0;
   let playerWarScore = 0;
-  const oathPen = getOathbreakerPenalties(wf, state.day);
+  const oathPen = getOathbreakerPenalties(wf, state.day, actorId);
+  const vendettaActive = hasActiveBloodVendetta(wf, actorId, payload.targetRivalId, state.day);
   if (activeWar) {
     const mom = getWarMomentumStatus(activeWar, actorId);
     playerWarScore = mom.score;
@@ -1949,7 +2073,7 @@ export function getPeaceTreatyPreview(
     const myExh = isA ? safeNonNegInt(activeWar.exhaustionA) : safeNonNegInt(activeWar.exhaustionB);
     const enemyExh = isA ? safeNonNegInt(activeWar.exhaustionB) : safeNonNegInt(activeWar.exhaustionA);
     playerLeverage = Math.round(
-      mom.score + enemyExh * 0.55 - myExh * 0.35 + 10 - oathPen.peaceLeveragePenalty
+      mom.score + enemyExh * 0.55 - myExh * 0.35 + 10 - oathPen.peaceLeveragePenalty - (vendettaActive ? 30 : 0)
     );
   }
 

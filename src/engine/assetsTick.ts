@@ -367,7 +367,7 @@ function resolveAssetSiteRaid(
   rng = rRaid.nextState;
   const baseProb = tc.raidProbByDiff[diff.id] ?? tc.raidProbByDiff.medium;
   const deaMoleSupp = getAgencySuppression(state, 'customs_dea');
-  const greenlaneMult = isPortGreenlaneActive(state)
+  const greenlaneMult = isPortGreenlaneActive(state, assetIn.cityId)
     ? 1 - LAW_OPS3_CONFIG.portGreenlaneSiteRaidCut
     : 1.0;
   const prob = clamp(baseProb * (1 - deaMoleSupp * 0.75) * greenlaneMult, 0.01, 0.95);

@@ -11,6 +11,7 @@ import {
 } from '../data/upgrades';
 import { getTotalBankCreditOwed, getTotalUnderworldBorrowingOwed } from './bankingOverhaul';
 import { getCouncilCustomsModifiers } from './councilDecrees';
+import { getTradePactModifiers } from './treatyQueries';
 import {
   clamp,
   getDifficultyConfig,
@@ -173,19 +174,7 @@ export function getEffectiveBrokerTax(state: GameState, actorId: string = 'playe
       }
     }
   }
-  let tradePactTaxMult = 1.0;
-  if (state.warfare?.treaties?.length && state.syndicateWorld?.dons) {
-    for (const t of state.warfare.treaties) {
-      if (t.expiresDay > 0 && t.expiresDay < state.day) continue;
-      if (t.tier === 'nap') continue;
-      const partnerId = t.actorA === actorId ? t.actorB : t.actorB === actorId ? t.actorA : null;
-      const partnerDon = partnerId ? state.syndicateWorld.dons[partnerId] : undefined;
-      if (partnerDon && partnerDon.homeCityId === state.cityId) {
-        tradePactTaxMult = 0.8;
-        break;
-      }
-    }
-  }
+  const tradePactTaxMult = getTradePactModifiers(state, state.cityId, undefined, actorId).brokerTaxMult;
   return clamp(
     Number(((heatTax + uwDelta + hostileTurfSurcharge) * tradePactTaxMult).toFixed(3)),
     0,
@@ -541,7 +530,7 @@ export function calculateCustomsRisk(
       ? 1 - MOLE_NETWORK_CONFIG.customsCorridorRiskReduction
       : 1;
   const portGreenlaneMult =
-    !ignoreMoles && isPortGreenlaneActive(state)
+    !ignoreMoles && (isPortGreenlaneActive(state, state.cityId) || isPortGreenlaneActive(state, targetCityId))
       ? 1 - LAW_OPS3_CONFIG.portGreenlaneCustomsCut
       : 1;
 
@@ -565,19 +554,8 @@ export function calculateCustomsRisk(
 
   const councilCustoms = getCouncilCustomsModifiers(state.council, state.cityId, targetCityId, state.day);
   if (councilCustoms.corridorActive) risk *= councilCustoms.riskMult;
-  // Mafia 4.0: Trade & Smuggling Pact (-15% Customs risk when entering/exiting partner's home city)
-  if (state.warfare?.treaties?.length && state.syndicateWorld?.dons) {
-    for (const t of state.warfare.treaties) {
-      if (t.expiresDay > 0 && t.expiresDay < state.day) continue;
-      if (t.tier === 'nap') continue;
-      const partnerId = t.actorA === 'player' ? t.actorB : t.actorB === 'player' ? t.actorA : null;
-      const partnerDon = partnerId ? state.syndicateWorld.dons[partnerId] : undefined;
-      if (partnerDon && (partnerDon.homeCityId === targetCityId || partnerDon.homeCityId === state.cityId)) {
-        risk *= 0.85;
-        break;
-      }
-    }
-  }
+  // Mafia 4.0/4.1: Trade & Smuggling Pact (-15% Customs risk via single treatyQueries source of truth)
+  risk *= getTradePactModifiers(state, targetCityId, undefined, 'player', state.cityId).customsRiskMult;
   if (withBribe) risk *= cu.bribeRiskMult;
 
   return clamp(roundTo(risk, 2), cu.minRisk, cu.maxRisk);
@@ -605,9 +583,10 @@ export function getCustomsBribeCost(state: GameState, targetCityId: string): num
   const councilCustoms = getCouncilCustomsModifiers(state.council, state.cityId, targetCityId, state.day);
   // Law 3.0: Customs/DEA Mole & Port Greenlane directly discount Customs Bribe cost (fixing L-05!)
   const deaBribeMult = 1 - getAgencySuppression(state, 'customs_dea') * 0.5;
-  const greenlaneBribeMult = isPortGreenlaneActive(state)
-    ? 1 - LAW_OPS3_CONFIG.portGreenlaneBribeCut
-    : 1.0;
+  const greenlaneBribeMult =
+    isPortGreenlaneActive(state, state.cityId) || isPortGreenlaneActive(state, targetCityId)
+      ? 1 - LAW_OPS3_CONFIG.portGreenlaneBribeCut
+      : 1.0;
   const interpolBribeMult = 1 - getAgencySuppression(state, 'interpol') * 0.35;
   const diff = getDifficultyConfig(state.difficulty);
 

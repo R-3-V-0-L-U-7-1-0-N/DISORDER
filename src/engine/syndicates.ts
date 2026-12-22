@@ -324,6 +324,19 @@ function sanitizeActor(raw: Partial<SyndicateActor>, fallbackTier: 'don' | 'risi
     betrayedByPlayer: Boolean(raw.betrayedByPlayer),
     heat: Math.max(0, Math.min(100, Math.round(num(raw.heat, 0)))),
     wantedPoints: Math.max(0, Math.min(2500, Math.round(num(raw.wantedPoints, 0)))),
+    agencyCases:
+      raw.agencyCases && typeof raw.agencyCases === 'object'
+        ? {
+            local_pd: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.local_pd, 0)))),
+            fbi: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.fbi, 0)))),
+          }
+        : { local_pd: 0, fbi: 0 },
+    ...(raw.precinctPayrollUntilDay !== undefined
+      ? { precinctPayrollUntilDay: Math.max(0, Math.floor(num(raw.precinctPayrollUntilDay, 0))) }
+      : {}),
+    ...(raw.ricoCooldownUntil !== undefined
+      ? { ricoCooldownUntil: Math.max(1, Math.floor(num(raw.ricoCooldownUntil, 1))) }
+      : {}),
     lastExpandedDay:
       raw.lastExpandedDay !== undefined ? Math.max(1, Math.floor(num(raw.lastExpandedDay, 1))) : undefined,
     aiStrategyTag:
@@ -1023,6 +1036,13 @@ export function processDailySyndicateWorldTick(
   nextWorld: SyndicateWorldState;
   nextRivals: CouncilRival[];
   tributeDirtyCashDelta: number;
+  incomingAiRico?: {
+    fromDonId: string;
+    fromNameAr: string;
+    fromNameEn: string;
+    fbiCaseAdd: number;
+    wpAdd: number;
+  } | null;
   logs: { type: PagerMessage['type']; ar: string; en: string }[];
 } {
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
@@ -1032,6 +1052,13 @@ export function processDailySyndicateWorldTick(
 
   const logs: { type: PagerMessage['type']; ar: string; en: string }[] = [];
   let tributeDirtyCashDelta = 0;
+  let incomingAiRico: {
+    fromDonId: string;
+    fromNameAr: string;
+    fromNameEn: string;
+    fbiCaseAdd: number;
+    wpAdd: number;
+  } | null = null;
 
   const playerNw = getNetWorth(state, actorId);
   const playerFp = computeTotalSyndicateFirepower(state);
@@ -1210,7 +1237,7 @@ export function processDailySyndicateWorldTick(
       }
     }
 
-    // v4.8.0 Symmetric Law Enforcement: AI Dons accumulate real Police Heat & Wanted Points and suffer genuine Police/FBI Raids!
+    // v4.8.0 + v6.0.3 Law 4.0 Grand Symmetry: AI Dons build real Agency Case Files, bribe Local PD Payroll, suffer Federal RICO Indictments, & frame enemies!
     const rLaw = nextRand(rng);
     rng = rLaw.nextState;
     const prevDonHeat = Math.max(0, Math.min(100, don.heat ?? 0));
@@ -1221,39 +1248,116 @@ export function processDailySyndicateWorldTick(
     const heatCool = don.disruptedDaysLeft > 0 ? 4.5 : 2.6;
     let nextDonHeat = Math.max(0, Math.min(100, Math.round((prevDonHeat + heatGen - heatCool) * 10) / 10));
     let nextDonWp = Math.max(0, Math.min(2500, don.wantedPoints ?? 0));
-    if (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0) {
-      const bustChance = nextDonHeat >= 80 ? 0.3 : 0.16;
+    let pdCase = Math.max(0, Math.min(100, don.agencyCases?.local_pd ?? 0));
+    let fbiCase = Math.max(0, Math.min(100, don.agencyCases?.fbi ?? 0));
+    let payrollUntil = don.precinctPayrollUntilDay ?? 0;
+
+    if (nextDonHeat >= 45 || isAtWarWithAny) {
+      pdCase = Math.min(100, pdCase + (nextDonHeat >= 70 ? 4 : 2));
+      if (nextDonWp >= 300 || activeDonAssets.length >= 2 || isAtWarWithAny) {
+        fbiCase = Math.min(100, fbiCase + (isAtWarWithAny ? 4 : 2));
+      }
+    } else if (nextDonHeat <= 22) {
+      pdCase = Math.max(0, pdCase - 1);
+      fbiCase = Math.max(0, fbiCase - 1);
+    }
+
+    if (pdCase >= 45 && payrollUntil <= state.day && don.cash >= 30_000) {
+      don.cash = Math.max(2_000, don.cash - 14_000);
+      don.netWorth = Math.max(2_000, don.netWorth - 14_000);
+      rSync.netWorth = don.netWorth;
+      payrollUntil = state.day + 5;
+      pdCase = Math.max(0, pdCase - 14);
+    }
+
+    const aiPayrollActive = payrollUntil > state.day;
+    const fbiIndicted = fbiCase >= 95 && don.disruptedDaysLeft <= 0;
+    if (fbiIndicted || (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0)) {
+      const baseBust = fbiIndicted ? 1.0 : nextDonHeat >= 80 ? 0.3 : 0.16;
+      const bustChance = fbiIndicted ? 1.0 : aiPayrollActive ? baseBust * 0.75 : baseBust;
       if (rLaw.value < bustChance) {
-        const seized = Math.min(don.cash, computeElasticProgressiveValue(don.cash, 0.18, { floor: 0, roundStep: 100 }));
+        const seizeRate = fbiIndicted ? 0.25 : 0.18;
+        const seized = Math.min(don.cash, computeElasticProgressiveValue(don.cash, seizeRate, { floor: 0, roundStep: 100 }));
         don.cash = Math.max(2_000, don.cash - seized);
         don.netWorth = Math.max(2_000, don.netWorth - seized);
         rSync.netWorth = don.netWorth;
         nextDonHeat = Math.max(10, Math.round(nextDonHeat - 25));
-        nextDonWp = Math.min(2500, nextDonWp + 120);
-        don.disruptedDaysLeft = Math.max(don.disruptedDaysLeft, 3);
+        nextDonWp = Math.min(2500, nextDonWp + (fbiIndicted ? 150 : 120));
+        don.disruptedDaysLeft = Math.max(don.disruptedDaysLeft, fbiIndicted ? 5 : 3);
         rSync.disruptedDaysLeft = don.disruptedDaysLeft;
-        const targetBustSite = don.assets.find((a) => a.sealedDaysLeft <= 0);
-        if (targetBustSite) {
-          targetBustSite.sealedDaysLeft = 4;
-          targetBustSite.storedQty = 0;
+        const sealsToApply = fbiIndicted ? 2 : 1;
+        let sealedSites = 0;
+        let bustCityId = don.cityId;
+        for (const site of don.assets) {
+          if (sealedSites >= sealsToApply) break;
+          if (site.sealedDaysLeft <= 0) {
+            site.sealedDaysLeft = fbiIndicted ? 6 : 4;
+            site.storedQty = 0;
+            bustCityId = site.cityId;
+            sealedSites += 1;
+          }
         }
-        const bustCity = CITY_MAP[targetBustSite?.cityId || don.cityId];
-        // BUG-3 Fix: Keep live narrative synced with exact disruptedDaysLeft after a Federal Raid!
-        don.lastActionAr = `تعرّض لمداهمة فيدرالية — قوافله معطّلة (${don.disruptedDaysLeft}ي متبقية).`;
-        don.lastActionEn = `Hit by Federal Raid — supply convoys disrupted (${don.disruptedDaysLeft}d left).`;
+        if (fbiIndicted) {
+          fbiCase = 25;
+        } else {
+          pdCase = Math.max(0, pdCase - 35);
+        }
+        const bustCity = CITY_MAP[bustCityId];
+        don.lastActionAr = fbiIndicted
+          ? `لائحة اتهام RICO فيدرالية — تجميد أصول وتعطيل (${don.disruptedDaysLeft}ي)!`
+          : `تعرّض لمداهمة فيدرالية — قوافله معطّلة (${don.disruptedDaysLeft}ي متبقية).`;
+        don.lastActionEn = fbiIndicted
+          ? `Federal RICO Indictment — assets frozen & disrupted (${don.disruptedDaysLeft}d)!`
+          : `Hit by Federal Raid — supply convoys disrupted (${don.disruptedDaysLeft}d left).`;
         rSync.lastActionAr = don.lastActionAr;
         rSync.lastActionEn = don.lastActionEn;
         logs.push({
           type: 'rival',
-          ar: `ضربة فيدرالية لدون منافس! داهمت السلطات شبكة ${don.nameAr} في ${bustCity?.nameAr || don.cityId} وصادرت $${seized.toLocaleString('en-US')}${targetBustSite ? ' وشمّعت منشأته 4 أيام' : ''}!`,
-          en: `FEDERAL RAID ON RIVAL DON! Authorities busted ${don.nameEn} in ${bustCity?.nameEn || don.cityId}, seizing $${seized.toLocaleString('en-US')}${targetBustSite ? ' & sealing a site for 4d' : ''}!`,
+          ar: fbiIndicted
+            ? `لائحة اتهام RICO! أسقط الـ FBI شبكة ${don.nameAr} في ${bustCity?.nameAr || don.cityId} وصادر $${seized.toLocaleString('en-US')} وشمّع ${sealedSites} منشأة!`
+            : `ضربة فيدرالية لدون منافس! داهمت السلطات شبكة ${don.nameAr} في ${bustCity?.nameAr || don.cityId} وصادرت $${seized.toLocaleString('en-US')}${sealedSites > 0 ? ' وشمّعت منشأته 4 أيام' : ''}!`,
+          en: fbiIndicted
+            ? `FEDERAL RICO INDICTMENT! FBI hit ${don.nameEn} in ${bustCity?.nameEn || don.cityId}, seizing $${seized.toLocaleString('en-US')} & sealing ${sealedSites} site(s)!`
+            : `FEDERAL RAID ON RIVAL DON! Authorities busted ${don.nameEn} in ${bustCity?.nameEn || don.cityId}, seizing $${seized.toLocaleString('en-US')}${sealedSites > 0 ? ' & sealing a site for 4d' : ''}!`,
         });
       }
     } else if (nextDonHeat <= 20 && nextDonWp > 0) {
       nextDonWp = Math.max(0, nextDonWp - 4);
     }
+
+    // Symmetric AI RICO Framing against Player (hostile cunning Don pays $28K to divert FBI onto Player!)
+    if (
+      !incomingAiRico &&
+      !state.spectatorMode &&
+      state.day >= 14 &&
+      don.relation <= -30 &&
+      (don.archetype === 'snitch' || don.archetype === 'ghost' || don.archetype === 'shark') &&
+      fbiCase >= 35 &&
+      don.cash >= 45_000 &&
+      state.day >= (don.ricoCooldownUntil ?? 1)
+    ) {
+      const rFrame = nextRand(rng);
+      rng = rFrame.nextState;
+      if (rFrame.value < 0.14) {
+        don.cash = Math.max(2_000, don.cash - 28_000);
+        don.netWorth = Math.max(2_000, don.netWorth - 28_000);
+        rSync.netWorth = don.netWorth;
+        fbiCase = Math.max(0, fbiCase - 20);
+        don.ricoCooldownUntil = state.day + 12;
+        incomingAiRico = {
+          fromDonId: don.id,
+          fromNameAr: don.nameAr,
+          fromNameEn: don.nameEn,
+          fbiCaseAdd: 16,
+          wpAdd: 95,
+        };
+      }
+    }
+
     don.heat = nextDonHeat;
     don.wantedPoints = nextDonWp;
+    don.agencyCases = { local_pd: pdCase, fbi: fbiCase };
+    don.precinctPayrollUntilDay = payrollUntil;
 
     if (don.sponsorId === actorId) {
       const rate = don.tributeRate ?? 0.12;
@@ -1628,6 +1732,7 @@ export function processDailySyndicateWorldTick(
     },
     nextRivals,
     tributeDirtyCashDelta,
+    incomingAiRico,
     logs,
   };
 }

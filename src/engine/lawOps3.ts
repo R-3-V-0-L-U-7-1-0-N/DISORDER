@@ -1,3 +1,4 @@
+import { CITY_MAP } from '../data/cities';
 import { computeElasticWealthCost, getLawPressureMultiplier } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import {
@@ -48,9 +49,36 @@ export const LAW_OPS3_CONFIG = {
   identityPurgeBaseCost: 150_000,
   identityPurgeCaseCut: 35,
   identityPurgeWpCut: 350,
+  identityPurgeCooldownDays: 15,
+  identityPurgeGodfatherLegitDrop: 15,
 
+  iaStingCaseJump: 14,
+  iaStingWpAdd: 45,
   agencyOpCooldownDays: 3,
 } as const;
+
+export type AgencyCaseStage = 'monitoring' | 'active' | 'warrant' | 'indictment';
+
+export interface AgencyCaseStageInfo {
+  stage: AgencyCaseStage;
+  labelAr: string;
+  labelEn: string;
+}
+
+/** Law 4.0: Maps 0..100 agency case progress to concrete investigative stages. */
+export function getAgencyCaseStage(casePct: number): AgencyCaseStageInfo {
+  const p = clamp(Math.round(safeNonNeg(casePct)), 0, 100);
+  if (p >= 95) {
+    return { stage: 'indictment', labelAr: 'لائحة اتهام (RICO)', labelEn: 'INDICTMENT' };
+  }
+  if (p >= 70) {
+    return { stage: 'warrant', labelAr: 'أمر تفتيش مُجهّز', labelEn: 'WARRANT PREP' };
+  }
+  if (p >= 40) {
+    return { stage: 'active', labelAr: 'تحقيق نشط', labelEn: 'ACTIVE CASE' };
+  }
+  return { stage: 'monitoring', labelAr: 'رصد أولي', labelEn: 'MONITORING' };
+}
 
 function pushLawOpLog(
   state: GameState,
@@ -133,20 +161,78 @@ function ensureWantedObj(state: GameState): WantedState {
     intimidatedAgencies: { ...(w?.intimidatedAgencies || {}) },
     precinctPayrollUntilDay: safeNonNegInt(w?.precinctPayrollUntilDay),
     portGreenlaneUntilDay: safeNonNegInt(w?.portGreenlaneUntilDay),
+    precinctPayrollByCity: { ...(w?.precinctPayrollByCity || {}) },
+    portGreenlaneByCity: { ...(w?.portGreenlaneByCity || {}) },
     cleanIdentityCharges: safeNonNegInt(w?.cleanIdentityCharges),
     cleanIdentityUses: safeNonNegInt(w?.cleanIdentityUses),
     activeRaidTipoff: w?.activeRaidTipoff ?? null,
     agencyOpCooldownUntil: Math.max(1, safeNonNegInt(w?.agencyOpCooldownUntil, 1)),
     plantEvidenceCooldownUntil: Math.max(1, safeNonNegInt(w?.plantEvidenceCooldownUntil, 1)),
+    identityPurgeCooldownUntil: Math.max(1, safeNonNegInt(w?.identityPurgeCooldownUntil, 1)),
   };
 }
 
-export function isPrecinctPayrollActive(state: GameState): boolean {
+/** City-scoped Local PD Precinct Payroll check (falls back to legacy scalar ONLY on unmigrated saves). */
+export function isPrecinctPayrollActive(state: GameState, cityId?: string): boolean {
+  const targetCity = cityId || state.cityId;
+  const byCity = state.wanted?.precinctPayrollByCity;
+  if (byCity && Object.keys(byCity).length > 0) {
+    return safeNonNegInt(byCity[targetCity]) > state.day;
+  }
   return safeNonNegInt(state.wanted?.precinctPayrollUntilDay) > state.day;
 }
 
-export function isPortGreenlaneActive(state: GameState): boolean {
+/** City-scoped Customs/DEA Port Greenlane check (falls back to legacy scalar ONLY on unmigrated saves). */
+export function isPortGreenlaneActive(state: GameState, cityId?: string): boolean {
+  const targetCity = cityId || state.cityId;
+  const byCity = state.wanted?.portGreenlaneByCity;
+  if (byCity && Object.keys(byCity).length > 0) {
+    return safeNonNegInt(byCity[targetCity]) > state.day;
+  }
   return safeNonNegInt(state.wanted?.portGreenlaneUntilDay) > state.day;
+}
+
+function hasInsideAgencyMole(state: GameState, agency: LawAgencyId): boolean {
+  return (state.wanted?.compromisedOfficials || []).some(
+    (m) => m.agency === agency && m.untilDay > state.day
+  );
+}
+
+/**
+ * Law 4.0 Internal Affairs Sting Risk (0..45%):
+ * - An active Mole inside the targeted agency shields the operation (0% Sting).
+ * - Operating blind without a Mole carries genuine sting risk scaling with agency case & Wanted stars.
+ */
+export function getLawOpStingRisk(
+  state: GameState,
+  op: 'precinct_payroll' | 'port_greenlane' | 'plant_rico',
+  hasIntelOnRival: boolean = false
+): number {
+  const agency: LawAgencyId =
+    op === 'precinct_payroll' ? 'local_pd' : op === 'port_greenlane' ? 'customs_dea' : 'fbi';
+  if (hasInsideAgencyMole(state, agency)) return 0;
+
+  const casePct = safeNonNeg(state.wanted?.agencyCases?.[agency], 0);
+  const stars = getWantedStarsQuick(state);
+  const diff = getDifficultyConfig(state.difficulty);
+  const baseRisk =
+    op === 'plant_rico' ? (hasIntelOnRival ? 12 : 28) : op === 'port_greenlane' ? 10 : 8;
+  const lawyerCut = state.gang?.hasLawyer ? 6 : 0;
+  const diffBump = diff.id === 'legendary' ? 8 : diff.id === 'hard' ? 4 : 0;
+  return clamp(
+    Math.round(baseRisk + casePct * 0.22 + stars * 3 + diffBump - lawyerCut),
+    4,
+    45
+  );
+}
+
+function rollLawOpSting(state: GameState, opTag: string, stingRiskPct: number): boolean {
+  if (stingRiskPct <= 0) return false;
+  let h = ((safeNonNegInt(state.prngState, 1337) ^ Math.imul(state.day + 41, 0x9e3779b9)) >>> 0);
+  for (let i = 0; i < opTag.length; i++) {
+    h = (Math.imul(h ^ opTag.charCodeAt(i), 0x85ebca6b) >>> 0);
+  }
+  return (h % 100) < stingRiskPct;
 }
 
 export function getActiveWiretapsCount(state: GameState): number {
@@ -205,7 +291,50 @@ export function activatePrecinctPayroll(state: GameState): GameState {
   if (!paid) return state;
 
   const cfg = LAW_OPS3_CONFIG;
-  const untilDay = Math.max(w.precinctPayrollUntilDay ?? 0, state.day + cfg.precinctPayrollDays);
+  const cityObj = CITY_MAP[state.cityId];
+  const cityAr = cityObj?.nameAr || state.cityId;
+  const cityEn = cityObj?.nameEn || state.cityId;
+  const stingRisk = getLawOpStingRisk(state, 'precinct_payroll');
+  if (rollLawOpSting(state, `payroll:${state.cityId}`, stingRisk)) {
+    const stingCases = {
+      ...w.agencyCases!,
+      local_pd: clamp((w.agencyCases?.local_pd ?? 0) + cfg.iaStingCaseJump, 0, 100),
+    };
+    let stung: GameState = {
+      ...paid,
+      wanted: {
+        ...w,
+        points: Math.min(2500, w.points + cfg.iaStingWpAdd),
+        agencyCases: stingCases,
+        agencyOpCooldownUntil: state.day + cfg.agencyOpCooldownDays,
+      },
+    };
+    stung = pushLawOpLog(
+      stung,
+      'danger',
+      `كمين الشؤون الداخلية (IA Sting) في ${cityAr}! الضابط كان عميلاً سريًا — صودرت الرشوة ($${formatUsd(cost)}) وارتفع ملف الشرطة +${cfg.iaStingCaseJump}% (+${cfg.iaStingWpAdd} WP)!`,
+      `INTERNAL AFFAIRS STING in ${cityEn}! Officer was undercover — $${formatUsd(cost)} seized as evidence (+${cfg.iaStingCaseJump}% PD Case, +${cfg.iaStingWpAdd} WP)!`
+    );
+    return recordLedger(
+      stung,
+      {
+        category: 'empire',
+        kind: 'law_ia_sting',
+        cityId: state.cityId,
+        cashDelta: -cost,
+        titleAr: `كمين شؤون داخلية (${cityAr})`,
+        titleEn: `IA Bribery Sting (${cityEn})`,
+        detailAr: `مصادرة $${formatUsd(cost)} • +${cfg.iaStingCaseJump}% ملف الشرطة`,
+        detailEn: `$${formatUsd(cost)} confiscated • +${cfg.iaStingCaseJump}% Local PD Case`,
+        severity: 'danger',
+      },
+      { totalFinesAndBribes: cost }
+    );
+  }
+
+  const prevCityUntil = safeNonNegInt(w.precinctPayrollByCity?.[state.cityId]);
+  const untilDay = Math.max(prevCityUntil, state.day + cfg.precinctPayrollDays);
+  const nextByCity = { ...(w.precinctPayrollByCity || {}), [state.cityId]: untilDay };
   const nextCases = {
     ...w.agencyCases!,
     local_pd: Math.max(0, (w.agencyCases?.local_pd ?? 0) - cfg.precinctPayrollCaseCut),
@@ -217,14 +346,15 @@ export function activatePrecinctPayroll(state: GameState): GameState {
       points: Math.max(0, w.points - cfg.precinctPayrollWpCut),
       agencyCases: nextCases,
       precinctPayrollUntilDay: untilDay,
+      precinctPayrollByCity: nextByCity,
       agencyOpCooldownUntil: state.day + cfg.agencyOpCooldownDays,
     },
   };
   next = pushLawOpLog(
     next,
     'success',
-    `كشف رواتب القسم (Local PD): دفعت $${formatUsd(cost)} — خفض مداهمات الشرطة -25% لـ ${cfg.precinctPayrollDays} أيام (-${cfg.precinctPayrollCaseCut}% ملف الشرطة و-${cfg.precinctPayrollWpCut} WP).`,
-    `Precinct Payroll Active: Paid $${formatUsd(cost)} — Local PD raid risk -25% for ${cfg.precinctPayrollDays}d (-${cfg.precinctPayrollCaseCut}% PD Case, -${cfg.precinctPayrollWpCut} WP).`
+    `كشف رواتب قسم ${cityAr} (Local PD): دفعت $${formatUsd(cost)} — خفض مداهمات الشرطة في ${cityAr} -25% لـ ${cfg.precinctPayrollDays} أيام (-${cfg.precinctPayrollCaseCut}% ملف الشرطة و-${cfg.precinctPayrollWpCut} WP).`,
+    `${cityEn} Precinct Payroll Active: Paid $${formatUsd(cost)} — Local PD raid risk in ${cityEn} -25% for ${cfg.precinctPayrollDays}d (-${cfg.precinctPayrollCaseCut}% PD Case, -${cfg.precinctPayrollWpCut} WP).`
   );
   return recordLedger(
     next,
@@ -253,7 +383,50 @@ export function activatePortGreenlane(state: GameState): GameState {
   if (!paid) return state;
 
   const cfg = LAW_OPS3_CONFIG;
-  const untilDay = Math.max(w.portGreenlaneUntilDay ?? 0, state.day + cfg.portGreenlaneDays);
+  const cityObj = CITY_MAP[state.cityId];
+  const cityAr = cityObj?.nameAr || state.cityId;
+  const cityEn = cityObj?.nameEn || state.cityId;
+  const stingRisk = getLawOpStingRisk(state, 'port_greenlane');
+  if (rollLawOpSting(state, `greenlane:${state.cityId}`, stingRisk)) {
+    const stingCases = {
+      ...w.agencyCases!,
+      customs_dea: clamp((w.agencyCases?.customs_dea ?? 0) + cfg.iaStingCaseJump, 0, 100),
+    };
+    let stung: GameState = {
+      ...paid,
+      wanted: {
+        ...w,
+        points: Math.min(2500, w.points + cfg.iaStingWpAdd),
+        agencyCases: stingCases,
+        agencyOpCooldownUntil: state.day + cfg.agencyOpCooldownDays,
+      },
+    };
+    stung = pushLawOpLog(
+      stung,
+      'danger',
+      `كمين جمارك وDEA في ميناء ${cityAr}! تم ضبط محاولة الرشوة ($${formatUsd(cost)}) وارتفع ملف DEA +${cfg.iaStingCaseJump}% (+${cfg.iaStingWpAdd} WP)!`,
+      `CUSTOMS/DEA STING at ${cityEn} Port! Bribe ($${formatUsd(cost)}) confiscated (+${cfg.iaStingCaseJump}% DEA Case, +${cfg.iaStingWpAdd} WP)!`
+    );
+    return recordLedger(
+      stung,
+      {
+        category: 'empire',
+        kind: 'law_ia_sting',
+        cityId: state.cityId,
+        cashDelta: -cost,
+        titleAr: `كمين جمارك في ميناء ${cityAr}`,
+        titleEn: `Customs Bribery Sting (${cityEn})`,
+        detailAr: `مصادرة $${formatUsd(cost)} • +${cfg.iaStingCaseJump}% ملف DEA`,
+        detailEn: `$${formatUsd(cost)} confiscated • +${cfg.iaStingCaseJump}% DEA Case`,
+        severity: 'danger',
+      },
+      { totalFinesAndBribes: cost }
+    );
+  }
+
+  const prevCityUntil = safeNonNegInt(w.portGreenlaneByCity?.[state.cityId]);
+  const untilDay = Math.max(prevCityUntil, state.day + cfg.portGreenlaneDays);
+  const nextByCity = { ...(w.portGreenlaneByCity || {}), [state.cityId]: untilDay };
   const nextCases = {
     ...w.agencyCases!,
     customs_dea: Math.max(0, (w.agencyCases?.customs_dea ?? 0) - cfg.portGreenlaneCaseCut),
@@ -265,14 +438,15 @@ export function activatePortGreenlane(state: GameState): GameState {
       points: Math.max(0, w.points - cfg.portGreenlaneWpCut),
       agencyCases: nextCases,
       portGreenlaneUntilDay: untilDay,
+      portGreenlaneByCity: nextByCity,
       agencyOpCooldownUntil: state.day + cfg.agencyOpCooldownDays,
     },
   };
   next = pushLawOpLog(
     next,
     'success',
-    `ممر سلطة الميناء (Port Greenlane): دفعت $${formatUsd(cost)} — خصم -30% جمارك، -25% رشوة حدود، و-35% مداهمات مصانع لـ ${cfg.portGreenlaneDays} أيام!`,
-    `Port Authority Greenlane: Paid $${formatUsd(cost)} — -30% Customs risk, -25% Customs bribe & -35% DEA Site Raid risk for ${cfg.portGreenlaneDays}d!`
+    `ممر ميناء ${cityAr} الأخضر (Port Greenlane): دفعت $${formatUsd(cost)} — خصم -30% جمارك، -25% رشوة، و-35% مداهمات مصانع في ${cityAr} لـ ${cfg.portGreenlaneDays} أيام!`,
+    `${cityEn} Port Greenlane Active: Paid $${formatUsd(cost)} — -30% Customs, -25% Bribe & -35% Site Raids in ${cityEn} for ${cfg.portGreenlaneDays}d!`
   );
   return recordLedger(
     next,
@@ -358,7 +532,9 @@ export function plantRicoEvidenceOnRival(
   const target = (state.rivals || []).find((r) => r.id === targetRivalId);
   if (!target) return state;
 
-  const intelRec = state.warfare?.donIntel?.[targetRivalId];
+  const intelRec =
+    state.warfare?.intelMatrix?.[actorId]?.[targetRivalId] ??
+    state.warfare?.donIntel?.[targetRivalId];
   const hasIntel = Boolean(
     intelRec && (intelRec.reconUntilDay >= state.day || intelRec.moleUntilDay >= state.day)
   );
@@ -367,6 +543,61 @@ export function plantRicoEvidenceOnRival(
   if (!paid) return state;
 
   const cfg = LAW_OPS3_CONFIG;
+  const stingRisk = getLawOpStingRisk(state, 'plant_rico', hasIntel);
+  if (rollLawOpSting(state, `rico:${targetRivalId}`, stingRisk)) {
+    const backfireCases = {
+      ...w.agencyCases!,
+      fbi: clamp((w.agencyCases?.fbi ?? 0) + cfg.iaStingCaseJump, 0, 100),
+    };
+    let stung: GameState = {
+      ...paid,
+      wanted: {
+        ...w,
+        points: Math.min(2500, w.points + 75),
+        agencyCases: backfireCases,
+        plantEvidenceCooldownUntil: state.day + cfg.plantRicoCooldownDays,
+      },
+      warfare: paid.warfare
+        ? {
+            ...paid.warfare,
+            grievances: [
+              ...(paid.warfare.grievances || []),
+              {
+                id: `cb-ricofail-${targetRivalId}-${actorId}-${state.day}`,
+                victimId: targetRivalId,
+                againstId: actorId,
+                reasonAr: 'محاولة تلفيق ملف RICO فاشلة ضده',
+                reasonEn: 'Failed attempt to plant fake RICO evidence',
+                createdDay: state.day,
+                expiresDay: state.day + 18,
+                consumed: false,
+              },
+            ].slice(-40),
+          }
+        : paid.warfare,
+    };
+    stung = pushLawOpLog(
+      stung,
+      'danger',
+      `انكشاف تلفيق RICO! اكتشف الـ FBI تزوير الأدلة ضد ${target.nameAr} وارتدت القضية عليك (+${cfg.iaStingCaseJump}% ملف FBI و+75 WP ومبرر ثأر)!`,
+      `RICO FRAME BACKFIRED! FBI spotted the forged dossier on ${target.nameEn} (+${cfg.iaStingCaseJump}% FBI Case, +75 WP & Casus Belli)!`
+    );
+    return recordLedger(
+      stung,
+      {
+        category: 'empire',
+        kind: 'law_ia_sting',
+        cityId: state.cityId,
+        cashDelta: -cost,
+        titleAr: `فشل تلفيق RICO ضد ${target.nameAr}`,
+        titleEn: `RICO Frame Backfired (${target.nameEn})`,
+        detailAr: `+${cfg.iaStingCaseJump}% ملف FBI • +75 WP • مبرر ثأر`,
+        detailEn: `+${cfg.iaStingCaseJump}% FBI Case • +75 WP • Casus Belli`,
+        severity: 'danger',
+      },
+      { totalFinesAndBribes: cost }
+    );
+  }
   const nextCases = {
     ...w.agencyCases!,
     fbi: Math.max(0, (w.agencyCases?.fbi ?? 0) - cfg.plantRicoCaseCut),
@@ -394,6 +625,10 @@ export function plantRicoEvidenceOnRival(
         [targetRivalId]: {
           ...don,
           wantedPoints: Math.min(2500, safeNonNeg(don.wantedPoints) + 200),
+          agencyCases: {
+            local_pd: safeNonNegInt(don.agencyCases?.local_pd),
+            fbi: clamp(safeNonNegInt(don.agencyCases?.fbi) + 28, 0, 100),
+          },
           disruptedDaysLeft: Math.max(safeNonNegInt(don.disruptedDaysLeft), cfg.plantRicoRivalDisruptDays),
         },
       },
@@ -480,9 +715,18 @@ export function acquireCleanIdentity(state: GameState): GameState {
     ...w.agencyCases!,
     interpol: Math.max(0, (w.agencyCases?.interpol ?? 0) - cfg.cleanIdentityCaseCut),
   };
+  const underHighWarrant =
+    (w.agencyCases?.interpol ?? 0) >= 70 || (w.agencyCases?.fbi ?? 0) >= 70;
+  const nextRouteHeat: Record<string, number> = underHighWarrant
+    ? Object.fromEntries(
+        Object.entries(paid.routeHeat || {})
+          .map(([k, v]) => [k, Math.round(safeNonNeg(v) * 0.45)])
+          .filter(([, v]) => (v as number) > 0)
+      )
+    : {};
   let next: GameState = {
     ...paid,
-    routeHeat: {},
+    routeHeat: nextRouteHeat,
     wanted: {
       ...w,
       points: Math.max(0, w.points - cfg.cleanIdentityWpCut),
@@ -519,7 +763,12 @@ export function acquireCleanIdentity(state: GameState): GameState {
 export function executeIdentityPurge(state: GameState): GameState {
   if (isActionCrisisLocked(state)) return state;
   const w = ensureWantedObj(state);
-  if (state.day < (w.agencyOpCooldownUntil ?? 1)) return state;
+  if (
+    state.day < (w.agencyOpCooldownUntil ?? 1) ||
+    state.day < (w.identityPurgeCooldownUntil ?? 1)
+  ) {
+    return state;
+  }
   const cost = getLawOpCost(state, 'identity_purge');
   const paid = spendLawFunds(state, cost);
   if (!paid) return state;
@@ -534,8 +783,20 @@ export function executeIdentityPurge(state: GameState): GameState {
   };
   // If Wanted drops back into Ghost territory (< 300 WP) & FBI/DEA cases < 30%, restore Ghost anonymity!
   const restoredGhost = nextPoints < 300 && nextCases.fbi < 30 && nextCases.customs_dea < 30;
+  const isGodfather = paid.council?.godfatherId === 'player';
+  const nextCouncil = isGodfather
+    ? {
+        ...paid.council,
+        legitimacy: clamp(
+          safeNonNeg(paid.council.legitimacy, 60) - cfg.identityPurgeGodfatherLegitDrop,
+          10,
+          100
+        ),
+      }
+    : paid.council;
   let next: GameState = {
     ...paid,
+    council: nextCouncil,
     routeHeat: {},
     wanted: {
       ...w,
@@ -543,8 +804,10 @@ export function executeIdentityPurge(state: GameState): GameState {
       identified: restoredGhost ? false : w.identified,
       agencyCases: nextCases,
       activeWiretaps: {},
+      activeRaidTipoff: null,
       cleanIdentityUses: (w.cleanIdentityUses ?? 0) + 1,
       agencyOpCooldownUntil: state.day + 6,
+      identityPurgeCooldownUntil: state.day + cfg.identityPurgeCooldownDays,
     },
   };
   next = pushLawOpLog(

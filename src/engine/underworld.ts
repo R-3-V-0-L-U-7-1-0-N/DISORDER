@@ -15,6 +15,7 @@ import {
   safeNonNegInt,
 } from './mathGuards';
 import {
+  ExtortTier,
   GameState,
   PagerMessage,
   RivalArchetype,
@@ -795,59 +796,198 @@ function estimateFreeIntimidationFp(state: GameState, freeFighters: number): num
  * Single Source of Truth for actual Extort payout after applying live player-vs-Don firepower leverage!
  * Used identically by CouncilTab button quotes and executeFamilyExtort settlement (BUG-4 fix).
  */
-export function getEffectiveFamilyExtortPayout(state: GameState, rivalId: string): number {
+export const EXTORT_TIER_RATES: Record<ExtortTier, { pct: number; oddsShift: number; labelAr: string; labelEn: string }> = {
+  light: { pct: 0.05, oddsShift: 18, labelAr: 'خاوة خفيفة (5%)', labelEn: 'Light (5%)' },
+  harsh: { pct: 0.12, oddsShift: 0, labelAr: 'خاوة قاسية (12%)', labelEn: 'Harsh (12%)' },
+  humiliate: { pct: 0.2, oddsShift: -22, labelAr: 'إذلال ونهب (20%)', labelEn: 'Humiliate (20%)' },
+};
+
+export interface FamilyExtortPreview {
+  eligible: boolean;
+  tier: ExtortTier;
+  requestedPct: number;
+  requestedCash: number;
+  partialCash: number;
+  inKindPrecursorDrums: number;
+  fullFoldOddsPct: number;
+  partialOddsPct: number;
+  backfireOddsPct: number;
+  fogWarning: boolean;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getEffectiveFamilyExtortPayout(
+  state: GameState,
+  rivalId: string,
+  tier: ExtortTier = 'harsh'
+): number {
   const c = UNDERWORLD_CONSTANTS;
   const target = state.rivals.find((r) => r.id === rivalId);
   if (!target) return 0;
-  const basePayout = getFamilyExtortPayout(target.netWorth);
-  if (basePayout <= 0) return 0;
-
-  const freeEnforcers = Math.max(c.extortMinFreeEnforcers, getFreeEnforcersCount(state));
+  const surplus = Math.max(0, Math.floor(safeNonNeg(target.netWorth) - MIN_RIVAL_EXTORT_FLOOR));
+  if (surplus <= 0) return 0;
   const donActor = state.syndicateWorld?.dons?.[rivalId];
+  const liquidRef = Math.min(
+    surplus,
+    Math.max(surplus * 0.5, safeNonNeg(donActor?.cash, surplus))
+  );
+  const spec = EXTORT_TIER_RATES[tier] || EXTORT_TIER_RATES.harsh;
+  const rawDemand = Math.round((liquidRef * spec.pct) / c.roundStep) * c.roundStep;
+  const freeEnforcers = Math.max(c.extortMinFreeEnforcers, getFreeEnforcersCount(state));
   const donFp = safeNonNeg(donActor?.firepower, c.extortFallbackDonFp) || c.extortFallbackDonFp;
   const playerFp = estimateFreeIntimidationFp(state, freeEnforcers);
   const leverageMult = clamp(
     playerFp / Math.max(c.extortMinDonFpRef, donFp * c.extortDonFpScale),
     c.extortMinLeverageMult,
-    1.0
+    1.15
   );
-  return Math.max(
-    c.extortMinPayout,
-    Math.round((basePayout * leverageMult) / c.roundStep) * c.roundStep
-  );
+  return Math.min(surplus, Math.max(c.extortMinPayout, Math.round((rawDemand * leverageMult) / c.roundStep) * c.roundStep));
 }
 
+export function getFamilyExtortPreview(
+  state: GameState,
+  rivalId: string,
+  tier: ExtortTier = 'harsh',
+  actorId: string = 'player'
+): FamilyExtortPreview {
+  const c = UNDERWORLD_CONSTANTS;
+  const cur = normalizeUnderworldRepState(state.underworldRep);
+  const spec = EXTORT_TIER_RATES[tier] || EXTORT_TIER_RATES.harsh;
+  const target = state.rivals.find((r) => r.id === rivalId);
+  const donActor = state.syndicateWorld?.dons?.[rivalId];
+  const freeEnforcers = getFreeEnforcersCount(state);
+  const playerFp = estimateFreeIntimidationFp(state, Math.max(0, freeEnforcers));
+  const donFp = Math.max(30, safeNonNeg(donActor?.firepower, c.extortFallbackDonFp));
+  const fpRatio = playerFp / donFp;
+  const uw = getPlayerUnderworldAlignment(state);
+  const infamyBonus = uw.side === 'infamy' ? uw.level * 5 : 0;
+  const archMod =
+    target?.archetype === 'enforcer'
+      ? -18
+      : target?.archetype === 'whale' || target?.archetype === 'smuggler'
+      ? 10
+      : target?.archetype === 'snitch'
+      ? -6
+      : 0;
+  const disruptedBonus = safeNonNegInt(target?.disruptedDaysLeft) > 0 ? 16 : 0;
+  const intelRec =
+    state.warfare?.intelMatrix?.[actorId]?.[rivalId] ??
+    (actorId === 'player' ? state.warfare?.donIntel?.[rivalId] : undefined);
+  const hasMole = Boolean(intelRec && safeNonNegInt(intelRec.moleUntilDay) > state.day);
+  const hasRecon = Boolean(intelRec && safeNonNegInt(intelRec.reconUntilDay) > state.day);
+
+  const requestedCash = target ? getEffectiveFamilyExtortPayout(state, rivalId, tier) : 0;
+  const partialCash = Math.round((requestedCash * 0.5) / c.roundStep) * c.roundStep;
+  const inKindPrecursorDrums =
+    donActor && safeNonNeg(donActor.cash) < requestedCash ? clamp(Math.round(requestedCash / 4_000), 1, 6) : 0;
+
+  const fullFoldOddsPct = clamp(
+    Math.round(18 + fpRatio * 34 + spec.oddsShift + infamyBonus + archMod + disruptedBonus + (hasMole ? 14 : 0)),
+    8,
+    88
+  );
+  const partialOddsPct = clamp(Math.round((100 - fullFoldOddsPct) * 0.48), 8, 52);
+  const backfireOddsPct = Math.max(4, 100 - fullFoldOddsPct - partialOddsPct);
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (isActionCrisisLocked(state) || safeNonNegInt(state.heatOps?.layingLowDaysLeft) > 0) {
+    lockReasonAr = 'غير متاح أثناء الأزمات أو الاختفاء.';
+    lockReasonEn = 'Unavailable during crises or Go Dark.';
+  } else if (state.day < cur.familyActionCooldownUntil) {
+    lockReasonAr = `انتظر ${cur.familyActionCooldownUntil - state.day}ي.`;
+    lockReasonEn = `Cooldown ${cur.familyActionCooldownUntil - state.day}d.`;
+  } else if (hasBloodAllianceBetween(state.warfare, actorId, rivalId)) {
+    lockReasonAr = 'ممنوع ضد حليف الدم.';
+    lockReasonEn = 'Blocked against Blood Ally.';
+  } else if (!target || requestedCash <= 0) {
+    lockReasonAr = 'الهدف مفلس ولا يملك سيولة لابتزازها.';
+    lockReasonEn = 'Target has no surplus wealth to extort.';
+  } else if (freeEnforcers < c.extortMinFreeEnforcers) {
+    lockReasonAr = `يتطلب ${c.extortMinFreeEnforcers}+ مقاتلين أحرار.`;
+    lockReasonEn = `Requires ${c.extortMinFreeEnforcers}+ free Enforcers.`;
+  }
+
+  return {
+    eligible: lockReasonEn === '',
+    tier,
+    requestedPct: Math.round(spec.pct * 100),
+    requestedCash,
+    partialCash,
+    inKindPrecursorDrums,
+    fullFoldOddsPct,
+    partialOddsPct,
+    backfireOddsPct,
+    fogWarning: !hasMole && !hasRecon,
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
+/**
+ * Coercion 2.0 (NON-GUARANTEED relative extortion):
+ * Deterministic 3-outcome resolution: full_fold | partial_pay | backfire (0 cash, clash/casualty/Heat/WP).
+ */
 export function executeFamilyExtort(
   state: GameState,
   rivalId: string,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  tier: ExtortTier = 'harsh'
 ): GameState {
-  if (isActionCrisisLocked(state) || safeNonNegInt(state.heatOps?.layingLowDaysLeft) > 0) {
-    return state;
-  }
-  const cur = normalizeUnderworldRepState(state.underworldRep);
-  if (state.day < cur.familyActionCooldownUntil) return state;
-  if (hasBloodAllianceBetween(state.warfare, actorId, rivalId)) return state;
+  const prev = getFamilyExtortPreview(state, rivalId, tier, actorId);
+  if (!prev.eligible) return state;
 
   const c = UNDERWORLD_CONSTANTS;
-  const freeEnforcers = getFreeEnforcersCount(state);
-  if (freeEnforcers < c.extortMinFreeEnforcers) return state;
+  const cur = normalizeUnderworldRepState(state.underworldRep);
   const target = state.rivals.find((r) => r.id === rivalId);
   if (!target) return state;
-
-  const payout = getEffectiveFamilyExtortPayout(state, rivalId);
-  if (payout <= 0) return state;
-
   const donActor = state.syndicateWorld?.dons?.[rivalId];
 
+  const seedMix =
+    ((safeNonNegInt(state.prngState, 1337) ^
+      Math.imul(state.day + 29, 0x9e3779b9) ^
+      Math.imul(rivalId.length + tier.length * 13, 0x85ebca6b)) >>>
+      0) %
+    100;
+  const outcome: 'full_fold' | 'partial_pay' | 'backfire' =
+    seedMix < prev.fullFoldOddsPct
+      ? 'full_fold'
+      : seedMix < prev.fullFoldOddsPct + prev.partialOddsPct
+      ? 'partial_pay'
+      : 'backfire';
+
+  const payout =
+    outcome === 'full_fold'
+      ? prev.requestedCash
+      : outcome === 'partial_pay'
+      ? prev.partialCash
+      : 0;
+  const drumsGranted =
+    outcome === 'full_fold' && prev.inKindPrecursorDrums > 0 ? prev.inKindPrecursorDrums : 0;
+
+  const isDomination = state.gameMode === 'domination';
+  const sanctionedTarget = isActorCouncilSanctioned(state.council, rivalId, state.day);
+  const brokeGrace =
+    isDomination &&
+    Boolean(donActor?.commissionGraceUntilDay && state.day < donActor.commissionGraceUntilDay) &&
+    !sanctionedTarget;
+  const brokePax = isDomination && isPaxMafiosaActive(state.council, state.day) && !sanctionedTarget;
+
+  const relDrop =
+    outcome === 'backfire' ? 40 : outcome === 'partial_pay' ? 30 : c.extortRelationDrop;
+  const heatGain =
+    outcome === 'backfire' ? 12 : outcome === 'partial_pay' ? 8 : c.extortHeatGain;
+
   const prevHeat = safeNonNeg(state.heat);
-  const nextHeat = clamp(roundTo(prevHeat + c.extortHeatGain, 1), 0, 100);
+  const nextHeat = clamp(roundTo(prevHeat + heatGain, 1), 0, 100);
+
   const nextRivals = state.rivals.map((r) =>
     r.id === rivalId
       ? {
           ...r,
           netWorth: Math.max(MIN_RIVAL_EXTORT_FLOOR, safeNonNeg(r.netWorth) - payout),
-          relation: Math.max(-100, r.relation - c.extortRelationDrop),
+          relation: Math.max(-100, r.relation - relDrop),
         }
       : r
   );
@@ -862,20 +1002,36 @@ export function executeFamilyExtort(
                 ...donActor,
                 cash: Math.max(c.extortDonMinCash, safeNonNeg(donActor.cash) - payout),
                 netWorth: Math.max(MIN_RIVAL_EXTORT_FLOOR, safeNonNeg(donActor.netWorth) - payout),
-                relation: Math.max(-100, donActor.relation - c.extortRelationDrop),
+                relation: Math.max(-100, donActor.relation - relDrop),
               },
             }
           : state.syndicateWorld.dons,
       }
     : state.syndicateWorld;
 
-  const isDomination = state.gameMode === 'domination';
-  const sanctionedTarget = isActorCouncilSanctioned(state.council, rivalId, state.day);
-  const brokeGrace =
-    isDomination &&
-    Boolean(donActor?.commissionGraceUntilDay && state.day < donActor.commissionGraceUntilDay) &&
-    !sanctionedTarget;
-  const brokePax = isDomination && isPaxMafiosaActive(state.council, state.day) && !sanctionedTarget;
+  let nextGang = state.gang;
+  let lostFighter = false;
+  if (outcome === 'backfire' && isDomination) {
+    const ng = normalizeGangState(state.gang);
+    const cu = ng.combatUnits;
+    const pick = (['soldiers', 'sicarios', 'militia', 'specops'] as const).find(
+      (k) => safeNonNegInt(cu[k]) > 0
+    );
+    if (pick && ng.enforcers > 0) {
+      lostFighter = true;
+      nextGang = {
+        ...ng,
+        enforcers: ng.enforcers - 1,
+        combatUnits: { ...cu, [pick]: cu[pick] - 1 },
+      };
+    }
+  }
+
+  const snitchWp = outcome === 'backfire' && target.archetype === 'snitch' ? 45 : 0;
+  const nextWanted =
+    snitchWp > 0 && state.wanted
+      ? { ...state.wanted, points: safeNonNeg(state.wanted.points) + snitchWp }
+      : state.wanted;
 
   const nextWarfare = state.warfare
     ? {
@@ -889,8 +1045,14 @@ export function executeFamilyExtort(
             id: `cb-extort-${rivalId}-${actorId}-${state.day}`,
             victimId: rivalId,
             againstId: actorId,
-            reasonAr: `فرض خاوة قسرية (-$${formatUsd(payout)})`,
-            reasonEn: `Forced extortion tribute (-$${formatUsd(payout)})`,
+            reasonAr:
+              outcome === 'backfire'
+                ? `محاولة ابتزاز فاشلة واشتباك مسلح`
+                : `فرض خاوة قسرية (-$${formatUsd(payout)})`,
+            reasonEn:
+              outcome === 'backfire'
+                ? `Failed extortion attempt & armed clash`
+                : `Forced extortion tribute (-$${formatUsd(payout)})`,
             createdDay: state.day,
             expiresDay: state.day + c.extortGrievanceDays,
             consumed: false,
@@ -902,7 +1064,10 @@ export function executeFamilyExtort(
   let next: GameState = {
     ...state,
     dirtyCash: safeNonNeg(state.dirtyCash) + payout,
+    precursors: safeNonNegInt(state.precursors) + drumsGranted,
     heat: nextHeat,
+    gang: nextGang,
+    wanted: nextWanted,
     rivals: nextRivals,
     syndicateWorld: nextSyndicateWorld,
     warfare: nextWarfare,
@@ -923,18 +1088,26 @@ export function executeFamilyExtort(
       ? `خرق هدنة المجلس بابتزاز ${target.nameAr}`
       : brokeGrace
       ? `خرق حصانة الدم بابتزاز ${target.nameAr}`
-      : `فرض خاوة قسرية على عائلة ${target.nameAr}`,
+      : `محاولة خاوة (${outcome === 'backfire' ? 'فاشلة' : outcome === 'partial_pay' ? 'جزئية' : 'كاملة'}) على ${target.nameAr}`,
     brokePax
       ? `Broke Pax Mafiosa by extorting ${target.nameEn}`
       : brokeGrace
       ? `Violated Blood Law Grace by extorting ${target.nameEn}`
-      : `Extorted tribute from ${target.nameEn}'s family`
+      : `Extortion attempt (${outcome}) against ${target.nameEn}`
   );
   next = pushMafiaLog(
     next,
-    'warn',
-    `ابتزاز عائلات: فرضت إتاوة قسرية +$${formatUsd(payout)} على ${target.nameAr} (-${c.extortRelationDrop} علاقة، ${uwShift} رهبة، +${c.extortHeatGain}% Heat).`,
-    `Family Extortion: Extracted +$${formatUsd(payout)} from ${target.nameEn} (-${c.extortRelationDrop} Relation, ${uwShift} Infamy UP, +${c.extortHeatGain}% Heat).`
+    outcome === 'backfire' ? 'danger' : 'warn',
+    outcome === 'full_fold'
+      ? `خضوع كامل! دفعت عائلة ${target.nameAr} خاوة +$${formatUsd(payout)}${drumsGranted > 0 ? ` + ${drumsGranted} سلائف` : ''} (-${relDrop} علاقة، ${uwShift} رهبة، +${heatGain}% Heat).`
+      : outcome === 'partial_pay'
+      ? `مساومة جزئية: دفع ${target.nameAr} نصف الخاوة فقط (+$${formatUsd(payout)}) واحتفظ بمبرر ثأر (-${relDrop} علاقة، +${heatGain}% Heat).`
+      : `انقلبت الخاوة عليك! رفض ${target.nameAr} الدفع واندلع اشتباك ($0${lostFighter ? ' • قُتل 1 مقاتل' : ''}${snitchWp > 0 ? ' • بلاغ شرطة!' : ''}، +${heatGain}% Heat).`,
+    outcome === 'full_fold'
+      ? `FULL FOLD! ${target.nameEn} paid +$${formatUsd(payout)} (${prev.requestedPct}%)${drumsGranted > 0 ? ` + ${drumsGranted} precursors` : ''} (-${relDrop} rel, ${uwShift} Infamy, +${heatGain}% Heat).`
+      : outcome === 'partial_pay'
+      ? `PARTIAL PAY: ${target.nameEn} bargained down to +$${formatUsd(payout)} (-${relDrop} rel, Casus Belli, +${heatGain}% Heat).`
+      : `EXTORT BACKFIRED! ${target.nameEn} refused & fought back ($0${lostFighter ? ' • 1 fighter KIA' : ''}${snitchWp > 0 ? ' • Snitch tipped Police!' : ''}, +${heatGain}% Heat).`
   );
   return recordLedger(
     next,
@@ -944,12 +1117,22 @@ export function executeFamilyExtort(
       cityId: target.cityId,
       cashDelta: payout,
       heatDelta: roundTo(nextHeat - prevHeat, 1),
-      titleAr: `فرض خاوة على ${target.nameAr}`,
-      titleEn: `Extorted ${target.nameEn}`,
-      detailAr: `+$${formatUsd(payout)} كاش قذر • -${c.extortRelationDrop} علاقة • ${uwShift} Infamy`,
-      detailEn: `+$${formatUsd(payout)} Dirty Cash • -${c.extortRelationDrop} Relation • ${uwShift} Infamy UP`,
-      severity: 'warn',
+      titleAr:
+        outcome === 'backfire'
+          ? `فشل خاوة واشتباك مع ${target.nameAr}`
+          : outcome === 'partial_pay'
+          ? `خاوة جزئية على ${target.nameAr}`
+          : `فرض خاوة على ${target.nameAr}`,
+      titleEn:
+        outcome === 'backfire'
+          ? `Extortion Backfired vs ${target.nameEn}`
+          : outcome === 'partial_pay'
+          ? `Partial Extort on ${target.nameEn}`
+          : `Extorted ${target.nameEn}`,
+      detailAr: `${outcome === 'backfire' ? '$0' : `+$${formatUsd(payout)}`} • -${relDrop} علاقة • ${uwShift} Infamy`,
+      detailEn: `${outcome === 'backfire' ? '$0' : `+$${formatUsd(payout)}`} • -${relDrop} rel • ${uwShift} Infamy`,
+      severity: outcome === 'backfire' ? 'danger' : 'warn',
     },
-    { totalPassiveIncome: payout }
+    payout > 0 ? { totalPassiveIncome: payout } : undefined
   );
 }

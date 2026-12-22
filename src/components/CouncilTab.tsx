@@ -107,7 +107,9 @@ import {
   UNDERWORLD_LADDER_INFAMY,
   UNDERWORLD_REP_MAX,
   UNDERWORLD_WASH_CONFIG,
+  EXTORT_TIER_RATES,
   getEffectiveFamilyExtortPayout,
+  getFamilyExtortPreview,
   getFamilyAlignmentAffinity,
   getBloodStatementCost,
   getFamilyGiftCost,
@@ -128,7 +130,7 @@ interface Props {
   onSetAutoVoteMode?: (mode: AutoVoteMode) => void;
   onWashRep?: (direction: 'honor' | 'infamous') => void;
   onFamilyGift?: (rivalId: string) => void;
-  onFamilyExtort?: (rivalId: string) => void;
+  onFamilyExtort?: (rivalId: string, tier?: 'light' | 'harsh' | 'humiliate') => void;
   onSponsorCrew?: (crewId: string) => void;
   onSetVassalTribute?: (targetId: string, rate: number) => void;
   onVotePetition?: (vote: 'approve' | 'reject') => void;
@@ -237,6 +239,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const [decreeCommId, setDecreeCommId] = useState('cocaine');
   const [decreeCategory, setDecreeCategory] = useState<CommodityCategory>('stimulants');
   const [confirmWarKey, setConfirmWarKey] = useState<string | null>(null);
+  const [extortTier, setExtortTier] = useState<'light' | 'harsh' | 'humiliate'>('harsh');
   const [proxyTargetMap, setProxyTargetMap] = useState<Record<string, string>>({});
   const [decisionModal, setDecisionModal] = useState<{
     mode: WarDecisionMode;
@@ -1413,10 +1416,31 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                   ? `انتظار هدية/خاوة: ${familyCdLeft}ي`
                   : `Gift/Extort CD: ${familyCdLeft}d`
                 : isAr
-                ? 'هدية (+45 شرف) • خاوة (-85 رهبة) • تخريب • شراء صوت'
-                : 'Gift (+45 Honor) • Extort (-85 Infamy) • Sabotage • Lobby'}
+                ? 'هدية (+45 شرف) • خاوة (غير مضمونة!) • تخريب • شراء صوت'
+                : 'Gift (+45 Honor) • Extort (Risky!) • Sabotage • Lobby'}
             </span>
           </div>
+          {onFamilyExtort && (
+            <div data-extort-tier-bar="true" className="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span className="text-zinc-400 font-bold">
+                {isAr ? 'شدة الخاوة:' : 'Extort Pressure:'}
+              </span>
+              {(['light', 'harsh', 'humiliate'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setExtortTier(t)}
+                  className={`px-2 py-0.5 rounded-lg border font-mono font-bold cursor-pointer transition ${
+                    extortTier === t
+                      ? 'bg-amber-500/25 border-amber-400 text-amber-100'
+                      : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {isAr ? EXTORT_TIER_RATES[t].labelAr : EXTORT_TIER_RATES[t].labelEn}
+                </button>
+              ))}
+            </div>
+          )}
 
           {(() => {
             const latestWarOutcome = state.pagerLog.find(
@@ -1454,7 +1478,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
               });
               const sabotageCost = getRivalSabotageCost(state, r);
               const giftCost = getFamilyGiftCost(r.netWorth);
-              const extortPayout = getEffectiveFamilyExtortPayout(state, r.id);
+              const extortPayout = getEffectiveFamilyExtortPayout(state, r.id, extortTier);
+              const extortPrev = getFamilyExtortPreview(state, r.id, extortTier, myActorId);
               const affinity = getFamilyAlignmentAffinity(r.archetype);
               const city = CITY_MAP[r.cityId];
               const disrupted = (r.disruptedDaysLeft ?? 0) > 0;
@@ -1511,8 +1536,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                       </div>
                     </div>
                     <div className="text-end font-mono">
-                      <div className="text-emerald-400 font-bold">
-                        ${r.netWorth.toLocaleString('en-US')}
+                      <div data-don-wealth-display={r.id} className="text-emerald-400 font-bold">
+                        {donActor ? getDonIntelProfile(state, donActor.id, myActorId).cashDisplay : '~$??K'}
                       </div>
                       <div className="text-[10px] text-zinc-500">
                         {city ? (isAr ? city.nameAr : city.nameEn) : r.cityId}
@@ -1896,11 +1921,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                   extortPayout <= 0 ||
                                   hasBloodAllianceBetween(warfare, myActorId, r.id)
                                 }
+                                title={isAr ? `نسبة الخضوع التقديرية: ${extortPrev.fullFoldOddsPct}% • ${EXTORT_TIER_RATES[extortTier].labelAr}` : `Est. Fold Odds: ${extortPrev.fullFoldOddsPct}% • ${EXTORT_TIER_RATES[extortTier].labelEn}`}
                                 onClick={() => {
                                   const k = `extort_${r.id}`;
                                   if (confirmWarKey === k) {
                                     setConfirmWarKey(null);
-                                    onFamilyExtort(r.id);
+                                    onFamilyExtort(r.id, extortTier);
                                   } else {
                                     setConfirmWarKey(k);
                                   }
@@ -1918,8 +1944,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                                       ? 'تأكيد الخاوة؟'
                                       : 'Confirm Extort?'
                                     : isAr
-                                    ? `خاوة (+$${extortPayout.toLocaleString('en-US')})`
-                                    : `Extort (+$${extortPayout.toLocaleString('en-US')})`}
+                                    ? `خاوة ${extortPrev.requestedPct}% (~${extortPrev.fullFoldOddsPct}% نجاح)`
+                                    : `Extort ${extortPrev.requestedPct}% (~${extortPrev.fullFoldOddsPct}%)`}
                                 </span>
                               </button>
                             )}
@@ -2900,8 +2926,12 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                         </div>
                       </div>
                       <div className="text-end font-mono">
-                        <div className="text-emerald-400 font-bold">
-                          ${crew.netWorth.toLocaleString('en-US')}
+                        <div data-crew-wealth-display={crew.id} className="text-emerald-400 font-bold">
+                          {crew.sponsorId === myActorId
+                            ? `$${crew.netWorth.toLocaleString('en-US')}`
+                            : crew.netWorth >= 200_000
+                            ? isAr ? 'قريب من الترقية' : 'Near Don Cap'
+                            : isAr ? 'ثروة مخفية' : 'Hidden NW'}
                         </div>
                         <div className="text-[10px] text-zinc-500">
                           {city ? (isAr ? city.nameAr : city.nameEn) : crew.homeCityId}
@@ -2917,7 +2947,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             : 'bg-zinc-950 border-white/[0.06] text-zinc-400'
                         }`}
                       >
-                        {req.meetsNetWorth ? '✓' : '○'} NW: ${(crew.netWorth / 1000).toFixed(0)}K / 250K
+                        {req.meetsNetWorth ? '✓' : '○'} NW: {crew.sponsorId === myActorId ? `$${(crew.netWorth / 1000).toFixed(0)}K` : req.meetsNetWorth ? 'READY' : '???'} / 250K
                       </div>
                       <div
                         className={`px-2 py-1 rounded border ${
@@ -2926,7 +2956,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             : 'bg-zinc-950 border-white/[0.06] text-zinc-400'
                         }`}
                       >
-                        {req.meetsFirepower ? '✓' : '○'} FP: {crew.firepower} / {DON_MEMBERSHIP_REQUIREMENTS.minFirepower}
+                        {req.meetsFirepower ? '✓' : '○'} FP: {crew.sponsorId === myActorId ? crew.firepower : req.meetsFirepower ? 'READY' : '???'} / {DON_MEMBERSHIP_REQUIREMENTS.minFirepower}
                       </div>
                       <div
                         className={`px-2 py-1 rounded border ${

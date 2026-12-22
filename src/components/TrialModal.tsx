@@ -14,6 +14,8 @@ interface Props {
     targetRivalId?: string
   ) => void;
   onUseKompromat?: (fileId: string) => void;
+  onIntimidateWitness?: () => void;
+  onCourtFallGuy?: () => void;
 }
 
 export const TrialModal: React.FC<Props> = ({
@@ -22,6 +24,8 @@ export const TrialModal: React.FC<Props> = ({
   isOnline = false,
   onChoice,
   onUseKompromat,
+  onIntimidateWitness,
+  onCourtFallGuy,
 }) => {
   const trial = state.activeTrial;
   const [flipTarget, setFlipTarget] = useState(state.rivals[0]?.id || '');
@@ -190,6 +194,51 @@ export const TrialModal: React.FC<Props> = ({
             {isAr
               ? 'تم استخدام ملف Kompromat لإضعاف لائحة الاتهام داخل المحكمة.'
               : 'Kompromat leverage deployed — Prosecution Case weakened.'}
+          </div>
+        )}
+
+        {/* Law 4.0: Pre-Verdict Courtroom Tactics (Witness Intimidation & Courtroom Fall Guy) */}
+        {(onIntimidateWitness || onCourtFallGuy) && (!trial.witnessIntimidated || !trial.fallGuyDeployed) && (
+          <div
+            data-trial-tactics="true"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]"
+          >
+            {onIntimidateWitness && !trial.witnessIntimidated && (
+              <button
+                type="button"
+                data-trial-witness-btn="true"
+                disabled={(state.gang?.enforcers ?? 0) < 2}
+                onClick={onIntimidateWitness}
+                className="p-2.5 rounded-xl bg-rose-950/35 hover:bg-rose-900/45 disabled:opacity-35 border border-rose-500/40 text-start cursor-pointer transition space-y-0.5"
+              >
+                <div className="font-bold text-rose-200">
+                  {isAr ? 'ترهيب الشهود (-24% أدلة)' : 'Intimidate Witnesses (-24% Case)'}
+                </div>
+                <div className="text-[10px] text-zinc-400">
+                  {isAr
+                    ? 'يتطلب 2+ مقاتلين • خطر إعاقة عدالة (+14% أدلة و+110 WP) عند الفشل'
+                    : 'Needs 2+ Fighters • Backfire adds Obstruction (+14% Case & +110 WP)'}
+                </div>
+              </button>
+            )}
+            {onCourtFallGuy && !trial.fallGuyDeployed && (
+              <button
+                type="button"
+                data-trial-fallguy-btn="true"
+                disabled={(state.gang?.runners ?? 0) + (state.gang?.enforcers ?? 0) < 1}
+                onClick={onCourtFallGuy}
+                className="p-2.5 rounded-xl bg-purple-950/35 hover:bg-purple-900/45 disabled:opacity-35 border border-purple-500/40 text-start cursor-pointer transition space-y-0.5"
+              >
+                <div className="font-bold text-purple-200">
+                  {isAr ? 'كبش فداء بالمحكمة (-16% أدلة • -35% غرامة)' : 'Courtroom Fall Guy (-16% Case • -35% Fine)'}
+                </div>
+                <div className="text-[10px] text-zinc-400">
+                  {isAr
+                    ? 'التضحية بـ 1 عضو من العصابة لتحمّل التهمة (-18 ولاء العصابة)'
+                    : 'Sacrifice 1 crew member to take the fall (-18 Gang Loyalty)'}
+                </div>
+              </button>
+            )}
           </div>
         )}
 

@@ -5,7 +5,6 @@ import {
   formatUsd,
   isActionCrisisLocked,
   safeNonNeg,
-  safeNonNegInt,
   withDonTitleAr,
   withDonTitleEn,
 } from './mathGuards';
@@ -20,6 +19,14 @@ import {
   TreatyTier,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
+import {
+  getActorOathbreakerUntil,
+  getDefensiveOverwatchBonus,
+  getTradePactModifiers,
+  hasActiveBloodVendetta,
+  hasTreatyTierOrHigher,
+  setActorOathbreakerUntil,
+} from './treatyQueries';
 import {
   WARFARE_CONFIG,
   appendWarLog,
@@ -146,10 +153,11 @@ export interface OathbreakerPenalties {
 /** Single Source of Truth for Mafia 4.0 Oathbreaker diplomatic & governance teeth. */
 export function getOathbreakerPenalties(
   warfare: GameState['warfare'] | undefined,
-  day: number
+  day: number,
+  actorId: string = 'player'
 ): OathbreakerPenalties {
   const wf = normalizeWarfareState(warfare);
-  const daysLeft = Math.max(0, safeNonNegInt(wf.oathbreakerUntilDay) - day);
+  const daysLeft = Math.max(0, getActorOathbreakerUntil(wf, actorId) - day);
   const isActive = daysLeft > 0;
   return {
     isActive,
@@ -214,75 +222,12 @@ export function getActiveTreatyBetween(
   return best;
 }
 
-export function hasTreatyTierOrHigher(
-  warfare: GameState['warfare'] | undefined,
-  actorA: string,
-  actorB: string,
-  minTier: TreatyTier,
-  day: number
-): boolean {
-  const active = getActiveTreatyBetween(warfare, actorA, actorB, day);
-  if (!active) return false;
-  return TREATY_TIER_ORDER[active.tier] >= TREATY_TIER_ORDER[minTier];
-}
-
-export function hasActiveBloodVendetta(
-  warfare: GameState['warfare'] | undefined,
-  actorA: string,
-  actorB: string,
-  day: number
-): boolean {
-  const wf = normalizeWarfareState(warfare);
-  return (wf.bloodVendettas || []).some(
-    (v) =>
-      v.expiresDay >= day &&
-      ((v.actorA === actorA && v.actorB === actorB) ||
-        (v.actorA === actorB && v.actorB === actorA))
-  );
-}
-
-/** Market/Smuggling Pact modifiers: -15% customs in partner home city, -20% broker tax on partner specialties. */
-export function getTradePactModifiers(
-  state: GameState,
-  cityId: string,
-  commodityId?: string,
-  actorId: string = 'player'
-): { customsRiskMult: number; brokerTaxMult: number; homePartnerNames: string[] } {
-  const wf = normalizeWarfareState(state.warfare);
-  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
-  let customsRiskMult = 1.0;
-  let brokerTaxMult = 1.0;
-  const homePartnerNames: string[] = [];
-
-  for (const don of Object.values(world.dons)) {
-    if (!hasTreatyTierOrHigher(wf, actorId, don.id, 'trade', state.day)) continue;
-    if (don.homeCityId === cityId) {
-      customsRiskMult = Math.min(customsRiskMult, 0.85);
-      homePartnerNames.push(don.nameEn);
-    }
-    if (commodityId && (don.specialtyCommodities || []).includes(commodityId)) {
-      brokerTaxMult = Math.min(brokerTaxMult, 0.8);
-    }
-  }
-  return { customsRiskMult, brokerTaxMult, homePartnerNames };
-}
-
-/** Defensive Pact City Overwatch bonus (+15% tactical defense inside a Defensive/Blood Pact partner's home city). */
-export function getDefensiveOverwatchBonus(
-  state: GameState,
-  cityId: string,
-  actorId: string = 'player'
-): number {
-  const wf = normalizeWarfareState(state.warfare);
-  const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
-  for (const don of Object.values(world.dons)) {
-    if (don.homeCityId !== cityId) continue;
-    if (hasTreatyTierOrHigher(wf, actorId, don.id, 'defensive', state.day)) {
-      return 0.15;
-    }
-  }
-  return 0;
-}
+export {
+  getDefensiveOverwatchBonus,
+  getTradePactModifiers,
+  hasActiveBloodVendetta,
+  hasTreatyTierOrHigher,
+};
 
 export interface DiplomaticTreatyPreview {
   eligible: boolean;
@@ -577,10 +522,7 @@ export function breakDiplomaticTreaty(
       bloodAlliances: nextBlood,
       pendingCallToArms:
         wf.pendingCallToArms?.allyId === targetDonId ? null : wf.pendingCallToArms ?? null,
-      oathbreakerUntilDay: Math.max(
-        safeNonNegInt(wf.oathbreakerUntilDay),
-        state.day + cfg.breakOathDays
-      ),
+      ...setActorOathbreakerUntil(wf, actorId, state.day + cfg.breakOathDays),
     },
   };
   next = shiftUnderworldRep(
@@ -612,7 +554,7 @@ export function payBloodPricePenance(
 ): GameState {
   if (isActionCrisisLocked(state)) return state;
   const wf = normalizeWarfareState(state.warfare);
-  const oath = getOathbreakerPenalties(wf, state.day);
+  const oath = getOathbreakerPenalties(wf, state.day, actorId);
   if (!oath.isActive) return state;
 
   const cost = getBloodPricePenanceCost(state, actorId);
@@ -626,7 +568,7 @@ export function payBloodPricePenance(
     bank: { ...state.bank, checking: paid.checking },
     warfare: {
       ...wf,
-      oathbreakerUntilDay: 0,
+      ...setActorOathbreakerUntil(wf, actorId, 0),
     },
   };
   next = shiftUnderworldRep(
@@ -751,28 +693,31 @@ export function processTreatiesDailyTick(
   );
   const liveVendettas = (wf.bloodVendettas || []).filter((v) => v.expiresDay >= state.day);
 
-  // 2. Oathbreaker real teeth: -2 vassal loyalty/day while Oathbreaker mark is active
-  const oath = getOathbreakerPenalties(wf, state.day);
-  let nextRising = world.risingCrews;
-  let nextDons = world.dons;
-  if (oath.isActive) {
-    nextRising = Object.fromEntries(
-      Object.entries(world.risingCrews).map(([id, c]) => [
+  // 2. Symmetric Oathbreaker teeth: -2 vassal loyalty/day for ANY Oathbreaker actor (Player or AI Don!)
+  let nextRising = Object.fromEntries(
+    Object.entries(world.risingCrews).map(([id, c]) => {
+      if (!c.sponsorId) return [id, c];
+      const spOath = getOathbreakerPenalties(wf, state.day, c.sponsorId);
+      return [
         id,
-        c.sponsorId === actorId
-          ? { ...c, sponsorLoyalty: Math.max(0, (c.sponsorLoyalty ?? 60) - oath.vassalLoyaltyDailyDrop) }
+        spOath.isActive
+          ? { ...c, sponsorLoyalty: Math.max(0, (c.sponsorLoyalty ?? 60) - spOath.vassalLoyaltyDailyDrop) }
           : c,
-      ])
-    );
-    nextDons = Object.fromEntries(
-      Object.entries(world.dons).map(([id, d]) => [
+      ];
+    })
+  );
+  let nextDons = Object.fromEntries(
+    Object.entries(world.dons).map(([id, d]) => {
+      if (!d.sponsorId) return [id, d];
+      const spOath = getOathbreakerPenalties(wf, state.day, d.sponsorId);
+      return [
         id,
-        d.sponsorId === actorId
-          ? { ...d, sponsorLoyalty: Math.max(0, (d.sponsorLoyalty ?? 60) - oath.vassalLoyaltyDailyDrop) }
+        spOath.isActive
+          ? { ...d, sponsorLoyalty: Math.max(0, (d.sponsorLoyalty ?? 60) - spOath.vassalLoyaltyDailyDrop) }
           : d,
-      ])
-    );
-  }
+      ];
+    })
+  );
 
   let cur: GameState = {
     ...state,

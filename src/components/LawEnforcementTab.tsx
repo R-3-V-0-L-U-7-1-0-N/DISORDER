@@ -17,6 +17,7 @@ import {
   UserX,
   Zap,
 } from 'lucide-react';
+import { CITY_MAP } from '../data/cities';
 import { HEAT_OPS_CONFIG, getHeatOpsStatus } from '../engine/heatOps';
 import {
   DIRECT_THREAT_ALLOWED_AGENCIES,
@@ -28,12 +29,14 @@ import {
   WANTED_CONFIG,
   WANTED_MAX_POINTS,
   WANTED_STAR_THRESHOLDS,
+  getAgencyCaseStage,
   getAgencySuppression,
   getBlackmailPreview,
   getDetectedWiretaps,
   getDirectThreatPreview,
   getGatherIntelCost,
   getLawOpCost,
+  getLawOpStingRisk,
   getLawPerkCost,
   getMoleCoverTracksCost,
   getWantedAgencyLabel,
@@ -196,9 +199,15 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   const threatCdLeft = Math.max(0, (wanted.threatCooldownUntil ?? 1) - state.day);
   const agencyOpCdLeft = Math.max(0, (wanted.agencyOpCooldownUntil ?? 1) - state.day);
   const plantRicoCdLeft = Math.max(0, (wanted.plantEvidenceCooldownUntil ?? 1) - state.day);
+  const purgeCdLeft = Math.max(0, (wanted.identityPurgeCooldownUntil ?? 1) - state.day);
+  const currentCityName = isAr
+    ? CITY_MAP[state.cityId]?.nameAr || state.cityId
+    : CITY_MAP[state.cityId]?.nameEn || state.cityId;
 
-  const payrollActive = isPrecinctPayrollActive(state);
-  const greenlaneActive = isPortGreenlaneActive(state);
+  const payrollActive = isPrecinctPayrollActive(state, state.cityId);
+  const greenlaneActive = isPortGreenlaneActive(state, state.cityId);
+  const payrollStingRisk = getLawOpStingRisk(state, 'precinct_payroll');
+  const greenlaneStingRisk = getLawOpStingRisk(state, 'port_greenlane');
   const detectedWiretaps = getDetectedWiretaps(state);
   const raidTipoff =
     wanted.activeRaidTipoff && wanted.activeRaidTipoff.scheduledDay >= state.day
@@ -338,7 +347,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                 <button
                   type="button"
                   data-law-identity-purge="true"
-                  disabled={isBlocked || agencyOpCdLeft > 0 || totalFunds < purgeCost}
+                  disabled={isBlocked || agencyOpCdLeft > 0 || purgeCdLeft > 0 || totalFunds < purgeCost}
                   onClick={() => {
                     const k = 'law_identity_purge';
                     if (confirmLawKey === k) {
@@ -358,6 +367,10 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     ? isAr
                       ? `تأكيد مسح الهوية ($${purgeCost.toLocaleString('en-US')})؟`
                       : `Confirm Identity Purge ($${purgeCost.toLocaleString('en-US')})?`
+                    : purgeCdLeft > 0
+                    ? isAr
+                      ? `مسح الهوية (انتظر ${purgeCdLeft}ي)`
+                      : `ID Purge (${purgeCdLeft}d CD)`
                     : isAr
                     ? `مسح الهوية والشهادة ($${purgeCost.toLocaleString('en-US')})`
                     : `Witness & ID Purge ($${purgeCost.toLocaleString('en-US')})`}
@@ -429,6 +442,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
           >
             {LAW_AGENCIES.map((ag) => {
               const casePct = Math.round(wanted.agencyCases?.[ag.id] ?? 0);
+              const caseStage = getAgencyCaseStage(casePct);
               const hasTap = detectedWiretaps.includes(ag.id);
               const intim = wanted.intimidatedAgencies?.[ag.id];
               const isIntim = Boolean(intim && intim.untilDay > state.day);
@@ -496,8 +510,19 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                       !(ag.id === 'local_pd' && payrollActive) &&
                       !(ag.id === 'customs_dea' && greenlaneActive) &&
                       !isIntim && (
-                        <span className="text-zinc-500">
-                          {isAr ? 'ملف تحقيق' : 'Case File'}
+                        <span
+                          data-agency-case-stage={caseStage.stage}
+                          className={
+                            caseStage.stage === 'indictment'
+                              ? 'text-rose-300 font-bold'
+                              : caseStage.stage === 'warrant'
+                              ? 'text-amber-300 font-bold'
+                              : caseStage.stage === 'active'
+                              ? 'text-sky-300'
+                              : 'text-zinc-500'
+                          }
+                        >
+                          {isAr ? caseStage.labelAr : caseStage.labelEn}
                         </span>
                       )}
                   </div>
@@ -1228,8 +1253,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     >
                       <span>
                         {isAr
-                          ? `رواتب قسم الشرطة (${LAW_OPS3_CONFIG.precinctPayrollDays}ي • -25% مداهمات و-${LAW_OPS3_CONFIG.precinctPayrollCaseCut}% ملف)`
-                          : `Precinct Payroll (${LAW_OPS3_CONFIG.precinctPayrollDays}d • -25% Raids & -${LAW_OPS3_CONFIG.precinctPayrollCaseCut}% Case)`}
+                          ? `رواتب قسم ${currentCityName} (${LAW_OPS3_CONFIG.precinctPayrollDays}ي • -25% مداهمات • كمين ${payrollStingRisk}%)`
+                          : `${currentCityName} Precinct Payroll (${LAW_OPS3_CONFIG.precinctPayrollDays}d • -25% Raids • ${payrollStingRisk}% Sting)`}
                       </span>
                       <span className="font-mono text-[10px] text-emerald-300 shrink-0">
                         ${payrollCost.toLocaleString('en-US')}
@@ -1247,8 +1272,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     >
                       <span>
                         {isAr
-                          ? `الممر الأخضر بالميناء (${LAW_OPS3_CONFIG.portGreenlaneDays}ي • -30% جمارك و-35% مداهمة مصانع)`
-                          : `Port Greenlane (${LAW_OPS3_CONFIG.portGreenlaneDays}d • -30% Customs & -35% Site Raids)`}
+                          ? `ميناء ${currentCityName} الأخضر (${LAW_OPS3_CONFIG.portGreenlaneDays}ي • -30% جمارك • كمين ${greenlaneStingRisk}%)`
+                          : `${currentCityName} Port Greenlane (${LAW_OPS3_CONFIG.portGreenlaneDays}d • -30% Customs • ${greenlaneStingRisk}% Sting)`}
                       </span>
                       <span className="font-mono text-[10px] text-emerald-300 shrink-0">
                         ${greenlaneCost.toLocaleString('en-US')}
@@ -1260,9 +1285,12 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     <div className="rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5 space-y-2">
                       <div className="flex items-center justify-between text-[10px]">
                         <span className="font-bold text-rose-300">
-                          {isAr
-                            ? 'تلفيق ملف RICO لمنافس (توجيه الـ FBI بعيدًا عنك)'
-                            : 'Plant RICO Evidence on Rival (Divert FBI Heat)'}
+                          {(() => {
+                            const ricoRisk = getLawOpStingRisk(state, 'plant_rico', hasIntelOnRicoTarget);
+                            return isAr
+                              ? `تلفيق ملف RICO لمنافس (${ricoRisk === 0 ? 'محمي بجاسوس FBI' : `خطر انكشاف ${ricoRisk}%`})`
+                              : `Plant RICO on Rival (${ricoRisk === 0 ? 'FBI Mole Shielded' : `${ricoRisk}% Backfire Risk`})`;
+                          })()}
                         </span>
                         <span className="font-mono text-zinc-400">
                           {plantRicoCdLeft > 0

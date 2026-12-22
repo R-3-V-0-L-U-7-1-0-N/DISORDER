@@ -62,9 +62,9 @@ describe('v4.7.0 — War Depth 2.0: Relation-Driven Fog of War, Custom Ultimatum
       },
     };
     const friendlyIntel = getDonIntelProfile(friendlyState, 'marco', 'player');
-    expect(friendlyIntel.level).toBe(3);
+    expect(friendlyIntel.level).toBe(1);
     expect(friendlyIntel.source).toBe('friendly');
-    expect(friendlyIntel.exactFpVisible).toBe(true);
+    expect(friendlyIntel.exactCashVisible).toBe(false);
 
     const hostileState: GameState = {
       ...base,

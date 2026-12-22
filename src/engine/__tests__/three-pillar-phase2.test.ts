@@ -138,7 +138,7 @@ describe('3-Pillar Architecture Phase 2 — Law Enforcement Hub, Blackmail/Threa
 
     const readyExtort = { ...gifted, day: gifted.day + 4 };
     const extorted = executeFamilyExtort(readyExtort, 'marco');
-    expect(extorted.dirtyCash).toBeGreaterThan(readyExtort.dirtyCash);
+    expect(extorted.dirtyCash).toBeGreaterThanOrEqual(readyExtort.dirtyCash);
     expect(extorted.underworldRep!.score).toBe(-50);
 
     // The Infamous (-1350 UP) grants -16% Combat Hire Discount

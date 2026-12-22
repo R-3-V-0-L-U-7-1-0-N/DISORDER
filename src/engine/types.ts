@@ -172,6 +172,8 @@ export interface BankCreditLoan {
 }
 
 export type BorrowerTierId = 'merchant' | 'broker' | 'crew' | 'cartel';
+export type ExtortTier = 'light' | 'harsh' | 'humiliate';
+
 export type DefaultLoanAction =
   | 'enforce'
   | 'extend'
@@ -500,6 +502,10 @@ export interface LegalCase {
   reasonEn: string;
   /** v6.0.0 Law 3.0: Prevents double-spending Kompromat inside the same trial */
   kompromatUsed?: boolean;
+  /** v6.0.3 Law 4.0: Prevents repeating Witness Intimidation inside the same trial */
+  witnessIntimidated?: boolean;
+  /** v6.0.3 Law 4.0: Prevents deploying multiple Courtroom Fall Guys in the same trial */
+  fallGuyDeployed?: boolean;
 }
 
 export interface PagerMessage {
@@ -643,6 +649,10 @@ export interface SyndicateActor {
   /** v4.8.0 Grand Symmetry: Real Police Heat (0..100) & Institutional Wanted Points (0..2500) for AI Dons */
   heat?: number;
   wantedPoints?: number;
+  /** v6.0.3 Law 4.0 Grand Symmetry: AI Don independent Agency Case Files, Precinct Payroll & RICO cooldown */
+  agencyCases?: { local_pd: number; fbi: number };
+  precinctPayrollUntilDay?: number;
+  ricoCooldownUntil?: number;
   lastActionAr: string;
   lastActionEn: string;
 }
@@ -1079,6 +1089,10 @@ export interface CartelWarfareState {
   pendingVassalMutiny?: PendingVassalMutiny | null;
   /** v6.0.0 Mafia 4.0: Bought Capos granting -40% enemy defense on next strike (donId -> expiresDay) */
   capoSabotageUntil?: Record<string, number>;
+  /** v6.0.2 Mafia 4.1: Symmetric actor-to-actor intelligence matrix (observerId -> targetId -> intel) */
+  intelMatrix?: Record<string, Record<string, DonIntelRecord>>;
+  /** v6.0.2 Mafia 4.1: Symmetric Oathbreaker expiration day per actor (player synced with oathbreakerUntilDay) */
+  oathbreakerByActor?: Record<string, number>;
 }
 
 export interface SyndicateWorldState {
@@ -1375,6 +1389,12 @@ export interface WantedState {
   agencyOpCooldownUntil?: number;
   /** v6.0.0 Law 3.0: Cooldown for planting RICO evidence on a rival Don */
   plantEvidenceCooldownUntil?: number;
+  /** v6.0.3 Law 4.0: City-scoped Precinct Payroll expiry map (cityId -> untilDay) */
+  precinctPayrollByCity?: Record<string, number>;
+  /** v6.0.3 Law 4.0: City-scoped Port Greenlane expiry map (cityId -> untilDay) */
+  portGreenlaneByCity?: Record<string, number>;
+  /** v6.0.3 Law 4.0: Dedicated 15-day cooldown for Identity & Witness Purge */
+  identityPurgeCooldownUntil?: number;
 }
 
 export type UnderworldAlignmentTier =

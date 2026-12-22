@@ -169,6 +169,9 @@ describe('v4.8.0 — Grand Symmetry Seal: Political, Economic, Industrial & Law 
       },
       warfare: {
         ...base.warfare!,
+        donIntel: {
+          marco: { donId: 'marco', reconUntilDay: 30, moleUntilDay: 0 },
+        },
         activeWars: [
           {
             id: 'war-ui-pact',

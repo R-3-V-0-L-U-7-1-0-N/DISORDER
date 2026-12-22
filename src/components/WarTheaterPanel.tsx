@@ -15,6 +15,7 @@ import { getActiveFirepower } from '../engine/combat';
 import { normalizeSyndicateWorldState } from '../engine/syndicates';
 import { CartelWar, GameState, Lang, WarStance } from '../engine/types';
 import {
+  getDonIntelProfile,
   getWarMomentumStatus,
   getWarReparationsAmount,
   getWarTruceCost,
@@ -110,7 +111,15 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
     const don = world.dons[id];
     const activeAssets = don ? don.assets.filter((a) => a.sealedDaysLeft <= 0 && !a.mothballed).length : 0;
     const totalAssets = don ? don.assets.length : 0;
-    return { fp: don?.firepower ?? 0, activeAssets, totalAssets };
+    if (mode === 'spectator') {
+      return { fp: don?.firepower ?? 0, activeAssets, totalAssets };
+    }
+    const intel = don ? getDonIntelProfile(state, don.id, myActorId) : null;
+    return {
+      fp: intel ? intel.fpDisplay : '??? FP',
+      activeAssets: intel && intel.level >= 2 ? activeAssets : '?',
+      totalAssets: intel && intel.level >= 2 ? totalAssets : '?',
+    };
   };
 
   const renderWarCard = (w: CartelWar) => {
@@ -215,11 +224,11 @@ export const WarTheaterPanel: React.FC<WarTheaterPanelProps> = ({
           </div>
           <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
             <span>
-              {leftStats.fp} FP • {leftStats.activeAssets}/{leftStats.totalAssets}{' '}
+              {typeof leftStats.fp === 'number' ? `${leftStats.fp} FP` : leftStats.fp} • {leftStats.activeAssets}/{leftStats.totalAssets}{' '}
               {isAr ? 'منشأة نشطة' : 'active sites'}
             </span>
             <span>
-              {rightStats.fp} FP • {rightStats.activeAssets}/{rightStats.totalAssets}{' '}
+              {typeof rightStats.fp === 'number' ? `${rightStats.fp} FP` : rightStats.fp} • {rightStats.activeAssets}/{rightStats.totalAssets}{' '}
               {isAr ? 'منشأة نشطة' : 'active sites'}
             </span>
           </div>

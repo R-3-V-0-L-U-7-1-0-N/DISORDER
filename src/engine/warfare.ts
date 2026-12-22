@@ -80,6 +80,7 @@ export {
   getCustomUltimatumPreview,
   getDonIntelProfile,
   getPeaceTreatyPreview,
+  getPerceivedActorProfile,
   getPlannedStrikePreview,
   hasActiveNonAggressionPact,
   plantCartelMole,
@@ -94,6 +95,7 @@ export type {
   DonIntelProfile,
   IntelVisibilityLevel,
   PeaceTreatyPreview,
+  PerceivedActorProfile,
   PlannedStrikePreview,
 } from './warfareDepth';
 

@@ -25,6 +25,7 @@ import {
   SecretPlotKind,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
+import { setActorOathbreakerUntil } from './treatyQueries';
 import { getAgencySuppression, recordMoleIntercept } from './wanted';
 import {
   WARFARE_CONFIG,
@@ -82,7 +83,7 @@ export function getSecretPlotCost(
   if (kind === 'red_wedding') {
     return Math.max(PLOTS4_CONFIG.redWeddingBaseCost, Math.round((donNw * 0.05) / 500) * 500);
   }
-  if (kind === 'buy_capo') {
+  if (kind === 'buy_capo' || kind === 'subvert_vassal') {
     return Math.max(PLOTS4_CONFIG.buyCapoBaseCost, Math.round((donNw * 0.04) / 500) * 500);
   }
   if (kind === 'secret_funding') {
@@ -146,7 +147,7 @@ export function initiateSecretPlot(
   const prepDays =
     payload.kind === 'red_wedding'
       ? PLOTS4_CONFIG.redWeddingPrepDays
-      : payload.kind === 'buy_capo'
+      : payload.kind === 'buy_capo' || payload.kind === 'subvert_vassal'
       ? PLOTS4_CONFIG.buyCapoPrepDays
       : payload.kind === 'secret_funding'
       ? 0
@@ -155,7 +156,7 @@ export function initiateSecretPlot(
   const baseSecrecy =
     payload.kind === 'red_wedding'
       ? 80
-      : payload.kind === 'buy_capo'
+      : payload.kind === 'buy_capo' || payload.kind === 'subvert_vassal'
       ? 82
       : payload.kind === 'secret_funding'
       ? 78
@@ -416,10 +417,7 @@ export function executeSecretPlot(
         nonAggressionPacts: nextNaps,
         bloodAlliances: nextBlood,
         bloodVendettas: [...(wf.bloodVendettas || []), vendetta].slice(-12),
-        oathbreakerUntilDay: Math.max(
-          safeNonNegInt(wf.oathbreakerUntilDay),
-          state.day + PLOTS4_CONFIG.redWeddingOathDays
-        ),
+        ...setActorOathbreakerUntil(wf, actorId, state.day + PLOTS4_CONFIG.redWeddingOathDays),
       },
     };
     next = shiftUnderworldRep(
@@ -450,8 +448,8 @@ export function executeSecretPlot(
     });
   }
 
-  // --- 2. BUY CAPO / MID-WAR VASSAL SUBVERSION ---
-  if (plot.kind === 'buy_capo') {
+  // --- 2. BUY CAPO / SUBVERT VASSAL ---
+  if (plot.kind === 'buy_capo' || plot.kind === 'subvert_vassal') {
     // Check if target sponsors a Rising Crew or Vassal Don -> flip them directly to player!
     const targetRisingVassal = Object.values(world.risingCrews).find(
       (c) => c.sponsorId === target.id
@@ -559,7 +557,18 @@ export function executeSecretPlot(
     const nextGrievances = [...wf.grievances];
     let nextTreaties = [...(wf.treaties || [])];
     let nextBlood = [...(wf.bloodAlliances || [])];
-    let nextOath = safeNonNegInt(wf.oathbreakerUntilDay);
+    const hadTreatyWithVictim =
+      Boolean(victimDon) &&
+      (Boolean(getActiveTreatyBetween(wf, actorId, victimDon!.id, state.day)) ||
+        (wf.bloodAlliances || []).some(
+          (a) =>
+            (a.actorA === actorId && a.actorB === victimDon!.id) ||
+            (a.actorA === victimDon!.id && a.actorB === actorId)
+        ));
+    let nextOathPatch: { oathbreakerUntilDay: number; oathbreakerByActor: Record<string, number> } = {
+      oathbreakerUntilDay: safeNonNegInt(wf.oathbreakerUntilDay),
+      oathbreakerByActor: { ...(wf.oathbreakerByActor || {}) },
+    };
     if (leaked && victimDon) {
       nextDons[victimDon.id] = {
         ...victimDon,
@@ -579,7 +588,9 @@ export function executeSecretPlot(
             (a.actorA === victimDon.id && a.actorB === actorId)
           )
       );
-      nextOath = Math.max(nextOath, state.day + 15);
+      if (hadTreatyWithVictim) {
+        nextOathPatch = setActorOathbreakerUntil(wf, actorId, state.day + 15);
+      }
       const cb: CasusBelliRecord = {
         id: `cb-sfun-${victimDon.id}-${actorId}-${state.day}`,
         victimId: victimDon.id,
@@ -609,20 +620,36 @@ export function executeSecretPlot(
           treaties: nextTreaties,
           bloodAlliances: nextBlood,
           grievances: nextGrievances.slice(-WARFARE_CONSTANTS.grievancesCap),
-          oathbreakerUntilDay: nextOath,
+          ...nextOathPatch,
         },
       },
       leaked && victimDon ? 'danger' : 'success',
       leaked && victimDon
-        ? `تمويل سري مكشوف! عزّزت ${target.nameAr} (+35 FP) لكن اكتشف ${victimDon.nameAr} الخيانة (-45 علاقة ووصمة غادر)!`
+        ? `تمويل سري مكشوف! عزّزت ${target.nameAr} (+35 FP) لكن اكتشف ${victimDon.nameAr} الأمر (-45 علاقة${hadTreatyWithVictim ? ' ووصمة غادر' : ''})!`
         : `تمويل سري ناجح! زوّدت ${target.nameAr} بـ +$${formatUsd(grantCash)} و+35 FP (+15 علاقة) دون أن يكشفك أحد!`,
       leaked && victimDon
-        ? `FUNDING LEAKED! Boosted ${target.nameEn} (+35 FP), but ${victimDon.nameEn} uncovered your treachery (-45 rel & Oathbreaker)!`
+        ? `FUNDING LEAKED! Boosted ${target.nameEn} (+35 FP), but ${victimDon.nameEn} uncovered it (-45 rel${hadTreatyWithVictim ? ' & Oathbreaker' : ''})!`
         : `SECRET FUNDING DELIVERED! Sent +$${formatUsd(grantCash)} & +35 FP to ${target.nameEn} (+15 rel) undetected!`
     );
   }
 
   // --- 4. SECRET GODFATHER COUP CONSPIRACY (Night of the Long Knives) ---
+  if (plot.kind !== 'council_coup') {
+    return { ...state, warfare: { ...wf, activePlots: remainingPlots } };
+  }
+  if (state.council.godfatherId !== plot.targetId) {
+    const abortRefund = Math.round(safeNonNeg(plot.fundedAmount) * 0.5);
+    return appendWarLog(
+      {
+        ...state,
+        dirtyCash: safeNonNeg(state.dirtyCash) + abortRefund,
+        warfare: { ...wf, activePlots: remainingPlots },
+      },
+      'info',
+      `أُلغي انقلاب العرّاب تلقائيًا لأن ${target.nameAr} لم يعد في كرسي العرّاب (استرداد 50%: $${formatUsd(abortRefund)}).`,
+      `Council Coup aborted automatically because ${target.nameEn} is no longer Godfather (50% refund: $${formatUsd(abortRefund)}).`
+    );
+  }
   const conspiratorSet = new Set(plot.coConspirators || []);
   const nextRivals = state.rivals.map((rv) => {
     if (rv.id === target.id) {
@@ -1053,10 +1080,38 @@ export function processPlotsDailyTick(
     keptPlots.push({ ...plot, secrecyPct: nextSecrecy });
   }
 
-  // 4. Interactive Vassal Mutiny Trigger (loyalty <= 25 && ambition >= 65)
+  // 4. Interactive Vassal Mutiny Trigger & REAL Breakaway Consequence on Expiry!
+  let nextRising = { ...world.risingCrews };
   let nextMutiny: PendingVassalMutiny | null = wf.pendingVassalMutiny ?? null;
   if (nextMutiny && state.day > nextMutiny.issuedDay + 2) {
-    // Auto-expire ignored mutiny -> vassal breaks free
+    const rebelId = nextMutiny.vassalId;
+    if (nextRising[rebelId]) {
+      const rCrew = nextRising[rebelId];
+      nextRising[rebelId] = {
+        ...rCrew,
+        sponsorId: undefined,
+        sponsorLoyalty: 0,
+        tributeRate: 0,
+        relation: Math.max(-100, safeNonNeg(rCrew.relation, 0) - 35),
+        lastActionAr: 'انشقّ رسميًا بعد تجاهل تمرده وتوقفت إتاوته!',
+        lastActionEn: 'Broke free after ignored mutiny — tribute halted!',
+      };
+    } else if (nextDons[rebelId]) {
+      const rDon = nextDons[rebelId];
+      nextDons[rebelId] = {
+        ...rDon,
+        sponsorId: undefined,
+        sponsorLoyalty: 0,
+        tributeRate: 0,
+        relation: Math.max(-100, rDon.relation - 35),
+        lastActionAr: 'انشقّ رسميًا عنك وأعلن عداءه!',
+        lastActionEn: 'Mutinied and broke vassalage openly!',
+      };
+    }
+    burnedLogs.push({
+      ar: `انشقاق تابع! تجاهلت تمرد «${nextMutiny.vassalNameAr}» فانفصل عنك وتوقفت إتاوته (-35 علاقة)!`,
+      en: `VASSAL BROKE FREE! Ignoring "${nextMutiny.vassalNameEn}" triggered open defection (-35 relation & tribute lost)!`,
+    });
     nextMutiny = null;
   }
   if (!nextMutiny && !state.spectatorMode) {
@@ -1092,7 +1147,7 @@ export function processPlotsDailyTick(
     rivals: state.rivals.map((rv) =>
       nextDons[rv.id] ? { ...rv, relation: nextDons[rv.id].relation } : rv
     ),
-    syndicateWorld: { ...world, dons: nextDons },
+    syndicateWorld: { ...world, dons: nextDons, risingCrews: nextRising },
     warfare: {
       ...wf,
       donIntel: nextIntel,
@@ -1104,6 +1159,54 @@ export function processPlotsDailyTick(
   };
   for (const b of burnedLogs) {
     cur = appendWarLog(cur, 'danger', b.ar, b.en);
+  }
+  // 5. v6.0.2 Symmetric AI Shadow Plots (hostile/cunning AI Dons spend their own cash to plot against rivals or Player)
+  if (state.day >= 10 && state.day % 6 === 0 && (cur.warfare?.activePlots || []).length < PLOTS4_CONFIG.maxActivePlots) {
+    const rAi = nextRand(((cur.prngState ^ Math.imul(state.day + 509, 0x85ebca6b)) >>> 0) || 331);
+    cur = { ...cur, prngState: rAi.nextState };
+    if (rAi.value < 0.25) {
+      const liveWf = normalizeWarfareState(cur.warfare);
+      const liveW = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
+      const plotter = Object.values(liveW.dons).find(
+        (d) =>
+          (d.archetype === 'ghost' || d.archetype === 'snitch' || d.archetype === 'shark') &&
+          d.relation <= -20 &&
+          safeNonNeg(d.cash) >= PLOTS4_CONFIG.buyCapoBaseCost + 10_000
+      );
+      if (plotter) {
+        const plotCost = PLOTS4_CONFIG.buyCapoBaseCost;
+        const nextPlot: SecretPlot = {
+          id: `plot-ai-${plotter.id}-${state.day}`,
+          kind: 'buy_capo',
+          initiatorId: plotter.id,
+          targetId: actorId,
+          startedDay: state.day,
+          readyDay: state.day + 2,
+          secrecyPct: 68,
+          fundedAmount: plotCost,
+          exposed:
+            Boolean(liveWf.intelMatrix?.player?.[plotter.id]?.moleUntilDay && liveWf.intelMatrix.player[plotter.id].moleUntilDay > state.day) ||
+            Boolean(liveWf.donIntel?.[plotter.id]?.moleUntilDay && liveWf.donIntel[plotter.id].moleUntilDay > state.day),
+        };
+        const updatedDons = {
+          ...liveW.dons,
+          [plotter.id]: { ...plotter, cash: Math.max(0, safeNonNeg(plotter.cash) - plotCost) },
+        };
+        cur = {
+          ...cur,
+          syndicateWorld: { ...liveW, dons: updatedDons },
+          warfare: { ...liveWf, activePlots: [...(liveWf.activePlots || []), nextPlot].slice(0, 10) },
+        };
+        if (nextPlot.exposed) {
+          cur = appendWarLog(
+            cur,
+            'danger',
+            `تحذير مخبر! كشف مخبرك مؤامرة «شراء كابو» يدبّرها ${plotter.nameAr} ضدك (جاهزة ي${nextPlot.readyDay})!`,
+            `MOLE ALERT! Your insider uncovered a Buy Capo plot by ${plotter.nameEn} against you (ready D${nextPlot.readyDay})!`
+          );
+        }
+      }
+    }
   }
   return cur;
 }

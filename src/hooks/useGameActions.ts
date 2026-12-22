@@ -46,7 +46,7 @@ import {
   manualRefreshBulkTenders,
   postGlobalBulkListing,
 } from '../engine/bulkMarket';
-import { applyKompromatInTrial, resolveRaidChoice, resolveTrialChoice } from '../engine/combat';
+import { applyKompromatInTrial, deployCourtFallGuy, intimidateTrialWitness, resolveRaidChoice, resolveTrialChoice } from '../engine/combat';
 import {
   castElectionVote,
   inciteCommissionCoup,
@@ -366,6 +366,22 @@ export function useGameActions({
     },
     [emitMp, isOnline, setLocalState]
   );
+
+  const handleIntimidateWitness = useCallback(() => {
+    if (isOnline) return;
+    setLocalState((s) => {
+      SFX.danger();
+      return checkBankruptcy(intimidateTrialWitness(s, 'player'), 'player');
+    });
+  }, [isOnline, setLocalState]);
+
+  const handleCourtFallGuy = useCallback(() => {
+    if (isOnline) return;
+    setLocalState((s) => {
+      SFX.danger();
+      return checkBankruptcy(deployCourtFallGuy(s), 'player');
+    });
+  }, [isOnline, setLocalState]);
 
   const handleMafiaAmbushChoice = useCallback(
     (choice: MafiaAmbushChoice) => {
@@ -873,10 +889,10 @@ export function useGameActions({
         if (isOnline) emitMp('mafia_family_gift', { rivalId });
         else applyLocalWithBankruptcy((s) => executeFamilyGift(s, rivalId));
       },
-      onFamilyExtort: (rivalId: string) => {
+      onFamilyExtort: (rivalId: string, tier?: 'light' | 'harsh' | 'humiliate') => {
         SFX.danger();
-        if (isOnline) emitMp('mafia_family_extort', { rivalId });
-        else applyLocalWithBankruptcy((s) => executeFamilyExtort(s, rivalId));
+        if (isOnline) emitMp('mafia_family_extort', { rivalId, tier });
+        else applyLocalWithBankruptcy((s) => executeFamilyExtort(s, rivalId, 'player', tier || 'harsh'));
       },
       onSponsorCrew: (crewId: string) => {
         SFX.cash();
@@ -1294,6 +1310,8 @@ export function useGameActions({
     handleRaidChoice,
     handleTrialChoice,
     handleUseKompromatInTrial,
+    handleIntimidateWitness,
+    handleCourtFallGuy,
     handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,

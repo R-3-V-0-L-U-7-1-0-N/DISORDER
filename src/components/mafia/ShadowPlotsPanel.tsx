@@ -246,8 +246,8 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
         {/* Initiate New Plot Drawer */}
         {onInitiatePlot && state.rivals.length > 0 && (
           <div className="rounded-xl bg-zinc-900/75 border border-white/[0.06] p-3 space-y-2.5">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10px]">
-              {(['red_wedding', 'buy_capo', 'secret_funding', 'council_coup'] as SecretPlotKind[]).map(
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono text-[10px]">
+              {(['red_wedding', 'buy_capo', 'subvert_vassal', 'secret_funding', 'council_coup'] as SecretPlotKind[]).map(
                 (k) => (
                   <button
                     key={k}
@@ -268,6 +268,10 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                       ? isAr
                         ? 'شراء كابو'
                         : 'Buy Capo'
+                      : k === 'subvert_vassal'
+                      ? isAr
+                        ? 'انشقاق تابع'
+                        : 'Flip Vassal'
                       : k === 'secret_funding'
                       ? isAr
                         ? 'تمويل سري'

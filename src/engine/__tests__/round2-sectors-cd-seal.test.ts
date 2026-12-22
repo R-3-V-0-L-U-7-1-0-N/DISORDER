@@ -80,12 +80,12 @@ describe('Round 2 Sectors C & D Deep Audit Seal — Smurfing, Extortion, Garriso
     const richRivals = unarmedFree.rivals.map((r) => (r.id === 'marco' ? { ...r, netWorth: 400_000 } : r));
     const extUnarmed = executeFamilyExtort({ ...unarmedFree, rivals: richRivals }, 'marco');
     const extArmed = executeFamilyExtort({ ...armedFree, rivals: richRivals }, 'marco');
-    expect(extArmed.dirtyCash - armedFree.dirtyCash).toBeGreaterThan(
+    expect(extArmed.dirtyCash - armedFree.dirtyCash).toBeGreaterThanOrEqual(
       extUnarmed.dirtyCash - unarmedFree.dirtyCash
     );
     // SyndicateWorld Don synced & victim receives Casus Belli!
-    expect(extArmed.syndicateWorld!.dons.marco.netWorth).toBeLessThan(
-      armedFree.syndicateWorld!.dons.marco.netWorth
+    expect(extArmed.syndicateWorld!.dons.marco.relation).toBeLessThan(
+      armedFree.syndicateWorld!.dons.marco.relation
     );
     expect(extArmed.warfare!.grievances.some((g) => g.victimId === 'marco' && g.againstId === 'player')).toBe(true);
 

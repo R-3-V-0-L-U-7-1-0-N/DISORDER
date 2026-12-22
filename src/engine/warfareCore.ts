@@ -179,6 +179,8 @@ export function createInitialWarfareState(): CartelWarfareState {
     bloodAlliances: [],
     pendingCallToArms: null,
     oathbreakerUntilDay: 0,
+    oathbreakerByActor: {},
+    intelMatrix: {},
     assassinationCooldownUntil: 1,
     counterHitUntil: {},
     treaties: [],
@@ -427,7 +429,47 @@ export function normalizeWarfareState(
             expiresDay: Math.max(1, num(raw.pendingCallToArms.expiresDay, 3)),
           } as CallToArmsRequest)
         : null,
-    oathbreakerUntilDay: Math.max(0, num(raw.oathbreakerUntilDay, 0)),
+    oathbreakerUntilDay: Math.max(
+      0,
+      num(raw.oathbreakerUntilDay, 0),
+      num(raw.oathbreakerByActor?.player, 0)
+    ),
+    oathbreakerByActor: (() => {
+      const out: Record<string, number> = {};
+      if (raw.oathbreakerByActor && typeof raw.oathbreakerByActor === 'object') {
+        for (const [k, v] of Object.entries(raw.oathbreakerByActor as Record<string, unknown>)) {
+          if (!k) continue;
+          const d = Math.max(0, Math.round(num(v, 0)));
+          if (d > 0) out[k] = d;
+        }
+      }
+      const legacyPlayer = Math.max(0, Math.round(num(raw.oathbreakerUntilDay, 0)));
+      if (legacyPlayer > 0) out.player = Math.max(out.player ?? 0, legacyPlayer);
+      return out;
+    })(),
+    intelMatrix: (() => {
+      const out: Record<string, Record<string, DonIntelRecord>> = {};
+      if (raw.intelMatrix && typeof raw.intelMatrix === 'object') {
+        for (const [obs, row] of Object.entries(raw.intelMatrix as Record<string, unknown>)) {
+          if (!obs || !row || typeof row !== 'object') continue;
+          const cleanRow: Record<string, DonIntelRecord> = {};
+          for (const [tgt, v] of Object.entries(row as Record<string, unknown>)) {
+            if (!tgt || tgt === obs || !v || typeof v !== 'object') continue;
+            const rec = v as Partial<DonIntelRecord>;
+            cleanRow[tgt] = {
+              donId: tgt,
+              reconUntilDay: Math.max(0, num(rec.reconUntilDay, 0)),
+              moleUntilDay: Math.max(0, num(rec.moleUntilDay, 0)),
+              ...(typeof rec.moleCodenameAr === 'string' ? { moleCodenameAr: rec.moleCodenameAr.slice(0, 48) } : {}),
+              ...(typeof rec.moleCodenameEn === 'string' ? { moleCodenameEn: rec.moleCodenameEn.slice(0, 48) } : {}),
+              ...(rec.moleExposure !== undefined ? { moleExposure: clamp(num(rec.moleExposure, 0), 0, 100) } : {}),
+            };
+          }
+          if (Object.keys(cleanRow).length > 0) out[obs] = cleanRow;
+        }
+      }
+      return out;
+    })(),
     assassinationCooldownUntil: Math.max(1, num(raw.assassinationCooldownUntil, 1)),
     counterHitUntil:
       raw.counterHitUntil && typeof raw.counterHitUntil === 'object'
@@ -446,23 +488,74 @@ export function normalizeWarfareState(
               typeof t.id === 'string' &&
               typeof t.actorA === 'string' &&
               typeof t.actorB === 'string' &&
-              typeof t.tier === 'string'
+              t.actorA !== t.actorB &&
+              (t.tier === 'nap' || t.tier === 'trade' || t.tier === 'defensive' || t.tier === 'blood')
           )
+          .map((t) => ({
+            id: t.id.slice(0, 80),
+            tier: t.tier,
+            actorA: t.actorA.slice(0, 64),
+            actorB: t.actorB.slice(0, 64),
+            startedDay: Math.max(1, num(t.startedDay, 1)),
+            expiresDay: Math.max(0, num(t.expiresDay, 0)),
+            ...(typeof t.brokenBy === 'string' ? { brokenBy: t.brokenBy.slice(0, 64) } : {}),
+          }))
           .slice(0, 32)
       : [],
     activePlots: Array.isArray(raw.activePlots)
       ? raw.activePlots
-          .filter((p) => p && typeof p.id === 'string' && typeof p.targetId === 'string')
-          .slice(0, 6)
+          .filter(
+            (p) =>
+              p &&
+              typeof p.id === 'string' &&
+              typeof p.targetId === 'string' &&
+              typeof p.initiatorId === 'string' &&
+              (p.kind === 'red_wedding' ||
+                p.kind === 'subvert_vassal' ||
+                p.kind === 'buy_capo' ||
+                p.kind === 'secret_funding' ||
+                p.kind === 'council_coup')
+          )
+          .map((p) => ({
+            id: p.id.slice(0, 80),
+            kind: p.kind,
+            initiatorId: p.initiatorId.slice(0, 64),
+            targetId: p.targetId.slice(0, 64),
+            ...(typeof p.secondaryTargetId === 'string' ? { secondaryTargetId: p.secondaryTargetId.slice(0, 64) } : {}),
+            ...(Array.isArray(p.coConspirators)
+              ? { coConspirators: p.coConspirators.filter((x): x is string => typeof x === 'string').slice(0, 6) }
+              : {}),
+            startedDay: Math.max(1, num(p.startedDay, 1)),
+            readyDay: Math.max(1, num(p.readyDay, 1)),
+            secrecyPct: clamp(num(p.secrecyPct, 70), 5, 100),
+            ...(p.fundedAmount !== undefined ? { fundedAmount: Math.max(0, num(p.fundedAmount, 0)) } : {}),
+            ...(p.exposed !== undefined ? { exposed: Boolean(p.exposed) } : {}),
+          }))
+          .slice(0, 10)
       : [],
     bloodVendettas: Array.isArray(raw.bloodVendettas)
       ? raw.bloodVendettas
-          .filter((v) => v && typeof v.actorA === 'string' && typeof v.actorB === 'string')
+          .filter((v) => v && typeof v.actorA === 'string' && typeof v.actorB === 'string' && v.actorA !== v.actorB)
+          .map((v) => ({
+            actorA: v.actorA.slice(0, 64),
+            actorB: v.actorB.slice(0, 64),
+            expiresDay: Math.max(1, num(v.expiresDay, 1)),
+            reasonAr: typeof v.reasonAr === 'string' ? v.reasonAr.slice(0, 140) : '',
+            reasonEn: typeof v.reasonEn === 'string' ? v.reasonEn.slice(0, 140) : '',
+          }))
           .slice(0, 16)
       : [],
     pendingVassalMutiny:
-      raw.pendingVassalMutiny && typeof raw.pendingVassalMutiny.vassalId === 'string'
-        ? raw.pendingVassalMutiny
+      raw.pendingVassalMutiny &&
+      typeof raw.pendingVassalMutiny.vassalId === 'string' &&
+      raw.pendingVassalMutiny.vassalId.trim()
+        ? {
+            vassalId: raw.pendingVassalMutiny.vassalId.slice(0, 64),
+            vassalNameAr: typeof raw.pendingVassalMutiny.vassalNameAr === 'string' ? raw.pendingVassalMutiny.vassalNameAr.slice(0, 80) : raw.pendingVassalMutiny.vassalId,
+            vassalNameEn: typeof raw.pendingVassalMutiny.vassalNameEn === 'string' ? raw.pendingVassalMutiny.vassalNameEn.slice(0, 80) : raw.pendingVassalMutiny.vassalId,
+            issuedDay: Math.max(1, num(raw.pendingVassalMutiny.issuedDay, 1)),
+            buyoutCost: Math.max(0, num(raw.pendingVassalMutiny.buyoutCost, 15_000)),
+          }
         : null,
     capoSabotageUntil:
       raw.capoSabotageUntil && typeof raw.capoSabotageUntil === 'object'

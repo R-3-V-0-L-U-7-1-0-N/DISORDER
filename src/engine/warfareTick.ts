@@ -9,7 +9,6 @@ import {
 } from './donStrategyAI';
 import { isLayingLow } from './heatOps';
 import { createMafiaAmbushEncounter } from './mafiaAmbush';
-import { getNetWorth } from './market';
 import {
   clamp,
   formatUsd,
@@ -24,7 +23,7 @@ import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndica
 import { COMMODITY_MAP } from '../data/commodities';
 import { getActorMarketShare } from './monopoly';
 import { GameState, MafiaAmbushKind, ProductionAsset, RivalUltimatum, SyndicateActor, UltimatumDemandKind } from './types';
-import { hasActiveNonAggressionPact, processWarDepthDailyTick } from './warfareDepth';
+import { getPerceivedActorProfile, hasActiveNonAggressionPact, processWarDepthDailyTick } from './warfareDepth';
 import {
   areBloodAllies,
   buildFullDonRelationsMatrix,
@@ -46,6 +45,7 @@ import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { escalateUltimatumToWar } from './warfareOperations';
 import { processPlotsDailyTick } from './warfarePlots4';
 import { processTreatiesDailyTick, triggerDefensivePactAutoJoin } from './warfareTreaties4';
+import { hasActiveBloodVendetta } from './treatyQueries';
 
 /** Phase 2: Eliminates AI Dons bankrupt for 3 consecutive days with 0 facilities. */
 function processDonBankruptcies(state: GameState): GameState {
@@ -100,11 +100,8 @@ function maybeIssueRivalUltimatum(
   rngStart: number
 ): { nextState: GameState; nextPrng: number } {
   const c = WARFARE_CONSTANTS;
-  const playerNw = getNetWorth(state, actorId);
-  const playerFp = getActiveFirepower(state);
   const curWf = normalizeWarfareState(state.warfare);
-
-  if (curWf.pendingUltimatum || playerNw < c.ultimatumMinPlayerNw || isLayingLow(state)) {
+  if (curWf.pendingUltimatum || isLayingLow(state)) {
     return { nextState: state, nextPrng: rngStart };
   }
 
@@ -125,21 +122,25 @@ function maybeIssueRivalUltimatum(
   const isBusyInAnyWar = (donId: string) =>
     curWf.activeWars.some((w) => w.expiresDay >= state.day && (w.actorA === donId || w.actorB === donId));
 
-  const candidate = Object.values(curWorld.dons).find(
-    (d) =>
+  const candidate = Object.values(curWorld.dons).find((d) => {
+    const perc = getPerceivedActorProfile(state, d.id, actorId);
+    return (
       d.relation <= c.ultimatumHostileRelMax &&
+      perc.perceivedNetWorth >= c.ultimatumMinPlayerNw &&
       safeNonNegInt(d.disruptedDaysLeft) <= 0 &&
-      safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, playerFp * aiProf.ultimatumPlayerFpRatio) &&
+      safeNonNeg(d.firepower) >= Math.max(c.ultimatumMinDonFp, perc.perceivedFirepower * aiProf.ultimatumPlayerFpRatio) &&
       !isBusyInAnyWar(d.id) &&
       !areBloodAllies(curWf, actorId, d.id) &&
       !hasActiveNonAggressionPact(curWf, actorId, d.id, state.day)
-  );
+    );
+  });
   if (!candidate) {
     return { nextState: state, nextPrng: rng };
   }
-
+  // v6.0.2 Symmetric Fog: Don sizes ultimatum from PERCEIVED surface wealth (never sees Offshore or hidden Dirty Cash!)
+  const candPerceived = getPerceivedActorProfile(state, candidate.id, actorId);
   const ultRate = c.ultimatumDemandNwRate * (aiProf.tier === 'ruthless' ? 1.2 : 1.0);
-  const baseCashDemand = computeElasticProgressiveValue(playerNw, ultRate, {
+  const baseCashDemand = computeElasticProgressiveValue(candPerceived.perceivedNetWorth, ultRate, {
     floor: c.ultimatumDemandMin,
     roundStep: 500,
   });
@@ -307,9 +308,10 @@ function processBloodFeudRetaliation(
 
     const inHostileTurf = hostileDonsHere.has(enemyId);
     const turfBonus = inHostileTurf ? 0.18 : 0;
+    const vendettaBonus = hasActiveBloodVendetta(afterWf, enemyId, actorId, state.day) ? 0.15 : 0;
     const effectiveRetalChance = Math.min(
-      0.78,
-      c.retaliationBaseChance * warAgg + weakness * aiProf.opportunisticBonus + turfBonus
+      0.88,
+      c.retaliationBaseChance * warAgg + weakness * aiProf.opportunisticBonus + turfBonus + vendettaBonus
     );
     if (rStrike.value >= effectiveRetalChance) continue;
 
@@ -318,8 +320,9 @@ function processBloodFeudRetaliation(
     const hasLocalStashGoods = Boolean(
       localStash && Object.values(localStash.items || {}).some((it) => safeNonNegInt(it?.qty) > 0)
     );
+    const enemyPerc = getPerceivedActorProfile(state, enemyId, actorId);
     const donOutgunsPlayer =
-      safeNonNeg(enemyDon.firepower) >= Math.max(150, playerFp * 1.25);
+      safeNonNeg(enemyDon.firepower) >= Math.max(150, enemyPerc.perceivedFirepower * 1.25);
 
     const warAgeDays = Math.max(0, state.day - safeNonNegInt(war.startedDay, state.day));
     const aiAssassCost = getAiAssassinationContractCost(state, enemyDon, actorId);
@@ -800,6 +803,48 @@ export function processDailyWarfareTick(
     cur = aiWarRes.nextState;
     rng = aiWarRes.nextPrng;
     return { ...cur, prngState: rng };
+  }
+
+  // 2b. v6.0.2 Symmetric AI Intel: Hostile Dons pay cash to run Field Recon on Player (triggers intel alert!)
+  if (cur.day >= 8 && cur.day % 4 === 0) {
+    const rIntel = nextRand(rng);
+    rng = rIntel.nextState;
+    if (rIntel.value < 0.35) {
+      const liveW = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
+      const liveWf = normalizeWarfareState(cur.warfare);
+      const scout = Object.values(liveW.dons).find(
+        (d) =>
+          d.relation <= -20 &&
+          safeNonNeg(d.cash) >= 20_000 &&
+          !(liveWf.intelMatrix?.[d.id]?.player?.reconUntilDay && liveWf.intelMatrix[d.id].player.reconUntilDay > cur.day)
+      );
+      if (scout) {
+        const intelRec = {
+          donId: actorId,
+          reconUntilDay: cur.day + 6,
+          moleUntilDay: liveWf.intelMatrix?.[scout.id]?.[actorId]?.moleUntilDay ?? 0,
+        };
+        cur = appendWarLog(
+          {
+            ...cur,
+            syndicateWorld: {
+              ...liveW,
+              dons: { ...liveW.dons, [scout.id]: { ...scout, cash: Math.max(0, safeNonNeg(scout.cash) - 6_000) } },
+            },
+            warfare: {
+              ...liveWf,
+              intelMatrix: {
+                ...(liveWf.intelMatrix || {}),
+                [scout.id]: { ...(liveWf.intelMatrix?.[scout.id] || {}), [actorId]: intelRec },
+              },
+            },
+          },
+          'warn',
+          `تحذير استخباراتي! رصدت رجال ${scout.nameAr} يراقبون أصولك ومخازنك (استطلاع معادٍ لمدة 6 أيام).`,
+          `COUNTER-INTEL ALERT! ${scout.nameEn}'s scouts are running Field Recon on your visible sites (6d).`
+        );
+      }
+    }
   }
 
   // 3. Rational AI Ultimatum initiative
