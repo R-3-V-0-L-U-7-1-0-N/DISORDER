@@ -1669,6 +1669,8 @@ export default function App() {
                 navIntent={navIntent?.tab === 'gang' ? navIntent : undefined}
                 onAction={onGangAction}
                 onBulkAction={onGangBulkAction}
+                onUpgradeCargo={bankActions.onUpgradeCargo}
+                onDowngradeCargo={bankActions.onDowngradeCargo}
                 onOpenBank={() => handleSelectTab('bank', true)}
               />
             )}

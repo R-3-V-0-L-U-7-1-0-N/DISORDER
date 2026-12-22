@@ -127,7 +127,7 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
 
     const extended = resolveDefaultedLoan(defaultedState, contract.id, 'extend', 'player');
     expect(extended.bank.lendingContracts![0].status).toBe('active');
-    expect(extended.bank.lendingContracts![0].totalDue).toBe(Math.round(22_400 * 1.12));
+    expect(extended.bank.lendingContracts![0].totalDue).toBe(Math.round(22_400 * 1.5));
     expect(extended.bank.lendingContracts![0].extensionsUsed).toBe(1);
 
     const enforced = resolveDefaultedLoan(defaultedState, contract.id, 'enforce', 'player');
@@ -166,7 +166,9 @@ describe('Bank Overhaul v2.1 — Legal Front 2.0 Modes, Custom Bank Credit & You
     );
     expect(html).toContain('DEFAULTED');
     expect(html).toContain('Enforce');
-    expect(html).toContain('Roll +12%');
+    expect(html).toContain('Roll +50%');
+    expect(html).toContain('Double Debt (×2)');
+    expect(html).toContain('Debt Enlist');
     expect(html).toContain('Seize');
   });
 });

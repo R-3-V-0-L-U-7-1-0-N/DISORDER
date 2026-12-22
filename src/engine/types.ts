@@ -172,7 +172,14 @@ export interface BankCreditLoan {
 }
 
 export type BorrowerTierId = 'merchant' | 'broker' | 'crew' | 'cartel';
-export type DefaultLoanAction = 'enforce' | 'extend' | 'workout' | 'seize' | 'write_off';
+export type DefaultLoanAction =
+  | 'enforce'
+  | 'extend'
+  | 'double_down'
+  | 'enlist'
+  | 'workout'
+  | 'seize'
+  | 'write_off';
 export type LendingAccountId = 'dirty' | 'clean' | 'checking' | 'offshore';
 export type LendingFundingSource = 'local' | 'offshore';
 export type LendingStructure = 'bullet' | 'weekly_vig';

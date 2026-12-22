@@ -16,6 +16,7 @@ import {
   getBankCreditPreview,
   getCreditScoreProfile,
   getPawnBridgePreview,
+  getPawnRedeemStatus,
   getPlayerCreditScore,
   getRefinanceLoanPreview,
   getSwissLombardPreview,
@@ -71,16 +72,19 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
   const [lombardAmtInput, setLombardAmtInput] = useState<string>('10000');
   const [lombardTermInput, setLombardTermInput] = useState<string>('20');
 
+  const [channel, setChannel] = useState<'all' | 'formal' | 'street' | 'syndicate'>('all');
   const [sharkAmtInput, setSharkAmtInput] = useState<string>('3000');
   const [synDonId, setSynDonId] = useState<string>('');
   const [synAmtInput, setSynAmtInput] = useState<string>('25000');
   const [synTermInput, setSynTermInput] = useState<string>('20');
+  const [repaySynMap, setRepaySynMap] = useState<Record<string, string>>({});
 
   const invEntries = Object.entries(state.inventory || {}).filter(([, it]) => it && it.qty > 0);
   const [pawnCid, setPawnCid] = useState<string>(invEntries[0]?.[0] || '');
   const effectivePawnCid = state.inventory?.[pawnCid]?.qty ? pawnCid : invEntries[0]?.[0] || '';
   const pawnMaxQty = state.inventory?.[effectivePawnCid]?.qty ?? 0;
   const [pawnQtyInput, setPawnQtyInput] = useState<string>('5');
+  const [pawnTermInput, setPawnTermInput] = useState<string>('10');
 
   const creditAmt = Math.max(0, Math.floor(Number(creditAmtInput) || 0));
   const creditTerm = Math.max(0, Math.floor(Number(creditTermInput) || 0));
@@ -118,17 +122,55 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
   const activeSynLoans = state.bank.syndicateLoans || [];
 
   const pawnQty = Math.min(pawnMaxQty, Math.max(1, Math.floor(Number(pawnQtyInput) || 1)));
-  const pawnPrev = effectivePawnCid ? getPawnBridgePreview(state, effectivePawnCid, pawnQty, 10) : null;
+  const pawnTerm = Math.max(
+    CREDIT_SCORE_CONFIG.pawnMinTerm,
+    Math.min(CREDIT_SCORE_CONFIG.pawnMaxTerm, Math.floor(Number(pawnTermInput) || 10))
+  );
+  const pawnPrev = effectivePawnCid ? getPawnBridgePreview(state, effectivePawnCid, pawnQty, pawnTerm) : null;
   const activePawn = state.bank.pawnLoan || null;
+  const pawnRedeem = activePawn ? getPawnRedeemStatus(state) : null;
 
   const canConsolidate =
     Boolean(onConsolidateDebt) &&
     state.debt >= BANK_CREDIT_CONFIG.minLoanAmount &&
     getBankCreditPreview(state, Math.min(state.debt, creditPrev.availableCredit), 30).eligible;
 
+  const showFormal = channel === 'all' || channel === 'formal';
+  const showStreet = channel === 'all' || channel === 'street';
+  const showSyndicate = channel === 'all' || channel === 'syndicate';
+
   return (
     <div className="space-y-4">
+      {/* Borrowing Channel Filter Pills */}
+      <div
+        data-borrowing-channels="true"
+        className="flex flex-wrap items-center gap-1.5 bg-zinc-950/80 border border-white/[0.07] rounded-2xl p-2"
+      >
+        {(
+          [
+            { id: 'all', ar: 'كل قنوات الاقتراض', en: 'All Channels' },
+            { id: 'formal', ar: 'البنك الرسمي ولومبارد', en: 'Formal & Lombard' },
+            { id: 'street', ar: 'الشارع والرهن', en: 'Street & Pawn' },
+            { id: 'syndicate', ar: 'قروض المافيا', en: 'Syndicate Dons' },
+          ] as const
+        ).map((ch) => (
+          <button
+            key={ch.id}
+            type="button"
+            onClick={() => setChannel(ch.id)}
+            className={`min-h-[32px] px-3 py-1 rounded-xl text-[11px] font-bold border cursor-pointer transition ${
+              channel === ch.id
+                ? 'bg-sky-500/20 border-sky-400 text-sky-100'
+                : 'bg-zinc-900/80 border-white/[0.06] text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {isAr ? ch.ar : ch.en}
+          </button>
+        ))}
+      </div>
+
       {/* ================= 1. FORMAL BANK CREDIT + SWISS LOMBARD ================= */}
+      {showFormal && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Front-Backed Formal Bank Credit Line */}
         <div
@@ -418,10 +460,13 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
           </button>
         </div>
       </div>
+      )}
 
       {/* ================= 2. UNDERWORLD BORROWING (STREET SHARK + PAWN + SYNDICATE DON) ================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {(showStreet || showSyndicate) && (
+      <div className={`grid grid-cols-1 ${showStreet && showSyndicate ? 'lg:grid-cols-2' : ''} gap-4`}>
         {/* Street Debt, Scalable Loan Shark & Pawn Bridge */}
+        {showStreet && (
         <div
           data-alert-focus="bank-emergency-loan"
           className="bg-zinc-950/90 border border-amber-500/30 rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]"
@@ -548,23 +593,32 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
                 <Package className="w-3.5 h-3.5 text-amber-300" />
                 <span>{isAr ? 'قرض رهن البضاعة (Pawn Bridge 45% LTV)' : 'Cargo Pawn Bridge (45% LTV)'}</span>
               </span>
-              <span className="font-mono text-[10px] text-zinc-400">10% flat • 10d</span>
+              <span className="font-mono text-[10px] text-zinc-400">
+                10% flat • {CREDIT_SCORE_CONFIG.pawnMinTerm}–{CREDIT_SCORE_CONFIG.pawnMaxTerm}d
+              </span>
             </div>
 
-            {activePawn ? (
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-amber-200 font-mono">
-                  {activePawn.pledgedQty}x {isAr ? COMMODITY_MAP[activePawn.commodityId]?.nameAr : COMMODITY_MAP[activePawn.commodityId]?.nameEn} •{' '}
-                  {isAr ? `استرداد $${activePawn.totalDue.toLocaleString('en-US')} حتى ي${activePawn.dueDay}` : `Redeem $${activePawn.totalDue.toLocaleString('en-US')} by D${activePawn.dueDay}`}
-                </span>
-                <button
-                  type="button"
-                  disabled={isCrisis || totalLiquid < activePawn.totalDue || !onRepayPawnLoan}
-                  onClick={() => onRepayPawnLoan?.()}
-                  className="min-h-[32px] px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer disabled:opacity-35"
-                >
-                  {isAr ? 'فك الرهن' : 'Redeem'}
-                </button>
+            {activePawn && pawnRedeem ? (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="text-amber-200 font-mono">
+                    {activePawn.pledgedQty}x {isAr ? COMMODITY_MAP[activePawn.commodityId]?.nameAr : COMMODITY_MAP[activePawn.commodityId]?.nameEn} ({isAr ? pawnRedeem.cityNameAr : pawnRedeem.cityNameEn}) •{' '}
+                    {isAr ? `استرداد $${activePawn.totalDue.toLocaleString('en-US')} حتى ي${activePawn.dueDay}` : `Redeem $${activePawn.totalDue.toLocaleString('en-US')} by D${activePawn.dueDay}`}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!pawnRedeem.canRedeem || !onRepayPawnLoan}
+                    onClick={() => onRepayPawnLoan?.()}
+                    className="min-h-[32px] px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer disabled:opacity-35"
+                  >
+                    {isAr ? 'فك الرهن' : 'Redeem'}
+                  </button>
+                </div>
+                {!pawnRedeem.canRedeem && pawnRedeem.lockReasonEn && (
+                  <div className="text-[10px] text-rose-300/90">
+                    {isAr ? pawnRedeem.lockReasonAr : pawnRedeem.lockReasonEn}
+                  </div>
+                )}
               </div>
             ) : invEntries.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -586,17 +640,28 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
                   max={pawnMaxQty}
                   value={pawnQtyInput}
                   onChange={(e) => setPawnQtyInput(e.target.value)}
+                  title={isAr ? 'الكمية' : 'Quantity'}
                   className="w-20 min-h-[36px] bg-zinc-950 border border-zinc-700 rounded-lg px-2 font-mono text-xs text-zinc-100"
+                />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={CREDIT_SCORE_CONFIG.pawnMinTerm}
+                  max={CREDIT_SCORE_CONFIG.pawnMaxTerm}
+                  value={pawnTermInput}
+                  onChange={(e) => setPawnTermInput(e.target.value)}
+                  title={isAr ? 'المدة (7–14 يومًا)' : 'Term (7–14 days)'}
+                  className="w-16 min-h-[36px] bg-zinc-950 border border-zinc-700 rounded-lg px-2 font-mono text-xs text-zinc-100"
                 />
                 <button
                   type="button"
                   disabled={!pawnPrev?.eligible || !onTakePawnLoan}
-                  onClick={() => onTakePawnLoan?.(effectivePawnCid, pawnQty, 10)}
+                  onClick={() => onTakePawnLoan?.(effectivePawnCid, pawnQty, pawnTerm)}
                   className="min-h-[36px] px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer disabled:opacity-35"
                 >
                   {isAr
-                    ? `رهن (+$${(pawnPrev?.principal ?? 0).toLocaleString('en-US')})`
-                    : `Pawn (+$${(pawnPrev?.principal ?? 0).toLocaleString('en-US')})`}
+                    ? `رهن ${pawnTerm}ي (+$${(pawnPrev?.principal ?? 0).toLocaleString('en-US')})`
+                    : `Pawn ${pawnTerm}d (+$${(pawnPrev?.principal ?? 0).toLocaleString('en-US')})`}
                 </button>
               </div>
             ) : (
@@ -606,8 +671,10 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
             )}
           </div>
         </div>
+        )}
 
         {/* Allied Don Syndicate Credit */}
+        {showSyndicate && (
         <div
           data-bank-syndicate-credit="true"
           className="bg-zinc-950/90 border border-rose-500/30 rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)]"
@@ -687,33 +754,66 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
 
           {activeSynLoans.length > 0 && (
             <div className="space-y-2 pt-2 border-t border-white/[0.06]">
-              {activeSynLoans.map((sl) => (
-                <div
-                  key={sl.id}
-                  className="p-2.5 rounded-xl bg-rose-950/25 border border-rose-500/35 flex items-center justify-between gap-2 text-[11px]"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-rose-200 truncate">
-                      {isAr ? sl.lenderNameAr : sl.lenderNameEn}
+              {activeSynLoans.map((sl) => {
+                const rawRepay = repaySynMap[sl.id];
+                const parsedRepay =
+                  rawRepay !== undefined && rawRepay.trim() !== ''
+                    ? Math.max(0, Math.floor(Number(rawRepay) || 0))
+                    : Math.round(sl.remainingBalance);
+                return (
+                  <div
+                    key={sl.id}
+                    className="p-2.5 rounded-xl bg-rose-950/25 border border-rose-500/35 space-y-2 text-[11px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-rose-200 truncate">
+                          {isAr ? sl.lenderNameAr : sl.lenderNameEn}
+                        </div>
+                        <div className="font-mono text-[10px] text-zinc-400">
+                          ${Math.round(sl.remainingBalance).toLocaleString('en-US')} • {isAr ? `استحقاق ي${sl.dueDay}` : `Due D${sl.dueDay}`}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isCrisis || !onRepaySyndicateLoan || totalLiquid <= 0}
+                        onClick={() => onRepaySyndicateLoan?.(sl.id)}
+                        className="min-h-[32px] px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer disabled:opacity-35 shrink-0"
+                      >
+                        {isAr ? 'سداد كامل' : 'Pay Full'}
+                      </button>
                     </div>
-                    <div className="font-mono text-[10px] text-zinc-400">
-                      ${Math.round(sl.remainingBalance).toLocaleString('en-US')} • {isAr ? `استحقاق ي${sl.dueDay}` : `Due D${sl.dueDay}`}
+                    <div className="flex gap-1.5">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={Math.round(sl.remainingBalance)}
+                        placeholder={String(Math.round(sl.remainingBalance))}
+                        value={rawRepay ?? ''}
+                        onChange={(e) =>
+                          setRepaySynMap((prev) => ({ ...prev, [sl.id]: e.target.value }))
+                        }
+                        className="flex-1 min-h-[32px] bg-zinc-950 border border-zinc-700 rounded-lg px-2 font-mono text-xs text-zinc-100"
+                      />
+                      <button
+                        type="button"
+                        disabled={isCrisis || !onRepaySyndicateLoan || totalLiquid <= 0 || parsedRepay <= 0}
+                        onClick={() => onRepaySyndicateLoan?.(sl.id, parsedRepay)}
+                        className="min-h-[32px] px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-200 font-bold text-[10.5px] cursor-pointer disabled:opacity-35 shrink-0"
+                      >
+                        {isAr ? 'دفعة جزئية' : 'Pay Partial'}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={isCrisis || !onRepaySyndicateLoan || totalLiquid <= 0}
-                    onClick={() => onRepaySyndicateLoan?.(sl.id)}
-                    className="min-h-[34px] px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-bold cursor-pointer disabled:opacity-35 shrink-0"
-                  >
-                    {isAr ? 'سداد' : 'Repay'}
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
+        )}
       </div>
+      )}
     </div>
   );
 };

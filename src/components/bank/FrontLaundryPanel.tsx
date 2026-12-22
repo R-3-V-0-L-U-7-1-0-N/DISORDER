@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowDownCircle, Building2, Lock, Truck, Zap } from 'lucide-react';
-import {
-  CARGO_UPGRADES,
-  FRONT_UPGRADES,
-  RUNNER_RANKS,
-  getMaxRunners,
-} from '../../data/upgrades';
+import { ArrowDownCircle, Building2, Lock, Zap } from 'lucide-react';
+import { FRONT_UPGRADES } from '../../data/upgrades';
 import {
   FRONT_MODE_SPECS,
   getFrontModeModifiers,
 } from '../../engine/bankingOverhaul';
-import { getCargoDowngradeStatus, getFrontDowngradeStatus } from '../../engine/turnProcessor';
+import { getFrontDowngradeStatus } from '../../engine/turnProcessor';
 import { getEffectiveDailyLaunderCap } from '../../engine/worldEvents';
 import { FrontOperatingMode, GameState, Lang } from '../../engine/types';
 
@@ -22,8 +17,8 @@ interface FrontLaundryPanelProps {
   onSetFrontMode?: (mode: FrontOperatingMode) => void;
   onUpgradeFront: () => void;
   onDowngradeFront: () => void;
-  onUpgradeCargo: () => void;
-  onDowngradeCargo: () => void;
+  onUpgradeCargo?: () => void;
+  onDowngradeCargo?: () => void;
 }
 
 export const FrontLaundryPanel: React.FC<FrontLaundryPanelProps> = ({
@@ -34,8 +29,6 @@ export const FrontLaundryPanel: React.FC<FrontLaundryPanelProps> = ({
   onSetFrontMode,
   onUpgradeFront,
   onDowngradeFront,
-  onUpgradeCargo,
-  onDowngradeCargo,
 }) => {
   const isAr = lang === 'ar';
   const [launderInput, setLaunderInput] = useState<string>('5000');
@@ -43,10 +36,7 @@ export const FrontLaundryPanel: React.FC<FrontLaundryPanelProps> = ({
 
   const front = FRONT_UPGRADES[state.frontLevel];
   const nextFront = FRONT_UPGRADES[state.frontLevel + 1];
-  const cargo = CARGO_UPGRADES[state.cargoLevel];
-  const nextCargo = CARGO_UPGRADES[state.cargoLevel + 1];
   const frontDown = getFrontDowngradeStatus(state);
-  const cargoDown = getCargoDowngradeStatus(state);
 
   const frontModeSpec = getFrontModeModifiers(state);
   const effectivePassiveIncome = Math.round(front.passiveIncome * frontModeSpec.passiveIncomeMult);
@@ -59,13 +49,8 @@ export const FrontLaundryPanel: React.FC<FrontLaundryPanelProps> = ({
   const excessLaunder = Math.max(0, state.launderedToday + launderAmt - effectiveDailyCap);
   const totalAllFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
 
-  const nextCargoRunnersCap = nextCargo ? getMaxRunners(nextCargo.level) : getMaxRunners(cargo.level);
-  const unlockedRunnerRanksNext = nextCargo
-    ? RUNNER_RANKS.filter((r) => r.minCargoLevel === nextCargo.level)
-    : [];
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div className="space-y-4">
       {/* ================= LEGAL FRONT & LAUNDERING ================= */}
       <div
         data-tour="bank-front-card"
@@ -259,134 +244,6 @@ export const FrontLaundryPanel: React.FC<FrontLaundryPanelProps> = ({
         </div>
       </div>
 
-      {/* ================= CARGO FLEET & LOGISTICS (DECOUPLED FROM LOAN SHARK!) ================= */}
-      <div className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 space-y-3 shadow-[0_8px_28px_rgba(0,0,0,0.4)] flex flex-col justify-between">
-        <div className="space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-amber-300/80 flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5" />
-                <span>{isAr ? 'أسطول الشحن واللوجستيات' : 'CARGO FLEET & LOGISTICS'}</span>
-              </div>
-              <h3 className="font-black text-sm text-zinc-100 mt-0.5">
-                {isAr ? cargo.nameAr : cargo.nameEn}{' '}
-                <span className="font-mono text-[11px] text-amber-300">
-                  (Lv.{state.cargoLevel + 1}/{CARGO_UPGRADES.length})
-                </span>
-              </h3>
-            </div>
-            <div className="text-end font-mono text-[10px] text-zinc-400">
-              <div>{isAr ? `السعة: ${cargo.capacity.toLocaleString('en-US')}w` : `Capacity: ${cargo.capacity.toLocaleString('en-US')}w`}</div>
-              <div>{isAr ? `خصم جمارك: -${Math.round(cargo.customsReduction * 100)}%` : `Customs Cut: -${Math.round(cargo.customsReduction * 100)}%`}</div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 font-mono text-[10.5px]">
-            <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
-              <div className="text-zinc-400 font-sans text-[10px]">{isAr ? 'المصاريف اليومية' : 'Daily Upkeep'}</div>
-              <div className="font-bold text-amber-300 mt-0.5">${cargo.dailyUpkeep.toLocaleString('en-US')}/d</div>
-            </div>
-            <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
-              <div className="text-zinc-400 font-sans text-[10px]">
-                {isAr ? 'شبكة التوزيع' : 'Distribution'}
-              </div>
-              <div className="font-bold text-sky-300 mt-0.5">
-                {isAr ? `سقف الموزعين: ${getMaxRunners(cargo.level)}` : `Dealers Cap: ${getMaxRunners(cargo.level)}`}
-              </div>
-            </div>
-            <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
-              <div className="text-zinc-400 font-sans text-[10px]">{isAr ? 'سلاح ثقيل دولي' : 'Heavy Transit'}</div>
-              <div className={`font-bold mt-0.5 ${cargo.allowsHeavyWeaponTransit ? 'text-emerald-400' : 'text-zinc-500'}`}>
-                {cargo.allowsHeavyWeaponTransit ? '✓ YES' : 'Lv.4+'}
-              </div>
-            </div>
-          </div>
-
-          {nextCargo && (
-            <div
-              data-cargo-next-synergy="true"
-              className="bg-amber-950/25 border border-amber-500/30 rounded-xl p-3 space-y-1 text-[11px]"
-            >
-              <div className="font-bold text-amber-200">
-                {isAr ? `الترقية التالية: ${nextCargo.nameAr}` : `Next Tier: ${nextCargo.nameEn}`}
-              </div>
-              <div className="text-zinc-300 font-mono text-[10.5px]">
-                {isAr
-                  ? `السعة ${nextCargo.capacity.toLocaleString('en-US')}w • جمارك -${Math.round(nextCargo.customsReduction * 100)}% • سقف الموزعين: ${nextCargoRunnersCap}`
-                  : `Cap ${nextCargo.capacity.toLocaleString('en-US')}w • -${Math.round(nextCargo.customsReduction * 100)}% Customs • Dealers Cap: ${nextCargoRunnersCap}`}
-              </div>
-              {unlockedRunnerRanksNext.length > 0 && (
-                <div className="text-[10px] text-emerald-300">
-                  {isAr
-                    ? `يفتح رتب موزعين: ${unlockedRunnerRanksNext.map((r) => r.nameAr).join('، ')}`
-                    : `Unlocks Distribution Ranks: ${unlockedRunnerRanksNext.map((r) => r.nameEn).join(', ')}`}
-                </div>
-              )}
-              {nextCargo.allowsHeavyWeaponTransit && !cargo.allowsHeavyWeaponTransit && (
-                <div className="text-[10px] text-sky-300">
-                  {isAr
-                    ? '✓ يفتح نقل الأسلحة الثقيلة دوليًا (HMG / RPG)!'
-                    : '✓ Unlocks international Heavy Weapon transit (HMG / RPG)!'}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="pt-2 border-t border-white/[0.06] space-y-2">
-          {nextCargo ? (
-            <button
-              type="button"
-              disabled={isCrisis || totalAllFunds < nextCargo.cost}
-              onClick={onUpgradeCargo}
-              className="min-h-[42px] w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 font-bold text-xs cursor-pointer disabled:opacity-35"
-            >
-              <span className="flex items-center gap-1.5">
-                <Truck className="w-4 h-4" />
-                <span>{isAr ? `ترقية الأسطول` : `Upgrade Cargo Fleet`}</span>
-              </span>
-              <span className="font-mono">${nextCargo.cost.toLocaleString('en-US')}</span>
-            </button>
-          ) : (
-            <div className="text-[11px] font-bold text-amber-300 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
-              {isAr ? '✓ الأسطول في أقصى مستوى (8,000w)' : '✓ Max Cargo Fleet Reached (8,000w)'}
-            </div>
-          )}
-
-          {state.cargoLevel > 0 && (
-            <div className="space-y-1">
-              <button
-                type="button"
-                disabled={!cargoDown.eligible}
-                onClick={() => {
-                  if (confirmKey === 'down_cargo') {
-                    setConfirmKey(null);
-                    onDowngradeCargo();
-                  } else {
-                    setConfirmKey('down_cargo');
-                  }
-                }}
-                className="min-h-[34px] w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[11px] cursor-pointer disabled:opacity-40"
-              >
-                <span>
-                  {confirmKey === 'down_cargo'
-                    ? isAr
-                      ? 'اضغط للتأكيد (-1 مستوى أسطول)'
-                      : 'Click again to CONFIRM cargo downgrade'
-                    : isAr
-                    ? `تخفيض الأسطول (+$${cargoDown.refund.toLocaleString('en-US')} Dirty)`
-                    : `Downgrade Cargo (+$${cargoDown.refund.toLocaleString('en-US')} Dirty)`}
-                </span>
-              </button>
-              {!cargoDown.eligible && cargoDown.reasonEn && (
-                <div className="text-[10px] text-rose-300/90 px-1">
-                  {isAr ? cargoDown.reasonAr : cargoDown.reasonEn}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
     </div>
   );
 };

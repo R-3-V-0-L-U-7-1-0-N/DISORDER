@@ -60,6 +60,7 @@ import {
   UNDERWORLD_LADDER_HONOR,
   UNDERWORLD_LADDER_INFAMY,
 } from '../engine/underworld';
+import { PLAYER_LENDING_CONFIG } from '../engine/bankingOverhaul';
 import { RankEmblem } from './RankEmblem';
 import { OverlayPortal } from './ui/OverlayPortal';
 import { CartelPricingPolicy, Lang, LawPerkId } from '../engine/types';
@@ -575,11 +576,13 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 {isAr ? 'مكتب الإقراض الإمبراطوري (Loan Shark 3.0)' : 'Balanced Loan Shark Desk 3.0'}
               </td>
               <td className="p-2.5 font-mono">$1K–$50M • 7–90d (Cap $150M)</td>
-              <td className="p-2.5 font-mono text-emerald-300">+1% – +110%</td>
+              <td className="p-2.5 font-mono text-emerald-300">
+                +{PLAYER_LENDING_CONFIG.minInterestPct}% – +{PLAYER_LENDING_CONFIG.maxInterestPct}%
+              </td>
               <td className="p-2.5">
                 {isAr
-                  ? 'تمويل محلي/أوفشور • 4 وجهات سداد • تحصيل بالقوة / تمديد (+12%) / مصادرة حتى FBI T3'
-                  : 'Local/Offshore funding • 4 payout accounts • Enforce / Roll +12% / Seize up to T3 FBI'}
+                  ? `تمويل محلي/أوفشور • 4 وجهات سداد • تحصيل بالقوة / تمديد (+${Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100)}%) / مضاعفة ×2 / تجنيد / مصادرة حتى FBI T3`
+                  : `Local/Offshore funding • 4 payout accounts • Enforce / Roll +${Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100)}% / Double ×2 / Enlist / Seize up to T3 FBI`}
               </td>
             </tr>
             <tr className="hover:bg-zinc-800/30">

@@ -1,4 +1,9 @@
-import { FRONT_UPGRADES } from '../data/upgrades';
+import {
+  FRONT_UPGRADES,
+  getMaxEnforcers,
+  getMaxRunners,
+  normalizeGangState,
+} from '../data/upgrades';
 import {
   clampAssetGarrisons,
   getAvailableCombatUnitsByRank,
@@ -54,7 +59,9 @@ export {
   generateLendingDealBoard,
   getActiveLendingDeals,
   getCreditScoreProfile,
+  getDealBoardRefreshStatus,
   getPawnBridgePreview,
+  getPawnRedeemStatus,
   getPlayerCreditScore,
   getRefinanceLoanPreview,
   getSwissLombardPreview,
@@ -74,7 +81,9 @@ export {
 export type {
   CreditRatingGrade,
   CreditScoreProfile,
+  DealBoardRefreshStatus,
   PawnBridgePreview,
+  PawnRedeemStatus,
   SwissLombardPreview,
   SyndicateLenderOption,
 } from './bankFinance2';
@@ -477,7 +486,11 @@ export function repayBankCreditLoan(
     offshorePledged: Math.max(0, safeNonNeg(state.bank.offshorePledged) - releasedPledge),
     creditLoans: nextLoans,
   };
-  if (newBal <= 0) {
+  const earnedScoreBonus =
+    newBal <= 0 &&
+    state.day - safeNonNegInt(target.startDay) >= CREDIT_SCORE_CONFIG.minDaysForCreditScoreBonus;
+
+  if (earnedScoreBonus) {
     nextBank = applyCreditScoreDelta(nextBank, CREDIT_SCORE_CONFIG.onTimePayoffGain, 'repaid');
   }
 
@@ -504,11 +517,11 @@ export function repayBankCreditLoan(
           : `${target.kind === 'swiss_lombard' ? 'Swiss Lombard' : 'Bank Credit'} Payment (-$${formatUsd(pay)})`,
       detailAr:
         newBal <= 0
-          ? `تم إغلاق القرض بالكامل (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} تصنيف ائتماني)${releasedPledge > 0 ? ` • تحرير $${formatUsd(releasedPledge)} أوفشور` : ''}`
+          ? `${earnedScoreBonus ? `تم إغلاق القرض بالكامل (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} تصنيف ائتماني)` : `إغلاق مبكر (أقل من ${CREDIT_SCORE_CONFIG.minDaysForCreditScoreBonus} أيام • 0 نقاط ائتمان)`}${releasedPledge > 0 ? ` • تحرير $${formatUsd(releasedPledge)} أوفشور` : ''}`
           : `المتبقي على القرض: $${formatUsd(newBal)}`,
       detailEn:
         newBal <= 0
-          ? `Closed cleanly (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} Credit Score)${releasedPledge > 0 ? ` • $${formatUsd(releasedPledge)} Offshore unlocked` : ''}`
+          ? `${earnedScoreBonus ? `Closed cleanly (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} Credit Score)` : `Early payoff (<${CREDIT_SCORE_CONFIG.minDaysForCreditScoreBonus}d • no score farm)`}${releasedPledge > 0 ? ` • $${formatUsd(releasedPledge)} Offshore unlocked` : ''}`
           : `Remaining credit balance: $${formatUsd(newBal)}`,
       severity: 'positive',
     },
@@ -800,7 +813,7 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     minRank: 1,
     minAmount: 1_000,
     maxAmount: 250_000,
-    maxDailyRate: 0.008,
+    maxDailyRate: 0.028,
     baseDefaultPct: 12,
     sampleNamesAr: ['أبو طارق للاستيراد', 'محل مجوهرات البرونكس', 'مخازن روسو الغذائية', 'ورشة سالفاتوري'],
     sampleNamesEn: ['Bronx Pawn & Gold', 'Russo Wholesale Foods', 'Salvatore Auto Shop', 'Eastside Electronics'],
@@ -814,7 +827,7 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     minRank: 3,
     minAmount: 5_000,
     maxAmount: 2_000_000,
-    maxDailyRate: 0.011,
+    maxDailyRate: 0.036,
     baseDefaultPct: 20,
     sampleNamesAr: ['نادي المخمل الليلي', 'سمسار رهانات مانهاتن', 'مُنظّم طاولات فيغاس', 'وسيط يخت ميامي'],
     sampleNamesEn: ['Velvet Room Promoter', 'Manhattan Sportsbook', 'High-Roller Fixer', 'Miami Marina Broker'],
@@ -828,7 +841,7 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     minRank: 5,
     minAmount: 15_000,
     maxAmount: 15_000_000,
-    maxDailyRate: 0.014,
+    maxDailyRate: 0.045,
     baseDefaultPct: 28,
     sampleNamesAr: ['خلية أرصفة أنتويرب', 'عصابة أنفاق الحدود', 'ذئاب الشارع الشرقي', 'مجموعة الصقر الأسود'],
     sampleNamesEn: ['Dockside Runners Crew', 'Border Tunnel Syndicate', 'Eastside Wolves', 'Black Hawk Crew'],
@@ -842,7 +855,7 @@ export const BORROWER_TIERS: Record<BorrowerTierId, BorrowerTierSpec> = {
     minRank: 7,
     minAmount: 100_000,
     maxAmount: 50_000_000,
-    maxDailyRate: 0.016,
+    maxDailyRate: 0.055,
     baseDefaultPct: 36,
     sampleNamesAr: ['تحالف شحن المحيط الهادئ', 'كارتيل ميناء روتردام', 'اتحاد ذهب زيورخ السري', 'نقابة جبال الأنديز'],
     sampleNamesEn: ['Pacific Freight Syndicate', 'Rotterdam Port Cartel', 'Zurich Shadow Consortium', 'Andes Sovereign Cartel'],
@@ -853,11 +866,14 @@ export const PLAYER_LENDING_CONFIG = {
   minTermDays: 7,
   maxTermDays: 90,
   minInterestPct: 1,
-  maxInterestPct: 110,
-  maxExtensionsPerLoan: 1,
-  extensionFeeRatio: 0.12,
+  maxInterestPct: 250,
+  maxExtensionsPerLoan: 3,
+  extensionFeeRatio: 0.5,
   extensionExtraDays: 7,
   extensionExtraRiskPct: 15,
+  doubleDownFeeRatio: 1.0,
+  doubleDownExtraDays: 10,
+  doubleDownExtraRiskPct: 24,
   enforceHeatMin: 8,
   enforceHeatMax: 18,
   enforceInfamyDelta: -18,
@@ -1184,15 +1200,23 @@ export function getPlayerLendingPreview(
       : collateralType === 'kompromat'
       ? -3
       : 0;
-  // v3.2.0: Concave interest curve with NO flat +8% exploit (keeps effective daily yield <= ~1.6%/d)
+  const uw = getPlayerUnderworldAlignment(state);
+  // v6.0.1 Predatory Loan Shark Desk: Infamy & Enforcers let ruthless sharks push punitive rates up to 250%
+  const intimidationBonus =
+    (uw.isApexInfamy ? 45 : uw.side === 'infamy' ? uw.level * 8 : 0) +
+    Math.min(30, freeEnf * 2);
   const maxAcceptablePct = clamp(
-    Math.round(Math.pow(clampedTermForRate, 0.9) * tier.maxDailyRate * 100 + 2 + collateralRateOffset),
+    Math.round(
+      Math.pow(clampedTermForRate, 0.9) * tier.maxDailyRate * 100 +
+        12 +
+        intimidationBonus +
+        collateralRateOffset
+    ),
     cfg.minInterestPct,
     cfg.maxInterestPct
   );
 
-  const uw = getPlayerUnderworldAlignment(state);
-  const greedExcess = Math.max(0, interestPct - Math.round(maxAcceptablePct * 0.6));
+  const greedExcess = Math.max(0, interestPct - Math.round(maxAcceptablePct * 0.45));
   const sizeRatio = clamp(amount / Math.max(1, tier.maxAmount), 0, 1);
   const sizeRisk = Math.round(Math.pow(sizeRatio, 0.45) * 14);
   const termRisk = Math.min(18, Math.round(Math.log2(1 + clampedTermForRate / 7) * 4.0));
@@ -1739,36 +1763,193 @@ export function resolveDefaultedLoan(
     });
   }
 
-  if (action === 'extend') {
+  if (action === 'extend' || action === 'double_down') {
     if (loan.extensionsUsed >= cfg.maxExtensionsPerLoan) return state;
-    const nextDue = Math.round(loan.totalDue * (1 + cfg.extensionFeeRatio));
+    const isDouble = action === 'double_down';
+    const feeRatio = isDouble ? cfg.doubleDownFeeRatio : cfg.extensionFeeRatio;
+    const extraDays = isDouble ? cfg.doubleDownExtraDays : cfg.extensionExtraDays;
+    const extraRisk = isDouble ? cfg.doubleDownExtraRiskPct : cfg.extensionExtraRiskPct;
+    const nextDue = Math.round(loan.totalDue * (1 + feeRatio));
     const updated: PlayerLoanContract = {
       ...loan,
       totalDue: nextDue,
-      dueDay: state.day + cfg.extensionExtraDays,
-      defaultRiskPct: clamp(loan.defaultRiskPct + cfg.extensionExtraRiskPct, 10, 88),
+      dueDay: state.day + extraDays,
+      defaultRiskPct: clamp(loan.defaultRiskPct + extraRisk, 12, 92),
       status: 'active',
       extensionsUsed: loan.extensionsUsed + 1,
     };
-    const nextSeq = safeNonNegInt(state.logSeq) + 1;
-    return {
+    let next: GameState = {
       ...state,
-      logSeq: nextSeq,
-      pagerLog: [
-        {
-          id: `log-${state.day}-${nextSeq}`,
-          day: state.day,
-          type: 'info' as const,
-          textAr: `أعدت جدولة دين ${loan.borrowerNameAr} (+12% ← $${formatUsd(nextDue)}) لمدة ${cfg.extensionExtraDays} أيام إضافية.`,
-          textEn: `Rolled over ${loan.borrowerNameEn}'s debt (+12% → $${formatUsd(nextDue)}) for ${cfg.extensionExtraDays} more days.`,
-        },
-        ...(state.pagerLog || []),
-      ].slice(0, 80),
       bank: {
         ...state.bank,
         lendingContracts: contracts.map((c) => (c.id === loanId ? updated : c)),
       },
     };
+    next = shiftUnderworldRep(
+      next,
+      isDouble ? -16 : -8,
+      isDouble
+        ? `مضاعفة دين ${loan.borrowerNameAr} ×2 بلا رحمة`
+        : `تمديد قاسٍ (+50%) على دين ${loan.borrowerNameAr}`,
+      isDouble
+        ? `Doubled ${loan.borrowerNameEn}'s defaulted debt (×2) ruthlessly`
+        : `Rolled over ${loan.borrowerNameEn}'s debt with +50% shark vig`
+    );
+    const nextSeq = safeNonNegInt(next.logSeq) + 1;
+    next = {
+      ...next,
+      logSeq: nextSeq,
+      pagerLog: [
+        {
+          id: `log-${next.day}-${nextSeq}`,
+          day: next.day,
+          type: 'warn' as const,
+          textAr: isDouble
+            ? `فخ المرابي السفّاح: ضاعفت دين ${loan.borrowerNameAr} ×2 ليصل إلى $${formatUsd(nextDue)} (+${extraDays}ي • +${extraRisk}% خطر • -16 سمعة).`
+            : `أعدت جدولة دين ${loan.borrowerNameAr} (+50% ← $${formatUsd(nextDue)}) لمدة ${extraDays} أيام إضافية (-8 سمعة).`,
+          textEn: isDouble
+            ? `Shark Debt Trap: Doubled ${loan.borrowerNameEn}'s debt ×2 to $${formatUsd(nextDue)} (+${extraDays}d • +${extraRisk}% risk • -16 Infamy).`
+            : `Rolled over ${loan.borrowerNameEn}'s debt (+50% → $${formatUsd(nextDue)}) for ${extraDays} more days (-8 Infamy).`,
+        },
+        ...(next.pagerLog || []),
+      ].slice(0, 80),
+    };
+    return recordLedger(next, {
+      category: 'finance',
+      kind: isDouble ? 'player_loan_double_down' : 'player_loan_rollover',
+      cityId: state.cityId,
+      titleAr: isDouble
+        ? `مضاعفة دين ×2: ${loan.borrowerNameAr} (→ $${formatUsd(nextDue)})`
+        : `تمديد قاسٍ +50%: ${loan.borrowerNameAr} (→ $${formatUsd(nextDue)})`,
+      titleEn: isDouble
+        ? `Doubled Debt ×2: ${loan.borrowerNameEn} (→ $${formatUsd(nextDue)})`
+        : `Shark Rollover +50%: ${loan.borrowerNameEn} (→ $${formatUsd(nextDue)})`,
+      detailAr: `الاستحقاق الجديد ي${updated.dueDay} • تمديد ${updated.extensionsUsed}/${cfg.maxExtensionsPerLoan}`,
+      detailEn: `New due D${updated.dueDay} • Rollover ${updated.extensionsUsed}/${cfg.maxExtensionsPerLoan}`,
+      severity: 'warn',
+    });
+  }
+
+  if (action === 'enlist') {
+    const normGang = normalizeGangState(state.gang);
+    const isCombatTier = loan.borrowerTier === 'crew' || loan.borrowerTier === 'cartel';
+    const maxCap = isCombatTier ? getMaxEnforcers(state.frontLevel) : getMaxRunners(state.cargoLevel);
+    const currentCount = isCombatTier ? normGang.enforcers : normGang.runners;
+    const freeSlots = Math.max(0, maxCap - currentCount);
+
+    const desiredRecruits =
+      loan.borrowerTier === 'cartel'
+        ? 5
+        : loan.borrowerTier === 'crew'
+        ? 3
+        : loan.borrowerTier === 'broker'
+        ? 2
+        : 1;
+    const addedCount = Math.min(desiredRecruits, freeSlots);
+    const overflowCount = Math.max(0, desiredRecruits - addedCount);
+    const cashTribute =
+      overflowCount > 0
+        ? Math.max(1_000, Math.round(loan.principal * (0.15 + overflowCount * 0.06)))
+        : Math.round(loan.principal * 0.12);
+
+    const nextGang = {
+      ...normGang,
+      ...(isCombatTier
+        ? {
+            enforcers: normGang.enforcers + addedCount,
+            combatUnits: {
+              ...normGang.combatUnits,
+              soldiers:
+                normGang.combatUnits.soldiers +
+                (loan.borrowerTier === 'cartel' ? Math.max(0, addedCount - 2) : addedCount),
+              sicarios:
+                normGang.combatUnits.sicarios +
+                (loan.borrowerTier === 'cartel' ? Math.min(2, addedCount) : 0),
+            },
+          }
+        : {
+            runners: normGang.runners + addedCount,
+            runnerUnits: {
+              ...normGang.runnerUnits,
+              mules:
+                normGang.runnerUnits.mules +
+                (loan.borrowerTier === 'broker' ? Math.max(0, addedCount - 1) : addedCount),
+              couriers:
+                normGang.runnerUnits.couriers +
+                (loan.borrowerTier === 'broker' ? Math.min(1, addedCount) : 0),
+            },
+          }),
+    };
+
+    const credited = creditRepaymentDestination(state, cashTribute, dest, srcPool);
+    let next: GameState = {
+      ...state,
+      dirtyCash: credited.nextDirtyCash,
+      cleanCash: credited.nextCleanCash,
+      suspicion: credited.nextSuspicion,
+      gang: nextGang,
+      bank: {
+        ...state.bank,
+        checking: credited.nextChecking,
+        offshore: credited.nextOffshore,
+        lastOffshoreInterestDay: credited.nextLastOffshoreInterestDay,
+        lendingContracts: contracts.filter((c) => c.id !== loanId),
+      },
+    };
+    next = shiftUnderworldRep(
+      next,
+      -14,
+      `تجنيد قسري لمدين متعثر: ${loan.borrowerNameAr}`,
+      `Forced debt bondage enlistment of ${loan.borrowerNameEn}`
+    );
+    next = awardReputation(
+      next,
+      12,
+      `إخضاع وتجنيد ${loan.borrowerNameAr}`,
+      `Subjugated & enlisted ${loan.borrowerNameEn}`,
+      { actorId }
+    );
+    const unitLabelAr = isCombatTier ? 'مقاتل' : 'موزّع';
+    const unitLabelEn = isCombatTier ? 'fighter(s)' : 'dealer(s)';
+    const nextSeq = safeNonNegInt(next.logSeq) + 1;
+    next = {
+      ...next,
+      logSeq: nextSeq,
+      pagerLog: [
+        {
+          id: `log-${next.day}-${nextSeq}`,
+          day: next.day,
+          type: 'success' as const,
+          textAr:
+            addedCount > 0
+              ? `تجنيد قسري للوفاء بالدين: أجبرت ${loan.borrowerNameAr} على العمل لك (+${addedCount} ${unitLabelAr} + $${formatUsd(credited.netCredited)} إتاوة • -14 سمعة).`
+              : `سقف العصابة ممتلئ — حوّلت التجنيد القسري لـ ${loan.borrowerNameAr} إلى إتاوة نقدية +$${formatUsd(credited.netCredited)} (-14 سمعة).`,
+          textEn:
+            addedCount > 0
+              ? `Debt Bondage: Forced ${loan.borrowerNameEn}'s crew into your ranks (+${addedCount} ${unitLabelEn} + $${formatUsd(credited.netCredited)} tribute • -14 Infamy).`
+              : `Crew cap full — converted ${loan.borrowerNameEn}'s debt bondage into +$${formatUsd(credited.netCredited)} cash tribute (-14 Infamy).`,
+        },
+        ...(next.pagerLog || []),
+      ].slice(0, 80),
+    };
+    return recordLedger(next, {
+      category: 'finance',
+      kind: 'player_loan_enlist',
+      cityId: state.cityId,
+      cashDelta: credited.netCredited,
+      profit: credited.netCredited - loan.principal,
+      titleAr: `تجنيد قسري للدين: ${loan.borrowerNameAr}`,
+      titleEn: `Debt Bondage Enlistment: ${loan.borrowerNameEn}`,
+      detailAr:
+        addedCount > 0
+          ? `+${addedCount} ${unitLabelAr} مجانًا + $${formatUsd(credited.netCredited)} إتاوة`
+          : `إتاوة بديلة +$${formatUsd(credited.netCredited)} (سقف العصابة ممتلئ)`,
+      detailEn:
+        addedCount > 0
+          ? `+${addedCount} free ${unitLabelEn} + $${formatUsd(credited.netCredited)} tribute`
+          : `Fallback tribute +$${formatUsd(credited.netCredited)} (crew cap full)`,
+      severity: 'positive',
+    });
   }
 
   if (action === 'enforce') {
@@ -1795,8 +1976,11 @@ export function resolveDefaultedLoan(
       maxRecoveryRatio
     );
     const interestShare =
-      !skippedTown && uw.side === 'infamy' && uw.level >= 3
-        ? Math.round(Math.max(0, loan.totalDue - loan.principal) * (uw.level >= 5 ? 0.5 : 0.3))
+      !skippedTown && uw.side === 'infamy' && uw.level >= 2
+        ? Math.round(
+            Math.max(0, loan.totalDue - loan.principal) *
+              (uw.level >= 5 ? 0.65 : uw.level >= 3 ? 0.45 : 0.25)
+          )
         : 0;
     const recoveredGross = skippedTown
       ? Math.round(loan.principal * (0.2 + r2.value * 0.15))
@@ -1967,25 +2151,51 @@ export function resolveDefaultedLoan(
           [loan.entityId]: {
             ...crew,
             sponsorId: actorId,
-            sponsorLoyalty: 65,
-            tributeRate: 0.12,
+            sponsorLoyalty: 70,
+            tributeRate: 0.2,
           },
         },
       },
     };
-    extraSeizeAr = ' + فرض التبعية القسرية على العصابة الصاعدة!';
-    extraSeizeEn = ' + Forced Vassalage over Rising Crew!';
+    extraSeizeAr = ' + فرض التبعية القسرية (إتاوة 20%) على العصابة الصاعدة!';
+    extraSeizeEn = ' + Forced Vassalage (20% Tribute) over Rising Crew!';
   } else if (loan.entityKind === 'don' && loan.entityId && next.rivals.some((r) => r.id === loan.entityId)) {
+    const donHit = Math.round(loan.principal * 0.45);
     const nextRivals = next.rivals.map((r) =>
-      r.id === loan.entityId ? { ...r, bribedForElection: true } : r
+      r.id === loan.entityId
+        ? {
+            ...r,
+            bribedForElection: true,
+            netWorth: Math.max(25_000, safeNonNeg(r.netWorth) - donHit),
+          }
+        : r
+    );
+    const napExpires = state.day + 15;
+    const prevNaps = (next.warfare?.nonAggressionPacts || []).filter(
+      (n) =>
+        !(
+          (n.actorA === actorId && n.actorB === loan.entityId) ||
+          (n.actorB === actorId && n.actorA === loan.entityId)
+        )
     );
     next = {
       ...next,
       rivals: nextRivals,
       syndicateWorld: syncRivalsToSyndicateWorld(next.syndicateWorld, nextRivals),
+      ...(next.warfare
+        ? {
+            warfare: {
+              ...next.warfare,
+              nonAggressionPacts: [
+                ...prevNaps,
+                { actorA: actorId, actorB: loan.entityId, expiresDay: napExpires },
+              ],
+            },
+          }
+        : {}),
     };
-    extraSeizeAr = ' + مصادرة صوته في انتخابات المجلس!';
-    extraSeizeEn = ' + Locked their Council Election vote!';
+    extraSeizeAr = ' + مصادرة صوته بالمجلس + هدنة قسرية 15ي!';
+    extraSeizeEn = ' + Locked Council Vote + 15d Forced Truce!';
   } else if (clause === 'cargo_precursors') {
     const drums = clamp(Math.round(loan.principal / 6_000), 3, 25);
     next = {

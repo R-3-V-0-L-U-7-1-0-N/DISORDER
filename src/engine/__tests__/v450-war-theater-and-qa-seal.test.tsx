@@ -10,7 +10,7 @@ import { WarTheaterPanel } from '../../components/WarTheaterPanel';
 import { LATEST_GAME_UPDATE } from '../../data/updates';
 import { normalizeGangState } from '../../data/upgrades';
 import { computeOperationalAlerts } from '../alerts';
-import { takeBankCreditLoan } from '../bankingOverhaul';
+import { PLAYER_LENDING_CONFIG, takeBankCreditLoan } from '../bankingOverhaul';
 import { analyzeEmpireStrategy } from '../ledgerAdvisor';
 import { computeEmpireAnalytics } from '../ledgerAnalytics';
 import { advanceDays, createInitialState, enterSpectatorMode, takeEmergencyLoan } from '../turnProcessor';
@@ -137,7 +137,7 @@ describe('v4.5.0 — War Theater 2.0 & Grand 19-Fix QA Playtest Seal', () => {
     expect(postDefeat.maxDays).toBeNull();
   });
 
-  it('3. Engine QA Fixes: Extort quote (BUG-4), CFO bank credit (BUG-3), Repeat Loan grace (BUG-9), Expunge actual WP (BUG-15), Rollover +12% (BUG-17)', () => {
+  it('3. Engine QA Fixes: Extort quote (BUG-4), CFO bank credit (BUG-3), Repeat Loan grace (BUG-9), Expunge actual WP (BUG-15), Rollover config parity (BUG-17)', () => {
     const base = createInitialState('90d', 45004, 'medium', 'domination');
     const armed: GameState = {
       ...base,
@@ -218,7 +218,8 @@ describe('v4.5.0 — War Theater 2.0 & Grand 19-Fix QA Playtest Seal', () => {
       },
     };
     const defAlert = computeOperationalAlerts(defaultedState, 'player').find((a) => a.id === 'loan_defaulted_lc-1');
-    expect(defAlert?.detailEn).toContain('Roll Over (+12%)');
+    const rolloverPct = Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100);
+    expect(defAlert?.detailEn).toContain(`Roll Over (+${rolloverPct}%)`);
     expect(LAW_PERKS.wiretap.descEn).toContain('Guarantees Tier 2');
   });
 
@@ -357,8 +358,9 @@ describe('v4.5.0 — War Theater 2.0 & Grand 19-Fix QA Playtest Seal', () => {
     const codexHtml = renderToStaticMarkup(
       <CodexModal open lang="en" onClose={noop} initialPageIdx={6} />
     );
+    const rolloverPct = Math.round(PLAYER_LENDING_CONFIG.extensionFeeRatio * 100);
     expect(codexHtml).toContain('$1K–$50M • 7–90d');
-    expect(codexHtml).toContain('Roll +12%');
+    expect(codexHtml).toContain(`Roll +${rolloverPct}%`);
     expect(codexHtml).not.toContain('1–365d');
 
     expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');

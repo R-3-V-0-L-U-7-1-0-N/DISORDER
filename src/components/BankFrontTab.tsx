@@ -21,8 +21,8 @@ interface Props {
   onLaunder: (amount: number) => void;
   onUpgradeFront: () => void;
   onDowngradeFront: () => void;
-  onUpgradeCargo: () => void;
-  onDowngradeCargo: () => void;
+  onUpgradeCargo?: () => void;
+  onDowngradeCargo?: () => void;
   onDepositChecking: (amount: number) => void;
   onWithdrawChecking: (amount: number) => void;
   onSetFrontMode?: (mode: FrontOperatingMode) => void;

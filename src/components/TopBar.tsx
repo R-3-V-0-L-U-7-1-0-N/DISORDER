@@ -279,7 +279,40 @@ export const TopBar: React.FC<Props> = React.memo(({
     const defaultAmt = Math.min(maxPayable, Math.max(1, Math.round(state.debt * 0.25)));
     setCustomDebtAmt(String(defaultAmt));
     setMobileMenuOpen(false);
+    setDesktopMenuOpen(false);
     setDebtModalOpen(true);
+  };
+
+  const openDirtyWindow = () => {
+    setMobileMenuOpen(false);
+    setDesktopMenuOpen(false);
+    if (onNavigateAlert) onNavigateAlert('bank', 'front_cargo');
+    else onOpenLedger();
+  };
+
+  const openCleanWindow = () => {
+    setMobileMenuOpen(false);
+    setDesktopMenuOpen(false);
+    if (onNavigateAlert) onNavigateAlert('bank', 'accounts');
+    else onOpenLedger();
+  };
+
+  const openDebtWindow = () => {
+    setMobileMenuOpen(false);
+    setDesktopMenuOpen(false);
+    if (state.debt > 0 && maxPayable > 0 && !isCrisis) {
+      openDebtModal();
+    } else if (onNavigateAlert) {
+      onNavigateAlert('bank', 'credit_lending');
+    } else {
+      onOpenLedger();
+    }
+  };
+
+  const openNetWorthWindow = () => {
+    setMobileMenuOpen(false);
+    setDesktopMenuOpen(false);
+    onOpenLedger();
   };
 
   const parsedAmount = Math.floor(
@@ -830,8 +863,10 @@ export const TopBar: React.FC<Props> = React.memo(({
           <div data-tour="topbar-telemetry" className="grid grid-cols-3 gap-1.5 text-[11px]">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800"
+              data-topbar-dirty="true"
+              onClick={openDirtyWindow}
+              title={isAr ? 'الانتقال لغسيل الأموال والواجهة الشرعية' : 'Open Legal Front & Laundry'}
+              className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/45 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800 transition"
             >
               <span className="text-[9px] text-zinc-400 block leading-none mb-0.5">
                 {isAr ? 'كاش قذر' : 'Dirty'}
@@ -843,8 +878,10 @@ export const TopBar: React.FC<Props> = React.memo(({
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800"
+              data-topbar-clean="true"
+              onClick={openCleanWindow}
+              title={isAr ? 'الانتقال للخزينة والحسابات والأوفشور' : 'Open Treasury & Offshore Accounts'}
+              className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/45 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800 transition"
             >
               <span className="text-[9px] text-zinc-400 block leading-none mb-0.5">
                 {isAr ? 'كاش نضيف' : 'Clean'}
@@ -857,11 +894,13 @@ export const TopBar: React.FC<Props> = React.memo(({
             {state.debt > 0 ? (
               <button
                 type="button"
-                onClick={maxPayable > 0 ? openDebtModal : () => setMobileMenuOpen(true)}
+                data-topbar-debt="true"
+                onClick={openDebtWindow}
+                title={isAr ? 'سداد الدين أو فتح مركز الاقتراض' : 'Pay Debt or open Borrowing Hub'}
                 className={`rounded-lg px-2 py-1 text-start min-w-0 border transition cursor-pointer ${
                   maxPayable > 0
                     ? 'bg-rose-950/35 border-rose-500/45 active:bg-rose-900/40'
-                    : 'bg-zinc-900/90 border-zinc-800'
+                    : 'bg-zinc-900/90 border-zinc-800 hover:border-rose-500/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1 leading-none mb-0.5">
@@ -881,8 +920,10 @@ export const TopBar: React.FC<Props> = React.memo(({
             ) : (
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800"
+                data-topbar-networth="true"
+                onClick={openNetWorthWindow}
+                title={isAr ? 'فتح الدفتر المالي وتفصيل الثروة' : 'Open Financial Ledger & Net Worth'}
+                className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-500/45 rounded-lg px-2 py-1 text-start min-w-0 cursor-pointer active:bg-zinc-800 transition"
               >
                 <span className="text-[9px] text-zinc-400 block leading-none mb-0.5">
                   {isAr ? 'الثروة' : 'Net Worth'}
@@ -1579,7 +1620,13 @@ export const TopBar: React.FC<Props> = React.memo(({
           <div data-tour="topbar-telemetry" className="border-t border-white/[0.06] bg-black/25 rounded-b-lg">
             <div className="py-1.5 flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  data-topbar-dirty="true"
+                  onClick={openDirtyWindow}
+                  title={isAr ? 'اضغط لفتح الواجهة الشرعية وغسيل الأموال' : 'Click to open Legal Front & Laundry'}
+                  className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/50 rounded-lg px-2.5 py-1 flex items-center gap-2 cursor-pointer transition"
+                >
                   <Wallet className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span className="text-zinc-400 text-[11px]">
                     {isAr ? 'قذر:' : 'Dirty:'}
@@ -1587,24 +1634,38 @@ export const TopBar: React.FC<Props> = React.memo(({
                   <span className="font-mono font-bold text-amber-300">
                     ${state.dirtyCash.toLocaleString('en-US')}
                   </span>
-                </div>
+                </button>
 
-                <div className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-topbar-clean="true"
+                  onClick={openCleanWindow}
+                  title={isAr ? 'اضغط لفتح الخزينة والحساب الجاري والأوفشور' : 'Click to open Treasury & Offshore Accounts'}
+                  className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/50 rounded-lg px-2.5 py-1 flex items-center gap-1.5 cursor-pointer transition"
+                >
                   <span className="text-zinc-400 text-[11px]">
                     {isAr ? 'نضيف:' : 'Clean:'}
                   </span>
                   <span className="font-mono font-bold text-emerald-400">
                     ${state.cleanCash.toLocaleString('en-US')}
                   </span>
-                </div>
+                </button>
 
-                <div className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1 flex items-center gap-2">
-                  <span className="text-zinc-400 text-[11px]">
-                    {isAr ? 'الدين:' : 'Debt:'}
-                  </span>
-                  <span className="font-mono font-bold text-rose-400">
-                    ${state.debt.toLocaleString('en-US')}
-                  </span>
+                <div className="bg-zinc-900/90 border border-zinc-800 hover:border-rose-500/45 rounded-lg px-2.5 py-1 flex items-center gap-2 transition">
+                  <button
+                    type="button"
+                    data-topbar-debt="true"
+                    onClick={openDebtWindow}
+                    title={isAr ? 'اضغط لفتح مركز الديون والاقتراض' : 'Click to open Debt & Borrowing Hub'}
+                    className="flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="text-zinc-400 text-[11px]">
+                      {isAr ? 'الدين:' : 'Debt:'}
+                    </span>
+                    <span className="font-mono font-bold text-rose-400">
+                      ${state.debt.toLocaleString('en-US')}
+                    </span>
+                  </button>
                   {state.debt > 0 && maxPayable > 0 && (
                     <button
                       type="button"
@@ -1617,14 +1678,20 @@ export const TopBar: React.FC<Props> = React.memo(({
                   )}
                 </div>
 
-                <div className="bg-zinc-900/90 border border-zinc-800 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-topbar-networth="true"
+                  onClick={openNetWorthWindow}
+                  title={isAr ? 'اضغط لفتح الدفتر المالي وتفصيل الثروة' : 'Click to open Financial Ledger & Net Worth'}
+                  className="bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-500/50 rounded-lg px-2.5 py-1 flex items-center gap-1.5 cursor-pointer transition"
+                >
                   <span className="text-zinc-400 text-[11px]">
                     {isAr ? 'الثروة:' : 'Net Worth:'}
                   </span>
                   <span className="font-mono font-bold text-sky-300">
                     {formatMoney(netWorth)}
                   </span>
-                </div>
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -2093,30 +2160,42 @@ export const TopBar: React.FC<Props> = React.memo(({
 
               {/* Exact Full Financial Summary */}
               <div className="grid grid-cols-2 gap-2 font-mono">
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5">
+                <button
+                  type="button"
+                  onClick={openNetWorthWindow}
+                  className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-sky-500/45 rounded-xl p-2.5 text-start cursor-pointer transition"
+                >
                   <div className="text-[10px] text-zinc-400">
                     {isAr ? 'صافي الثروة' : 'Net Worth'}
                   </div>
                   <div className="text-sm font-bold text-sky-300">
                     {formatMoney(netWorth)}
                   </div>
-                </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5">
+                </button>
+                <button
+                  type="button"
+                  onClick={openDirtyWindow}
+                  className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-amber-500/45 rounded-xl p-2.5 text-start cursor-pointer transition"
+                >
                   <div className="text-[10px] text-zinc-400">
                     {isAr ? 'كاش قذر' : 'Dirty Cash'}
                   </div>
                   <div className="text-sm font-bold text-amber-300">
                     ${state.dirtyCash.toLocaleString('en-US')}
                   </div>
-                </div>
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5">
+                </button>
+                <button
+                  type="button"
+                  onClick={openCleanWindow}
+                  className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/45 rounded-xl p-2.5 text-start cursor-pointer transition"
+                >
                   <div className="text-[10px] text-zinc-400">
                     {isAr ? 'كاش نضيف' : 'Clean Cash'}
                   </div>
                   <div className="text-sm font-bold text-emerald-400">
                     ${state.cleanCash.toLocaleString('en-US')}
                   </div>
-                </div>
+                </button>
                 <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2.5 flex items-center justify-between gap-1">
                   <div className="min-w-0">
                     <div className="text-[10px] text-zinc-400">

@@ -1312,12 +1312,17 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
       const act =
         p.action === 'enforce' ||
         p.action === 'extend' ||
+        p.action === 'double_down' ||
+        p.action === 'enlist' ||
         p.action === 'seize' ||
         p.action === 'workout' ||
         p.action === 'write_off'
           ? p.action
           : null;
-      if (id && act) slot.state = resolveDefaultedLoan(slot.state, id, act, slot.playerId);
+      if (id && act) {
+        slot.state = resolveDefaultedLoan(slot.state, id, act, slot.playerId);
+        if (act === 'seize') syncWorldAndWarfareToRoom(room, slot);
+      }
       return true;
     }
     case 'bank_take_lombard': {

@@ -125,8 +125,6 @@ describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Op
     expect(bankHtml).toContain('data-bank-subtab="accounts"');
     expect(bankHtml).toContain('data-bank-subtab="credit_lending"');
     expect(bankHtml).toContain('data-bank-safe-launder-status="true"');
-    expect(bankHtml).toContain('data-cargo-next-synergy="true"');
-    expect(bankHtml).toContain('Dealers Cap: 16');
 
     const gangHtml = renderToStaticMarkup(
       <GangTab
@@ -135,12 +133,31 @@ describe('v4.4.0 — Mobile TopBar Polish, Monotonic Front Customs, Gang Bulk Op
         myActorId="player"
         onAction={noop}
         onBulkAction={noop}
+        onUpgradeCargo={noop}
+        onDowngradeCargo={noop}
         onOpenBank={noop}
       />
     );
     expect(gangHtml).toContain('data-gang-readiness-strip="true"');
     expect(gangHtml).toContain('data-gang-bulk-qty="true"');
     expect(gangHtml).toContain('3 unarmed fighter(s)');
+
+    const gangFleetHtml = renderToStaticMarkup(
+      <GangTab
+        state={funded}
+        lang="en"
+        myActorId="player"
+        navIntent={{ seq: 1, subView: 'fleet' }}
+        onAction={noop}
+        onBulkAction={noop}
+        onUpgradeCargo={noop}
+        onDowngradeCargo={noop}
+        onOpenBank={noop}
+      />
+    );
+    expect(gangFleetHtml).toContain('data-gang-fleet-panel="true"');
+    expect(gangFleetHtml).toContain('data-cargo-next-synergy="true"');
+    expect(gangFleetHtml).toContain('Dealers Cap: 16');
 
     expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
   });

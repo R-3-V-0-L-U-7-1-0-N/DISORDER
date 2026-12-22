@@ -13,6 +13,7 @@ import {
   PLAYER_LENDING_CONFIG,
   PlayerLendingOptions,
   getActiveLendingDeals,
+  getDealBoardRefreshStatus,
   getPlayerLendingPreview,
 } from '../../engine/bankingOverhaul';
 import { computeLocalCombatUnits } from '../../engine/localForce';
@@ -61,7 +62,7 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
   const [lendTier, setLendTier] = useState<BorrowerTierId>('merchant');
   const [lendAmtInput, setLendAmtInput] = useState<string>('1000');
   const [lendTermInput, setLendTermInput] = useState<string>('7');
-  const [lendRateInput, setLendRateInput] = useState<string>('5');
+  const [lendRateInput, setLendRateInput] = useState<string>('25');
   const [lendFundingSource, setLendFundingSource] = useState<LendingFundingSource>('local');
   const [lendRepaymentDest, setLendRepaymentDest] = useState<LendingAccountId>('dirty');
   const [lendStructure, setLendStructure] = useState<LendingStructure>('bullet');
@@ -70,6 +71,7 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
   const [selectedDeal, setSelectedDeal] = useState<LendingDealOffer | null>(null);
 
   const deals = getActiveLendingDeals(state);
+  const refreshStatus = getDealBoardRefreshStatus(state);
   const lendAmt = Math.max(0, Math.floor(Number(lendAmtInput) || 0));
   const lendTerm = Math.max(0, Math.floor(Number(lendTermInput) || 0));
   const lendRate = Math.max(0, Math.round(Number(lendRateInput) || 0));
@@ -136,7 +138,8 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
         {onRefreshLendingDeals && (
           <button
             type="button"
-            disabled={isCrisis}
+            disabled={isCrisis || !refreshStatus.canRefresh}
+            title={refreshStatus.canRefresh ? undefined : isAr ? refreshStatus.lockReasonAr : refreshStatus.lockReasonEn}
             onClick={() => {
               setSelectedDeal(null);
               onRefreshLendingDeals();
@@ -144,7 +147,19 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
             className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-[11px] cursor-pointer disabled:opacity-35"
           >
             <RefreshCw className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{isAr ? 'تحديث لوحة الصفقات' : 'Refresh Deal Board'}</span>
+            <span>
+              {refreshStatus.refreshedToday
+                ? isAr
+                  ? 'تم التحديث اليوم'
+                  : 'Refreshed Today'
+                : refreshStatus.fee > 0
+                ? isAr
+                  ? `تحديث الصفقات ($${refreshStatus.fee.toLocaleString('en-US')})`
+                  : `Refresh Board ($${refreshStatus.fee.toLocaleString('en-US')})`
+                : isAr
+                ? 'تحديث لوحة الصفقات (مجاني)'
+                : 'Refresh Deal Board (Free)'}
+            </span>
           </button>
         )}
       </div>
@@ -381,6 +396,33 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
         </div>
       </div>
 
+      {/* Predatory Shark Rate Presets */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] text-zinc-400 font-bold">
+          {isAr ? 'ضبط فائدة سريع:' : 'Quick Shark Rate:'}
+        </span>
+        {[
+          { labelAr: '25% عادي', labelEn: '25%', val: Math.min(25, lendPrev.maxAcceptablePct) },
+          { labelAr: '50% قاسي', labelEn: '50% Harsh', val: Math.min(50, lendPrev.maxAcceptablePct) },
+          { labelAr: '100% مضاعفة ×2', labelEn: '100% ×2', val: Math.min(100, lendPrev.maxAcceptablePct) },
+          { labelAr: `سفّاح MAX (${lendPrev.maxAcceptablePct}%)`, labelEn: `MAX (${lendPrev.maxAcceptablePct}%)`, val: lendPrev.maxAcceptablePct },
+        ].map((preset, idx) => (
+          <button
+            key={idx}
+            type="button"
+            disabled={isCrisis}
+            onClick={() => setLendRateInput(String(preset.val))}
+            className={`px-2 py-1 rounded-lg border font-mono text-[10px] font-bold cursor-pointer transition ${
+              lendRate === preset.val
+                ? 'bg-rose-500/20 border-rose-400 text-rose-200'
+                : 'bg-zinc-900/80 border-white/[0.08] text-zinc-300 hover:border-zinc-500'
+            }`}
+          >
+            {isAr ? preset.labelAr : preset.labelEn}
+          </button>
+        ))}
+      </div>
+
       {/* Honest Preview + Explicit Overflow / Suspicion / WP Warning */}
       <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5 font-mono text-[10.5px] space-y-1">
         <div className="flex flex-wrap justify-between gap-2">
@@ -505,10 +547,26 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
                     <button
                       type="button"
                       disabled={isCrisis || c.extensionsUsed >= PLAYER_LENDING_CONFIG.maxExtensionsPerLoan || !onResolveDefaultedLoan}
+                      onClick={() => onResolveDefaultedLoan?.(c.id, 'double_down')}
+                      className="min-h-[34px] px-2.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/50 text-rose-100 font-black text-[11px] cursor-pointer disabled:opacity-35"
+                    >
+                      {isAr ? 'مضاعفة الدين (×2)' : 'Double Debt (×2)'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isCrisis || c.extensionsUsed >= PLAYER_LENDING_CONFIG.maxExtensionsPerLoan || !onResolveDefaultedLoan}
                       onClick={() => onResolveDefaultedLoan?.(c.id, 'extend')}
                       className="min-h-[34px] px-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-bold text-[11px] cursor-pointer disabled:opacity-35"
                     >
-                      {isAr ? 'تمديد قاسٍ (+12%)' : 'Roll +12%'}
+                      {isAr ? 'تمديد قاسٍ (+50%)' : 'Roll +50%'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isCrisis || !onResolveDefaultedLoan}
+                      onClick={() => onResolveDefaultedLoan?.(c.id, 'enlist')}
+                      className="min-h-[34px] px-2.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/45 text-indigo-200 font-bold text-[11px] cursor-pointer disabled:opacity-35"
+                    >
+                      {isAr ? 'تجنيد قسري (Enlist)' : 'Debt Enlist'}
                     </button>
                     <button
                       type="button"

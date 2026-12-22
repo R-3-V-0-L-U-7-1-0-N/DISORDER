@@ -91,7 +91,7 @@ describe('v2.5.0 — Empire Loan Shark Desk 2.0 (Multi-Source Funding, Custom Re
     expect(BORROWER_TIERS.cartel.maxAmount).toBe(50_000_000);
     expect(PLAYER_LENDING_CONFIG.minTermDays).toBe(7);
     expect(PLAYER_LENDING_CONFIG.maxTermDays).toBe(90);
-    expect(PLAYER_LENDING_CONFIG.maxInterestPct).toBe(110);
+    expect(PLAYER_LENDING_CONFIG.maxInterestPct).toBe(250);
 
     const baseLeg = createInitialState('endless', 25003, 'legendary');
     const kingpin: GameState = {

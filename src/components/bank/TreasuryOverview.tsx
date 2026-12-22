@@ -93,7 +93,7 @@ export const TreasuryOverview: React.FC<TreasuryOverviewProps> = ({
   const subTabs: Array<{ id: BankSubView; labelAr: string; labelEn: string }> = [
     { id: 'all', labelAr: 'الكل', labelEn: 'All' },
     { id: 'accounts', labelAr: 'الحسابات والأوفشور', labelEn: 'Treasury & Offshore' },
-    { id: 'front_cargo', labelAr: 'الواجهة والشحن', labelEn: 'Front & Cargo' },
+    { id: 'front_cargo', labelAr: 'الواجهة والغسيل', labelEn: 'Legal Front' },
     { id: 'credit_lending', labelAr: 'الاقتراض والإقراض', labelEn: 'Credit & Lending' },
   ];
 

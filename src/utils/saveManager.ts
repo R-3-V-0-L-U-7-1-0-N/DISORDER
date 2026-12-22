@@ -489,6 +489,60 @@ function sanitizeBankState(raw: unknown, hydratedDay: number): BankState {
         }
       : null;
 
+  const lendingDeals = Array.isArray(src.lendingDeals)
+    ? src.lendingDeals
+        .filter(
+          (d) =>
+            isPlainRecord(d) &&
+            typeof d.id === 'string' &&
+            d.id.trim().length > 0 &&
+            typeof d.borrowerNameEn === 'string'
+        )
+        .slice(0, 8)
+        .map((d) => {
+          const tier =
+            d.borrowerTier === 'cartel' || d.borrowerTier === 'broker' || d.borrowerTier === 'crew'
+              ? d.borrowerTier
+              : 'merchant';
+          const entityKind =
+            d.entityKind === 'rising_crew' || d.entityKind === 'don' ? d.entityKind : 'street';
+          const collateralHint =
+            d.collateralHint === 'kompromat' ||
+            d.collateralHint === 'cargo_precursors' ||
+            d.collateralHint === 'enforcer_retainer'
+              ? d.collateralHint
+              : 'unsecured';
+          const minAmount = Math.max(1_000, Math.round(safeNum(d.minAmount, 2_000)));
+          const maxAmount = Math.max(minAmount, Math.round(safeNum(d.maxAmount, minAmount)));
+          return {
+            id: String(d.id).slice(0, 64),
+            borrowerTier: tier,
+            entityKind,
+            ...(typeof d.entityId === 'string' && d.entityId.trim()
+              ? { entityId: d.entityId.slice(0, 64) }
+              : {}),
+            borrowerNameAr:
+              typeof d.borrowerNameAr === 'string' && d.borrowerNameAr.trim()
+                ? d.borrowerNameAr.slice(0, 80)
+                : String(d.borrowerNameEn).slice(0, 80),
+            borrowerNameEn: String(d.borrowerNameEn).slice(0, 80),
+            traitAr: typeof d.traitAr === 'string' ? d.traitAr.slice(0, 140) : '',
+            traitEn: typeof d.traitEn === 'string' ? d.traitEn.slice(0, 140) : '',
+            minAmount,
+            maxAmount,
+            recommendedRate: clampInt(d.recommendedRate, 1, 250, 25),
+            recommendedTerm: clampInt(d.recommendedTerm, 7, 90, 14),
+            baseRiskDelta: clampInt(d.baseRiskDelta, -30, 30, 0),
+            collateralHint,
+            expiresDay: clampInt(d.expiresDay, 1, 200_100, hydratedDay + 3),
+          };
+        })
+    : undefined;
+  const lendingDealsRefreshedDay =
+    typeof src.lendingDealsRefreshedDay === 'number' && Number.isFinite(src.lendingDealsRefreshedDay)
+      ? clampInt(src.lendingDealsRefreshedDay, 0, 200_000, 0)
+      : undefined;
+
   return {
     checking: Math.max(0, Math.round(safeNum(src.checking, 0))),
     offshore: Math.max(0, Math.round(safeNum(src.offshore, 0))),
@@ -506,6 +560,10 @@ function sanitizeBankState(raw: unknown, hydratedDay: number): BankState {
       ? { offshorePledged: Math.round(src.offshorePledged) }
       : {}),
     ...(creditHistory ? { creditHistory } : {}),
+    ...(lendingDeals && lendingDeals.length > 0 ? { lendingDeals } : {}),
+    ...(lendingDealsRefreshedDay !== undefined && lendingDealsRefreshedDay > 0
+      ? { lendingDealsRefreshedDay }
+      : {}),
     ...(syndicateLoans && syndicateLoans.length > 0 ? { syndicateLoans } : {}),
     ...(pawnLoan ? { pawnLoan } : {}),
   };

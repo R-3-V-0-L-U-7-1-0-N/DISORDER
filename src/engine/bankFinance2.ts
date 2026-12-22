@@ -1,4 +1,11 @@
+import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
+import {
+  CARGO_UPGRADES,
+  RUNNER_RANKS,
+  RUNNER_TIERS,
+  normalizeGangState,
+} from '../data/upgrades';
 import { isLayingLow } from './heatOps';
 import { LedgerEntryInput, recordLedger } from './ledger';
 import { onDebtRepaidLoanShark } from './loanShark';
@@ -66,15 +73,19 @@ export const CREDIT_SCORE_CONFIG = {
   syndicateMinRel: 35,
   syndicateMinDonNw: 50_000,
   syndicateMaxLoan: 5_000_000,
+  syndicateBloodAllyMaxLoan: 8_000_000,
   syndicateMinLoan: 10_000,
   syndicateMinTerm: 10,
   syndicateMaxTerm: 30,
   syndicateBaseDailyRate: 0.0055,
   syndicateDefaultRelDrop: 60,
   syndicateDefaultHonorDrop: -120,
+  minDaysForCreditScoreBonus: 3,
+  minDaysForSyndicateHonorBonus: 3,
   factorActiveRatio: 0.82,
   factorDefaultedRatio: 0.35,
   dealBoardRefreshInterval: 3,
+  dealBoardEarlyRefreshFee: 1_500,
 } as const;
 
 export function getPlayerCreditScore(state: Pick<GameState, 'bank'>): number {
@@ -695,16 +706,105 @@ export function takePawnBridgeLoan(
   );
 }
 
+function computeCargoWeightAndCap(state: GameState): { used: number; capacity: number } {
+  let used = 0;
+  for (const [id, item] of Object.entries(state.inventory || {})) {
+    const q = safeNonNeg(item?.qty);
+    const com = Object.hasOwn(COMMODITY_MAP, id) ? COMMODITY_MAP[id] : undefined;
+    if (q > 0 && com) used += q * com.weight;
+  }
+  const baseCap = CARGO_UPGRADES[state.cargoLevel]?.capacity ?? 120;
+  const norm = normalizeGangState(state.gang);
+  const tierMult = RUNNER_TIERS[norm.runnerTier - 1]?.multiplier ?? 1.0;
+  let rankCargo = 0;
+  for (const r of RUNNER_RANKS) {
+    rankCargo += safeNonNeg(norm.runnerUnits[r.id]) * r.cargoBonus;
+  }
+  return { used: roundTo(used, 2), capacity: baseCap + Math.round(rankCargo * tierMult) };
+}
+
+export interface PawnRedeemStatus {
+  canRedeem: boolean;
+  sameCity: boolean;
+  hasCargoSpace: boolean;
+  hasFunds: boolean;
+  pledgedWeight: number;
+  freeCargoWeight: number;
+  cityNameAr: string;
+  cityNameEn: string;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getPawnRedeemStatus(state: GameState): PawnRedeemStatus {
+  const pawn = state.bank?.pawnLoan;
+  if (!pawn) {
+    return {
+      canRedeem: false,
+      sameCity: true,
+      hasCargoSpace: true,
+      hasFunds: false,
+      pledgedWeight: 0,
+      freeCargoWeight: 0,
+      cityNameAr: '',
+      cityNameEn: '',
+      lockReasonAr: 'لا يوجد قرض رهن نشط.',
+      lockReasonEn: 'No active Pawn Bridge loan.',
+    };
+  }
+  const city = CITY_MAP[pawn.cityId];
+  const cityNameAr = city?.nameAr || pawn.cityId;
+  const cityNameEn = city?.nameEn || pawn.cityId;
+  const com = COMMODITY_MAP[pawn.commodityId];
+  const pledgedWeight = roundTo(safeNonNeg(pawn.pledgedQty) * (com?.weight ?? 1), 2);
+  const { used, capacity } = computeCargoWeightAndCap(state);
+  const freeCargoWeight = roundTo(Math.max(0, capacity - used), 2);
+  const totalLiquid =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking);
+
+  const sameCity = state.cityId === pawn.cityId;
+  const hasCargoSpace = used + pledgedWeight <= capacity + 0.001;
+  const hasFunds = totalLiquid >= pawn.totalDue;
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (isActionCrisisLocked(state)) {
+    lockReasonAr = 'فك الرهن غير متاح أثناء الأزمات.';
+    lockReasonEn = 'Cannot redeem during active crises.';
+  } else if (!sameCity) {
+    lockReasonAr = `البضاعة محجوزة في ${cityNameAr} — يجب السفر إليها لفك الرهن.`;
+    lockReasonEn = `Cargo is vaulted in ${cityNameEn} — travel there to redeem.`;
+  } else if (!hasCargoSpace) {
+    lockReasonAr = `مساحة الشحن غير كافية: تحتاج ${pledgedWeight}w (المتاح ${freeCargoWeight}w).`;
+    lockReasonEn = `Insufficient cargo space: need ${pledgedWeight}w (${freeCargoWeight}w free).`;
+  } else if (!hasFunds) {
+    lockReasonAr = `تحتاج $${formatUsd(pawn.totalDue)} سيولة لفك الرهن.`;
+    lockReasonEn = `Need $${formatUsd(pawn.totalDue)} liquid cash to redeem.`;
+  }
+
+  return {
+    canRedeem: lockReasonEn === '',
+    sameCity,
+    hasCargoSpace,
+    hasFunds,
+    pledgedWeight,
+    freeCargoWeight,
+    cityNameAr,
+    cityNameEn,
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
 export function repayPawnBridgeLoan(state: GameState): GameState {
   if (isActionCrisisLocked(state)) return state;
   const pawn = state.bank?.pawnLoan;
   if (!pawn) return state;
 
-  const totalLiquid =
-    safeNonNeg(state.dirtyCash) +
-    safeNonNeg(state.cleanCash) +
-    safeNonNeg(state.bank?.checking);
-  if (totalLiquid < pawn.totalDue) return state;
+  const redeemCheck = getPawnRedeemStatus(state);
+  if (!redeemCheck.canRedeem) return state;
 
   let rem = pawn.totalDue;
   let dirtyCash = safeNonNeg(state.dirtyCash);
@@ -818,9 +918,11 @@ export function getSyndicateCreditOptions(
     if (!isBloodAlly && !hasTreaty && rival.relation < cfg.syndicateMinRel) continue;
     if (safeNonNeg(rival.netWorth) < cfg.syndicateMinDonNw) continue;
 
+    const leverageRatio = isBloodAlly ? 0.4 : 0.25;
+    const capCeiling = isBloodAlly ? cfg.syndicateBloodAllyMaxLoan : cfg.syndicateMaxLoan;
     const maxLoan = Math.min(
-      cfg.syndicateMaxLoan,
-      Math.floor((safeNonNeg(rival.netWorth) * 0.25) / 1000) * 1000
+      capCeiling,
+      Math.floor((safeNonNeg(rival.netWorth) * leverageRatio) / 1000) * 1000
     );
     if (maxLoan < cfg.syndicateMinLoan) continue;
 
@@ -958,27 +1060,40 @@ export function repaySyndicateLoan(
     },
   };
 
+  const earnedHonorBonus =
+    newBal <= 0 &&
+    state.day - safeNonNegInt(target.startDay) >= CREDIT_SCORE_CONFIG.minDaysForSyndicateHonorBonus;
+
   if (newBal <= 0) {
-    const nextRivals = next.rivals.map((r) =>
-      r.id === target.lenderDonId ? { ...r, relation: Math.min(100, r.relation + 8) } : r
-    );
-    next = {
-      ...next,
-      rivals: nextRivals,
-      syndicateWorld: syncRivalsToSyndicateWorld(next.syndicateWorld, nextRivals),
-    };
-    next = shiftUnderworldRep(
-      next,
-      20,
-      `الوفاء الكامل بقرض ${target.lenderNameAr}`,
-      `Honored Syndicate loan from ${target.lenderNameEn}`
-    );
-    next = appendBankLog(
-      next,
-      'success',
-      `أوفيت بقرض ${target.lenderNameAr} بالكامل (-$${formatUsd(pay)} • +8 علاقة و+20 شرف).`,
-      `Paid off Syndicate loan to ${target.lenderNameEn} (-$${formatUsd(pay)} • +8 Relation & +20 Honor).`
-    );
+    if (earnedHonorBonus) {
+      const nextRivals = next.rivals.map((r) =>
+        r.id === target.lenderDonId ? { ...r, relation: Math.min(100, r.relation + 8) } : r
+      );
+      next = {
+        ...next,
+        rivals: nextRivals,
+        syndicateWorld: syncRivalsToSyndicateWorld(next.syndicateWorld, nextRivals),
+      };
+      next = shiftUnderworldRep(
+        next,
+        20,
+        `الوفاء الكامل بقرض ${target.lenderNameAr}`,
+        `Honored Syndicate loan from ${target.lenderNameEn}`
+      );
+      next = appendBankLog(
+        next,
+        'success',
+        `أوفيت بقرض ${target.lenderNameAr} بالكامل (-$${formatUsd(pay)} • +8 علاقة و+20 شرف).`,
+        `Paid off Syndicate loan to ${target.lenderNameEn} (-$${formatUsd(pay)} • +8 Relation & +20 Honor).`
+      );
+    } else {
+      next = appendBankLog(
+        next,
+        'info',
+        `أغلقت قرض ${target.lenderNameAr} مبكرًا (-$${formatUsd(pay)}). السداد خلال أقل من ${CREDIT_SCORE_CONFIG.minDaysForSyndicateHonorBonus} أيام لا يمنح علاقة أو شرفًا.`,
+        `Closed Syndicate loan to ${target.lenderNameEn} early (-$${formatUsd(pay)}). Payoffs under ${CREDIT_SCORE_CONFIG.minDaysForSyndicateHonorBonus}d grant no Relation/Honor bonus.`
+      );
+    }
   }
 
   return recordLedger(
@@ -996,8 +1111,18 @@ export function repaySyndicateLoan(
         newBal <= 0
           ? `Syndicate Loan Repaid: ${target.lenderNameEn} (-$${formatUsd(pay)})`
           : `Syndicate Loan Payment: ${target.lenderNameEn} (-$${formatUsd(pay)})`,
-      detailAr: newBal <= 0 ? '+8 علاقة و+20 نقاط شرف' : `المتبقي $${formatUsd(newBal)}`,
-      detailEn: newBal <= 0 ? '+8 Relation & +20 Honor' : `$${formatUsd(newBal)} remaining`,
+      detailAr:
+        newBal <= 0
+          ? earnedHonorBonus
+            ? '+8 علاقة و+20 نقاط شرف'
+            : 'إغلاق مبكر بلا مكافأة علاقة/شرف'
+          : `المتبقي $${formatUsd(newBal)}`,
+      detailEn:
+        newBal <= 0
+          ? earnedHonorBonus
+            ? '+8 Relation & +20 Honor'
+            : 'Early closure (no Relation/Honor farm)'
+          : `$${formatUsd(newBal)} remaining`,
       severity: 'positive',
     },
     { totalDebtPaid: pay }
@@ -1201,7 +1326,7 @@ export function generateLendingDealBoard(state: GameState): LendingDealOffer[] {
       traitEn: 'Live Rising Crew • Default Seize = Force Vassalage!',
       minAmount: Math.min(minAmt, maxAmt),
       maxAmount: maxAmt,
-      recommendedRate: 14,
+      recommendedRate: 30,
       recommendedTerm: 14,
       baseRiskDelta: -2,
       collateralHint: 'enforcer_retainer',
@@ -1242,7 +1367,7 @@ export function generateLendingDealBoard(state: GameState): LendingDealOffer[] {
         : 'Council Don • Lending adds +12 Rel; Default Seize locks Council Vote!',
       minAmount: Math.min(50_000, maxAmt),
       maxAmount: maxAmt,
-      recommendedRate: isWarring ? 22 : 16,
+      recommendedRate: isWarring ? 48 : 34,
       recommendedTerm: 21,
       baseRiskDelta: isWarring ? 6 : -4,
       collateralHint: 'kompromat',
@@ -1296,10 +1421,10 @@ export function generateLendingDealBoard(state: GameState): LendingDealOffer[] {
     const pickedName = pool[Math.floor(rN.value * pool.length) % pool.length];
     const trait = DEAL_TRAITS[Math.floor(rTr.value * DEAL_TRAITS.length) % DEAL_TRAITS.length];
     const capByTier: Record<BorrowerTierId, [number, number, number]> = {
-      merchant: [2_000, 120_000, 10],
-      broker: [10_000, 1_000_000, 16],
-      crew: [25_000, 6_000_000, 22],
-      cartel: [150_000, 25_000_000, 28],
+      merchant: [2_000, 120_000, 24],
+      broker: [10_000, 1_000_000, 35],
+      crew: [25_000, 6_000_000, 45],
+      cartel: [150_000, 25_000_000, 55],
     };
     const [minA, maxA, recRate] = capByTier[tier];
     offers.push({
@@ -1335,19 +1460,95 @@ export function getActiveLendingDeals(state: GameState): LendingDealOffer[] {
   return generateLendingDealBoard(state);
 }
 
+export interface DealBoardRefreshStatus {
+  canRefresh: boolean;
+  isFree: boolean;
+  fee: number;
+  refreshedToday: boolean;
+  lockReasonAr: string;
+  lockReasonEn: string;
+}
+
+export function getDealBoardRefreshStatus(state: GameState): DealBoardRefreshStatus {
+  const lastDay = safeNonNegInt(state.bank?.lendingDealsRefreshedDay);
+  const refreshedToday = lastDay > 0 && lastDay === state.day;
+  const isFree =
+    lastDay === 0 || state.day - lastDay >= CREDIT_SCORE_CONFIG.dealBoardRefreshInterval;
+  const fee = isFree ? 0 : CREDIT_SCORE_CONFIG.dealBoardEarlyRefreshFee;
+  const totalLiquid =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    safeNonNeg(state.bank?.checking);
+
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (isActionCrisisLocked(state)) {
+    lockReasonAr = 'التحديث مغلق أثناء الأزمات.';
+    lockReasonEn = 'Unavailable during crises.';
+  } else if (refreshedToday) {
+    lockReasonAr = 'تم تحديث لوحة الصفقات اليوم بالفعل — عد غدًا.';
+    lockReasonEn = 'Deal board already refreshed today — check back tomorrow.';
+  } else if (fee > 0 && totalLiquid < fee) {
+    lockReasonAr = `تحتاج $${formatUsd(fee)} عمولة وسيط لتحديث اللوحة مبكرًا.`;
+    lockReasonEn = `Need $${formatUsd(fee)} broker fee for an early refresh.`;
+  }
+
+  return {
+    canRefresh: lockReasonEn === '',
+    isFree,
+    fee,
+    refreshedToday,
+    lockReasonAr,
+    lockReasonEn,
+  };
+}
+
 export function refreshLendingDealBoard(state: GameState): GameState {
-  if (isActionCrisisLocked(state)) return state;
+  const status = getDealBoardRefreshStatus(state);
+  if (!status.canRefresh) return state;
+
+  let dirtyCash = safeNonNeg(state.dirtyCash);
+  let cleanCash = safeNonNeg(state.cleanCash);
+  let checking = safeNonNeg(state.bank?.checking);
+  if (status.fee > 0) {
+    let rem = status.fee;
+    const d = Math.min(dirtyCash, rem);
+    dirtyCash -= d;
+    rem -= d;
+    const c = Math.min(cleanCash, rem);
+    cleanCash -= c;
+    rem -= c;
+    if (rem > 0) checking = Math.max(0, checking - rem);
+  }
+
   const r = nextRand(state.prngState);
   const deals = generateLendingDealBoard({ ...state, seed: r.nextState });
-  return {
+  let next: GameState = {
     ...state,
+    dirtyCash,
+    cleanCash,
     prngState: r.nextState,
     bank: {
       ...state.bank,
+      checking,
       lendingDeals: deals,
       lendingDealsRefreshedDay: state.day,
     },
   };
+  if (status.fee > 0) {
+    next = recordLedger(next, {
+      category: 'finance',
+      kind: 'lending_board_refresh',
+      cityId: state.cityId,
+      cashDelta: -status.fee,
+      titleAr: `تحديث لوحة الإقراض (-$${formatUsd(status.fee)})`,
+      titleEn: `Refreshed Lending Board (-$${formatUsd(status.fee)})`,
+      detailAr: 'عمولة سمسار لجلب صفقات جديدة مبكرًا',
+      detailEn: 'Broker fee to source fresh lending leads early',
+      severity: 'neutral',
+    });
+  }
+  return next;
 }
 
 // ============================================================================
