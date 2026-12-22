@@ -1,6 +1,7 @@
 import {
   CombatRankId,
   DurationMode,
+  FleetOperatingMode,
   GangState,
   RunnerRankId,
   WeaponId,
@@ -138,6 +139,65 @@ export interface CargoUpgrade {
   descEn: string;
 }
 
+export interface FleetModeSpec {
+  id: FleetOperatingMode;
+  capMult: number;
+  customsMult: number;
+  upkeepMult: number;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+}
+
+export const FLEET_MODE_SPECS: Record<FleetOperatingMode, FleetModeSpec> = {
+  stealth: {
+    id: 'stealth',
+    capMult: 0.85,
+    customsMult: 0.8,
+    upkeepMult: 1.0,
+    nameAr: 'تخفّي (Stealth)',
+    nameEn: 'Stealth',
+    descAr: '-15% سعة • -20% خطر جمارك',
+    descEn: '-15% Cap • -20% Customs',
+  },
+  balanced: {
+    id: 'balanced',
+    capMult: 1.0,
+    customsMult: 1.0,
+    upkeepMult: 1.0,
+    nameAr: 'متوازن (Balanced)',
+    nameEn: 'Balanced',
+    descAr: 'سعة ومخاطر قياسية',
+    descEn: 'Standard capacity & risk',
+  },
+  overload: {
+    id: 'overload',
+    capMult: 1.2,
+    customsMult: 1.18,
+    upkeepMult: 1.15,
+    nameAr: 'شحن مضغوط (Overload)',
+    nameEn: 'Overload',
+    descAr: '+20% سعة • +18% جمارك • +15% تشغيل',
+    descEn: '+20% Cap • +18% Customs • +15% Upkeep',
+  },
+};
+
+/**
+ * Gang 4.0 Real Morale Combat Multiplier:
+ * - >=85% Loyalty: +10% combat firepower surge
+ * - 40%..84% Loyalty: 1.00x baseline (preserves default 80% starting baseline!)
+ * - 25%..39% Loyalty: 0.88x (-12% shaken morale)
+ * - <25% Loyalty: 0.75x (-25% mutinous morale + daily desertion risk)
+ */
+export function getLoyaltyCombatMultiplier(loyalty: number): number {
+  const l = Number.isFinite(loyalty) ? loyalty : 80;
+  if (l >= 85) return 1.1;
+  if (l >= 40) return 1.0;
+  if (l >= 25) return 0.88;
+  return 0.75;
+}
+
 export const CARGO_UPGRADES: CargoUpgrade[] = [
   {
     level: 0,
@@ -264,6 +324,10 @@ export const GANG_PRICES = {
   driverDailyWage: 250,
   lawyerHire: 38000,
   lawyerDailyWage: 450,
+  armorerHire: 32000,
+  armorerDailyWage: 380,
+  medicHire: 28000,
+  medicDailyWage: 340,
   bonusCostPerMember: 1500,
 
   lightWeaponCost: 1600,
@@ -903,6 +967,8 @@ export function createDefaultGangState(): GangState {
     enforcerTier: 1,
     hasDriver: false,
     hasLawyer: false,
+    hasArmorer: false,
+    hasMedic: false,
     loyalty: 80,
     lightWeapons: 0,
     mediumWeapons: 0,
@@ -1093,6 +1159,8 @@ export function normalizeGangState(gang: GangState): Required<GangState> {
     enforcers: combatSum,
     runnerTier: Math.max(1, Math.min(4, safeGangInt(gang.runnerTier, 1))),
     enforcerTier: Math.max(1, Math.min(4, safeGangInt(gang.enforcerTier, 1))),
+    hasArmorer: Boolean(gang.hasArmorer),
+    hasMedic: Boolean(gang.hasMedic),
     loyalty: Math.max(0, Math.min(100, safeGangInt(Math.round(Number(gang.loyalty)), 80))),
     lightWeapons,
     mediumWeapons,
@@ -1121,6 +1189,8 @@ export function getGangDailyWages(gang: GangState): number {
   }
   if (norm.hasDriver) wages += GANG_PRICES.driverDailyWage;
   if (norm.hasLawyer) wages += GANG_PRICES.lawyerDailyWage;
+  if (norm.hasArmorer) wages += GANG_PRICES.armorerDailyWage;
+  if (norm.hasMedic) wages += GANG_PRICES.medicDailyWage;
 
   wages += ARMORY_UPGRADES[norm.armoryLevel].dailyUpkeep;
   wages += AMMO_DEPOT_UPGRADES[norm.ammoDepotLevel].dailyUpkeep;

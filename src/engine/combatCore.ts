@@ -7,6 +7,7 @@ import {
   ENFORCER_TIERS,
   WEAPON_CATALOG,
   WEAPON_MAP,
+  getLoyaltyCombatMultiplier,
   normalizeGangState,
 } from '../data/upgrades';
 import { normalizeHeatOpsState } from './heatOps';
@@ -290,6 +291,7 @@ export interface CombatDeployment {
   hqLockedWeapons: number;
   canUseHeavy: boolean;
   divisionMult: number;
+  moraleMult: number;
   assignments: WeaponAssignment[];
 }
 
@@ -325,7 +327,8 @@ export function computeCombatDeployment(state: GameState): CombatDeployment {
       hqLockedWeapons += qty;
       continue;
     }
-    if (st.condition <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) {
+    const jamCutoff = norm.hasArmorer ? 4 : LOCAL_FORCE_CONSTANTS.jammedConditionMax;
+    if (st.condition <= jamCutoff) {
       jammedWeapons += qty;
       continue;
     }
@@ -391,8 +394,9 @@ export function computeCombatDeployment(state: GameState): CombatDeployment {
     }
   }
 
+  const moraleMult = getLoyaltyCombatMultiplier(norm.loyalty);
   return {
-    totalFirepower: Math.round(rawFirepower),
+    totalFirepower: Math.round(rawFirepower * moraleMult),
     totalFighters,
     armedFighters,
     unarmedFighters: Math.max(0, totalFighters - armedFighters),
@@ -401,6 +405,7 @@ export function computeCombatDeployment(state: GameState): CombatDeployment {
     hqLockedWeapons,
     canUseHeavy,
     divisionMult,
+    moraleMult,
     assignments,
   };
 }
@@ -931,7 +936,8 @@ function applyWeaponWearAndAmmo(
   assignments: WeaponAssignment[],
   raid: RaidEncounter,
   mitigation: number,
-  rngStart: number
+  rngStart: number,
+  hasArmorer: boolean = false
 ): {
   nextArsenal: Record<WeaponId, WeaponStock>;
   nextPrng: number;
@@ -948,9 +954,10 @@ function applyWeaponWearAndAmmo(
   let ammoSpent = 0;
   let weaponsLost = 0;
   const baseWear = (raid.agency === 'fbi' ? att.baseWearFbi : att.baseWearPolice) + raid.severity;
+  const armorerWearMult = hasArmorer ? 0.7 : 1.0;
   const effectiveWear = Math.max(
     att.minEffectiveWear,
-    Math.round(baseWear * (1 - mitigation * att.mitigationWearFactor))
+    Math.round(baseWear * (1 - mitigation * att.mitigationWearFactor) * armorerWearMult)
   );
   const weaponUsedByType: Partial<Record<WeaponId, number>> = {};
 
@@ -1051,7 +1058,17 @@ function applyCombatCasualties(
     );
   }
 
-  let deathsLeft = Math.min(deployment.totalFighters, baseLoss);
+  let adjustedLoss = baseLoss;
+  if (state.gang?.hasMedic && adjustedLoss > 0) {
+    if (adjustedLoss === 1) {
+      const rMed = nextRand(rng);
+      rng = rMed.nextState;
+      if (rMed.value < 0.35) adjustedLoss = 0;
+    } else {
+      adjustedLoss = Math.max(1, Math.floor(adjustedLoss * 0.65));
+    }
+  }
+  let deathsLeft = Math.min(deployment.totalFighters, adjustedLoss);
   const { localCombat: localAvailCombat } = computeLocalCombatUnits(state);
 
   for (const rankId of CASUALTY_RANK_ORDER) {
@@ -1114,7 +1131,8 @@ export function applyFirefightAttrition(
     deployment.assignments,
     raid,
     mitigation,
-    rngStart
+    rngStart,
+    norm.hasArmorer
   );
   const casRes = applyCombatCasualties(
     state,
@@ -1127,9 +1145,12 @@ export function applyFirefightAttrition(
     wearRes.nextPrng
   );
 
-  const loyaltyLoss = won
+  const rawLoyaltyLoss = won
     ? Math.min(att.winLoyaltyLossCap, att.winLoyaltyLossBase + casRes.casualties * att.loyaltyPerCasualty)
     : Math.min(att.lossLoyaltyLossCap, att.lossLoyaltyLossBase + casRes.casualties * att.loyaltyPerCasualty);
+  const loyaltyLoss = norm.hasMedic
+    ? Math.max(1, Math.round(rawLoyaltyLoss * 0.65))
+    : rawLoyaltyLoss;
 
   const syncedGang = normalizeGangState({
     ...norm,
@@ -1408,12 +1429,18 @@ export function initiateLegalCase(
     reasonEn,
   };
 
+  // Gang 4.0 Realism: Federal arrest biometrics compromise & burn any Forged Passport on your person!
+  const burnedPassport = Boolean(isFBI && state.gang?.hasFakePassport);
+  const nextGangAfterArrest = burnedPassport
+    ? normalizeGangState({ ...state.gang, hasFakePassport: false })
+    : state.gang;
   const identifiedOnArrest = addWantedPoints(
     {
       ...state,
       prngState: rng,
       dirtyCash: Math.max(0, safeDirty - seizedDirtyCash),
       inventory: {},
+      gang: nextGangAfterArrest,
       heatOps: clearLayingLowState(state),
       activeRaid: null,
       activeTrial: legalCase,
@@ -1460,10 +1487,10 @@ export function initiateLegalCase(
     nextState: finalArrestedState,
     logType: 'danger',
     ar: isFBI
-      ? `تم القبض عليك من الـ FBI وإحالتك لمحاكمة فيدرالية! (صودرت البضاعة بقيمة $${formatUsd(seizedCargoValue)} و$${formatUsd(seizedDirtyCash)} كاش قذر).`
+      ? `تم القبض عليك من الـ FBI وإحالتك لمحاكمة فيدرالية! (صودرت البضاعة بقيمة $${formatUsd(seizedCargoValue)} و$${formatUsd(seizedDirtyCash)} كاش قذر${burnedPassport ? ' • واحترق جوازك المزوّر!' : ''}).`
       : `تم احتجازك في قسم الشرطة! (صودرت البضاعة بقيمة $${formatUsd(seizedCargoValue)} و$${formatUsd(seizedDirtyCash)} كاش قذر). اختر مسارك القانوني.`,
     en: isFBI
-      ? `Arrested by the FBI and indicted for Federal Trial! (Seized $${formatUsd(seizedCargoValue)} cargo & $${formatUsd(seizedDirtyCash)} dirty cash).`
+      ? `Arrested by the FBI and indicted for Federal Trial! (Seized $${formatUsd(seizedCargoValue)} cargo & $${formatUsd(seizedDirtyCash)} dirty cash${burnedPassport ? ' • Fake Passport BURNED!' : ''}).`
       : `Detained at the Police Precinct! (Seized $${formatUsd(seizedCargoValue)} cargo & $${formatUsd(seizedDirtyCash)} dirty cash). Choose your legal move.`,
   };
 }

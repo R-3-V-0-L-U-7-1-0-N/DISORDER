@@ -173,6 +173,7 @@ export interface BankCreditLoan {
 
 export type BorrowerTierId = 'merchant' | 'broker' | 'crew' | 'cartel';
 export type ExtortTier = 'light' | 'harsh' | 'humiliate';
+export type FleetOperatingMode = 'stealth' | 'balanced' | 'overload';
 
 export type DefaultLoanAction =
   | 'enforce'
@@ -324,6 +325,10 @@ export interface GangState {
   enforcerTier: number; // 1 to 4 (Paramilitary Division Doctrine)
   hasDriver: boolean;
   hasLawyer: boolean;
+  /** v6.1.0 Gang 4.0: Dedicated Arsenal Specialist (-30% wear, -25% repair/ammo, anti-jam) */
+  hasArmorer?: boolean;
+  /** v6.1.0 Gang 4.0: Trauma Surgeon (-35% combat casualties & -35% post-fight loyalty drop) */
+  hasMedic?: boolean;
   loyalty: number;
   lightWeapons: number;
   mediumWeapons: number;
@@ -1527,6 +1532,8 @@ export interface GameState {
   /** Legal Front operating posture: legit (safe/cool), balanced, or skim (+35% cap, +60% income, +2.5% susp/d) */
   frontMode?: FrontOperatingMode;
   cargoLevel: number;
+  /** v6.1.0 Gang 4.0: Cargo Fleet tactical posture ('stealth' | 'balanced' | 'overload') */
+  fleetMode?: FleetOperatingMode;
 
   inventory: Record<string, InventoryItem>;
   saturation: Record<string, Record<string, number>>;

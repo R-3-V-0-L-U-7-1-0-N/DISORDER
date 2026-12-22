@@ -815,6 +815,10 @@ export function hydrateSavedState(parsed: GameState): GameState {
       parsed.frontMode === 'legit' || parsed.frontMode === 'skim' ? parsed.frontMode : 'balanced'
     ) as FrontOperatingMode,
     cargoLevel: clamp(Math.floor(safeNum(parsed.cargoLevel, 0)), 0, CARGO_UPGRADES.length - 1),
+    fleetMode:
+      parsed.fleetMode === 'stealth' || parsed.fleetMode === 'overload'
+        ? parsed.fleetMode
+        : 'balanced',
     hustledToday: Boolean(parsed.hustledToday),
     rewindEverUsed: Boolean(parsed.rewindEverUsed),
     spectatorMode: Boolean(parsed.spectatorMode),

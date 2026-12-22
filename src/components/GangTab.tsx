@@ -23,6 +23,7 @@ import {
   COMBAT_RANKS,
   COMBAT_RANK_MAP,
   ENFORCER_TIERS,
+  FLEET_MODE_SPECS,
   GANG_PRICES,
   LIQUIDATION_REFUND_RATE,
   RUNNER_RANKS,
@@ -201,7 +202,7 @@ export const GangTab: React.FC<Props> = React.memo(({
   // Bulk repair & restock cost previews
   const totalMaintainAllCost = WEAPON_CATALOG.reduce((sum, w) => {
     const st = norm.arsenal[w.id];
-    return sum + getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId);
+    return sum + getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId, norm.hasArmorer);
   }, 0);
 
   let estRestockAllCost = 0;
@@ -215,7 +216,7 @@ export const GangTab: React.FC<Props> = React.memo(({
       const needed = Math.max(0, st.qty * w.ammoPerFight * 3 - st.ammo);
       const add = Math.min(needed, remSpace);
       if (add <= 0) continue;
-      const unitPrice = getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel) / w.ammoPackSize;
+      const unitPrice = getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel, norm.hasArmorer) / w.ammoPackSize;
       estRestockAllCost += Math.round(add * unitPrice);
       estRestockAllRounds += add;
       remSpace -= add;
@@ -338,9 +339,22 @@ export const GangTab: React.FC<Props> = React.memo(({
 
             <div className="bg-zinc-900/75 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-[10px] text-zinc-400">{isAr ? 'ولاء العصابة' : 'Gang Loyalty'}</div>
-              <div className="text-base font-mono font-black text-amber-300 mt-0.5">{norm.loyalty}%</div>
+              <div className="flex items-baseline gap-1.5 mt-0.5">
+                <span className={`text-base font-mono font-black ${norm.loyalty < 25 ? 'text-rose-400' : norm.loyalty >= 85 ? 'text-emerald-400' : 'text-amber-300'}`}>
+                  {norm.loyalty}%
+                </span>
+                <span data-gang-morale-mult="true" className="text-[9.5px] font-mono text-zinc-400">
+                  {deployment.moraleMult > 1
+                    ? '+10% FP'
+                    : deployment.moraleMult < 1
+                    ? `-${Math.round((1 - deployment.moraleMult) * 100)}% FP`
+                    : '1.0x'}
+                </span>
+              </div>
               <div className="text-[10px] text-zinc-500 font-mono">
-                {isAr ? `$${dailyPayroll.toLocaleString('en-US')}/ي` : `$${dailyPayroll.toLocaleString('en-US')}/d`}
+                {norm.loyalty < 25
+                  ? isAr ? 'خطر انشقاق!' : 'DESERTION RISK!'
+                  : isAr ? `$${dailyPayroll.toLocaleString('en-US')}/ي` : `$${dailyPayroll.toLocaleString('en-US')}/d`}
               </div>
             </div>
 
@@ -1163,8 +1177,8 @@ export const GangTab: React.FC<Props> = React.memo(({
               const unlocked = w.tier <= armory.maxWeaponTier;
               const armoryFull = usedWeapons >= armory.weaponCapacity;
               const weaponBuyCost = getEffectiveWeaponBuyCost(w.id, state.cityId, state.cargoLevel);
-              const restockCost = getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel);
-              const maintainCost = getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId);
+              const restockCost = getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel, norm.hasArmorer);
+              const maintainCost = getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId, norm.hasArmorer);
               const condColor =
                 st.condition >= 75
                   ? 'bg-emerald-500'
@@ -1394,6 +1408,49 @@ export const GangTab: React.FC<Props> = React.memo(({
             </div>
           </div>
 
+          {/* Gang 4.0: Cargo Fleet Operating Posture (Stealth / Balanced / Overload) */}
+          <div data-fleet-mode-bar="true" className="grid grid-cols-3 gap-1.5">
+            {(['stealth', 'balanced', 'overload'] as const).map((mId) => {
+              const sp = FLEET_MODE_SPECS[mId];
+              const active = (state.fleetMode || 'balanced') === mId;
+              const projectedCap = Math.max(
+                40,
+                Math.round(
+                  (cargo.capacity +
+                    Math.round(
+                      RUNNER_RANKS.reduce((s, r) => s + norm.runnerUnits[r.id] * r.cargoBonus, 0) *
+                        (currentRunnerTier?.multiplier ?? 1)
+                    )) *
+                    sp.capMult
+                )
+              );
+              const blockedByWeight = getCargoUsed(state.inventory) > projectedCap;
+              return (
+                <button
+                  key={mId}
+                  type="button"
+                  data-fleet-mode-btn={mId}
+                  disabled={isCrisis || blockedByWeight}
+                  onClick={() => onAction(`set_fleet_mode:${mId}`)}
+                  className={`min-h-[44px] px-2 py-1.5 rounded-xl border text-start cursor-pointer transition disabled:opacity-35 ${
+                    active
+                      ? mId === 'stealth'
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                        : mId === 'overload'
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-sky-500/20 border-sky-400 text-sky-200'
+                      : 'bg-zinc-900/70 border-white/[0.06] text-zinc-400 hover:border-zinc-600'
+                  }`}
+                >
+                  <div className="font-bold text-[11px]">{isAr ? sp.nameAr : sp.nameEn}</div>
+                  <div className="text-[9.5px] opacity-80 leading-tight mt-0.5">
+                    {isAr ? sp.descAr : sp.descEn}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid grid-cols-3 gap-2 font-mono text-[10.5px]">
             <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-zinc-400 font-sans text-[10px]">{isAr ? 'المصاريف اليومية' : 'Daily Upkeep'}</div>
@@ -1590,6 +1647,88 @@ export const GangTab: React.FC<Props> = React.memo(({
                 </button>
               )}
             </div>
+
+            <div data-gang-specialist="armorer" className="flex items-center justify-between bg-zinc-950 border border-zinc-800 p-3 rounded-lg">
+              <div>
+                <div className="font-bold text-zinc-200">
+                  {isAr ? 'خبير ترسانة (Armorer)' : 'Cartel Armorer'}
+                </div>
+                <div className="text-zinc-500">
+                  {isAr
+                    ? `-30% تآكل سلاح، -25% صيانة وذخيرة، ومضاد تجمّد • $${GANG_PRICES.armorerDailyWage}/يوم`
+                    : `-30% Wear, -25% Repair/Ammo & Anti-Jam • $${GANG_PRICES.armorerDailyWage}/d`}
+                </div>
+              </div>
+              {norm.hasArmorer ? (
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-emerald-400 font-bold">{isAr ? 'معيّن ✓' : 'Hired ✓'}</span>
+                  <button
+                    type="button"
+                    disabled={isCrisis}
+                    onClick={() => triggerConfirm('fire_armorer', 'fire_armorer')}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition disabled:opacity-30 ${
+                      confirmKey === 'fire_armorer'
+                        ? 'bg-amber-500 text-zinc-950 border-amber-400'
+                        : 'bg-zinc-900 hover:bg-rose-950/60 text-rose-300 border-rose-500/35'
+                    }`}
+                  >
+                    {confirmKey === 'fire_armorer'
+                      ? isAr ? 'تأكيد (-5 ولاء)؟' : 'Confirm (-5 Lyl)?'
+                      : isAr ? 'إنهاء العقد' : 'Fire'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isCrisis || layingLow || totalFunds < GANG_PRICES.armorerHire}
+                  onClick={() => onAction('hire_armorer')}
+                  className="bg-amber-600 hover:bg-amber-500 disabled:opacity-30 text-zinc-950 px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
+                >
+                  ${GANG_PRICES.armorerHire.toLocaleString('en-US')}
+                </button>
+              )}
+            </div>
+
+            <div data-gang-specialist="medic" className="flex items-center justify-between bg-zinc-950 border border-zinc-800 p-3 rounded-lg">
+              <div>
+                <div className="font-bold text-zinc-200">
+                  {isAr ? 'طبيب شارع (Trauma Surgeon)' : 'Trauma Surgeon (Medic)'}
+                </div>
+                <div className="text-zinc-500">
+                  {isAr
+                    ? `-35% قتلى في الاشتباكات و-35% خسارة ولاء • $${GANG_PRICES.medicDailyWage}/يوم`
+                    : `-35% Combat KIA & -35% Post-Fight Loyalty Drop • $${GANG_PRICES.medicDailyWage}/d`}
+                </div>
+              </div>
+              {norm.hasMedic ? (
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-emerald-400 font-bold">{isAr ? 'معيّن ✓' : 'Hired ✓'}</span>
+                  <button
+                    type="button"
+                    disabled={isCrisis}
+                    onClick={() => triggerConfirm('fire_medic', 'fire_medic')}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border cursor-pointer transition disabled:opacity-30 ${
+                      confirmKey === 'fire_medic'
+                        ? 'bg-amber-500 text-zinc-950 border-amber-400'
+                        : 'bg-zinc-900 hover:bg-rose-950/60 text-rose-300 border-rose-500/35'
+                    }`}
+                  >
+                    {confirmKey === 'fire_medic'
+                      ? isAr ? 'تأكيد (-5 ولاء)؟' : 'Confirm (-5 Lyl)?'
+                      : isAr ? 'إنهاء العقد' : 'Fire'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isCrisis || layingLow || totalFunds < GANG_PRICES.medicHire}
+                  onClick={() => onAction('hire_medic')}
+                  className="bg-rose-600 hover:bg-rose-500 disabled:opacity-30 text-white px-3 py-1.5 rounded-lg font-mono font-bold cursor-pointer"
+                >
+                  ${GANG_PRICES.medicHire.toLocaleString('en-US')}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="bg-zinc-950/90 border border-white/[0.08] rounded-2xl p-4 space-y-2.5 shadow-[0_8px_28px_rgba(0,0,0,0.4)]">
@@ -1602,7 +1741,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                   <ShieldAlert className="w-5 h-5 mx-auto mb-1 text-emerald-400" />
                   <div className="font-bold">{isAr ? 'مخبأ سري' : 'Safe House'}</div>
                   <div className="text-[10px] text-zinc-400 mt-0.5">
-                    {isAr ? '+15% واختفاء Go Dark' : '+15% & Go Dark'}
+                    {isAr ? '+15% وGo Dark • يحترق لو انكشف!' : '+15% & Go Dark • Burnable if raided!'}
                   </div>
                 </div>
                 {norm.hasSafeHouse ? (
@@ -1638,7 +1777,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                   <ShieldAlert className="w-5 h-5 mx-auto mb-1 text-sky-400" />
                   <div className="font-bold">{isAr ? 'جواز مزور' : 'Fake Passport'}</div>
                   <div className="text-[10px] text-zinc-400 mt-0.5">
-                    {isAr ? '+13% وكسر الحظر' : '+13% & Flights'}
+                    {isAr ? '+13% وعبور • يحترق عند الجمارك/الـ FBI!' : '+13% & Flights • Burnable if busted!'}
                   </div>
                 </div>
                 {norm.hasFakePassport ? (

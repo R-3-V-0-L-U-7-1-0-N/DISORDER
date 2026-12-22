@@ -3,6 +3,7 @@ import {
   ARMORY_UPGRADES,
   COMBAT_RANK_MAP,
   ENFORCER_TIERS,
+  FLEET_MODE_SPECS,
   GANG_PRICES,
   LIQUIDATION_REFUND_RATE,
   RUNNER_RANK_MAP,
@@ -30,7 +31,7 @@ import {
 } from './mathGuards';
 import { getEffectiveGangBonusCost } from './reputation';
 import { appendLog, checkBankruptcy, spendCash } from './turnCore';
-import { CombatRankId, GameState, RunnerRankId, WeaponId } from './types';
+import { CombatRankId, FleetOperatingMode, GameState, RunnerRankId, WeaponId } from './types';
 import { getPlayerUnderworldAlignment } from './underworld';
 import {
   getEffectiveAmmoRestockCost,
@@ -70,6 +71,11 @@ export type GangActionType =
   | 'fire_driver'
   | 'hire_lawyer'
   | 'fire_lawyer'
+  | 'hire_armorer'
+  | 'fire_armorer'
+  | 'hire_medic'
+  | 'fire_medic'
+  | `set_fleet_mode:${FleetOperatingMode}`
   | 'pay_bonus'
   | 'buy_light'
   | 'buy_medium'
@@ -473,7 +479,7 @@ function handleArsenalAction(
     if (freeSpace <= 0) return state;
 
     const addAmt = Math.min(w.ammoPackSize, freeSpace);
-    const packCost = getEffectiveAmmoRestockCost(wId, norm.ammoDepotLevel, state.cityId, state.cargoLevel);
+    const packCost = getEffectiveAmmoRestockCost(wId, norm.ammoDepotLevel, state.cityId, state.cargoLevel, norm.hasArmorer);
     const cost = Math.max(c.minAmmoRestockCost, Math.round((packCost * addAmt) / w.ammoPackSize));
     const paid = spendCash(state, cost, true);
     if (!paid) return state;
@@ -502,7 +508,7 @@ function handleArsenalAction(
       const add = Math.min(Math.max(0, targetAmmo - st.ammo), freeSpace);
       if (add <= 0) continue;
       const unitPrice =
-        getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel) /
+        getEffectiveAmmoRestockCost(w.id, norm.ammoDepotLevel, state.cityId, state.cargoLevel, norm.hasArmorer) /
         w.ammoPackSize;
       totalCost += Math.round(add * unitPrice);
       totalAdded += add;
@@ -527,7 +533,7 @@ function handleArsenalAction(
     const st = norm.arsenal[wId];
     if (!w || !st || st.qty <= 0 || st.condition >= 100) return state;
 
-    const cost = getEffectiveWeaponMaintainCost(wId, st, norm.armoryLevel, state.cityId);
+    const cost = getEffectiveWeaponMaintainCost(wId, st, norm.armoryLevel, state.cityId, norm.hasArmorer);
     const paid = spendCash(state, cost, true);
     if (!paid) return state;
 
@@ -551,7 +557,7 @@ function handleArsenalAction(
     for (const w of WEAPON_CATALOG) {
       const st = norm.arsenal[w.id];
       if (!st || st.qty <= 0 || st.condition >= 100) continue;
-      totalCost += getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId);
+      totalCost += getEffectiveWeaponMaintainCost(w.id, st, norm.armoryLevel, state.cityId, norm.hasArmorer);
       nextArsenal[w.id] = { ...st, condition: 100 };
     }
     if (totalCost <= 0) return state;
@@ -702,6 +708,76 @@ function handleSpecialistAndGearAction(
     );
   }
 
+  if (action === 'hire_armorer' && !norm.hasArmorer) {
+    const paid = spendCash(state, GANG_PRICES.armorerHire, true);
+    if (!paid) return state;
+    return appendLog(
+      { ...paid, gang: normalizeGangState({ ...norm, hasArmorer: true }) },
+      'success',
+      'تم تعيين خبير ترسانة (-30% تآكل سلاح، -25% صيانة وذخيرة، ومقاومة تجمّد).',
+      'Hired Cartel Armorer (-30% combat weapon wear, -25% repair/ammo cost & anti-jam tuning).'
+    );
+  }
+
+  if (action === 'fire_armorer' && norm.hasArmorer) {
+    return appendLog(
+      {
+        ...state,
+        gang: normalizeGangState({
+          ...norm,
+          hasArmorer: false,
+          loyalty: Math.max(0, norm.loyalty - c.fireSpecialistLoyaltyPenalty),
+        }),
+      },
+      'info',
+      `أنهيت عقد خبير الترسانة (توفير $${GANG_PRICES.armorerDailyWage}/يوم، -${c.fireSpecialistLoyaltyPenalty} ولاء).`,
+      `Dismissed Cartel Armorer (saved $${GANG_PRICES.armorerDailyWage}/d, -${c.fireSpecialistLoyaltyPenalty} Loyalty).`
+    );
+  }
+
+  if (action === 'hire_medic' && !norm.hasMedic) {
+    const paid = spendCash(state, GANG_PRICES.medicHire, true);
+    if (!paid) return state;
+    return appendLog(
+      { ...paid, gang: normalizeGangState({ ...norm, hasMedic: true }) },
+      'success',
+      'تم التعاقد مع طبيب شارع (-35% خسائر مقاتلين في الاشتباكات و-35% خسارة ولاء).',
+      'Retained Trauma Surgeon (-35% firefight casualties & -35% post-battle loyalty drop).'
+    );
+  }
+
+  if (action === 'fire_medic' && norm.hasMedic) {
+    return appendLog(
+      {
+        ...state,
+        gang: normalizeGangState({
+          ...norm,
+          hasMedic: false,
+          loyalty: Math.max(0, norm.loyalty - c.fireSpecialistLoyaltyPenalty),
+        }),
+      },
+      'info',
+      `أنهيت عقد طبيب الشارع (توفير $${GANG_PRICES.medicDailyWage}/يوم، -${c.fireSpecialistLoyaltyPenalty} ولاء).`,
+      `Dismissed Trauma Surgeon (saved $${GANG_PRICES.medicDailyWage}/d, -${c.fireSpecialistLoyaltyPenalty} Loyalty).`
+    );
+  }
+
+  if (action.startsWith('set_fleet_mode:')) {
+    const mode = action.slice('set_fleet_mode:'.length) as FleetOperatingMode;
+    const spec = FLEET_MODE_SPECS[mode];
+    if (!spec || (state.fleetMode || 'balanced') === mode) return state;
+    const candidateState: GameState = { ...state, fleetMode: mode };
+    if (getCargoUsed(state.inventory) > getCargoCapacity(candidateState)) {
+      return state;
+    }
+    return appendLog(
+      candidateState,
+      'info',
+      `تم تحويل عقيدة الأسطول إلى: ${spec.nameAr} (${spec.descAr}).`,
+      `Switched Cargo Fleet posture to: ${spec.nameEn} (${spec.descEn}).`
+    );
+  }
+
   if (action === 'sell_safehouse' && norm.hasSafeHouse) {
     if (isLayingLow(state)) return state;
     const proceeds = Math.round(GANG_PRICES.safeHouseCost * LIQUIDATION_REFUND_RATE);
@@ -836,6 +912,12 @@ function describeGangActionLedger(
   } else if (canonical === 'hire_lawyer') {
     titleAr = 'التعاقد مع محامي فاسد';
     titleEn = 'Retained Corrupt Lawyer';
+  } else if (canonical === 'hire_armorer') {
+    titleAr = 'تعيين خبير ترسانة';
+    titleEn = 'Hired Cartel Armorer';
+  } else if (canonical === 'hire_medic') {
+    titleAr = 'التعاقد مع طبيب شارع';
+    titleEn = 'Retained Trauma Surgeon';
   } else if (canonical === 'pay_bonus') {
     titleAr = 'توزيع مكافآت ولاء العصابة (+20%)';
     titleEn = 'Paid Syndicate Loyalty Bonuses (+20%)';

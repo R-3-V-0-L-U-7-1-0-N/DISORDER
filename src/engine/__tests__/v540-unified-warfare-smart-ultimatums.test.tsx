@@ -272,6 +272,6 @@ describe('v5.4.0 — Unified Warfare UX, Smash vs Burn Rebalance & Smart AI Ulti
     expect(ultHtml).toContain('data-ultimatum-choice="counter_offer"');
     expect(ultHtml).toContain('data-ultimatum-choice="call_bluff"');
     expect(ultHtml).toContain('data-ultimatum-choice="defy"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.1.0');
   });
 });

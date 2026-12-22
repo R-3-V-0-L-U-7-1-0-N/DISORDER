@@ -2,6 +2,7 @@ import { COMMODITY_MAP, getEffectiveItemMarketCap } from '../data/commodities';
 import { CITY_MAP } from '../data/cities';
 import {
   CARGO_UPGRADES,
+  FLEET_MODE_SPECS,
   FRONT_UPGRADES,
   RUNNER_RANKS,
   RUNNER_TIERS,
@@ -211,7 +212,8 @@ export function getCargoCapacity(state: GameState): number {
     rankCargo += safeNonNeg(norm.runnerUnits[r.id]) * r.cargoBonus;
   }
 
-  return baseCap + Math.round(rankCargo * tierMult);
+  const fleetSpec = FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced;
+  return Math.max(40, Math.round((baseCap + Math.round(rankCargo * tierMult)) * fleetSpec.capMult));
 }
 
 function computeInventoryEquity(state: GameState): number {
@@ -533,6 +535,7 @@ export function calculateCustomsRisk(
     !ignoreMoles && (isPortGreenlaneActive(state, state.cityId) || isPortGreenlaneActive(state, targetCityId))
       ? 1 - LAW_OPS3_CONFIG.portGreenlaneCustomsCut
       : 1;
+  const fleetCustomsMult = (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).customsMult;
 
   let risk =
     (baseRisk + weightPenalty + heatPenalty + routePenalty + airportPenalty) *
@@ -542,7 +545,8 @@ export function calculateCustomsRisk(
     (1 - deaMoleSupp) *
     (1 - interpolMoleSupp * 0.45) *
     moleCorridorMult *
-    portGreenlaneMult;
+    portGreenlaneMult *
+    fleetCustomsMult;
 
   const frontRed = FRONT_UPGRADES[state.frontLevel]?.customsReduction ?? 0;
   const cargoRed = CARGO_UPGRADES[state.cargoLevel]?.customsReduction ?? 0;

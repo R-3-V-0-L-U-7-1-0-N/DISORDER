@@ -328,6 +328,21 @@ export function getEffectiveWeaponBuyCost(
  * Smuggling discounted arms out of an Underworld Arms Bazaar generates realistic Heat
  * (+1.5% for portable arms, +3.0% for heavy ordnance).
  */
+const STRICT_ARMS_SECURITY_CITIES = new Set<string>([
+  'tokyo',
+  'zurich',
+  'manhattan',
+  'london',
+  'sydney',
+  'dubai',
+]);
+
+/**
+ * Gang 4.0 Realistic Arms Heat:
+ * - Underworld Arms Bazaars (Marseille / Juarez): +1.5% portable / +3.0% heavy when deal applies
+ * - Strict Security Metropolises (Tokyo, Zurich, Manhattan, London, Sydney, Dubai): +1.0% portable / +4.5% heavy
+ * - Standard Cities: 0% portable / +2.5% heavy non-portable ordnance
+ */
 export function getUnderworldWeaponBuyHeat(
   weaponId: WeaponId,
   cityId: string,
@@ -336,10 +351,13 @@ export function getUnderworldWeaponBuyHeat(
   const w = WEAPON_MAP[weaponId];
   if (!w) return 0;
   const disc = CITY_MAP[cityId]?.traits?.weaponBuyDiscount ?? 0;
-  if (disc <= 0 || !doesUnderworldArmsDealApply(weaponId, cityId, cargoLevel)) {
-    return 0;
+  if (disc > 0 && doesUnderworldArmsDealApply(weaponId, cityId, cargoLevel)) {
+    return w.portable ? 1.5 : 3.0;
   }
-  return w.portable ? 1.5 : 3.0;
+  if (STRICT_ARMS_SECURITY_CITIES.has(cityId)) {
+    return w.portable ? 1.0 : 4.5;
+  }
+  return w.portable ? 0 : 2.5;
 }
 
 export function getEffectiveWeaponSellValue(
@@ -362,27 +380,31 @@ export function getEffectiveAmmoRestockCost(
   weaponId: WeaponId,
   ammoDepotLevel: number,
   cityId: string,
-  cargoLevel: number = 0
+  cargoLevel: number = 0,
+  hasArmorer: boolean = false
 ): number {
   const base = getWeaponRestockCost(weaponId, ammoDepotLevel);
+  const armorerMult = hasArmorer ? 0.75 : 1.0;
   // ENG-27: Heavy ammo abroad requires Cargo Lv.4+ (same anti-teleport rule as weapons)
   if (!doesUnderworldArmsDealApply(weaponId, cityId, cargoLevel)) {
-    return base;
+    return Math.max(20, Math.round(base * armorerMult));
   }
   const disc = CITY_MAP[cityId]?.traits?.weaponBuyDiscount ?? 0;
-  return Math.max(20, Math.round(base * (1 - disc)));
+  return Math.max(20, Math.round(base * (1 - disc) * armorerMult));
 }
 
 export function getEffectiveWeaponMaintainCost(
   weaponId: WeaponId,
   stock: WeaponStock,
   armoryLevel: number,
-  cityId: string
+  cityId: string,
+  hasArmorer: boolean = false
 ): number {
   const base = getWeaponMaintainCost(weaponId, stock, armoryLevel);
   if (base <= 0) return 0;
   const cityDisc = CITY_MAP[cityId]?.traits?.weaponRepairDiscount ?? 0;
-  return Math.max(35, Math.round(base * (1 - cityDisc)));
+  const armorerMult = hasArmorer ? 0.75 : 1.0;
+  return Math.max(35, Math.round(base * (1 - cityDisc) * armorerMult));
 }
 
 /**

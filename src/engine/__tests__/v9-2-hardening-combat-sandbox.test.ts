@@ -175,7 +175,7 @@ describe('Checkpoint Hardening, Combat/Escape Rebalance & Bidirectional Sandbox 
       firefightChance: 100,
     };
     const wonPol = resolveRaidChoice({ ...armed, activeRaid: polRaid }, 'firefight');
-    expect(wonPol.nextState.heat).toBe(74);
+    expect(wonPol.nextState.heat).toBe(76.5);
 
     // HQ locked weapons counted transparently when abroad without Cargo Lv.4+
     const abroadDep = computeCombatDeployment({ ...armed, cityId: 'miami', cargoLevel: 0 });

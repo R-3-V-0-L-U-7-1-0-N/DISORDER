@@ -4,6 +4,7 @@ import { REPUTATION_CONSTANTS } from '../data/reputation';
 import {
   CARGO_UPGRADES,
   DURATION_CONFIGS,
+  FLEET_MODE_SPECS,
   FRONT_UPGRADES,
   FrontUpgrade,
   getActiveRaidDeterrence,
@@ -439,7 +440,8 @@ function applyDebtAndCoreUpkeep(
 
   const gangWages = getGangDailyWages(currentIn.gang);
   const scaledFrontUpkeep = Math.round(front.dailyUpkeep * diff.upkeepMult);
-  const scaledCargoUpkeep = Math.round(cargoUpkeep * diff.upkeepMult);
+  const fleetUpkeepMult = (FLEET_MODE_SPECS[currentIn.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult;
+  const scaledCargoUpkeep = Math.round(cargoUpkeep * fleetUpkeepMult * diff.upkeepMult);
   const scaledGangWages = Math.round(gangWages * diff.upkeepMult);
   const scaledFrontCargoUpkeep = scaledFrontUpkeep + scaledCargoUpkeep;
   const totalUpkeep = scaledFrontCargoUpkeep + scaledGangWages + hideoutUpkeep;
@@ -1465,20 +1467,39 @@ function resolveNightlyRaidStage(
     return { state: current, triggered: false };
   }
 
+  // Gang 4.0 Realism: If authorities track you down while Laying Low, your Safe House is COMPROMISED & BURNED!
+  const burnedSafeHouse = Boolean(layingLowToday && current.gang?.hasSafeHouse);
+  const gangAfterRaid = burnedSafeHouse
+    ? normalizeGangState({ ...current.gang, hasSafeHouse: false })
+    : current.gang;
   const activeRaid = createRaidEncounter(
-    current,
+    { ...current, gang: gangAfterRaid },
     isFbiThreat ? 'fbi' : 'police',
-    isFbiThreat ? 'الـ FBI حاصر موقعك بسبب نشاطك المرتفع!' : 'فرقة مكافحة المخدرات داهمت الحي!',
-    isFbiThreat
+    burnedSafeHouse
+      ? 'تم كشف وحرق المخبأ السري (Safe House) — القوات تحاصرك الآن!'
+      : isFbiThreat
+      ? 'الـ FBI حاصر موقعك بسبب نشاطك المرتفع!'
+      : 'فرقة مكافحة المخدرات داهمت الحي!',
+    burnedSafeHouse
+      ? 'Your Safe House was compromised & BURNED — agents are breaching now!'
+      : isFbiThreat
       ? 'The FBI surrounded your location due to extreme Heat!'
       : 'Local narcotics squad raided your district!',
     actorId
   );
   current = appendLog(
-    { ...current, activeRaid },
+    { ...current, gang: gangAfterRaid, activeRaid },
     'danger',
-    isFbiThreat ? 'مداهمة FBI فورية! اختر خطة النجاة.' : 'كبسة شرطة! اختر خطتك.',
-    isFbiThreat ? 'IMMEDIATE FBI RAID! Choose your survival plan.' : 'Police raid! Choose your move.'
+    burnedSafeHouse
+      ? 'احترق المخبأ السري! تم كشف موقع اختبائك وفقدت الـ Safe House!'
+      : isFbiThreat
+      ? 'مداهمة FBI فورية! اختر خطة النجاة.'
+      : 'كبسة شرطة! اختر خطتك.',
+    burnedSafeHouse
+      ? 'SAFE HOUSE BURNED! Authorities compromised your hideout — Safe House lost!'
+      : isFbiThreat
+      ? 'IMMEDIATE FBI RAID! Choose your survival plan.'
+      : 'Police raid! Choose your move.'
   );
   return { state: current, triggered: true };
 }
@@ -1758,6 +1779,62 @@ export function advanceDays(
       suspicion: nextSuspAfterMode,
       routeHeat: decayRouteHeat(current.routeHeat, 1, current.gang.hasDriver ? 1 : 0),
     };
+
+    // Gang 4.0 Real Morale Desertion & Snitch Leak when Loyalty collapses (<25% / <15%)
+    const moraleGang = normalizeGangState(current.gang);
+    if (!current.spectatorMode && moraleGang.loyalty < 25 && (moraleGang.enforcers > 0 || moraleGang.runners > 0)) {
+      const rDes = nextRand(current.prngState);
+      current = { ...current, prngState: rDes.nextState };
+      const desertChance = moraleGang.loyalty < 15 ? 0.65 : 0.35;
+      if (rDes.value < desertChance) {
+        let nextDesGang = moraleGang;
+        let desertedLabelAr = '';
+        let desertedLabelEn = '';
+        if (moraleGang.enforcers > 0) {
+          const cu = { ...moraleGang.combatUnits };
+          const rankPick = (['soldiers', 'sicarios', 'militia', 'specops'] as const).find((k) => cu[k] > 0);
+          if (rankPick) {
+            cu[rankPick] -= 1;
+            nextDesGang = normalizeGangState({ ...moraleGang, combatUnits: cu });
+            desertedLabelAr = 'مقاتل';
+            desertedLabelEn = 'fighter';
+          }
+        } else if (moraleGang.runners > 0) {
+          const ru = { ...moraleGang.runnerUnits };
+          const rankPick = (['mules', 'couriers', 'lieutenants', 'capos'] as const).find((k) => ru[k] > 0);
+          if (rankPick) {
+            ru[rankPick] -= 1;
+            nextDesGang = normalizeGangState({ ...moraleGang, runnerUnits: ru });
+            desertedLabelAr = 'موزّع';
+            desertedLabelEn = 'dealer';
+          }
+        }
+        if (desertedLabelEn) {
+          const nextAssetsDes = clampAssetGarrisons(current.assets, nextDesGang.enforcers, nextDesGang.combatUnits);
+          const leakedToCops = moraleGang.loyalty < 15;
+          current = {
+            ...current,
+            gang: nextDesGang,
+            assets: nextAssetsDes,
+            heat: leakedToCops ? clamp(roundTo(safeNonNeg(current.heat) + 4, 1), 0, 100) : current.heat,
+          };
+          if (leakedToCops) {
+            current = addWantedPoints(current, 25, {
+              identifyOnAdd: false,
+              frontCoverApplies: true,
+              actorId,
+              agency: 'local_pd',
+            });
+          }
+          current = appendLog(
+            current,
+            'danger',
+            `انشقاق في العصابة! هرب 1 ${desertedLabelAr} بسبب انهيار الولاء (${moraleGang.loyalty}%)${leakedToCops ? ' وسرّب معلومات للشرطة (+4% Heat، +25 WP)!' : '!'}`,
+            `CREW DESERTION! 1 ${desertedLabelEn} abandoned your syndicate due to low Loyalty (${moraleGang.loyalty}%)${leakedToCops ? ' & tipped off Local PD (+4% Heat, +25 WP)!' : '!'}`
+          );
+        }
+      }
+    }
 
     const durCfg = DURATION_CONFIGS[current.durationMode || '90d'];
     current = processDailyWantedTick(current, {
@@ -2039,18 +2116,28 @@ export function advanceDays(
       const ci = pendingCustomsIntercept;
       pendingCustomsIntercept = null;
       pendingArrival = null;
+      // Gang 4.0 Realism: Border biometrics flag & BURN your Fake Passport on customs interception!
+      const burnedPassport = Boolean(current.gang?.hasFakePassport);
+      const gangAfterBorder = burnedPassport
+        ? normalizeGangState({ ...current.gang, hasFakePassport: false })
+        : current.gang;
+      const stateAfterBorder: GameState = { ...current, gang: gangAfterBorder };
       const interceptRaid = createRaidEncounter(
-        current,
+        stateAfterBorder,
         ci.agency,
-        `كمين جمارك مشدد أثناء العبور إلى ${ci.targetNameAr}!`,
-        `Heavy customs interception while crossing into ${ci.targetNameEn}!`,
+        `كمين جمارك مشدد أثناء العبور إلى ${ci.targetNameAr}${burnedPassport ? ' (احترق جوازك المزوّر!)' : ''}!`,
+        `Heavy customs interception crossing into ${ci.targetNameEn}${burnedPassport ? ' (Fake Passport BURNED!)' : ''}!`,
         actorId
       );
       current = appendLog(
-        { ...current, activeRaid: interceptRaid },
+        { ...stateAfterBorder, activeRaid: interceptRaid },
         'danger',
-        `إنذار أحمر! تم إيقافك في جمارك ${ci.targetNameAr}.`,
-        `RED ALERT! Intercepted at ${ci.targetNameEn} customs.`
+        burnedPassport
+          ? `إنذار أحمر في جمارك ${ci.targetNameAr}! كشف الفحص البيومتري جوازك المزوّر واحترق بالكامل!`
+          : `إنذار أحمر! تم إيقافك في جمارك ${ci.targetNameAr}.`,
+        burnedPassport
+          ? `RED ALERT at ${ci.targetNameEn} customs! Biometrics flagged & BURNED your Fake Passport!`
+          : `RED ALERT! Intercepted at ${ci.targetNameEn} customs.`
       );
       commitDaySnapshot(['raid']);
       break;

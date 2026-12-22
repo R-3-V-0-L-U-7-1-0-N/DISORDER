@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.0.0',
+    version: 'v6.1.0',
     date: '2026-12-22',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم الواقعية والتماثل التام v6.1.0 — البنك، المافيا، القانون، والعصابة 4.0',
+    titleEn: 'v6.1.0 — Grand Symmetry & Realism Overhaul (Bank 2.1, Mafia 4.1, Law 4.0 & Gang 4.0)',
+    summaryAr:
+      'تحديث شامل للواقعية والتماثل التام (Grand Symmetry) عبر 4 ركائز أساسية للنسخة الأوفلاين مع تحديث شامل للـ Codex والأكاديمية والـ README: (1) البنك 2.1 بمكتب إقراض سفّاح حتى 250% و8 قرارات تعثر وإغلاق ثغرات الرهن وAAA ونقل الأسطول للعصابة؛ (2) المافيا 4.1 بضباب استخبارات متماثل يخفي الثروات والأوفشور عن اللاعب والـ AI وخاوة نسبية غير مضمونة ومؤامرات وOathbreaker متماثلة؛ (3) القانون 4.0 بمسار تحقيق من 4 مراحل يغذي المحكمة والمداهمات، رشاوى محلية بالمدينة، خطر كمين الشؤون الداخلية IA Sting، تكتيكات المحكمة، وتلفيق RICO متماثل للـ AI؛ (4) العصابة 4.0 بنظام ولاء يؤثر على القوة النارية والانشقاق، خبير الترسانة وطبيب الشارع، أوضاع الأسطول الثلاثة، قابلية حرق الجواز المزور والمخبأ السري عند الانكشاف، وأجور وانشقاق متماثل للدونات الـ AI.',
+    summaryEn:
+      'A comprehensive Offline Grand Symmetry & Realism milestone spanning 4 core pillars plus full Codex, Academy & README sync: (1) Bank 2.1 with predatory Loan Shark lending up to 250%, 8 default resolutions, Pawn/AAA exploit seals, TopBar direct financial routing & Cargo Fleet moved to Gang; (2) Mafia 4.1 with symmetric Fog of War hiding wealth & Offshore from both Player and AI, non-guaranteed relative Extortion tiers, and symmetric Oathbreaker & Shadow Plots; (3) Law 4.0 with 4-stage Agency Cases wired into Trial strength & Warrant raids, city-scoped Precinct/Port bribes with Internal Affairs Sting risk, Courtroom Tactics (Witness Intimidation & Fall Guy), and symmetric AI RICO framing; (4) Gang 4.0 with Loyalty combat morale & desertion, Armorer & Trauma Surgeon specialists, 3 Cargo Fleet postures (Stealth/Balanced/Overload), burnable Fake Passport & Safe House when compromised, realistic city arms Heat, and symmetric AI Don payroll & desertion.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'العصابة واللوجستيات 4.0: ربط الولاء بالقوة النارية (+10% فوق 85% وحتى -25% تحت 25%) مع انشقاق مقاتلين وتسريب شرطة عند الانهيار، إضافة خبير الترسانة (Armorer) وطبيب الشارع (Trauma Surgeon)، أوضاع الأسطول (Stealth / Balanced / Overload)، حرارة واقعية لشراء السلاح الثقيل في المدن المشددة، قابلية حرق الجواز المزور (عند الجمارك/الـ FBI) والمخبأ السري (عند مداهمة Go Dark)، وأجور وانشقاق متماثل للدونات الـ AI.',
+        en: 'Gang & Logistics 4.0: Loyalty directly scales combat firepower (+10% at 85%+ down to -25% with desertion & police leaks <25%), new Armorer & Trauma Surgeon specialists, 3 Cargo Fleet postures (Stealth/Balanced/Overload), realistic heavy-arms Heat in high-security cities, burnable Fake Passport (on Customs/FBI bust) & Safe House (on Go Dark raid), plus symmetric AI Don gang wages & desertion.',
+      },
+      {
+        kind: 'feature',
+        ar: 'القانون والتحقيقات 4.0: ربط ملفات الوكالات الأربعة (0–100%) بـ 4 مراحل تحقيق حقيقية (تغذي أدلة المحكمة والمداهمات المجدولة وحظر الطيران)، تحويل رواتب القسم والممر الأخضر لرشاوى محلية بالمدينة مع خطر كمين الشؤون الداخلية (IA Sting)، إضافة ترهيب الشهود وكبش فداء المحكمة، وتماثل كامل للـ AI بملفات قضايا وتلفيق RICO.',
+        en: 'Law & Investigations 4.0: 4-stage Agency Case Pipeline wired directly into courtroom Case Strength, Tax Audits, scheduled Warrant Raids & Interpol No-Fly; city-scoped Precinct Payroll & Port Greenlane with IA Sting risk; Courtroom Witness Intimidation & Fall Guy tactics; and symmetric AI Don cases, indictments & RICO framing.',
+      },
+      {
+        kind: 'feature',
+        ar: 'المافيا والتماثل الاستخباراتي 4.1: ضباب استخبارات متماثل (intelMatrix) يخفي الثروات الدقيقة والأوفشور عن اللاعب والـ AI بدون Recon/Mole، إعادة تصميم الخاوة لتكون نسبية وغير مضمونة (3 درجات ضغط + خطر اشتباك)، وتفعيل subvert_vassal وعاقبة تمرد التابعين وDefensive Overwatch وOathbreaker لكل فاعل.',
+        en: 'Mafia 4.1 Grand Symmetry: Symmetric Fog of War (intelMatrix) hiding exact wealth & Offshore from both Player and AI until Recon/Mole, non-guaranteed relative Extortion (3 pressure tiers + armed backfire risk), active subvert_vassal & real Vassal Mutiny defections, Defensive Overwatch combat bonus, and per-actor Oathbreaker parity.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'البنك 2.1، الـ Codex، والأكاديمية: سقف فوائد إقراض حتى 250% مع 8 قرارات تعثر (بما فيها Double Debt ×2 وDebt Enlist)، إغلاق ثغرات رهن البضاعة وتكرار AAA والـ Deal Board، ربط أزرار الكاش والديون في الـ TopBar، وتحديث فصول الـ Codex والأكاديمية وREADME ورقم الإصدار إلى v6.1.0.',
+        en: 'Bank 2.1, Codex & Academy Sync: Predatory Loan Shark rates up to 250% with 8 default actions (including Double Debt ×2 & Debt Enlist), Pawn Bridge & same-day AAA/Relation anti-exploit seals, direct TopBar financial routing, and full Codex, Command Academy, README & package version sync to v6.1.0.',
+      },
+    ],
+  },
+  {
+    version: 'v6.0.0',
+    date: '2026-12-22',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إعادة هيكلة الأعمدة الثلاثة v6.0.0 — البنك 2.0، القانون 3.0، والمافيا والحروب 4.0',
     titleEn: 'v6.0.0 — Tri-Pillar Restructuring (Bank 2.0, Law & Counter-Intel 3.0, Mafia & Plots 4.0)',
     summaryAr:

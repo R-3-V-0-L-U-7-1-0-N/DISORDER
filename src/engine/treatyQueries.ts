@@ -205,3 +205,27 @@ export function estimatePlayerSurfaceWealth(state: GameState): number {
   const checkVisible = Math.round(Math.max(0, state.bank?.checking || 0) * 0.35);
   return Math.max(20_000, frontEst + assetEst + gangEst + checkVisible);
 }
+
+/**
+ * Zero-cycle perceived firepower estimator so syndicates.ts NEVER leaks exact Player FP to AI Dons!
+ * Mirrors L0-L3 Fog of War without introducing a circular import on warfareDepth.ts.
+ */
+export function estimatePerceivedPlayerFirepower(
+  state: GameState,
+  observerId: string,
+  realPlayerFp: number
+): number {
+  const wf = state.warfare;
+  const rec = wf?.intelMatrix?.[observerId]?.player;
+  const hasRecon = Boolean(rec && safeNonNegInt(rec.reconUntilDay) > state.day);
+  const hasMole = Boolean(rec && safeNonNegInt(rec.moleUntilDay) > state.day);
+  const hasTradeOrHigher = hasTreatyTierOrHigher(wf, observerId, 'player', 'trade', state.day);
+  if (hasMole || hasRecon || hasTradeOrHigher) {
+    return Math.max(0, Math.round(realPlayerFp));
+  }
+  const hash =
+    ((Math.imul(state.day + 47, 0x9e3779b9) ^ Math.imul(observerId.length + 11, 0x85ebca6b)) >>> 0) /
+    0xffffffff;
+  const mult = 0.65 + hash * 0.7;
+  return Math.max(10, Math.round(realPlayerFp * mult));
+}

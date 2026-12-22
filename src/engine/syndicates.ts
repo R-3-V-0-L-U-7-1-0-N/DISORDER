@@ -26,6 +26,7 @@ import { recordLedger } from './ledger';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { getNetWorth } from './market';
 import { safeNonNeg, withDonTitleAr, withDonTitleEn } from './mathGuards';
+import { estimatePerceivedPlayerFirepower } from './treatyQueries';
 import { nextRand } from './prng';
 import { awardReputation, getReputationEffects } from './reputation';
 import {
@@ -1110,12 +1111,35 @@ export function processDailySyndicateWorldTick(
     if (rSync.betrayedByPlayer) {
       don.betrayedByPlayer = true;
     }
-    don.aiStrategyTag = deriveDonStrategyTag(don, playerFp, isAtWarWithAny);
+    // v6.1.0 Grand Symmetry: AI Don perceives Player FP through Fog of War (zero omniscient peeking!)
+    const perceivedPlayerFp = estimatePerceivedPlayerFirepower(state, id, playerFp);
+    don.aiStrategyTag = deriveDonStrategyTag(don, perceivedPlayerFp, isAtWarWithAny);
+
+    // v6.1.0 Grand Symmetry: AI Dons pay real daily gang wages & suffer loyalty drop + desertion if broke!
+    const aiGangDailyWage = Math.max(0, Math.round(don.enforcers * 85));
+    if (aiGangDailyWage > 0) {
+      if (don.cash >= aiGangDailyWage) {
+        don.cash = Math.max(0, don.cash - aiGangDailyWage);
+        don.loyalty = Math.min(90, Math.max(0, (don.loyalty ?? 75) + (don.disruptedDaysLeft > 0 ? -2 : 1)));
+      } else {
+        don.cash = 0;
+        don.loyalty = Math.max(5, (don.loyalty ?? 75) - 8);
+      }
+      if ((don.loyalty ?? 75) < 30 && don.enforcers > 1) {
+        don.enforcers = Math.max(1, don.enforcers - 1);
+        don.firepower = Math.max(25, don.firepower - 22);
+        logs.push({
+          type: 'rival',
+          ar: `انشقاق داخل عائلة ${don.nameAr}! تراجع ولاء رجاله (${don.loyalty}%) فهرب أحد مقاتليه (-22 FP).`,
+          en: `RIVAL DESERTION! Low loyalty (${don.loyalty}%) caused a fighter to abandon ${don.nameEn} (-22 FP).`,
+        });
+      }
+    }
 
     // v4.8.0 Symmetric Arms Race: Dons must PAY real recruitment/arms cost from their treasury (no free FP when broke!)
     const targetFp = computeDonTargetFirepower(
       don.netWorth,
-      playerFp,
+      perceivedPlayerFp,
       state.day,
       state.difficulty,
       don.archetype

@@ -109,7 +109,8 @@ describe('Wave 2 P1 Hardening Seal — Difficulty 2.0 Parity, Determinism, Secur
       },
     };
     const tick = processDailySyndicateWorldTick(brokeState, 'player');
-    expect(tick.nextWorld.dons.marco.cash).toBe(4_000);
+    expect(tick.nextWorld.dons.marco.cash).toBeLessThanOrEqual(4_000);
+    expect(tick.nextWorld.dons.marco.cash).toBe(3_490);
     expect(formatMoney(-12500)).toBe('-$12,500');
     expect(normalizeGangState(dom.gang).enforcers).toBe(0);
   });
