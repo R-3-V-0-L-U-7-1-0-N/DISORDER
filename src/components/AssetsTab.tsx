@@ -26,6 +26,7 @@ import {
   DUPLICATE_OPEX_DRAG_PER_COPY,
   INPUT_CONTRACTS,
   PRODUCTION_METHODS,
+  formatPurityLabel,
   getIndustrialSynergies,
   getMaxAssets,
 } from '../data/assets';
@@ -33,6 +34,7 @@ import { CITIES, CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
 import { COMBAT_RANKS } from '../data/upgrades';
 import {
+  AssetAutoDispatchMode,
   AssetTypeId,
   CombatRankId,
   GameState,
@@ -49,6 +51,8 @@ import {
   getAssetDuplicateDrag,
   getAssetLiquidationBreakdown,
   getAssetMaxStorage,
+  getAssetScrubCost,
+  getAssetScrubStingRisk,
   getAssetTierConfig,
   getAssetUnitCostEstimate,
   getAssetUpgradeCost,
@@ -75,6 +79,10 @@ interface Props {
   onAssignGarrison: (assetId: string, delta: number, rankId?: CombatRankId) => void;
   onCollect: (assetId: string) => void;
   onLiquidate: (assetId: string) => void;
+  onTransferToStash?: (assetId: string) => void;
+  onSetAutoDispatch?: (assetId: string, mode: AssetAutoDispatchMode, hasPremium: boolean) => void;
+  onScrubSite?: (assetId: string) => void;
+  hasPremiumAutomation?: boolean;
   onOpenHeat?: () => void;
 }
 
@@ -91,6 +99,10 @@ export const AssetsTab: React.FC<Props> = React.memo(({
   onAssignGarrison,
   onCollect,
   onLiquidate,
+  onTransferToStash,
+  onSetAutoDispatch,
+  onScrubSite,
+  hasPremiumAutomation = false,
   onOpenHeat,
 }) => {
   const isAr = lang === 'ar';
@@ -342,8 +354,8 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                         <span className="font-bold text-sm text-zinc-100">
                           {isAr ? bp.nameAr : bp.nameEn}
                         </span>
-                        <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded">
-                          Tier {asset.tier}/4 • {tierCfg.purity}x {isAr ? 'نقاء' : 'Purity'}
+                        <span data-asset-purity-badge={asset.id} className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded">
+                          Tier {asset.tier}/4 • {formatPurityLabel(tierCfg.purity, lang)}
                         </span>
                         {renderPhysicsBadge(asset.typeId, asset.tier)}
                         <span className="text-[10px] bg-zinc-800 text-zinc-300 px-1.5 py-0.5 rounded">
@@ -386,7 +398,17 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                         <strong className="text-emerald-400">${unitCost}</strong> •{' '}
                         {isAr ? 'تشغيل:' : 'OpEx:'} ${dailyOpEx.toLocaleString('en-US')}/d •{' '}
                         {isAr ? 'الدورة:' : 'Cycle:'} {asset.cycleProgress}/{bp.cycleDays}d (+{batchOut}{' '}
-                        {isAr ? item?.nameAr : item?.nameEn})
+                        {isAr ? item?.nameAr : item?.nameEn}) •{' '}
+                        {(() => {
+                          const estRev = Math.round(batchOut * (item?.basePrice ?? 0) * tierCfg.purity);
+                          const estDailyNet = Math.round((estRev - batchOut * unitCost) / Math.max(1, bp.cycleDays));
+                          return (
+                            <span className={estDailyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                              {isAr ? 'ربح/ي:' : 'Est. Profit/d:'}{' '}
+                              {estDailyNet >= 0 ? `+$${estDailyNet.toLocaleString('en-US')}` : `-$${Math.abs(estDailyNet).toLocaleString('en-US')}`}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -452,6 +474,10 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                           ? isAr
                             ? `تأكيد (+$${liqInfo.totalRefund.toLocaleString('en-US')})؟`
                             : `Confirm (+$${liqInfo.totalRefund.toLocaleString('en-US')})?`
+                          : liqInfo.isFireSale
+                          ? isAr
+                            ? 'تصفية اضطرارية (35%)'
+                            : 'Fire-Sale (35%)'
                           : isAr
                           ? 'تصفية (55%)'
                           : 'Sell (55%)'}
@@ -507,6 +533,65 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                           ? `استلام (${asset.storedQty})`
                           : `Collect (${asset.storedQty})`}
                       </button>
+                      {onTransferToStash && Boolean(state.stashHouses?.[asset.cityId]) && (
+                        <button
+                          type="button"
+                          data-asset-transfer-stash={asset.id}
+                          disabled={isCrisis || layingLow || isSealed || asset.storedQty <= 0}
+                          onClick={() => onTransferToStash(asset.id)}
+                          className="w-full flex items-center justify-center gap-1 bg-sky-600/20 hover:bg-sky-600/35 disabled:opacity-30 border border-sky-500/40 text-sky-200 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer"
+                        >
+                          {isAr ? `تحويل للمخزن السري (${asset.storedQty})` : `Transfer to Stash (${asset.storedQty})`}
+                        </button>
+                      )}
+                      {onSetAutoDispatch && (
+                        <div
+                          data-asset-auto-bar={asset.id}
+                          className="pt-1 border-t border-white/[0.06] space-y-1"
+                        >
+                          <div className="flex items-center justify-between text-[9.5px] font-mono">
+                            <span className="text-zinc-400">
+                              {isAr ? 'التوجيه التلقائي' : 'Auto-Logistics'}
+                            </span>
+                            <span className={`px-1.5 py-0.5 rounded font-bold ${hasPremiumAutomation ? 'bg-amber-500/20 text-amber-300' : 'bg-zinc-800 text-zinc-400'}`}>
+                              {hasPremiumAutomation ? 'PREMIUM ✓' : 'PREMIUM 🔒'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1 text-[9.5px] font-mono">
+                            {(['off', 'stash', 'cargo'] as const).map((m) => {
+                              const active = (asset.autoDispatch || 'off') === m;
+                              const locked = m !== 'off' && !hasPremiumAutomation;
+                              return (
+                                <button
+                                  key={m}
+                                  type="button"
+                                  data-asset-auto-btn={`${asset.id}:${m}`}
+                                  disabled={isCrisis || isSealed || locked}
+                                  title={
+                                    locked
+                                      ? isAr
+                                        ? 'ميزة باقة Premium السحابية (التوجيه التلقائي للمخزن والشنطة)'
+                                        : 'Cloud Premium entitlement required for Auto-Stash & Auto-Cargo'
+                                      : undefined
+                                  }
+                                  onClick={() => onSetAutoDispatch(asset.id, m, hasPremiumAutomation)}
+                                  className={`py-1 rounded-md border font-bold cursor-pointer transition disabled:opacity-35 ${
+                                    active
+                                      ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+                                      : 'bg-zinc-950 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+                                  }`}
+                                >
+                                  {m === 'off'
+                                    ? isAr ? 'يدوي' : 'Manual'
+                                    : m === 'stash'
+                                    ? 'Auto-Stash'
+                                    : 'Auto-Cargo'}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Asset Heat */}
@@ -550,6 +635,26 @@ export const AssetsTab: React.FC<Props> = React.memo(({
                           ? 'تغطية شركة الواجهة تخفض الحرارة 55%.'
                           : 'Shell Corp Cover cuts Asset Heat by 55%.'}
                       </div>
+                      {onScrubSite && (() => {
+                        const scrubCost = getAssetScrubCost(asset);
+                        const scrubCd = Math.max(0, (asset.scrubCooldownUntil ?? 1) - state.day);
+                        const stingRisk = getAssetScrubStingRisk(state, asset);
+                        return (
+                          <button
+                            type="button"
+                            data-asset-scrub-btn={asset.id}
+                            disabled={isCrisis || layingLow || isSealed || scrubCd > 0 || asset.assetHeat < 10 || totalFunds < scrubCost}
+                            onClick={() => onScrubSite(asset.id)}
+                            className="w-full py-1 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-30 border border-amber-500/35 text-amber-200 font-mono font-bold text-[10px] cursor-pointer transition"
+                          >
+                            {scrubCd > 0
+                              ? isAr ? `تطهير الموقع (${scrubCd}ي)` : `Scrub Site (${scrubCd}d CD)`
+                              : isAr
+                              ? `تطهير -25% ($${scrubCost.toLocaleString('en-US')} • كمين ${stingRisk}%)`
+                              : `Scrub -25% ($${scrubCost.toLocaleString('en-US')} • ${stingRisk}% Sting)`}
+                          </button>
+                        );
+                      })()}
                     </div>
 
                     {/* Site Garrison Summary */}

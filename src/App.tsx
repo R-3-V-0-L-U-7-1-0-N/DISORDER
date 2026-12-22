@@ -40,6 +40,7 @@ import { useAutoAdvanceState, useSoloAutoAdvanceEffect } from './hooks/useAutoAd
 import { useGameActions } from './hooks/useGameActions';
 import { useMultiplayer } from './hooks/useMultiplayer';
 import { useCloudProfile } from './hooks/useCloudProfile';
+import { hasPremiumAutomation } from './utils/cloudProfileService';
 import { useTutorialRunner } from './hooks/useTutorialRunner';
 import { TutorialModalId } from './tutorial/types';
 import {
@@ -1649,6 +1650,7 @@ export default function App() {
                 state={state}
                 lang={lang}
                 myActorId={myActorId}
+                hasPremiumAutomation={hasPremiumAutomation(effectiveProfile.entitlements)}
                 {...assetActions}
                 onOpenHeat={openHeatModal}
               />

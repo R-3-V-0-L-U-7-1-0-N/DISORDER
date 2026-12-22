@@ -11,6 +11,7 @@ import {
   deductWalletFunds,
   getAssetBuildCapEx,
   getAssetLiquidationBreakdown,
+  getAssetScrubCost,
   getAssetTierConfig,
   getAssetUpgradeCost,
   getAvailableCombatUnitsByRank,
@@ -23,17 +24,23 @@ import {
   resolveAssetGarrisonUnits,
   sumGarrisonUnits,
 } from './localForce';
+import { STASH_HOUSE_TIERS, getStashUsedWeight, mergeWeightedLot } from './economyCore';
 import { isLayingLow } from './heatOps';
+import { addWantedPoints, hasActiveMole } from './wanted';
 import { recordLedger } from './ledger';
 import { getCargoCapacity, getCargoUsed, getNetWorth } from './market';
 import {
+  clamp,
   formatUsd,
+  getDifficultyConfig,
   isActionCrisisLocked,
+  roundTo,
   safeNonNeg,
   safeNonNegInt,
 } from './mathGuards';
 import { awardReputation } from './reputation';
 import {
+  AssetAutoDispatchMode,
   AssetTypeId,
   CombatRankId,
   GameState,
@@ -56,6 +63,7 @@ export {
   getAssetDuplicateDrag,
   getAssetLiquidationBreakdown,
   getAssetMaxStorage,
+  getAssetScrubCost,
   getAssetTierConfig,
   getAssetUnitCostEstimate,
   getAssetUpgradeCost,
@@ -512,19 +520,25 @@ export function liquidateAsset(state: GameState, assetId: string): GameState {
 
   const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
   if (!bp) return state;
-  const { capExRefund, stockSalvage, totalRefund } = getAssetLiquidationBreakdown(asset);
+  const { capExRefund, stockSalvage, totalRefund, isFireSale, heatGain } = getAssetLiquidationBreakdown(asset);
+  const nextHeat = heatGain > 0 ? clamp(roundTo(safeNonNeg(state.heat) + heatGain, 1), 0, 100) : state.heat;
 
   const nextState = pushLog(
     {
       ...state,
       dirtyCash: safeNonNeg(state.dirtyCash) + totalRefund,
+      heat: nextHeat,
       assets: state.assets.filter((a) => a.id !== assetId),
     },
     'warn',
-    stockSalvage > 0
+    isFireSale
+      ? `تصفية اضطرارية لموقع ساخن! بيعت ${bp.nameAr} بعائد 35% فقط (+$${formatUsd(totalRefund)}) و+${heatGain}% Heat بسبب التخلص السريع تحت المراقبة!`
+      : stockSalvage > 0
       ? `تمت تصفية ${bp.nameAr} واسترداد $${formatUsd(totalRefund)} ($${formatUsd(capExRefund)} رأس مال + $${formatUsd(stockSalvage)} تصفية ${asset.storedQty} وحدة مخزّنة).`
       : `تمت تصفية ${bp.nameAr} واسترداد $${formatUsd(totalRefund)} (55% من رأس المال).`,
-    stockSalvage > 0
+    isFireSale
+      ? `HOT FIRE-SALE LIQUIDATION! Dumped ${bp.nameEn} under DEA scrutiny for 35% (+$${formatUsd(totalRefund)}) & +${heatGain}% Heat!`
+      : stockSalvage > 0
       ? `Liquidated ${bp.nameEn} for $${formatUsd(totalRefund)} ($${formatUsd(capExRefund)} CapEx + $${formatUsd(stockSalvage)} 50% salvage on ${asset.storedQty} stored units).`
       : `Liquidated ${bp.nameEn} for $${formatUsd(totalRefund)} (55% CapEx recovery).`
   );
@@ -545,4 +559,228 @@ export function liquidateAsset(state: GameState, assetId: string): GameState {
     cashDelta: totalRefund,
     severity: 'warn',
   });
+}
+
+
+/**
+ * Assets 4.0: Direct-to-Stash Pipe (FREE manual 1-click transfer to a Stash House in the same city).
+ * Requires an active Stash House in `asset.cityId` with free storage space.
+ */
+export function transferAssetOutputToStash(
+  state: GameState,
+  assetId: string,
+  silent: boolean = false
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const asset = (state.assets || []).find((a) => a.id === assetId);
+  const stored = safeNonNegInt(asset?.storedQty);
+  if (!asset || safeNonNeg(asset.sealedDaysLeft) > 0 || stored <= 0) return state;
+
+  const stash = state.stashHouses?.[asset.cityId];
+  const item = COMMODITY_MAP[asset.commodityId];
+  if (!stash || !item) return state;
+
+  const tierIdx = clamp(safeNonNegInt(stash.level, 1) - 1, 0, STASH_HOUSE_TIERS.length - 1);
+  const stashCap = STASH_HOUSE_TIERS[tierIdx]?.capacity ?? 120;
+  const freeWeight = Math.max(0, stashCap - getStashUsedWeight(stash));
+  const unitWeight = Math.max(ASSET_ENGINE_CONSTANTS.minItemWeight, item.weight);
+  const maxFit = Math.floor((freeWeight + 1e-9) / unitWeight);
+  const moveQty = Math.min(stored, maxFit);
+  if (moveQty <= 0) return state;
+
+  const prevStashItem = stash.items?.[asset.commodityId];
+  const merged = mergeWeightedLot(
+    prevStashItem,
+    moveQty,
+    safeNonNeg(asset.storedAvgCost),
+    safeNonNeg(asset.storedPurity, 1) || 1
+  );
+  const nextStash = {
+    ...stash,
+    items: {
+      ...(stash.items || {}),
+      [asset.commodityId]: {
+        ...(prevStashItem || {}),
+        ...merged,
+      },
+    },
+  };
+  const nextBase: GameState = {
+    ...state,
+    stashHouses: {
+      ...(state.stashHouses || {}),
+      [asset.cityId]: nextStash,
+    },
+    assets: state.assets.map((a) =>
+      a.id === assetId ? { ...a, storedQty: stored - moveQty } : a
+    ),
+  };
+  if (silent) return nextBase;
+
+  const city = CITY_MAP[asset.cityId];
+  const logged = pushLog(
+    nextBase,
+    'success',
+    `نقلت ${moveQty} وحدة ${item.nameAr} مباشرةً من المصنع إلى المخزن السري في ${city?.nameAr || asset.cityId}!`,
+    `Transferred ${moveQty}x ${item.nameEn} directly from facility into your ${city?.nameEn || asset.cityId} Stash House!`
+  );
+  return recordLedger(logged, {
+    category: 'trade',
+    kind: 'asset_transfer_stash',
+    cityId: asset.cityId,
+    itemId: asset.commodityId,
+    qty: moveQty,
+    titleAr: `تحويل إنتاج للمخزن السري (${moveQty} ${item.nameAr})`,
+    titleEn: `Facility → Stash Transfer (${moveQty}x ${item.nameEn})`,
+    detailAr: `المدينة: ${city?.nameAr || asset.cityId}`,
+    detailEn: `City: ${city?.nameEn || asset.cityId}`,
+    severity: 'positive',
+  });
+}
+
+/**
+ * Assets 4.0 Cloud Premium Automation: Configure automatic daily dispatch ('off' | 'stash' | 'cargo').
+ * Enabling 'stash' or 'cargo' strictly requires a verified Cloud Premium entitlement (or ADMIN pass).
+ */
+export function setAssetAutoDispatch(
+  state: GameState,
+  assetId: string,
+  mode: AssetAutoDispatchMode,
+  hasPremium: boolean = false
+): GameState {
+  if (isActionCrisisLocked(state)) return state;
+  if (mode !== 'off' && !hasPremium) return state;
+  const asset = (state.assets || []).find((a) => a.id === assetId);
+  if (!asset || safeNonNeg(asset.sealedDaysLeft) > 0) return state;
+  if ((asset.autoDispatch || 'off') === mode) return state;
+
+  const labelAr =
+    mode === 'stash' ? 'توجيه تلقائي للمخزن (Auto-Stash)' : mode === 'cargo' ? 'استلام تلقائي للشنطة (Auto-Cargo)' : 'يدوي';
+  const labelEn =
+    mode === 'stash' ? 'Auto-Stash (Premium)' : mode === 'cargo' ? 'Auto-Collect to Cargo (Premium)' : 'Manual';
+
+  return pushLog(
+    {
+      ...state,
+      assets: state.assets.map((a) => (a.id === assetId ? { ...a, autoDispatch: mode } : a)),
+    },
+    'info',
+    `تم ضبط توجيه إنتاج المنشأة على: ${labelAr}.`,
+    `Facility output routing set to: ${labelEn}.`
+  );
+}
+
+/** Assets 4.0: Computes Internal Affairs Sting risk (0..38%) for Scrubbing/Bribing a hot facility inspector. */
+export function getAssetScrubStingRisk(state: GameState, asset: ProductionAsset): number {
+  if (hasActiveMole(state, 'customs_dea')) return 0;
+  const diff = getDifficultyConfig(state.difficulty);
+  const base = 8 + Math.round(safeNonNeg(asset.assetHeat) * 0.22);
+  const lawyerCut = state.gang?.hasLawyer ? 6 : 0;
+  const diffAdd = diff.id === 'legendary' ? 8 : diff.id === 'hard' ? 4 : 0;
+  return clamp(base + diffAdd - lawyerCut, 4, 38);
+}
+
+/**
+ * Assets 4.0: Scrub Site & Bribe Inspector (-25% Asset Heat, 4d cooldown per facility).
+ * Shielded (0% Sting) with an active Customs/DEA Mole; otherwise carries realistic IA Sting risk!
+ */
+export function scrubAssetSiteHeat(
+  state: GameState,
+  assetId: string,
+  actorId: string = 'player'
+): GameState {
+  if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
+  const asset = (state.assets || []).find((a) => a.id === assetId);
+  if (!asset || safeNonNeg(asset.sealedDaysLeft) > 0 || safeNonNeg(asset.assetHeat) < 10) return state;
+  if (state.day < safeNonNegInt(asset.scrubCooldownUntil, 1)) return state;
+
+  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const city = CITY_MAP[asset.cityId];
+  if (!bp) return state;
+
+  const cost = getAssetScrubCost(asset);
+  const paid = spendStateFunds(state, cost, true);
+  if (!paid) return state;
+
+  const stingRisk = getAssetScrubStingRisk(state, asset);
+  let h = ((safeNonNegInt(state.prngState, 1337) ^ Math.imul(state.day + 53, 0x9e3779b9)) >>> 0);
+  for (let i = 0; i < asset.id.length; i++) {
+    h = (Math.imul(h ^ asset.id.charCodeAt(i), 0x85ebca6b) >>> 0);
+  }
+  const stung = stingRisk > 0 && (h % 100) < stingRisk;
+
+  if (stung) {
+    const bumpedHeat = clamp(roundTo(safeNonNeg(asset.assetHeat) + 14, 1), 0, 100);
+    let nextStung: GameState = {
+      ...state,
+      dirtyCash: paid.dirtyCash,
+      cleanCash: paid.cleanCash,
+      bank: { ...state.bank, checking: paid.checking },
+      assets: state.assets.map((a) =>
+        a.id === assetId
+          ? { ...a, assetHeat: bumpedHeat, scrubCooldownUntil: state.day + ASSET_ENGINE_CONSTANTS.scrubCooldownDays }
+          : a
+      ),
+    };
+    nextStung = addWantedPoints(nextStung, 45, {
+      identifyOnAdd: false,
+      frontCoverApplies: true,
+      actorId,
+      agency: 'customs_dea',
+    });
+    nextStung = pushLog(
+      nextStung,
+      'danger',
+      `كمين مفتشين (IA Sting) في ${bp.nameAr}! صودرت الرشوة ($${formatUsd(cost)}) وارتفعت حرارة الموقع +14% (+45 WP)!`,
+      `INSPECTOR STING at ${bp.nameEn}! Bribe ($${formatUsd(cost)}) seized — Asset Heat +14% & +45 WP!`
+    );
+    return recordLedger(
+      nextStung,
+      {
+        category: 'empire',
+        kind: 'asset_scrub_sting',
+        cityId: asset.cityId,
+        cashDelta: -cost,
+        titleAr: `كمين تطهير موقع: ${bp.nameAr}`,
+        titleEn: `Site Scrub Sting: ${bp.nameEn}`,
+        detailAr: `مصادرة $${formatUsd(cost)} • +14% حرارة موقع • +45 WP`,
+        detailEn: `$${formatUsd(cost)} confiscated • +14% Asset Heat • +45 WP`,
+        severity: 'danger',
+      },
+      { totalFinesAndBribes: cost }
+    );
+  }
+
+  const cooledHeat = Math.max(0, roundTo(safeNonNeg(asset.assetHeat) - ASSET_ENGINE_CONSTANTS.scrubHeatDrop, 1));
+  const nextClean = pushLog(
+    {
+      ...state,
+      dirtyCash: paid.dirtyCash,
+      cleanCash: paid.cleanCash,
+      bank: { ...state.bank, checking: paid.checking },
+      assets: state.assets.map((a) =>
+        a.id === assetId
+          ? { ...a, assetHeat: cooledHeat, scrubCooldownUntil: state.day + ASSET_ENGINE_CONSTANTS.scrubCooldownDays }
+          : a
+      ),
+    },
+    'success',
+    `تطهير موقع ناجح في ${bp.nameAr} (${city?.nameAr || asset.cityId}): هبطت حرارة الموقع إلى ${cooledHeat}% مقابل $${formatUsd(cost)}.`,
+    `Site Scrubbed at ${bp.nameEn} (${city?.nameEn || asset.cityId}): Asset Heat cooled to ${cooledHeat}% for $${formatUsd(cost)}.`
+  );
+  return recordLedger(
+    nextClean,
+    {
+      category: 'empire',
+      kind: 'asset_scrub',
+      cityId: asset.cityId,
+      cashDelta: -cost,
+      titleAr: `تطهير موقع: ${bp.nameAr}`,
+      titleEn: `Scrubbed Site: ${bp.nameEn}`,
+      detailAr: `-${ASSET_ENGINE_CONSTANTS.scrubHeatDrop}% حرارة موقع • تبريد 4 أيام`,
+      detailEn: `-${ASSET_ENGINE_CONSTANTS.scrubHeatDrop}% Asset Heat • 4d cooldown`,
+      severity: 'positive',
+    },
+    { totalFinesAndBribes: cost }
+  );
 }

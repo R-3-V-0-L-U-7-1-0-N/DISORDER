@@ -174,6 +174,7 @@ export interface BankCreditLoan {
 export type BorrowerTierId = 'merchant' | 'broker' | 'crew' | 'cartel';
 export type ExtortTier = 'light' | 'harsh' | 'humiliate';
 export type FleetOperatingMode = 'stealth' | 'balanced' | 'overload';
+export type AssetAutoDispatchMode = 'off' | 'stash' | 'cargo';
 
 export type DefaultLoanAction =
   | 'enforce'
@@ -387,6 +388,10 @@ export interface ProductionAsset {
   sealedDaysLeft: number; // > 0 if temporarily sealed after a raid
   investedCapEx: number; // Cumulative CapEx for 55% liquidation value
   ownerId?: string; // Actor-agnostic owner ('player', AI rival id, or online playerId)
+  /** v6.2.0 Assets 4.0: Cloud Premium automatic output routing ('off' | 'stash' | 'cargo') */
+  autoDispatch?: AssetAutoDispatchMode;
+  /** v6.2.0 Assets 4.0: Cooldown day for Scrub Site / Inspector Bribe (-25% Asset Heat) */
+  scrubCooldownUntil?: number;
 }
 
 export type MarketItemStatus = 'normal' | 'shortage' | 'crackdown' | 'surplus';

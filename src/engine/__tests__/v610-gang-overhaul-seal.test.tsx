@@ -177,9 +177,9 @@ describe('v6.1.0 — Gang 4.0 Morale, Armorer/Medic, Fleet Modes, Burnable Gear,
       />
     );
     expect(fleetHtml).toContain('data-fleet-mode-bar="true"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.1.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.2.0');
     const gangCodex = CODEX_PAGES.find((p) => p.id === 'gang')!;
     expect(gangCodex.sections[0].bulletsEn?.some((b) => b.includes('Cartel Armorer'))).toBe(true);
-    expect(TUTORIAL_CHAPTER_MAP.sovereign.steps[7].bodyEn).toContain('v6.1.0');
+    expect(TUTORIAL_CHAPTER_MAP.sovereign.steps[7].bodyEn).toContain('Gang 4.0');
   });
 });

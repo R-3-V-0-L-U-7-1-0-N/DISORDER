@@ -14,6 +14,7 @@ import {
   COMBAT_RANKS,
   ENFORCER_TIERS,
   WEAPON_CATALOG,
+  getLoyaltyCombatMultiplier,
   normalizeGangState,
 } from '../data/upgrades';
 import {
@@ -83,6 +84,12 @@ export const ASSET_ENGINE_CONSTANTS = {
   defendOddsCap: 0.92,
   capExLiquidationRatio: 0.55,
   stockSalvageRatio: 0.5,
+  fireSaleHeatThreshold: 65,
+  fireSaleCapExRatio: 0.35,
+  fireSaleStockRatio: 0.3,
+  fireSalePersonalHeatGain: 6,
+  scrubCooldownDays: 4,
+  scrubHeatDrop: 25,
   retoolDurationDays: 2,
   methodCooldownDays: 3,
   minItemWeight: 0.05,
@@ -237,6 +244,12 @@ export function normalizeProductionAssets(raw: unknown): ProductionAsset[] {
       sealedDaysLeft: clamp(Math.floor(num(a.sealedDaysLeft, 0)), 0, c.maxSealedDays),
       investedCapEx: Math.max(0, Math.round(num(a.investedCapEx, bp.baseCapEx))),
       ownerId: typeof a.ownerId === 'string' && a.ownerId.trim() ? a.ownerId.slice(0, 80) : 'player',
+      ...(a.autoDispatch === 'stash' || a.autoDispatch === 'cargo' || a.autoDispatch === 'off'
+        ? { autoDispatch: a.autoDispatch }
+        : {}),
+      ...(a.scrubCooldownUntil !== undefined
+        ? { scrubCooldownUntil: Math.max(1, Math.floor(num(a.scrubCooldownUntil, 1))) }
+        : {}),
     };
     const maxSt = getAssetMaxStorage(baseAsset);
     baseAsset.storedQty = clamp(Math.floor(num(a.storedQty, 0)), 0, maxSt);
@@ -504,7 +517,8 @@ export function computeGarrisonDefenseScore(
     if (slotsLeft <= 0) break;
     const stock = norm.arsenal[w.id];
     const cond = stock?.condition ?? 100;
-    if (!stock || stock.qty <= 0 || cond <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) continue;
+    const jamCutoff = norm.hasArmorer ? 4 : LOCAL_FORCE_CONSTANTS.jammedConditionMax;
+    if (!stock || stock.qty <= 0 || cond <= jamCutoff) continue;
     const ammoSupported = Math.floor(safeNonNeg(stock.ammo) / Math.max(1, w.ammoPerFight));
     const readyCount = Math.min(safeNonNegInt(stock.qty), ammoSupported, slotsLeft);
     if (readyCount <= 0) continue;
@@ -530,7 +544,8 @@ export function computeGarrisonDefenseScore(
     totalSurv += cnt * r.survivability;
   }
 
-  const defenseScore = Math.round(rawDefenseScore);
+  const moraleMult = getLoyaltyCombatMultiplier(norm.loyalty);
+  const defenseScore = Math.round(rawDefenseScore * moraleMult);
   const perGuardPower = garrison > 0 ? Math.round(rawDefenseScore / garrison) : c.minPerGuardPower;
   const avgSurvivability = garrison > 0 ? roundTo(totalSurv / garrison, 2) : 1.0;
 
@@ -568,13 +583,24 @@ export function getTotalAssetEquity(state: GameState): number {
   return total;
 }
 
+export function getAssetScrubCost(asset: ProductionAsset): number {
+  const bp = ASSET_BLUEPRINT_MAP[asset.typeId];
+  const base = bp ? bp.baseCapEx : 40_000;
+  return Math.max(8_000, Math.round((base * 0.14 * Math.max(1, safeNonNegInt(asset.tier, 1))) / 500) * 500);
+}
+
 export function getAssetLiquidationBreakdown(asset: ProductionAsset): {
   capExRefund: number;
   stockSalvage: number;
   totalRefund: number;
+  isFireSale: boolean;
+  heatGain: number;
 } {
   const c = ASSET_ENGINE_CONSTANTS;
-  const capExRefund = Math.round(safeNonNeg(asset.investedCapEx) * c.capExLiquidationRatio);
+  const isFireSale = safeNonNeg(asset.assetHeat) >= c.fireSaleHeatThreshold;
+  const capRate = isFireSale ? c.fireSaleCapExRatio : c.capExLiquidationRatio;
+  const stockRate = isFireSale ? c.fireSaleStockRatio : c.stockSalvageRatio;
+  const capExRefund = Math.round(safeNonNeg(asset.investedCapEx) * capRate);
   const stored = safeNonNeg(asset.storedQty);
   const stockSalvage =
     stored > 0
@@ -582,12 +608,14 @@ export function getAssetLiquidationBreakdown(asset: ProductionAsset): {
           stored *
             safeNonNeg(COMMODITY_MAP[asset.commodityId]?.basePrice ?? asset.storedAvgCost) *
             (safeNonNeg(asset.storedPurity, 1) || 1) *
-            c.stockSalvageRatio
+            stockRate
         )
       : 0;
   return {
     capExRefund,
     stockSalvage,
     totalRefund: capExRefund + stockSalvage,
+    isFireSale,
+    heatGain: isFireSale ? c.fireSalePersonalHeatGain : 0,
   };
 }

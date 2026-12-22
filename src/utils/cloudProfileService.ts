@@ -95,6 +95,19 @@ export function hasPremiumUsernameChange(entitlements: readonly string[] | undef
   return entitlements.some((sku) => (PREMIUM_RENAME_SKUS as readonly string[]).includes(sku));
 }
 
+export const PREMIUM_AUTOMATION_SKUS = [
+  ADMIN_PASS_SKU,
+  'bl_premium_pass',
+  'disorder_premium_pass',
+  'bl_auto_logistics',
+] as const;
+
+/** Cloud-verified Premium Automation check (unlocks Auto-Stash & Auto-Collect to Cargo QoL). */
+export function hasPremiumAutomation(entitlements: readonly string[] | undefined): boolean {
+  if (!Array.isArray(entitlements)) return false;
+  return entitlements.some((sku) => (PREMIUM_AUTOMATION_SKUS as readonly string[]).includes(sku));
+}
+
 export function getRealAccountEmail(user: User | null): string | null {
   const email = typeof user?.email === 'string' ? user.email.trim() : '';
   if (!email) return null;

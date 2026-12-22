@@ -155,6 +155,7 @@ function resolveAssetBatchProduction(params: {
   let physicsTagEn = '';
   let drumsToConsume = 0;
   let missingPrecursorsHeat = 0;
+  let missingPrecursorsPurityPenalty = 0;
 
   if (physics === 'chemical') {
     if (synergies.chemInputDiscountPct > 0) {
@@ -190,8 +191,9 @@ function resolveAssetBatchProduction(params: {
     } else {
       inputCost = Math.round(inputCost * tc.chemMissingPrecursorCostMult);
       missingPrecursorsHeat = tc.chemMissingPrecursorHeat;
-      physicsTagAr = ' • نقص سلائف (+35% تكلفة و+6 حرارة)';
-      physicsTagEn = ' • No Precursors (+35% cost, +6 Heat)';
+      missingPrecursorsPurityPenalty = 0.1;
+      physicsTagAr = ' • نقص سلائف (+35% تكلفة، +6 حرارة، ونقاء أقل!)';
+      physicsTagEn = ' • No Precursors (+35% cost, +6 Heat, lower Purity!)';
     }
   }
 
@@ -243,9 +245,10 @@ function resolveAssetBatchProduction(params: {
     asset.storedAvgCost = Math.round(
       (prevQty * safeNonNeg(asset.storedAvgCost) + produced * realizedUnitCost) / Math.max(1, nextStored)
     );
+    const batchPurity = Math.max(0.9, Number((tierCfg.purity - missingPrecursorsPurityPenalty).toFixed(2)));
     asset.storedPurity = Number(
       (
-        (prevQty * (safeNonNeg(asset.storedPurity, 1) || 1) + produced * tierCfg.purity) /
+        (prevQty * (safeNonNeg(asset.storedPurity, 1) || 1) + produced * batchPurity) /
         Math.max(1, nextStored)
       ).toFixed(3)
     );
@@ -435,7 +438,8 @@ function resolveAssetSiteRaid(
   let lostByRank = createEmptyGarrisonUnits();
   if (asset.garrison > 0) {
     const effectiveFailLossRatio = Math.max(0.22, tc.failedDefenseGuardLossRatio / Math.sqrt(surv));
-    const rawLostGuards = Math.max(1, Math.ceil(asset.garrison * effectiveFailLossRatio));
+    const medicGuardMult = state.gang?.hasMedic ? 0.65 : 1.0;
+    const rawLostGuards = Math.max(1, Math.ceil(asset.garrison * effectiveFailLossRatio * medicGuardMult));
     const cas = deductGarrisonCasualties(garrisonEval.units, rawLostGuards);
     asset.garrisonUnits = cas.nextUnits;
     asset.garrison = sumGarrisonUnits(cas.nextUnits);

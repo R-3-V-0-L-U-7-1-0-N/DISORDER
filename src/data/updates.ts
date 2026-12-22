@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.1.0',
-    date: '2026-12-22',
+    version: 'v6.2.0',
+    date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إمبراطورية الإنتاج 4.0 — النقاء الواقعي (70%–99%)، التوجيه التلقائي، وتماثل المصانع v6.2.0',
+    titleEn: 'v6.2.0 — Production Assets 4.0 (Real 70%–99% Purity, Premium Auto-Logistics, Site Scrub & AI Parity)',
+    summaryAr:
+      'تطوير شامل لقسم الأصول والمصانع الإنتاجية (Assets 4.0) مع ربطه بمنظومة العصابة والقانون والتماثل التام: عرض النقاء الحقيقي بالنسبة المئوية (70% قياسي الشارع ← 99% نقاء معملي +38% سعر) مع خصم نقاء −0.10× عند الطبخ الكيميائي بدون سلائف، النقل المباشر للمخزن السري في نفس المدينة + خيارات التوجيه التلقائي (Auto-Stash وAuto-Collect to Cargo) كباقة Premium سحابية، تطهير حرارة الموقع (Scrub Site −25%) بخطر كمين الشؤون الداخلية، التصفية الاضطرارية (Fire-Sale 35% +6% Heat) للمصانع الساخنة ≥65%، ربط حاميات المواقع بولاء العصابة وخبير الترسانة والطبيب، وتماثل كامل لمصانع الدونات الـ AI في مصاريف التشغيل وحرارة المواقع والمداهمات والتفكيك وتمرد العمال.',
+    summaryEn:
+      'A complete overhaul of the Production Assets pillar (Assets 4.0) tightly integrated with Gang 4.0, Law 4.0 & Cloud Premium: realistic chemical Purity display (70% street baseline → 99% Lab-Pure with +38% value premium) plus an improvised no-precursor Purity penalty (−0.10×), manual Direct-to-Stash transfers + Cloud Premium Auto-Stash & Auto-Collect to Cargo automation, Scrub Site cooling (−25% Asset Heat with IA Sting risk unless DEA Mole-shielded), Hot Fire-Sale Liquidation (35% CapEx + 6% personal Heat at ≥65% Asset Heat), Garrison integration with Gang Loyalty, Armorer & Medic, and full AI Don facility parity (real daily OpEx, agricultural ideal cities, site heat, site raids, dismantlement & crew mutinies).',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'التوجيه للمخزن والـ Cloud Premium Automation: نقل فوري بضغطة من المصنع للمخزن السري في نفس المدينة مجانًا لكل اللاعبين، بالإضافة إلى تفعيل «التوجيه التلقائي للمخزن (Auto-Stash)» و«الاستلام التلقائي للشنطة (Auto-Cargo)» تلقائيًا كل يوم لأصحاب باقة Premium السحابية وADMIN.',
+        en: 'Direct-to-Stash & Cloud Premium Auto-Logistics: Free 1-click transfers from any facility into a same-city Stash House, plus daily Auto-Stash & Auto-Collect to Cargo automation unlocked via Cloud Premium entitlements.',
+      },
+      {
+        kind: 'feature',
+        ar: 'النقاء الواقعي (70%–99%) وعقوبة نقص السلائف: استبدال عرض النقاء المربك (1.25x) بنسبة النقاء الحقيقية مع علاوة السعر (مثل: نقاء 90% • +25% سعر حتى 99% نقاء معملي)، مع خفض نقاء الدفعة الكيميائية −0.10× عند الطبخ بدون براميل Precursors.',
+        en: 'Realistic Purity (70%–99%) & No-Precursor Penalty: Replaced confusing raw multipliers with real chemical Purity percentages + price premium (70% Std → 99% Lab-Pure), while chemical batches cooked without Precursors now suffer −0.10× Purity.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تطهير الموقع (Scrub Site) والتصفية الاضطرارية (Fire-Sale): خفض حرارة أي مصنع −25% كل 4 أيام (0% كمين مع DEA Mole وإلا خطر IA Sting)، وإغلاق ثغرة التصفية الهروبية بتحويل بيع المصنع الساخن (≥65%) إلى تصفية اضطرارية بعائد 35% و+6% Heat شخصي، مع عرض صافي الربح التقديري اليومي (Est. Profit/d).',
+        en: 'Scrub Site & Hot Fire-Sale Seal: Cool any hot site −25% every 4d (0% IA Sting with a DEA Mole, else real Sting risk), seal hot-liquidation escapes via Fire-Sale (35% CapEx, 30% stock, +6% personal Heat at ≥65% Asset Heat), and surface live Est. Profit/d ROI per facility.',
+      },
+      {
+        kind: 'feature',
+        ar: 'التماثل الكامل لمصانع الدونات الـ AI وحاميات Gang 4.0: ربط دفاع حاميات المواقع بولاء العصابة وخبير الترسانة وطبيب الشارع (−35% خسائر حراس)، وإخضاع مصانع الدونات الـ AI لمصاريف تشغيل يومية حقيقية وقيود المدن الزراعية وحرارة مواقع ومداهمات وتفكيك وتمرد عمال.',
+        en: 'Full AI Don Facility Parity & Gang 4.0 Garrison Sync: Garrison defense now honors Gang Loyalty morale, Armorer anti-jam & Medic casualty saves (−35%), while AI Don facilities pay real daily OpEx, obey agricultural ideal cities, build Asset Heat, and suffer real Site Raids, dismantlement & crew mutinies.',
+      },
+    ],
+  },
+  {
+    version: 'v6.1.0',
+    date: '2026-12-22',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم الواقعية والتماثل التام v6.1.0 — البنك، المافيا، القانون، والعصابة 4.0',
     titleEn: 'v6.1.0 — Grand Symmetry & Realism Overhaul (Bank 2.1, Mafia 4.1, Law 4.0 & Gang 4.0)',
     summaryAr:

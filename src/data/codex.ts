@@ -610,17 +610,17 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '2. الترقيات (Tiers 1–4)، الأساليب، وعقود الإمداد',
         headingEn: '2. Tiers (1–4), Production Methods & Input Contracts',
         bodyAr:
-          'ترقية المصنع من Tier 1 إلى Tier 4 تضاعف الإنتاج حتى 4.6× وتضاعف التخزين 4× والأهم ترفع نقاء المنتج حتى 1.38× (أي تبيع أعلى من سعر السوق بـ +38%!). يمكنك أيضًا تخصيص أسلوب التشغيل (بفترة انتظار 3 أيام بين كل تبديل) وعقد الخامات في أي وقت.',
+          'ترقية المصنع من Tier 1 إلى Tier 4 تضاعف الإنتاج حتى 4.6× وتضاعف التخزين 4× وترفع النقاء الفعلي من 70% (قياسي الشارع) حتى 99% نقاء معملي (+38% علاوة سعر فوق السوق!). أما تشغيل معمل كيميائي بدون سلائف (Precursors) فيخفض النقاء الفعلي للدفعة (−0.10×) بجانب +35% تكلفة و+6 حرارة. كما يتيح التحديث الجديد نقل الإنتاج بضغطة للمخزن السري في نفس المدينة، وخيارات التوجيه التلقائي (Auto-Stash وAuto-Cargo) لباقة Premium السحابية!',
         bodyEn:
-          'Upgrading a facility from Tier 1 to Tier 4 multiplies output up to 4.6×, storage up to 4.0×, and boosts product Purity up to 1.38× (+38% above market selling price!). You can also tune Production Methods (3-day switch cooldown) and Input Supply Contracts.',
+          'Upgrading a facility from Tier 1 to Tier 4 multiplies output up to 4.6×, storage up to 4.0×, and raises real chemical Purity from 70% street-grade up to 99% Lab-Pure (+38% price premium!). Running a chemical lab without Precursors incurs an improvised cook Purity penalty (−0.10×) alongside +35% cost & +6 Heat. You can now transfer output directly into a same-city Stash House—with Auto-Stash & Auto-Cargo automation unlocked via Cloud Premium!',
         callout: {
           kind: 'tip',
-          titleAr: 'التجميد (Mothball) مقابل التصفية (Liquidate)',
-          titleEn: 'Mothball vs. Liquidate',
+          titleAr: 'التجميد، تطهير الموقع (Scrub)، والتصفية الاضطرارية (Fire-Sale)',
+          titleEn: 'Mothball, Site Scrub & Hot Fire-Sale Liquidation',
           textAr:
-            'إذا سخنت حرارة مصنعك أو تشبّع السوق، استخدم Mothball لإيقاف الإنتاج وخفض المصروف اليومي إلى 25% وتبريد حرارة الموقع بمعدل −3/يوم. أما Liquidate فيبيع المنشأة فورًا ويسترد 55% من إجمالي CapEx المستثمر + 50% تصفية طارئة لأي بضاعة مخزّنة بالموقع (ممنوع أثناء التشميع، كما تُقفل التعديلات والاستلام وإرسال الحراس طوال مدة التشميع).',
+            'إذا سخنت حرارة مصنعك يمكنك استخدام Mothball (−3/يوم تبريد) أو «تطهير الموقع / رشوة المفتش (Scrub Site)» لخفض −25% حرارة فورًا (محمي 0% كمين بوجود DEA Mole وإلا خطر كمين IA Sting). أما التصفية العادية فتسترد 55% رأس مال و50% مخزون، لكن تصفية مصنع ساخن (≥65% حرارة) تُحسب «تصفية اضطرارية (Fire-Sale)» بعائد 35% فقط و+6% Heat شخصي! وبالتماثل يدفع الدونز الـ AI مصاريف تشغيل مصانعهم ويواجهون مداهمات المواقع والتفكيك وتمرد العمال.',
           textEn:
-            'If Asset Heat runs hot or markets saturate, Mothball halts production, cuts OpEx to 25%, and cools Asset Heat by −3/day. Liquidate sells the site for 55% of total invested CapEx plus 50% emergency salvage on any stored goods (blocked while sealed; sealed sites also lock collection, method/contract edits, and new garrison reinforcements).',
+            'When Asset Heat climbs, use Mothball (−3/d cooling) or Scrub Site (−25% instant cooling; 0% IA Sting with a DEA Mole, otherwise genuine Sting risk). Normal Liquidation recovers 55% CapEx + 50% stock, whereas dumping a hot site (Asset Heat ≥65%) triggers a Fire-Sale (35% CapEx, 30% stock, +6% personal Heat)! Symmetrically, AI Dons pay real facility OpEx and face Site Raids, dismantlement & crew mutinies.',
         },
       },
       {

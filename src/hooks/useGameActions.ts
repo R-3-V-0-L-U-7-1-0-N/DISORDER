@@ -6,10 +6,13 @@ import {
   buildAsset,
   collectAssetOutput,
   liquidateAsset,
+  scrubAssetSiteHeat,
+  setAssetAutoDispatch,
   setAssetContract,
   setAssetMethod,
   switchAssetCommodity,
   toggleMothballAsset,
+  transferAssetOutputToStash,
   upgradeAsset,
 } from '../engine/assets';
 import {
@@ -111,6 +114,7 @@ import {
 } from '../engine/turnProcessor';
 import {
   AssassinationMode,
+  AssetAutoDispatchMode,
   AssetTypeId,
   AutoVoteMode,
   BlackmailMode,
@@ -640,6 +644,18 @@ export function useGameActions({
         SFX.cash();
         if (isOnline) emitMp('asset_liquidate', { assetId });
         else setLocalState((s) => liquidateAsset(s, assetId));
+      },
+      onTransferToStash: (assetId: string) => {
+        SFX.cash();
+        if (!isOnline) setLocalState((s) => transferAssetOutputToStash(s, assetId));
+      },
+      onSetAutoDispatch: (assetId: string, mode: AssetAutoDispatchMode, hasPremium: boolean) => {
+        SFX.pager();
+        if (!isOnline) setLocalState((s) => setAssetAutoDispatch(s, assetId, mode, hasPremium));
+      },
+      onScrubSite: (assetId: string) => {
+        SFX.pager();
+        if (!isOnline) setLocalState((s) => scrubAssetSiteHeat(s, assetId, 'player'));
       },
     }),
     [emitMp, isOnline, setLocalState]

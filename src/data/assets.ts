@@ -405,3 +405,25 @@ export function getIndustrialSynergies(
     mutinyRiskMult: cannabisTier >= 1 ? 0.5 : 1.0,
   };
 }
+/**
+ * Assets 4.0 Realistic Purity Mapping:
+ * Internally `purity` (0.90..1.38) is the market price multiplier relative to street-grade (~70% pure = 1.00x).
+ * Maps cleanly to real chemical purity (50%..99%): 0.90x -> 62%, 1.00x -> 70%, 1.12x -> 79%, 1.25x -> 89%, 1.38x -> 99%.
+ */
+export function getPurityPercentage(purityMult: number): number {
+  const safe = Number.isFinite(purityMult) ? purityMult : 1.0;
+  return Math.max(50, Math.min(99, Math.round(70 + (safe - 1.0) * 76.5)));
+}
+
+export function formatPurityLabel(purityMult: number, lang: 'ar' | 'en'): string {
+  const pct = getPurityPercentage(purityMult);
+  const prem = Math.round(((Number.isFinite(purityMult) ? purityMult : 1.0) - 1) * 100);
+  if (lang === 'ar') {
+    if (prem > 0) return `نقاء ${pct}% (+${prem}% سعر)`;
+    if (prem < 0) return `نقاء ${pct}% (${prem}% سعر)`;
+    return `نقاء ${pct}% (قياسي)`;
+  }
+  if (prem > 0) return `${pct}% Pure (+${prem}%)`;
+  if (prem < 0) return `${pct}% Pure (${prem}%)`;
+  return `${pct}% Pure (Std)`;
+}

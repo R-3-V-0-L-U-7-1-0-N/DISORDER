@@ -378,12 +378,12 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     masteryTakeawaysAr: [
       'السلاح بدون ذخيرة أو بدون مقاتلين أو بولاء منهار (<25%) يضعف قوتك ويعرّضك للانشقاق — اربط بين المقاتلين + الأسلحة + الولاء + المتخصصين (خبير الترسانة والطبيب) وأوضاع الأسطول.',
       'المخازن السرية (Stash Houses) تسحب البضاعة من السوق وتبني «عطش السوق (Thirst)» الذي يرفع الأسعار حتى 2.6×.',
-      'المصانع الإنتاجية تمنحك بضاعة بنقاء فائق (حتى 1.38× سعر!) وتنقسم لـ 3 فيزيائيات: زراعية، كيميائية (تستفيد من السلائف)، ودوائية.',
+      'المصانع الإنتاجية ترفع النقاء الفعلي من 70% حتى 99% (+38% سعر!)، وتدعم النقل المباشر للمخزن السري وتطهير الحرارة (Scrub) وخيارات Auto-Stash / Auto-Cargo لباقة Premium السحابية.',
     ],
     masteryTakeawaysEn: [
       'Unloaded guns, unarmed fighters, or low Loyalty (<25% desertion risk) cripple combat power—balance Fighters + Weapons + Morale + Armorer/Medic + Fleet Postures (and watch burnable Passport/Safe House!).',
       'Stash Houses pull supply off the street to build Drought Thirst—driving local prices up to 2.6×.',
-      'Facilities produce high-purity goods (up to 1.38× price!) across 3 physics models: Agricultural, Chemical (Precursors), and Pharma.',
+      'Facilities refine real Purity from 70% up to 99% Lab-Pure (+38% price!), support Direct-to-Stash transfers, Scrub Site cooling, and Cloud Premium Auto-Stash / Auto-Cargo routing.',
     ],
     accentColor: 'amber',
     createPreset: createSyndicatePreset,
@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت منظومة DISORDER v6.1.0 المتكافئة بالكامل: البنك 2.1 (الإقراض السفّاح حتى 250% وSwiss Lombard)، المافيا 4.1 (ضباب الاستخبارات المتماثل، الخاوة النسبية غير المضمونة، والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي، رشاوى المدن، كمين IA Sting، وتكتيكات المحكمة)، والعصابة 4.0 (الولاء والانشقاق، خبير الترسانة والطبيب، أوضاع الأسطول، والوثائق القابلة للحرق)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت منظومة DISORDER v6.2.0 المتكافئة بالكامل (شاملة المصانع 4.0 بفيزياء النقاء 70%–99% والتصفية الاضطرارية والتوجيه التلقائي لـ Premium): البنك 2.1 (الإقراض السفّاح حتى 250% وSwiss Lombard)، المافيا 4.1 (ضباب الاستخبارات المتماثل، الخاوة النسبية غير المضمونة، والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي، رشاوى المدن، كمين IA Sting، وتكتيكات المحكمة)، والعصابة 4.0 (الولاء والانشقاق، خبير الترسانة والطبيب، أوضاع الأسطول، والوثائق القابلة للحرق)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete DISORDER v6.1.0 Grand Symmetry simulation—Elastic Contextual Economics, Bank 2.1 (250% Loan Shark Desk & Swiss Lombard), Mafia 4.1 (Symmetric Fog of War, Non-Guaranteed Extortion & Plots), Law 4.0 (4-Stage Agency Cases, City Bribes, IA Stings & Courtroom Tactics), and Gang 4.0 (Morale/Desertion, Armorer/Medic, Fleet Postures & Burnable Gear)! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.2.0 Grand Symmetry simulation (including Assets 4.0 real 70%–99% Purity, Fire-Sale rules, Site Scrub & Premium Auto-Logistics)—Elastic Contextual Economics, Bank 2.1 (250% Loan Shark Desk & Swiss Lombard), Mafia 4.1 (Symmetric Fog of War, Non-Guaranteed Extortion & Plots), Law 4.0 (4-Stage Agency Cases, City Bribes, IA Stings & Courtroom Tactics), and Gang 4.0 (Morale/Desertion, Armorer/Medic, Fleet Postures & Burnable Gear)! Exit Academy to return straight to your real save.',
       },
     ],
   },

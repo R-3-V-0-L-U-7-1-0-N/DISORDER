@@ -1096,11 +1096,12 @@ export function processDailySyndicateWorldTick(
           return { ...a, sealedDaysLeft: Math.max(0, a.sealedDaysLeft - 1) };
         }
         const nextProg = a.cycleProgress + 1;
+        const nextSiteHeat = Math.min(100, Math.round(((a.assetHeat ?? 10) + 1.8) * 10) / 10);
         if (nextProg >= bp.cycleDays) {
           const produced = Math.min(bp.baseStorage, a.storedQty + Math.round(bp.baseBatchOutput * 0.5));
-          return { ...a, cycleProgress: 0, storedQty: produced };
+          return { ...a, cycleProgress: 0, storedQty: produced, assetHeat: nextSiteHeat };
         }
-        return { ...a, cycleProgress: nextProg };
+        return { ...a, cycleProgress: nextProg, assetHeat: nextSiteHeat };
       }),
     };
 
@@ -1114,6 +1115,66 @@ export function processDailySyndicateWorldTick(
     // v6.1.0 Grand Symmetry: AI Don perceives Player FP through Fog of War (zero omniscient peeking!)
     const perceivedPlayerFp = estimatePerceivedPlayerFirepower(state, id, playerFp);
     don.aiStrategyTag = deriveDonStrategyTag(don, perceivedPlayerFp, isAtWarWithAny);
+
+    // v6.2.0 Assets 4.0 Grand Symmetry: AI Dons pay real facility OpEx & face real Site Raids (assetHeat >= 65) + Crew Mutiny!
+    let aiFacilityOpEx = 0;
+    const survivingAiSites: ProductionAsset[] = [];
+    for (const site of don.assets) {
+      const bpSite = ASSET_BLUEPRINT_MAP[site.typeId];
+      if (!bpSite) continue;
+      if (site.sealedDaysLeft > 0 || site.mothballed) {
+        site.assetHeat = Math.max(0, Math.round((site.assetHeat ?? 0) - 3));
+        survivingAiSites.push(site);
+        continue;
+      }
+      aiFacilityOpEx += Math.round(bpSite.baseDailyOpEx * Math.max(1, site.tier) * 0.65);
+
+      // AI Facility Crew Mutiny when Don loyalty < 35%
+      if ((don.loyalty ?? 75) < 35 && site.storedQty > 0) {
+        const rAiMut = nextRand(rng);
+        rng = rAiMut.nextState;
+        if (rAiMut.value < 0.12) {
+          const stolen = Math.max(1, Math.round(site.storedQty * 0.3));
+          site.storedQty = Math.max(0, site.storedQty - stolen);
+          site.assetHeat = Math.min(100, (site.assetHeat ?? 10) + 18);
+        }
+      }
+
+      // AI Facility Site Raid when assetHeat >= 65
+      if ((site.assetHeat ?? 0) >= 65) {
+        const rSiteRaid = nextRand(rng);
+        rng = rSiteRaid.nextState;
+        if (rSiteRaid.value < 0.14) {
+          const defendOdds = Math.min(0.85, (site.garrison || 0) * 0.16);
+          const rDef = nextRand(rng);
+          rng = rDef.nextState;
+          if (site.garrison > 0 && rDef.value < defendOdds) {
+            site.assetHeat = 38;
+            if (site.garrison > 1) site.garrison -= 1;
+          } else {
+            site.storedQty = 0;
+            const rDism = nextRand(rng);
+            rng = rDism.nextState;
+            if (rDism.value < 0.35 && don.assets.length > 1) {
+              logs.push({
+                type: 'rival',
+                ar: `تفكيك مصنع منافس! داهمت السلطات منشأة ${bpSite.nameAr} التابعة لـ ${don.nameAr} وفكّكتها نهائيًا!`,
+                en: `RIVAL SITE DISMANTLED! Authorities raided & dismantled ${don.nameEn}'s ${bpSite.nameEn}!`,
+              });
+              continue; // Dismantled!
+            } else {
+              site.sealedDaysLeft = 7;
+              site.assetHeat = 20;
+            }
+          }
+        }
+      }
+      survivingAiSites.push(site);
+    }
+    don.assets = survivingAiSites;
+    if (aiFacilityOpEx > 0) {
+      don.cash = Math.max(0, don.cash - Math.min(don.cash, aiFacilityOpEx));
+    }
 
     // v6.1.0 Grand Symmetry: AI Dons pay real daily gang wages & suffer loyalty drop + desertion if broke!
     const aiGangDailyWage = Math.max(0, Math.round(don.enforcers * 85));
@@ -1210,10 +1271,11 @@ export function processDailySyndicateWorldTick(
           );
           if (don.cash >= realCapEx + 25_000) {
             const usedCities = new Set(don.assets.map((a) => a.cityId));
-            const candidateCity =
-              CITIES.find(
-                (ct) => !usedCities.has(ct.id) && ct.unlockMinNetWorth <= don.netWorth
-              )?.id || don.homeCityId;
+            const candidateCity = bp?.agricultural
+              ? bp.idealCities.find((cid) => !usedCities.has(cid)) || bp.idealCities[0] || don.homeCityId
+              : CITIES.find(
+                  (ct) => !usedCities.has(ct.id) && ct.unlockMinNetWorth <= don.netWorth
+                )?.id || don.homeCityId;
             const nextSite = makeStarterFacility(
               don.id,
               bpId,

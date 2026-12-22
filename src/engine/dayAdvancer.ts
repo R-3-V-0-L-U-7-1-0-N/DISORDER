@@ -11,7 +11,7 @@ import {
   getGangDailyWages,
   normalizeGangState,
 } from '../data/upgrades';
-import { clampAssetGarrisons, processDailyAssetsTick } from './assets';
+import { clampAssetGarrisons, collectAssetOutput, processDailyAssetsTick, transferAssetOutputToStash } from './assets';
 import { deductCombatUnitsByRank } from './localForce';
 import { processDailyBankTick } from './bank';
 import {
@@ -592,6 +592,18 @@ function applyAssetsTickStage(
       reasonEn: 'Production facility dismantled in raid',
       actorId,
     });
+  }
+
+  // v6.2.0 Assets 4.0 Cloud Premium Auto-Logistics (Auto-Stash / Auto-Cargo)
+  if (!layingLowToday) {
+    for (const a of current.assets) {
+      if (a.mothballed || a.sealedDaysLeft > 0 || a.storedQty <= 0) continue;
+      if (a.autoDispatch === 'stash' && current.stashHouses?.[a.cityId]) {
+        current = transferAssetOutputToStash(current, a.id, true);
+      } else if (a.autoDispatch === 'cargo' && a.cityId === current.cityId) {
+        current = collectAssetOutput(current, a.id);
+      }
+    }
   }
 
   return {
