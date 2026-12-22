@@ -28,9 +28,11 @@ import {
 } from './types';
 import { shiftUnderworldRep } from './underworld';
 import {
+  LAW_OPS3_CONFIG,
   WANTED_CONFIG,
   getAgencySuppression,
   getPlayerWantedStars,
+  isPrecinctPayrollActive,
   normalizeWantedState,
   reduceWantedPoints,
 } from './wanted';
@@ -248,11 +250,17 @@ function computeTonightRaidChancePct(
       : heat >= 55
       ? HEAT_OPS_CONFIG.raidProbHeat55
       : HEAT_OPS_CONFIG.raidProbBase;
-  const deterrenceMult = isFbiThreat ? 1 : 1 - getActiveRaidDeterrence(activeLocalFp);
-  const moleSupp = getAgencySuppression(state, isFbiThreat ? 'fbi' : 'local_pd');
+  const deterrenceMult = isFbiThreat
+    ? 1
+    : (1 - getActiveRaidDeterrence(activeLocalFp)) *
+      (isPrecinctPayrollActive(state) ? 1 - LAW_OPS3_CONFIG.precinctPayrollRaidReduction : 1.0) *
+      (state.wanted?.hasIronNerve ? 0.85 : 1.0);
+  const raidAgency = isFbiThreat ? 'fbi' : 'local_pd';
+  const wiretapRaidBoost = state.wanted?.activeWiretaps?.[raidAgency] ? 1.15 : 1.0;
+  const moleSupp = getAgencySuppression(state, raidAgency);
   const rawProb = Math.min(
     HEAT_OPS_CONFIG.raidProbMax,
-    baseProb * diff.raidProbMult * deterrenceMult * (1 - moleSupp)
+    baseProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost * (1 - moleSupp)
   );
   const hideMult =
     heat >= HEAT_OPS_CONFIG.manhuntHeatThreshold
@@ -332,6 +340,7 @@ function evaluateDossierStatus(
   const cost = Math.round((baseDossier * heatFx.bribeMult * escMult * lawyerMult) / step) * step;
   const cleanAvailable = safeNonNeg(state.cleanCash) + safeNonNeg(state.bank?.checking);
 
+  const hasWantedFile = safeNonNeg(state.wanted?.points) > 0;
   let lockAr = '';
   let lockEn = '';
   if (isBlocked) {
@@ -343,9 +352,9 @@ function evaluateDossierStatus(
   } else if (cooldownLeft > 0) {
     lockAr = `فترة انتظار: متاح بعد ${cooldownLeft} يوم.`;
     lockEn = `Cooldown active: available in ${cooldownLeft}d.`;
-  } else if (atFloor) {
-    lockAr = 'حرارتك عند الحد الأدنى بالفعل.';
-    lockEn = 'Your Heat is already at its minimum floor.';
+  } else if (atFloor && !hasWantedFile) {
+    lockAr = 'حرارتك عند الحد الأدنى ولا يوجد ملف مطلوبية نشط.';
+    lockEn = 'Your Heat is at minimum floor and you have no active Wanted dossier.';
   } else if (cleanAvailable < cost) {
     lockAr = `يُدفع من الكاش النظيف/الجاري فقط (المتوفر $${formatUsd(cleanAvailable)} من $${formatUsd(cost)}).`;
     lockEn = `Must be paid in Clean Cash / Checking ($${formatUsd(cleanAvailable)} / $${formatUsd(cost)}).`;
@@ -400,6 +409,7 @@ function evaluateScapegoatStatus(
     ? `Sacrifice 1 Senior Officer (R3+) + ${cargoTagEn} • -${HEAT_OPS_CONFIG.scapegoatLoyaltyHit} Loyalty • -${HEAT_OPS_CONFIG.scapegoatRpPenalty} RP`
     : `Sacrifice 2 Mid Operatives (R2+) + ${cargoTagEn} • -${HEAT_OPS_CONFIG.scapegoatLoyaltyHit} Loyalty • -${HEAT_OPS_CONFIG.scapegoatRpPenalty} RP`;
 
+  const hasWantedFile = safeNonNeg(state.wanted?.points) > 0;
   let lockAr = '';
   let lockEn = '';
   if (isBlocked) {
@@ -408,9 +418,9 @@ function evaluateScapegoatStatus(
   } else if (cooldownLeft > 0) {
     lockAr = `فترة انتظار: متاح بعد ${cooldownLeft} يوم.`;
     lockEn = `Cooldown active: available in ${cooldownLeft}d.`;
-  } else if (atFloor) {
-    lockAr = 'حرارتك عند الحد الأدنى بالفعل.';
-    lockEn = 'Your Heat is already at its minimum floor.';
+  } else if (atFloor && !hasWantedFile) {
+    lockAr = 'حرارتك عند الحد الأدنى ولا يوجد ملف مطلوبية نشط.';
+    lockEn = 'Your Heat is at minimum floor and you have no active Wanted dossier.';
   } else if (!hasOperatives) {
     lockAr =
       'يتطلب 1 قيادي (رتبة 3+) أو 2 عناصر (رتبة 2+: سعاة/قتلة) — الشرطة ترفض الرتبة الأولى!';

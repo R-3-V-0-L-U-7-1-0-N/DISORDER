@@ -138,10 +138,8 @@ import {
   upgradeAsset,
 } from '../src/engine/assets';
 import {
-  buyBond,
   depositChecking,
   depositOffshore,
-  openCD,
   unlockOffshore,
   withdrawChecking,
 } from '../src/engine/bank';
@@ -1839,12 +1837,6 @@ function stepProfileTurn(
   if (profile === 'bank_stash_tycoon' || profile === 'balanced_empire') {
     if (cur.cleanCash > 20_000) {
       cur = depositChecking(cur, Math.floor(cur.cleanCash * 0.6));
-    }
-    if (cur.bank.checking > 65_000 && cur.bank.cds.length < 2) {
-      cur = openCD(cur, 20_000, 30);
-    }
-    if (cur.bank.checking > 75_000 && cur.bank.bonds.length < 2) {
-      cur = buyBond(cur, cur.day % 2 === 0 ? 'gov' : 'corp', 15_000);
     }
     if (!cur.bank.offshoreUnlocked && cur.bank.checking >= 85_000) {
       cur = unlockOffshore(cur);

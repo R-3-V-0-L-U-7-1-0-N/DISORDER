@@ -2765,18 +2765,47 @@ export function orderVassalProxyStrike(
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
 
-  const cashDrain = Math.min(safeNonNeg(targetDon.cash), computeElasticProgressiveValue(safeNonNeg(targetDon.cash), 0.08, { floor: 0, roundStep: 100 }));
-  const nextTargetFp = Math.max(25, Math.round(safeNonNeg(targetDon.firepower) * 0.86));
+  // Mafia 4.0 Realistic Proxy Skirmish Roll + Casualties + Exposure Probability
+  const rRoll = nextRand(((state.prngState ^ Math.imul(state.day + 53, 0x85ebca6b)) >>> 0) || 311);
+  const rExp = nextRand(rRoll.nextState);
+  const vassalFp = Math.max(30, safeNonNeg(vassal.firepower, 60));
+  const targetFp = Math.max(40, safeNonNeg(targetDon.firepower, 80));
+  const winOdds = clamp(vassalFp / Math.max(1, vassalFp + targetFp * 0.85), 0.3, 0.88);
+  const won = rRoll.value < winOdds;
+
+  const targetFpMult = won ? 0.85 : 0.94;
+  const vassalFpMult = won ? 0.92 : 0.78;
+  const cashDrain = won
+    ? Math.min(
+        safeNonNeg(targetDon.cash),
+        computeElasticProgressiveValue(safeNonNeg(targetDon.cash), 0.08, { floor: 0, roundStep: 100 })
+      )
+    : Math.min(
+        safeNonNeg(targetDon.cash),
+        computeElasticProgressiveValue(safeNonNeg(targetDon.cash), 0.025, { floor: 0, roundStep: 100 })
+      );
+  const exposureProb = isRising ? 0.14 : 0.22;
+  const exposed = rExp.value < exposureProb;
+
+  const nextTargetFp = Math.max(20, Math.round(targetFp * targetFpMult));
+  const nextVassalFp = Math.max(20, Math.round(vassalFp * vassalFpMult));
   const nextTargetCash = Math.max(0, safeNonNeg(targetDon.cash) - cashDrain);
   const nextTargetNw = Math.max(0, safeNonNeg(targetDon.netWorth) - cashDrain);
+  const nextTargetRel = exposed ? Math.max(-100, targetDon.relation - 25) : targetDon.relation;
   const nextVassal: SyndicateActor = {
     ...vassal,
+    firepower: nextVassalFp,
+    enforcers: Math.max(1, Math.round(nextVassalFp / 32)),
     cash: safeNonNeg(vassal.cash) + cashDrain,
     netWorth: safeNonNeg(vassal.netWorth) + cashDrain,
     sponsorLoyalty: Math.max(0, (vassal.sponsorLoyalty ?? 75) - SPONSORSHIP_CONFIG.proxyStrikeLoyaltyDrop),
     ambition: Math.min(100, (vassal.ambition ?? 20) + SPONSORSHIP_CONFIG.proxyStrikeAmbitionGain),
-    lastActionAr: `نفّذ ضربة بالوكالة ضد ${targetDon.nameAr} (-14% FP)!`,
-    lastActionEn: `Executed a Proxy Strike against ${targetDon.nameEn} (-14% FP)!`,
+    lastActionAr: won
+      ? `نجح في ضربة بالوكالة ضد ${targetDon.nameAr} (-15% FP)!`
+      : `تراجع بعد اشتباك بالوكالة ضد ${targetDon.nameAr} (-6% FP للهدف).`,
+    lastActionEn: won
+      ? `Won a Proxy Strike against ${targetDon.nameEn} (-15% FP)!`
+      : `Repelled in a Proxy skirmish vs ${targetDon.nameEn} (-6% target FP).`,
   };
 
   let nextWars = wf.activeWars;
@@ -2786,17 +2815,33 @@ export function orderVassalProxyStrike(
       kind: 'proxy',
       attackerId: actorId,
       defenderId: targetDonId,
-      winnerId: actorId,
+      winnerId: won ? actorId : targetDonId,
       cityId: targetDon.homeCityId,
-      casualtiesAttacker: 0,
-      casualtiesDefender: 2,
+      casualtiesAttacker: won ? 1 : 2,
+      casualtiesDefender: won ? 2 : 1,
       cashLooted: cashDrain,
       summaryAr: `ضربة بالوكالة عبر «${vassal.nameAr}» ضد ${targetDon.nameAr}`,
       summaryEn: `Proxy Strike via "${vassal.nameEn}" against ${targetDon.nameEn}`,
     });
   }
 
-  const nextProxyDisrupt = Math.max(safeNonNegInt(targetDon.disruptedDaysLeft), 2);
+  const nextGrievances = exposed
+    ? [
+        ...wf.grievances,
+        {
+          id: `cb-proxyexp-${targetDonId}-${actorId}-${state.day}`,
+          victimId: targetDonId,
+          againstId: actorId,
+          reasonAr: `كشف تمويلك لضربة بالوكالة عبر «${vassal.nameAr}»`,
+          reasonEn: `Traced your Proxy Strike funding via "${vassal.nameEn}"`,
+          createdDay: state.day,
+          expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+          consumed: false,
+        },
+      ].slice(-WARFARE_CONSTANTS.grievancesCap)
+    : wf.grievances;
+
+  const nextProxyDisrupt = won ? Math.max(safeNonNegInt(targetDon.disruptedDaysLeft), 2) : safeNonNegInt(targetDon.disruptedDaysLeft);
   const proxyTargetActAr = `تعرّض لضربة بالوكالة — قوافله معطّلة (${nextProxyDisrupt}ي متبقية).`;
   const proxyTargetActEn = `Hit by Proxy Strike — supply convoys disrupted (${nextProxyDisrupt}d left).`;
   const nextDons = {
@@ -2807,6 +2852,7 @@ export function orderVassalProxyStrike(
       enforcers: Math.max(1, Math.round(nextTargetFp / 32)),
       cash: nextTargetCash,
       netWorth: nextTargetNw,
+      relation: nextTargetRel,
       disruptedDaysLeft: nextProxyDisrupt,
       lastActionAr: proxyTargetActAr,
       lastActionEn: proxyTargetActEn,
@@ -2820,6 +2866,7 @@ export function orderVassalProxyStrike(
   const next = appendWarLog(
     {
       ...state,
+      prngState: rExp.nextState,
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
@@ -2828,6 +2875,7 @@ export function orderVassalProxyStrike(
           ? {
               ...rv,
               netWorth: nextTargetNw,
+              relation: nextTargetRel,
               disruptedDaysLeft: nextProxyDisrupt,
               lastActionAr: proxyTargetActAr,
               lastActionEn: proxyTargetActEn,
@@ -2840,12 +2888,13 @@ export function orderVassalProxyStrike(
       warfare: {
         ...wf,
         activeWars: nextWars,
+        grievances: nextGrievances,
         proxyStrikeCooldownUntil: state.day + SPONSORSHIP_CONFIG.proxyStrikeCooldownDays,
       },
     },
-    'success',
-    `حرب بالوكالة! نفّذ تابعك «${vassal.nameAr}» هجومًا ضد ${targetDon.nameAr} (-14% FP وتعطيل يومين • 0% Heat عليك مقابل -${SPONSORSHIP_CONFIG.proxyStrikeLoyaltyDrop} ولاء للتابع)!`,
-    `PROXY STRIKE! Your vassal "${vassal.nameEn}" hit ${targetDon.nameEn} (-14% FP, disrupted 2d • 0 Heat on you, -${SPONSORSHIP_CONFIG.proxyStrikeLoyaltyDrop} vassal loyalty)!`
+    won ? 'success' : 'warn',
+    `حرب بالوكالة! ${won ? 'نجح' : 'تراجع'} تابعك «${vassal.nameAr}» ضد ${targetDon.nameAr} (${won ? '-15%' : '-6%'} FP للهدف • 0% Heat عليك${exposed ? ' • تنبيه: انكشف تمويلك (-25 علاقة ومبرر ثأر)!' : ''})!`,
+    `PROXY STRIKE! Your vassal "${vassal.nameEn}" ${won ? 'won' : 'was repelled'} vs ${targetDon.nameEn} (${won ? '-15%' : '-6%'} target FP • 0 Heat on you${exposed ? ' • EXPOSED (-25 rel & Casus Belli)!' : ''})!`
   );
   return recordLedger(next, {
     category: 'empire',

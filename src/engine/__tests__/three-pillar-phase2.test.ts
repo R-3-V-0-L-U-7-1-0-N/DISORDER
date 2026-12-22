@@ -89,7 +89,7 @@ describe('3-Pillar Architecture Phase 2 — Law Enforcement Hub, Blackmail/Threa
     expect(afterExp.wanted!.points).not.toBe(beforeWp);
   });
 
-  it('Direct Threat scales sharply with The Infamous alignment and stays high-risk against FBI', () => {
+  it('Direct Threat scales sharply with The Infamous alignment and is restricted from FBI/Interpol (Law 3.0)', () => {
     let base = { ...createInitialState('90d', 9203, 'medium'), dirtyCash: 250_000, frontLevel: 2 };
     base = gangAction(base, 'hire_combat:soldiers');
     base = gangAction(base, 'hire_combat:soldiers');
@@ -101,9 +101,11 @@ describe('3-Pillar Architecture Phase 2 — Law Enforcement Hub, Blackmail/Threa
     const pdRev = getDirectThreatPreview(honorApex, 'local_pd');
     const pdInf = getDirectThreatPreview(infamous, 'local_pd');
     const fbiInf = getDirectThreatPreview(infamous, 'fbi');
+    const intInf = getDirectThreatPreview(infamous, 'interpol');
 
     expect(pdInf.successChancePct).toBeGreaterThan(pdRev.successChancePct + 35);
-    expect(fbiInf.successChancePct).toBeLessThanOrEqual(65); // FBI always carries serious risk
+    expect(fbiInf.eligible).toBe(false);
+    expect(intInf.eligible).toBe(false);
 
     const threatened = executeDirectThreat(
       addWantedPoints(infamous, 350, { identifyOnAdd: true }),

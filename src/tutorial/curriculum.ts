@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت كل منظومة DISORDER المتكافئة (v5.3): من التجارة والاحتكار والاقتصاد النسبي المرن إلى الاغتيالات عن بُعد، تحالفات الدم، مجلس العرّاب، ونظام الاستعلام الشامل بالضغط المطوّل على أي زر! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت كل منظومة DISORDER v6.0.0 المتكافئة: البنك والتمويل 2.0 (التقييم الائتماني وSwiss Lombard وصفقات الإقراض)، القانون والمخابرات المضادة 3.0 (ملفات التحقيق، التنصت، والابتزاز بالمحكمة)، والمافيا 4.0 (المعاهدات الرباعية، مؤامرات الظل، والاستيلاء السليم على المنشآت)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete symmetric DISORDER simulation (v5.3)—from monopolies and Elastic Contextual Economics to Remote Assassinations, Blood Alliances, Council 2.0, and Universal Hold-to-Inspect help on every button! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.0.0 Tri-Pillar simulation—Elastic Contextual Economics, Bank & Finance 2.0 (Credit Score, Swiss Lombard & Deal Board), Law & Counter-Intel 3.0 (4 Agency Cases, Wiretaps & Courtroom Blackmail), and Mafia 4.0 (4-Tier Treaties, Shadow Conspiracies & Intact Facility Capture)! Exit Academy to return straight to your real save.',
       },
     ],
   },

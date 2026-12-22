@@ -15,6 +15,21 @@ import {
 } from './mathGuards';
 import { nextRand } from './prng';
 import {
+  LAW_OPS3_CONFIG,
+  acquireCleanIdentity,
+  activatePortGreenlane,
+  activatePrecinctPayroll,
+  executeIdentityPurge,
+  getActiveWiretapsCount,
+  getDetectedWiretaps,
+  getLawOpCost,
+  isPortGreenlaneActive,
+  isPrecinctPayrollActive,
+  plantRicoEvidenceOnRival,
+  runCounterSurveillanceSweep,
+} from './lawOps3';
+import { normalizeReputationState } from './reputation';
+import {
   BlackmailMode,
   CompromisedOfficial,
   GameState,
@@ -28,6 +43,23 @@ import {
   WantedState,
 } from './types';
 import { getPlayerUnderworldAlignment, shiftUnderworldRep } from './underworld';
+
+export {
+  LAW_OPS3_CONFIG,
+  acquireCleanIdentity,
+  activatePortGreenlane,
+  activatePrecinctPayroll,
+  executeIdentityPurge,
+  getActiveWiretapsCount,
+  getDetectedWiretaps,
+  getLawOpCost,
+  isPortGreenlaneActive,
+  isPrecinctPayrollActive,
+  plantRicoEvidenceOnRival,
+  runCounterSurveillanceSweep,
+};
+
+export const DIRECT_THREAT_ALLOWED_AGENCIES = new Set<LawAgencyId>(['local_pd', 'customs_dea']);
 
 /**
  * Escalating Non-Linear Wanted Points Curve (0..2,500 WP):
@@ -341,26 +373,26 @@ export const LAW_PERKS: Record<LawPerkId, LawPerkConfig> = {
   wiretap: {
     id: 'wiretap',
     cost: 35_000,
-    nameAr: 'شبكة تنصّت ومخبرون',
-    nameEn: 'Wiretap & Informant Network',
-    descAr: 'يضمن ملفات ابتزاز Tier 2–3 (يفتح Tier 3 ويلغي Tier 1)، يخفض كلفة الجمع -25%، ويقلّص الانتظار إلى يومين.',
-    descEn: 'Guarantees Tier 2–3 Kompromat files (unlocks Tier 3 & removes Tier 1), cuts intel cost -25%, and reduces cooldown to 2d.',
+    nameAr: 'شبكة تنصّت ومضاد مراقبة',
+    nameEn: 'Counter-Surveillance Network',
+    descAr: 'يكشف أجهزة التنصت تلقائيًا، يضمن ملفات الفئة 2+ ويفتح عمليات Kompromat T3 المستهدفة، يخفض كلفة الاستخبارات -25%، ويقلّص الانتظار ليومين.',
+    descEn: 'Auto-detects agency Wiretaps, Guarantees Tier 2+ Kompromat & unlocks targeted Tier 3 ops, cuts intel cost -25%, and lowers cooldown to 2d.',
   },
   fixer: {
     id: 'fixer',
     cost: 55_000,
-    nameAr: 'قناة تسريب ووسيط إعلامي',
-    nameEn: 'Fixer & Media Leak Channel',
-    descAr: '+20% نسبة نجاح الابتزاز ويخفض الشك المالي الناتج عن الضغط إلى النصف.',
-    descEn: '+20% Blackmail success odds and halves Audit Suspicion from leveraging officials.',
+    nameAr: 'وسيط قانوني وإعلامي (Fixer)',
+    nameEn: 'Legal & Media Fixer',
+    descAr: '+20% نجاح الابتزاز ونصف الشك المالي، +10% نجاح رشوة المداهمة، و+8% فرص البراءة والدفاع بالمحكمة.',
+    descEn: '+20% Blackmail odds & half Suspicion, +10% Raid Bribe odds, and +8% Trial Acquittal & Legal Defense odds.',
   },
   iron_nerve: {
     id: 'iron_nerve',
     cost: 40_000,
-    nameAr: 'سطوة الترهيب (Iron Nerve)',
-    nameEn: 'Iron Nerve & Syndicate Clout',
-    descAr: '+15% نجاح التهديد المباشر ويخفّف ارتداد الحرارة والمطلوبية عند الفشل بنسبة 35%.',
-    descEn: '+15% Direct Threat odds and cuts Heat/WP backlash on failed threats by 35%.',
+    nameAr: 'سطوة النقابة (Syndicate Clout)',
+    nameEn: 'Syndicate Clout (Iron Nerve)',
+    descAr: '+15% ترهيب للشرطة والجمارك و-35% ارتداد، -40% خسارة الولاء عند كبش الفداء، و-15% خطر مداهمات الشرطة المحلية.',
+    descEn: '+15% Local PD/Port intimidation & -35% backlash, -40% Fall Guy loyalty hit, and -15% Local PD raid risk.',
   },
 };
 
@@ -457,7 +489,19 @@ const LEVERAGE_LABELS: Record<LawAgencyId, Record<LeverageTier, { ar: string; en
   },
 };
 
-export type NormalizedWantedState = Required<WantedState>;
+export type NormalizedWantedState = Omit<
+  Required<WantedState>,
+  'activeRaidTipoff'
+> & {
+  activeRaidTipoff: WantedState['activeRaidTipoff'];
+};
+
+const EMPTY_AGENCY_CASES: Record<LawAgencyId, number> = {
+  local_pd: 0,
+  customs_dea: 0,
+  fbi: 0,
+  interpol: 0,
+};
 
 export function createInitialWanted(): NormalizedWantedState {
   return {
@@ -476,6 +520,16 @@ export function createInitialWanted(): NormalizedWantedState {
     blackmailCooldownUntil: 1,
     threatCooldownUntil: 1,
     moleCustomsCorridorUntilDay: 0,
+    agencyCases: { ...EMPTY_AGENCY_CASES },
+    activeWiretaps: {},
+    intimidatedAgencies: {},
+    precinctPayrollUntilDay: 0,
+    portGreenlaneUntilDay: 0,
+    cleanIdentityCharges: 0,
+    cleanIdentityUses: 0,
+    activeRaidTipoff: null,
+    agencyOpCooldownUntil: 1,
+    plantEvidenceCooldownUntil: 1,
   };
 }
 
@@ -505,6 +559,9 @@ export function normalizeWantedState(w?: Partial<WantedState> | null): Normalize
         agency: ag,
         tier,
         acquiredDay: Math.max(1, safeNonNegInt(f.acquiredDay, 1)),
+        ...(typeof f.expiresDay === 'number' && Number.isFinite(f.expiresDay)
+          ? { expiresDay: Math.max(1, Math.floor(f.expiresDay)) }
+          : {}),
         labelAr: typeof f.labelAr === 'string' && f.labelAr.trim() ? f.labelAr.slice(0, 120) : fallbackLbl.ar,
         labelEn: typeof f.labelEn === 'string' && f.labelEn.trim() ? f.labelEn.slice(0, 120) : fallbackLbl.en,
       });
@@ -562,6 +619,57 @@ export function normalizeWantedState(w?: Partial<WantedState> | null): Normalize
     }
   }
 
+  const agencyCases: Record<LawAgencyId, number> = {
+    local_pd: clamp(Math.round(safeNonNeg(w.agencyCases?.local_pd, 0)), 0, 100),
+    customs_dea: clamp(Math.round(safeNonNeg(w.agencyCases?.customs_dea, 0)), 0, 100),
+    fbi: clamp(Math.round(safeNonNeg(w.agencyCases?.fbi, 0)), 0, 100),
+    interpol: clamp(Math.round(safeNonNeg(w.agencyCases?.interpol, 0)), 0, 100),
+  };
+
+  const activeWiretaps: NormalizedWantedState['activeWiretaps'] = {};
+  if (w.activeWiretaps && typeof w.activeWiretaps === 'object') {
+    for (const [ag, tap] of Object.entries(w.activeWiretaps)) {
+      if (!VALID_AGENCIES.has(ag) || !tap || typeof tap !== 'object') continue;
+      activeWiretaps[ag as LawAgencyId] = {
+        plantedDay: Math.max(1, safeNonNegInt(tap.plantedDay, 1)),
+        detected: Boolean(tap.detected),
+      };
+    }
+  }
+
+  const intimidatedAgencies: NormalizedWantedState['intimidatedAgencies'] = {};
+  if (w.intimidatedAgencies && typeof w.intimidatedAgencies === 'object') {
+    for (const [ag, rec] of Object.entries(w.intimidatedAgencies)) {
+      if (!VALID_AGENCIES.has(ag) || !rec || typeof rec !== 'object') continue;
+      intimidatedAgencies[ag as LawAgencyId] = {
+        untilDay: Math.max(1, safeNonNegInt(rec.untilDay, 1)),
+        suppression: clamp(
+          roundTo(safeNonNeg(rec.suppression, 0.25), 2),
+          WANTED_CONFIG.minAgencySuppression,
+          WANTED_CONFIG.maxAgencySuppression
+        ),
+      };
+    }
+  }
+
+  const activeRaidTipoff =
+    w.activeRaidTipoff &&
+    typeof w.activeRaidTipoff === 'object' &&
+    (w.activeRaidTipoff.agency === 'police' || w.activeRaidTipoff.agency === 'fbi') &&
+    typeof w.activeRaidTipoff.cityId === 'string'
+      ? {
+          agency: w.activeRaidTipoff.agency,
+          cityId: w.activeRaidTipoff.cityId.slice(0, 32),
+          scheduledDay: Math.max(1, safeNonNegInt(w.activeRaidTipoff.scheduledDay, 1)),
+          ...(w.activeRaidTipoff.moleCodenameAr
+            ? { moleCodenameAr: String(w.activeRaidTipoff.moleCodenameAr).slice(0, 64) }
+            : {}),
+          ...(w.activeRaidTipoff.moleCodenameEn
+            ? { moleCodenameEn: String(w.activeRaidTipoff.moleCodenameEn).slice(0, 64) }
+            : {}),
+        }
+      : null;
+
   return {
     points: identified ? points : Math.min(UNIDENTIFIED_WP_CAP, points),
     identified,
@@ -578,6 +686,16 @@ export function normalizeWantedState(w?: Partial<WantedState> | null): Normalize
     blackmailCooldownUntil: Math.max(1, safeNonNegInt(w.blackmailCooldownUntil, 1)),
     threatCooldownUntil: Math.max(1, safeNonNegInt(w.threatCooldownUntil, 1)),
     moleCustomsCorridorUntilDay: safeNonNegInt(w.moleCustomsCorridorUntilDay, 0),
+    agencyCases,
+    activeWiretaps,
+    intimidatedAgencies,
+    precinctPayrollUntilDay: safeNonNegInt(w.precinctPayrollUntilDay, 0),
+    portGreenlaneUntilDay: safeNonNegInt(w.portGreenlaneUntilDay, 0),
+    cleanIdentityCharges: safeNonNegInt(w.cleanIdentityCharges, 0),
+    cleanIdentityUses: safeNonNegInt(w.cleanIdentityUses, 0),
+    activeRaidTipoff,
+    agencyOpCooldownUntil: Math.max(1, safeNonNegInt(w.agencyOpCooldownUntil, 1)),
+    plantEvidenceCooldownUntil: Math.max(1, safeNonNegInt(w.plantEvidenceCooldownUntil, 1)),
   };
 }
 
@@ -642,6 +760,12 @@ export function getWantedAgencyLabel(stars: WantedStars): {
   }
 }
 
+/** True ONLY when the player holds a genuine recruited institutional mole inside `agency` (excludes Direct Threat intimidation). */
+export function hasActiveMole(state: GameState, agency: LawAgencyId): boolean {
+  const w = normalizeWantedState(state.wanted);
+  return w.compromisedOfficials.some((c) => c.agency === agency && c.untilDay > state.day);
+}
+
 export function getAgencySuppression(state: GameState, agency: LawAgencyId): number {
   const w = normalizeWantedState(state.wanted);
   let best = 0;
@@ -649,6 +773,10 @@ export function getAgencySuppression(state: GameState, agency: LawAgencyId): num
     if (c.agency === agency && c.untilDay > state.day) {
       best = Math.max(best, clamp(safeNonNeg(c.strength), 0, WANTED_CONFIG.maxAgencySuppression));
     }
+  }
+  const intim = w.intimidatedAgencies[agency];
+  if (intim && intim.untilDay > state.day) {
+    best = Math.max(best, clamp(safeNonNeg(intim.suppression), 0, WANTED_CONFIG.maxAgencySuppression));
   }
   return best;
 }
@@ -664,10 +792,16 @@ export function getWantedCustomsBonus(stars: WantedStars): number {
 }
 
 export function isWantedNoFlyActive(state: GameState): boolean {
+  const w = normalizeWantedState(state.wanted);
+  const stars = getPlayerWantedStars(state);
+  if (stars < WANTED_CONFIG.noFlyMinStars) return false;
+  // Clean Identity Diplomatic Pouch or genuine Interpol Mole clears BOTH 3★–4★ Watchlist and 5★ Biometric Red Notice!
+  if (w.cleanIdentityCharges > 0) return false;
+  if (hasActiveMole(state, 'interpol')) return false;
+  // Law 3.0 Biometric Red Notice (5★): Fake Passport alone only clears 3★–4★; 5★ demands Interpol Mole, Clean Identity, or Customs Bribe!
+  if (stars >= 5) return true;
   if (state.gang.hasFakePassport) return false;
-  // LAW-01 Fix: Active Interpol mole clears international red notices & bypasses No-Fly Watchlist!
-  if (getAgencySuppression(state, 'interpol') > 0) return false;
-  return getPlayerWantedStars(state) >= WANTED_CONFIG.noFlyMinStars;
+  return true;
 }
 
 function pushLawLog(
@@ -742,7 +876,19 @@ export function addWantedPoints(
   const agencySupp = Math.max(directAgencySupp, interpolFallbackSupp);
 
   const effectiveDelta = Math.round(deltaIn * (1 - frontShield) * gfMult * (1 - agencySupp));
-  const nextIdentified = w.identified || Boolean(opts?.identifyOnAdd) || Boolean(opts?.countArrest);
+  const targetAgency: LawAgencyId = opts?.agency || (w.points >= 650 ? 'fbi' : 'local_pd');
+  const nextCases: Record<LawAgencyId, number> = { ...w.agencyCases };
+  if (effectiveDelta > 0) {
+    const caseBump = Math.max(1, Math.round(effectiveDelta * 0.18));
+    nextCases[targetAgency] = clamp(nextCases[targetAgency] + caseBump, 0, 100);
+    if (w.points + effectiveDelta >= 1200) {
+      nextCases.interpol = clamp(nextCases.interpol + Math.max(1, Math.round(caseBump * 0.4)), 0, 100);
+    }
+  }
+  // Law 3.0 Logical Identification Gate: Arrest OR FBI/DEA Case File >= 50% breaks Ghost anonymity!
+  const caseIdentified = nextCases.fbi >= 50 || nextCases.customs_dea >= 50;
+  const nextIdentified =
+    w.identified || Boolean(opts?.identifyOnAdd) || Boolean(opts?.countArrest) || caseIdentified;
   const nextArrests = w.timesArrested + (opts?.countArrest ? 1 : 0);
   const rawNext = Math.min(WANTED_MAX_POINTS, w.points + effectiveDelta);
   const clampedPoints = nextIdentified ? rawNext : Math.min(UNIDENTIFIED_WP_CAP, rawNext);
@@ -755,6 +901,7 @@ export function addWantedPoints(
       identified: nextIdentified,
       timesArrested: nextArrests,
       calmStreakDays: effectiveDelta > 0 ? 0 : w.calmStreakDays,
+      agencyCases: nextCases,
     },
   };
 }
@@ -889,6 +1036,87 @@ export function processDailyWantedTick(
     });
   }
 
+  // Law 3.0: Prune expired Kompromat files (40d shelf life), tick active Wiretaps, & compute 1d Mole Raid Tip-Off!
+  const freshLeverageFiles = w.leverageFiles.filter(
+    (f) => f.expiresDay === undefined || f.expiresDay > state.day
+  );
+  const expiredKompromatCount = w.leverageFiles.length - freshLeverageFiles.length;
+  if (expiredKompromatCount > 0) {
+    warningLogs.push({
+      ar: `انتهت صلاحية ${expiredKompromatCount} ملف Kompromat قديم وأصبح غير صالح للابتزاز.`,
+      en: `${expiredKompromatCount} stale Kompromat file(s) expired and were removed from your vault.`,
+    });
+  }
+
+  const nextCases: Record<LawAgencyId, number> = { ...w.agencyCases };
+  const nextWiretaps = { ...w.activeWiretaps };
+  for (const ag of ['local_pd', 'customs_dea', 'fbi', 'interpol'] as LawAgencyId[]) {
+    if (nextWiretaps[ag]) {
+      // Active wiretaps accelerate case file build (+2%/d) and reveal automatically if player owns Counter-Surveillance Network
+      if (w.hasWiretapNetwork && !nextWiretaps[ag]!.detected) {
+        nextWiretaps[ag] = { ...nextWiretaps[ag]!, detected: true };
+        warningLogs.push({
+          ar: `شبكة مكافحة التنصّت رصدت جهاز تنصّت سري تابع لـ ${LAW_AGENCY_MAP[ag].nameAr}! نفّذ تمشيطًا لإزالته فورًا.`,
+          en: `Counter-Surveillance detected an active ${LAW_AGENCY_MAP[ag].nameEn} wiretap! Run a Sweep to purge it.`,
+        });
+      }
+      nextCases[ag] = clamp(nextCases[ag] + 2, 0, 100);
+    } else if (isCalmToday && nextCases[ag] > 0) {
+      nextCases[ag] = Math.max(0, nextCases[ag] - 1);
+    }
+  }
+  // Deterministically plant FBI/DEA wiretap when Case File >= 50% (zero PRNG drift!)
+  if (!nextWiretaps.fbi && nextCases.fbi >= 50) {
+    const tapRoll = (hashMoleKey(`wiretap:fbi:${state.seed}:${state.day}`) % 100) / 100;
+    if (tapRoll < 0.14) {
+      nextWiretaps.fbi = { plantedDay: state.day, detected: w.hasWiretapNetwork };
+      if (w.hasWiretapNetwork) {
+        warningLogs.push({
+          ar: 'إنذار تنصّت: شبكة مكافحة المراقبة كشفت زرع تنصّت فيدرالي (FBI) على اتصالاتك!',
+          en: 'WIRETAP ALERT: Counter-Surveillance detected a newly planted FBI wiretap on your comms!',
+        });
+      }
+    }
+  }
+  if (!nextWiretaps.customs_dea && nextCases.customs_dea >= 55) {
+    const tapRoll = (hashMoleKey(`wiretap:dea:${state.seed}:${state.day}`) % 100) / 100;
+    if (tapRoll < 0.12) {
+      nextWiretaps.customs_dea = { plantedDay: state.day, detected: w.hasWiretapNetwork };
+      if (w.hasWiretapNetwork) {
+        warningLogs.push({
+          ar: 'إنذار تنصّت: تم رصد جهاز تتبع DEA على خطوط الشحن الخاصة بك!',
+          en: 'WIRETAP ALERT: Counter-Surveillance caught a DEA wiretap on your shipping channels!',
+        });
+      }
+    }
+  }
+
+  // 1-Day Advance Mole Raid Tip-Off when Heat crosses raid threshold & genuine mole is inside the threatening agency
+  let nextRaidTipoff =
+    w.activeRaidTipoff && w.activeRaidTipoff.scheduledDay > state.day ? w.activeRaidTipoff : null;
+  const curHeatNow = safeNonNeg(state.heat);
+  if (!opts.layingLow && curHeatNow >= diff.raidHeatThreshold) {
+    const threatAgency = curHeatNow >= 75 || getWantedStars(nextPoints) >= 3 ? 'fbi' : 'local_pd';
+    const insideMole = survivingMoles.find((m) => m.agency === threatAgency && m.untilDay > state.day);
+    if (insideMole) {
+      nextRaidTipoff = {
+        agency: threatAgency === 'fbi' ? 'fbi' : 'police',
+        cityId: state.cityId,
+        scheduledDay: state.day + 1,
+        moleCodenameAr: insideMole.codenameAr,
+        moleCodenameEn: insideMole.codenameEn,
+      };
+    }
+  }
+
+  // Clean expired intimidatedAgencies
+  const nextIntimidated: NormalizedWantedState['intimidatedAgencies'] = {};
+  for (const [ag, rec] of Object.entries(w.intimidatedAgencies)) {
+    if (rec && rec.untilDay > state.day) {
+      nextIntimidated[ag as LawAgencyId] = rec;
+    }
+  }
+
   let out: GameState = {
     ...state,
     wanted: {
@@ -897,7 +1125,12 @@ export function processDailyWantedTick(
       calmStreakDays: nextCalmStreak,
       aftermathFloor: nextAftermathFloor,
       aftermathDaysLeft: nextAftermathDays,
+      leverageFiles: freshLeverageFiles,
       compromisedOfficials: survivingMoles,
+      agencyCases: nextCases,
+      activeWiretaps: nextWiretaps,
+      intimidatedAgencies: nextIntimidated,
+      activeRaidTipoff: nextRaidTipoff,
     },
   };
 
@@ -1081,15 +1314,25 @@ export function callMoleFavor(
   } else {
     const intCfg = MOLE_NETWORK_CONFIG.favors.interpol;
     const prevSusp = safeNonNeg(state.suspicion);
-    const nextSusp = Math.max(0, roundTo(prevSusp - intCfg.suspicionCut, 1));
+    const nextSusp = Math.max(0, roundTo(prevSusp - Math.min(4, intCfg.suspicionCut), 1));
     suspDeltaLedger = roundTo(nextSusp - prevSusp, 1);
+    const normCurW = normalizeWantedState(next.wanted);
     next = {
       ...next,
       routeHeat: {},
       suspicion: nextSusp,
+      wanted: {
+        ...normCurW,
+        cleanIdentityCharges: normCurW.cleanIdentityCharges + 2,
+        agencyCases: {
+          ...normCurW.agencyCases,
+          interpol: Math.max(0, normCurW.agencyCases.interpol - 18),
+        },
+      },
     };
-    reportAr = `مسح سجل حرارة المسارات الدولية بالكامل وخفض الشك ${Math.abs(suspDeltaLedger)}%.`;
-    reportEn = `Scrubbed all international Route Heat logs & cut Suspicion by ${Math.abs(suspDeltaLedger)}%.`;
+    next = reduceWantedPoints(next, 90);
+    reportAr = `مسح سجل المسارات الدولية، فتح +2 عبور يتجاوز النشرة الحمراء 5★، وخفض ملف الإنتربول -18% (-90 WP).`;
+    reportEn = `Wiped all Route Heat, granted +2 5★ Red-Notice crossings & cut Interpol Case -18% (-90 WP).`;
   }
 
   const normAfter = normalizeWantedState(next.wanted);
@@ -1282,13 +1525,19 @@ export function buyLawPerk(state: GameState, perkId: LawPerkId): GameState {
   return next;
 }
 
-export function getGatherIntelCost(state: GameState, agency: LawAgencyId): number {
+export function getGatherIntelCost(
+  state: GameState,
+  agency: LawAgencyId,
+  requestedTier?: LeverageTier
+): number {
   const cfg = LAW_AGENCY_MAP[agency];
   if (!cfg) return 10_000;
   const w = normalizeWantedState(state.wanted);
   const stars = getPlayerWantedStars(state);
   const pressure = getLawPressureMultiplier(stars, state.heat);
   const wiretapMult = w.hasWiretapNetwork ? WANTED_CONFIG.wiretapCostMult : 1.0;
+  const tierMult =
+    requestedTier === 1 ? 0.65 : requestedTier === 2 ? 1.15 : requestedTier === 3 ? 1.9 : 1.0;
   const nw =
     safeNonNeg(state.dirtyCash) +
     safeNonNeg(state.cleanCash) +
@@ -1301,15 +1550,19 @@ export function getGatherIntelCost(state: GameState, agency: LawAgencyId): numbe
     interpol: 0.028,
   };
   return computeElasticWealthCost(nw, {
-    floor: cfg.gatherCost,
+    floor: Math.round(cfg.gatherCost * tierMult),
     graceThreshold: 300_000,
-    baseRate: rateMap[agency] ?? 0.014,
+    baseRate: (rateMap[agency] ?? 0.014) * tierMult,
     contextMult: pressure * wiretapMult,
     roundStep: 500,
   });
 }
 
-export function gatherAgencyIntel(state: GameState, agency: LawAgencyId): GameState {
+export function gatherAgencyIntel(
+  state: GameState,
+  agency: LawAgencyId,
+  requestedTier?: LeverageTier
+): GameState {
   if (isActionCrisisLocked(state)) return state;
   const cfg = LAW_AGENCY_MAP[agency];
   if (!cfg) return state;
@@ -1317,19 +1570,26 @@ export function gatherAgencyIntel(state: GameState, agency: LawAgencyId): GameSt
   if (state.day < w.intelCooldownUntil || w.leverageFiles.length >= WANTED_CONFIG.maxLeverageFiles) {
     return state;
   }
+  const rank = normalizeReputationState(state.reputation).rank;
+  if (requestedTier === 3 && !w.hasWiretapNetwork && rank < 6) {
+    return state;
+  }
 
-  const cost = getGatherIntelCost(state, agency);
+  const cost = getGatherIntelCost(state, agency, requestedTier);
   const paid = spendAnyCash(state, cost);
   if (!paid) return state;
 
   const r = nextRand(paid.prngState);
-  const tier: LeverageTier = w.hasWiretapNetwork
-    ? r.value < WANTED_CONFIG.wiretapTier3Chance
-      ? 3
-      : 2
-    : r.value < WANTED_CONFIG.standardTier2Chance
-    ? 2
-    : 1;
+  const tier: LeverageTier =
+    requestedTier === 1 || requestedTier === 2 || requestedTier === 3
+      ? requestedTier
+      : w.hasWiretapNetwork
+      ? r.value < WANTED_CONFIG.wiretapTier3Chance
+        ? 3
+        : 2
+      : r.value < WANTED_CONFIG.standardTier2Chance
+      ? 2
+      : 1;
   const lbl = LEVERAGE_LABELS[agency][tier];
   // Unsigned modulo guarantees deterministic non-negative IDs even when Mulberry32 state is signed negative
   const idSuffix = (r.nextState >>> 0) % 10_000;
@@ -1338,12 +1598,13 @@ export function gatherAgencyIntel(state: GameState, agency: LawAgencyId): GameSt
     agency,
     tier,
     acquiredDay: state.day,
+    expiresDay: state.day + 40,
     labelAr: lbl.ar,
     labelEn: lbl.en,
   };
-  const cd = w.hasWiretapNetwork
-    ? WANTED_CONFIG.intelWiretapCooldownDays
-    : WANTED_CONFIG.intelCooldownDays;
+  const baseCd =
+    requestedTier === 3 ? 4 : requestedTier === 1 ? 2 : WANTED_CONFIG.intelCooldownDays;
+  const cd = w.hasWiretapNetwork ? Math.max(2, baseCd - 1) : baseCd;
 
   let next: GameState = {
     ...paid,
@@ -1451,7 +1712,19 @@ function applyBlackmailSuccess(
     const nextHeat = Math.max(heatFloor, roundTo(curHeat - preview.heatReductionExpunge, 1));
     const actualHeatDrop = Math.max(0, roundTo(safeNonNeg(origState.heat) - nextHeat, 1));
     const prevWp = normalizeWantedState(origState.wanted).points;
-    let next = { ...nextIn, heat: nextHeat, suspicion: nextSusp };
+    const normExpW = normalizeWantedState(nextIn.wanted);
+    let next: GameState = {
+      ...nextIn,
+      heat: nextHeat,
+      suspicion: nextSusp,
+      wanted: {
+        ...normExpW,
+        agencyCases: {
+          ...normExpW.agencyCases,
+          [file.agency]: Math.max(0, normExpW.agencyCases[file.agency] - (file.tier === 3 ? 32 : file.tier === 2 ? 22 : 14)),
+        },
+      },
+    };
     next = reduceWantedPoints(next, preview.wpReductionExpunge);
     const actualWpDrop = Math.max(0, prevWp - normalizeWantedState(next.wanted).points);
     next = shiftUnderworldRep(
@@ -1635,6 +1908,9 @@ export function executeBlackmailOfficial(
 
 export interface DirectThreatPreview {
   eligible: boolean;
+  agencyRestricted: boolean;
+  lockReasonAr: string;
+  lockReasonEn: string;
   successChancePct: number;
   wpReduction: number;
   heatGainOnSuccess: number;
@@ -1658,22 +1934,37 @@ export function getDirectThreatPreview(
   const uwBonus = Math.round(uw.threatBonus * 100);
   const perkBonus = w.hasIronNerve ? th.ironNerveChanceBonus : 0;
 
+  const agencyRestricted = !DIRECT_THREAT_ALLOWED_AGENCIES.has(agency);
   const rawOdds = (cfg?.baseThreatChance ?? th.defaultBaseChancePct) + uwBonus + powerBonus + perkBonus;
-  const successChancePct = clamp(
-    Math.round(rawOdds),
-    th.minChancePct,
-    cfg?.threatMaxChance ?? th.defaultMaxChancePct
-  );
+  const successChancePct = agencyRestricted
+    ? 0
+    : clamp(Math.round(rawOdds), th.minChancePct, cfg?.threatMaxChance ?? th.defaultMaxChancePct);
   const backlashMult = w.hasIronNerve ? th.ironNerveBacklashMult : 1.0;
   const layingLow = safeNonNegInt(state.heatOps?.layingLowDaysLeft) > 0;
 
+  let lockReasonAr = '';
+  let lockReasonEn = '';
+  if (agencyRestricted) {
+    lockReasonAr =
+      'الترهيب المباشر محصور بالشرطة المحلية ومفتشي الميناء فقط — استخدم تمشيط التنصت أو تلفيق RICO أو الوسيط الدبلوماسي للـ FBI والإنتربول.';
+    lockReasonEn =
+      'Direct Threat applies only to Local PD & Port Inspectors — use Counter-Sweep, Plant RICO, or Diplomatic Liaison for FBI/Interpol.';
+  } else if (localFighters < 1) {
+    lockReasonAr = 'تحتاج مقاتلاً حرًا واحدًا على الأقل في مدينتك.';
+    lockReasonEn = 'Requires at least 1 local free fighter.';
+  } else if (state.day < w.threatCooldownUntil) {
+    lockReasonAr = `مهلة انتظار: متاح بعد ${w.threatCooldownUntil - state.day} يوم.`;
+    lockReasonEn = `Cooldown active: ready in ${w.threatCooldownUntil - state.day}d.`;
+  } else if (layingLow || isActionCrisisLocked(state)) {
+    lockReasonAr = 'متوقف أثناء الأزمات أو الاختفاء.';
+    lockReasonEn = 'Blocked during crises or Go Dark.';
+  }
+
   return {
-    eligible:
-      Boolean(cfg) &&
-      localFighters >= 1 &&
-      state.day >= w.threatCooldownUntil &&
-      !layingLow &&
-      !isActionCrisisLocked(state),
+    eligible: Boolean(cfg) && !agencyRestricted && lockReasonEn === '',
+    agencyRestricted,
+    lockReasonAr,
+    lockReasonEn,
     successChancePct,
     wpReduction: cfg?.threatWpCut ?? th.defaultWpCut,
     heatGainOnSuccess: w.points <= 0 ? th.unprovokedHeatGain : th.normalHeatGain,
@@ -1715,8 +2006,9 @@ export function executeDirectThreat(
 
   if (succeeded) {
     const nextHeat = clamp(roundTo(prevHeat + preview.heatGainOnSuccess, 1), 0, 100);
-    // LAW-02 Fix: Non-LocalPD threat success also grants a concrete 3d tactical suppression window
-    let nextCompromised = normalizeWantedState(next.wanted).compromisedOfficials;
+    // L-02 Fix: Direct Threat writes ONLY to `intimidatedAgencies`, NEVER fabricating a phantom mole in `compromisedOfficials`!
+    const normNextW = normalizeWantedState(next.wanted);
+    let nextIntimidated = { ...normNextW.intimidatedAgencies };
     if (agency !== 'local_pd') {
       const threatSuppStrength =
         (agency === 'customs_dea'
@@ -1725,41 +2017,21 @@ export function executeDirectThreat(
           ? th.fbiThreatSuppressionPct
           : th.interpolThreatSuppressionPct) / 100;
       const threatUntil = state.day + th.agencyThreatSuppressionDays;
-      const existing = nextCompromised.find((c) => c.agency === agency && c.untilDay > state.day);
-      if (!existing || existing.strength < threatSuppStrength || existing.untilDay < threatUntil) {
-        const mergedStrength = existing ? Math.max(existing.strength, threatSuppStrength) : threatSuppStrength;
-        const mergedUntil = existing ? Math.max(existing.untilDay, threatUntil) : threatUntil;
-        const threatPersona = getMolePersona(agency, state.seed ^ (state.day * 19));
-        nextCompromised = [
-          {
-            ...(existing || {
-              codenameAr: threatPersona.codenameAr,
-              codenameEn: threatPersona.codenameEn,
-              roleAr: threatPersona.roleAr,
-              roleEn: threatPersona.roleEn,
-              recruitedDay: state.day,
-              exposure: MOLE_NETWORK_CONFIG.initialExposure,
-              savesCount: 0,
-              // Threat-coerced suppression grants passive window ONLY — does NOT unlock free institutional Mole Favors
-              favorCooldownUntil: mergedUntil,
-              lastReportDay: state.day,
-              lastReportAr: 'رضخ المسؤول للتهديد المباشر تحت ضغط القوة النارية.',
-              lastReportEn: 'Official cowed under direct syndicate intimidation.',
-            }),
-            agency,
-            untilDay: mergedUntil,
-            strength: mergedStrength,
-          },
-          ...nextCompromised.filter((c) => c.agency !== agency),
-        ].slice(0, WANTED_CONFIG.maxCompromisedOfficials);
-      }
+      const existing = nextIntimidated[agency];
+      nextIntimidated = {
+        ...nextIntimidated,
+        [agency]: {
+          untilDay: existing ? Math.max(existing.untilDay, threatUntil) : threatUntil,
+          suppression: existing ? Math.max(existing.suppression, threatSuppStrength) : threatSuppStrength,
+        },
+      };
     }
     next = {
       ...next,
       heat: nextHeat,
       wanted: {
-        ...normalizeWantedState(next.wanted),
-        compromisedOfficials: nextCompromised,
+        ...normNextW,
+        intimidatedAgencies: nextIntimidated,
       },
       ...(agency === 'local_pd'
         ? {

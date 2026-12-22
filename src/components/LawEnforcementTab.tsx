@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Eye,
+  FileWarning,
   Flame,
   FolderLock,
+  Globe,
   Radio,
   Scale,
   ShieldAlert,
@@ -10,12 +13,15 @@ import {
   Siren,
   Skull,
   Star,
+  UserMinus,
   UserX,
   Zap,
 } from 'lucide-react';
-import { getHeatOpsStatus } from '../engine/heatOps';
+import { HEAT_OPS_CONFIG, getHeatOpsStatus } from '../engine/heatOps';
 import {
+  DIRECT_THREAT_ALLOWED_AGENCIES,
   LAW_AGENCIES,
+  LAW_OPS3_CONFIG,
   LAW_PERKS,
   MOLE_NETWORK_CONFIG,
   UNIDENTIFIED_WP_CAP,
@@ -24,12 +30,16 @@ import {
   WANTED_STAR_THRESHOLDS,
   getAgencySuppression,
   getBlackmailPreview,
+  getDetectedWiretaps,
   getDirectThreatPreview,
   getGatherIntelCost,
+  getLawOpCost,
   getLawPerkCost,
   getMoleCoverTracksCost,
   getWantedAgencyLabel,
   getWantedProgress,
+  isPortGreenlaneActive,
+  isPrecinctPayrollActive,
   isWantedNoFlyActive,
   normalizeWantedState,
 } from '../engine/wanted';
@@ -39,6 +49,7 @@ import {
   Lang,
   LawAgencyId,
   LawPerkId,
+  LeverageTier,
   MoleManageAction,
 } from '../engine/types';
 
@@ -48,11 +59,19 @@ interface Props {
   myActorId?: string;
   onOpenHeat?: () => void;
   onBuyLawPerk: (perkId: LawPerkId) => void;
-  onGatherIntel: (agency: LawAgencyId) => void;
+  onGatherIntel: (agency: LawAgencyId, requestedTier?: LeverageTier) => void;
   onBlackmail: (fileId: string, mode: BlackmailMode) => void;
   onDirectThreat: (agency: LawAgencyId) => void;
   onCallMoleFavor?: (agency: LawAgencyId) => void;
   onManageMole?: (agency: LawAgencyId, action: MoleManageAction) => void;
+  onActivatePrecinctPayroll?: () => void;
+  onActivatePortGreenlane?: () => void;
+  onCounterSweep?: () => void;
+  onPlantRicoEvidence?: (targetRivalId: string) => void;
+  onAcquireCleanIdentity?: () => void;
+  onIdentityPurge?: () => void;
+  onBurnDossier?: () => void;
+  onScapegoat?: () => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
@@ -67,20 +86,20 @@ const AGENCY_STAR_BADGE: Record<LawAgencyId, string> = {
 
 const MOLE_EFFECT_LABEL: Record<LawAgencyId, { ar: string; en: string }> = {
   local_pd: {
-    ar: 'يخفض احتمال مداهمات الشرطة الليلية ونقاط المطلوبية المحلية',
-    en: 'Cuts nightly Police raid odds & Local PD Wanted gain',
+    ar: 'يخفض احتمال مداهمات الشرطة الليلية + -20% قوة العدو و-25% رشوة داخل المداهمة',
+    en: 'Cuts nightly Police raids + -20% enemy FP & -25% bribe cost inside raids',
   },
   customs_dea: {
-    ar: 'يخفض خطر تفتيش الجمارك الدولية ومخاطر عقود حاويات الكارتيل',
-    en: 'Cuts international Customs risk & Cartel Bulk ambush risk',
+    ar: 'يخفض خطر ورشاوى الجمارك الدولية، مداهمات المواقع الإنتاجية، ومخاطر الحاويات',
+    en: 'Cuts intl Customs checks & bribes, production Site Raids, and Cartel Bulk risk',
   },
   fbi: {
-    ar: 'يخفض احتمال مداهمات الـ FBI الفيدرالية ونقاط المطلوبية الفيدرالية',
-    en: 'Cuts Federal FBI raid odds & FBI Wanted gain',
+    ar: 'يخفض مداهمات الـ FBI والتدقيق الضريبي + يمنحك +15% سماح شك بنكي ويدعمك داخل المداهمة',
+    en: 'Cuts FBI raids & Tax Audits, adds +15% bank suspicion buffer, and aids inside raids',
   },
   interpol: {
-    ar: 'يتجاوز حظر الطيران الدولي، ويخفض مخاطر ورشاوى الجمارك -45%، ويُضعف المحاكمات الفيدرالية',
-    en: 'Bypasses No-Fly Watchlist, cuts intl customs & bribes up to -45%, and weakens Federal Trials',
+    ar: 'يتجاوز النشرة الحمراء 5★، يخفض الجمارك الدولية -45%، ويُضعف المحاكمات الفيدرالية',
+    en: 'Bypasses 5★ Biometric Red Notice, cuts intl customs up to -45%, and weakens Federal Trials',
   },
 };
 
@@ -107,10 +126,10 @@ const MOLE_FAVOR_META: Record<
     descEn: 'Instant -120 WP & -6% Heat (+32% Exposure)',
   },
   interpol: {
-    titleAr: 'مسح حرارة المسارات',
-    titleEn: 'Scrub Route Heat',
-    descAr: 'تصفير Route Heat عالميًا و-8% شك مالي (+28% انكشاف)',
-    descEn: 'Resets all Route Heat to 0 & -8% Suspicion (+28% Exposure)',
+    titleAr: 'تنظيف مسارات + هويتين',
+    titleEn: 'Scrub Routes + 2 Clean IDs',
+    descAr: '+2 شحنات هوية نظيفة، -18% ملف إنتربول، -90 WP، وتصفير Route Heat (+28% انكشاف)',
+    descEn: '+2 Clean ID charges, -18% Interpol Case, -90 WP, & wipe Route Heat (+28% Exposure)',
   },
 };
 
@@ -125,11 +144,21 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   onDirectThreat,
   onCallMoleFavor,
   onManageMole,
+  onActivatePrecinctPayroll,
+  onActivatePortGreenlane,
+  onCounterSweep,
+  onPlantRicoEvidence,
+  onAcquireCleanIdentity,
+  onIdentityPurge,
+  onBurnDossier,
+  onScapegoat,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
   const [view, setView] = useState<LawSectionView>('agencies');
   const [confirmLawKey, setConfirmLawKey] = useState<string | null>(null);
+  const [selectedIntelTier, setSelectedIntelTier] = useState<LeverageTier>(1);
+  const [ricoTargetId, setRicoTargetId] = useState<string>(state.rivals[0]?.id || '');
 
   useEffect(() => {
     if (!navIntent?.subView) return;
@@ -154,12 +183,47 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   const ops = getHeatOpsStatus(state, myActorId);
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
   const isBlocked = Boolean(
-    state.gameOver || state.activeRaid || state.activeTrial || state.activeMafiaAmbush || state.spectatorMode || state.council?.electionPending
+    state.gameOver ||
+      state.activeRaid ||
+      state.activeTrial ||
+      state.activeMafiaAmbush ||
+      state.spectatorMode ||
+      state.council?.electionPending
   );
 
   const intelCdLeft = Math.max(0, (wanted.intelCooldownUntil ?? 1) - state.day);
   const blackmailCdLeft = Math.max(0, (wanted.blackmailCooldownUntil ?? 1) - state.day);
   const threatCdLeft = Math.max(0, (wanted.threatCooldownUntil ?? 1) - state.day);
+  const agencyOpCdLeft = Math.max(0, (wanted.agencyOpCooldownUntil ?? 1) - state.day);
+  const plantRicoCdLeft = Math.max(0, (wanted.plantEvidenceCooldownUntil ?? 1) - state.day);
+
+  const payrollActive = isPrecinctPayrollActive(state);
+  const greenlaneActive = isPortGreenlaneActive(state);
+  const detectedWiretaps = getDetectedWiretaps(state);
+  const raidTipoff =
+    wanted.activeRaidTipoff && wanted.activeRaidTipoff.scheduledDay >= state.day
+      ? wanted.activeRaidTipoff
+      : null;
+  const cleanIdCharges = wanted.cleanIdentityCharges ?? 0;
+  const effectiveRicoTarget = state.rivals.some((r) => r.id === ricoTargetId)
+    ? ricoTargetId
+    : state.rivals[0]?.id || '';
+  const ricoIntelRec = effectiveRicoTarget
+    ? state.warfare?.donIntel?.[effectiveRicoTarget]
+    : undefined;
+  const hasIntelOnRicoTarget = Boolean(
+    ricoIntelRec &&
+      ((ricoIntelRec.reconUntilDay ?? 0) > state.day ||
+        (ricoIntelRec.moleUntilDay ?? 0) > state.day)
+  );
+
+  const payrollCost = getLawOpCost(state, 'precinct_payroll');
+  const greenlaneCost = getLawOpCost(state, 'port_greenlane');
+  const sweepCost = getLawOpCost(state, 'counter_sweep');
+  const ricoCost = getLawOpCost(state, 'plant_rico', hasIntelOnRicoTarget);
+  const cleanIdCost = getLawOpCost(state, 'clean_identity');
+  const purgeCost = getLawOpCost(state, 'identity_purge');
+
   const activeMoles = LAW_AGENCIES.flatMap((ag) => {
     const supp = getAgencySuppression(state, ag.id);
     const comp = wanted.compromisedOfficials.find(
@@ -185,15 +249,18 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   });
   const activeMolesCount = activeMoles.length;
   const latestLawOutcome = state.pagerLog.find(
-    (m) => m.day === state.day && m.id.startsWith('law-')
+    (m) => m.day === state.day && (m.id.startsWith('law-') || m.id.startsWith('law3-'))
   );
-
-
+  const effectiveTier: LeverageTier =
+    selectedIntelTier === 3 && !wanted.hasWiretapNetwork ? 2 : selectedIntelTier;
 
   return (
     <div className="space-y-4 text-xs">
       {/* ================= CLASSIFIED FEDERAL DOSSIER HERO ================= */}
-      <div data-alert-focus="law-dossier" className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-950 shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
+      <div
+        data-alert-focus="law-dossier"
+        className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-950 shadow-[0_12px_40px_rgba(0,0,0,0.55)]"
+      >
         <div
           className={`pointer-events-none absolute inset-0 ${
             stars >= 4
@@ -221,7 +288,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
               </div>
               <div>
                 <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-400">
-                  {isAr ? 'ملف الجهات القانونية والملاحقة' : 'LAW ENFORCEMENT // FEDERAL DOSSIER'}
+                  {isAr ? 'ملف الجهات القانونية والملاحقة' : 'LAW ENFORCEMENT // COUNTER-INTEL 3.0'}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <div className="flex items-center gap-1">
@@ -266,6 +333,36 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                   ? `شبح غير مُعرّف (سقف ${UNIDENTIFIED_WP_CAP} WP)`
                   : `GHOST • 1★ CAP (${UNIDENTIFIED_WP_CAP} WP)`}
               </span>
+
+              {wanted.identified && onIdentityPurge && (
+                <button
+                  type="button"
+                  data-law-identity-purge="true"
+                  disabled={isBlocked || agencyOpCdLeft > 0 || totalFunds < purgeCost}
+                  onClick={() => {
+                    const k = 'law_identity_purge';
+                    if (confirmLawKey === k) {
+                      setConfirmLawKey(null);
+                      onIdentityPurge();
+                    } else {
+                      setConfirmLawKey(k);
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-full border text-[10px] font-mono font-bold cursor-pointer transition disabled:opacity-35 ${
+                    confirmLawKey === 'law_identity_purge'
+                      ? 'bg-rose-600 border-rose-300 text-white'
+                      : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/40 text-amber-200'
+                  }`}
+                >
+                  {confirmLawKey === 'law_identity_purge'
+                    ? isAr
+                      ? `تأكيد مسح الهوية ($${purgeCost.toLocaleString('en-US')})؟`
+                      : `Confirm Identity Purge ($${purgeCost.toLocaleString('en-US')})?`
+                    : isAr
+                    ? `مسح الهوية والشهادة ($${purgeCost.toLocaleString('en-US')})`
+                    : `Witness & ID Purge ($${purgeCost.toLocaleString('en-US')})`}
+                </button>
+              )}
             </div>
           </div>
 
@@ -282,8 +379,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     ? `المتبقي للنجمة ${stars + 1}★: ${progress.wpToNextStar.toLocaleString('en-US')} WP`
                     : `${progress.wpToNextStar.toLocaleString('en-US')} WP to ${stars + 1}★`
                   : isAr
-                  ? 'أقصى مستوى مطلوبية عالمية (5★)'
-                  : 'APEX GLOBAL MANHUNT (5★)'}
+                  ? 'أقصى مستوى مطلوبية عالمية (5★ نشرة حمراء بيومترية)'
+                  : 'APEX GLOBAL MANHUNT (5★ BIOMETRIC RED NOTICE)'}
               </span>
             </div>
 
@@ -325,6 +422,90 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
             </div>
           </div>
 
+          {/* Law 3.0: 4 Independent Agency Case Files */}
+          <div
+            data-law-agency-cases="true"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          >
+            {LAW_AGENCIES.map((ag) => {
+              const casePct = Math.round(wanted.agencyCases?.[ag.id] ?? 0);
+              const hasTap = detectedWiretaps.includes(ag.id);
+              const intim = wanted.intimidatedAgencies?.[ag.id];
+              const isIntim = Boolean(intim && intim.untilDay > state.day);
+              return (
+                <div
+                  key={ag.id}
+                  className={`rounded-xl border p-2.5 space-y-1.5 ${
+                    hasTap
+                      ? 'bg-rose-950/35 border-rose-500/50'
+                      : casePct >= 50
+                      ? 'bg-amber-950/25 border-amber-500/35'
+                      : 'bg-zinc-900/70 border-white/[0.06]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono">
+                    <span className="text-zinc-300 font-bold truncate">
+                      {isAr ? ag.nameAr.split(' (')[0] : ag.nameEn.split(' (')[0]}
+                    </span>
+                    <span
+                      className={`font-black ${
+                        casePct >= 70
+                          ? 'text-rose-400'
+                          : casePct >= 40
+                          ? 'text-amber-300'
+                          : 'text-emerald-400'
+                      }`}
+                    >
+                      {casePct}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${
+                        casePct >= 70
+                          ? 'bg-rose-500'
+                          : casePct >= 40
+                          ? 'bg-amber-400'
+                          : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${Math.min(100, casePct)}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1 text-[9px] font-mono">
+                    {hasTap && (
+                      <span className="px-1 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-400/40 font-bold">
+                        {isAr ? 'تنصّت!' : 'WIRETAP!'}
+                      </span>
+                    )}
+                    {ag.id === 'local_pd' && payrollActive && (
+                      <span className="px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                        {isAr ? 'رواتب نشطة' : 'Payroll'}
+                      </span>
+                    )}
+                    {ag.id === 'customs_dea' && greenlaneActive && (
+                      <span className="px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+                        {isAr ? 'ممر أخضر' : 'Greenlane'}
+                      </span>
+                    )}
+                    {isIntim && (
+                      <span className="px-1 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                        {isAr ? 'مُرهَب' : 'Intimidated'}
+                      </span>
+                    )}
+                    {!hasTap &&
+                      !(ag.id === 'local_pd' && payrollActive) &&
+                      !(ag.id === 'customs_dea' && greenlaneActive) &&
+                      !isIntim && (
+                        <span className="text-zinc-500">
+                          {isAr ? 'ملف تحقيق' : 'Case File'}
+                        </span>
+                      )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
           {/* 4 Live Law Telemetry KPI Tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
             <div className="bg-zinc-900/70 border border-white/[0.06] rounded-xl p-2.5">
@@ -340,7 +521,10 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
               <div className="text-[10px] text-zinc-500 font-sans">
                 {isAr ? 'تبريد الملف (Cold Case)' : 'Cold-Case Streak'}
               </div>
-              <div data-coldcase-streak="true" className="text-sm font-black text-emerald-400 mt-0.5">
+              <div
+                data-coldcase-streak="true"
+                className="text-sm font-black text-emerald-400 mt-0.5"
+              >
                 {wanted.calmStreakDays >= WANTED_CONFIG.coldCaseStartDays
                   ? isAr
                     ? `نشط (${wanted.calmStreakDays}ي)`
@@ -354,7 +538,13 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
 
             <div className="bg-zinc-900/70 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-[10px] text-zinc-500 font-sans">
-                {isAr ? 'قائمة المطارات (3★+)' : 'Airport Watchlist'}
+                {stars >= 5
+                  ? isAr
+                    ? 'النشرة الحمراء (5★ بيومتري)'
+                    : '5★ Biometric Red Notice'
+                  : isAr
+                  ? 'قائمة المطارات (3★+)'
+                  : 'Airport Watchlist'}
               </div>
               <div
                 className={`text-sm font-black mt-0.5 ${
@@ -362,9 +552,21 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                 }`}
               >
                 {noFlyActive
-                  ? isAr
+                  ? stars >= 5
+                    ? isAr
+                      ? 'حظر بيومتري'
+                      : 'BIOMETRIC LOCK'
+                    : isAr
                     ? 'حظر طيران'
                     : 'NO-FLY'
+                  : stars >= 5
+                  ? cleanIdCharges > 0
+                    ? isAr
+                      ? `هوية نظيفة (${cleanIdCharges})`
+                      : `CLEAN ID (${cleanIdCharges})`
+                    : isAr
+                    ? 'متجاوز (عميل)'
+                    : 'BYPASSED (MOLE)'
                   : stars >= 3
                   ? state.gang.hasFakePassport
                     ? isAr
@@ -390,7 +592,56 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
           </div>
         </div>
 
-        {/* Compact Tactical Heat Bridge Strip (Single Source of Truth -> Opens Quick Heat Modal) */}
+        {/* Active Counter-Intel Alert Strips (Raid Tip-Off & Detected Wiretaps) */}
+        {(raidTipoff || detectedWiretaps.length > 0) && (
+          <div className="px-4 py-2.5 border-t border-white/[0.06] bg-black/50 space-y-2">
+            {raidTipoff && (
+              <div
+                data-law-raid-tipoff="true"
+                className="rounded-xl border border-amber-500/45 bg-amber-950/35 px-3 py-2 flex items-start gap-2 text-amber-200 text-[11px]"
+              >
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-amber-300">
+                    {isAr
+                      ? `إنذار جاسوس مسبق (اليوم ${raidTipoff.scheduledDay}): `
+                      : `Mole Raid Tip-Off (Day ${raidTipoff.scheduledDay}): `}
+                  </span>
+                  {isAr
+                    ? `حذّرك ${raidTipoff.moleCodenameAr || 'جاسوسك'} من مداهمة ${raidTipoff.agency === 'fbi' ? 'FBI' : 'شرطة'} وشيكة — اختفِ أو هدّئ حرارتك الآن!`
+                    : `${raidTipoff.moleCodenameEn || 'Your Mole'} warns of an imminent ${raidTipoff.agency === 'fbi' ? 'FBI' : 'Police'} raid — Go Dark or cool Heat now!`}
+                </div>
+              </div>
+            )}
+            {detectedWiretaps.length > 0 && (
+              <div
+                data-law-wiretap-alert="true"
+                className="rounded-xl border border-rose-500/50 bg-rose-950/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-rose-200 text-[11px]"
+              >
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <Radio className="w-4 h-4 text-rose-400 shrink-0 animate-pulse" />
+                  {isAr
+                    ? `جهاز تنصّت نشط (${detectedWiretaps.map((w) => w.toUpperCase()).join('، ')}): +2%/ي نمو ملف التحقيق و+15% خطر مداهمة وتدقيق!`
+                    : `Active Wiretap Detected (${detectedWiretaps.map((w) => w.toUpperCase()).join(', ')}): +2%/d Case growth & +15% Raid/Audit risk!`}
+                </span>
+                {onCounterSweep && (
+                  <button
+                    type="button"
+                    disabled={isBlocked || agencyOpCdLeft > 0 || totalFunds < sweepCost}
+                    onClick={onCounterSweep}
+                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-35 text-white font-bold text-[10px] cursor-pointer transition shrink-0"
+                  >
+                    {isAr
+                      ? `مسح مضاد للتنصت ($${sweepCost.toLocaleString('en-US')})`
+                      : `Sweep Wiretaps ($${sweepCost.toLocaleString('en-US')})`}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Compact Tactical Heat Bridge Strip */}
         {onOpenHeat && (
           <div className="px-4 py-2 border-t border-white/[0.06] bg-black/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-2 font-mono text-zinc-300">
@@ -411,15 +662,15 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
           </div>
         )}
 
-        {/* Segmented Command Deck Switcher (2 Authoritative Institutional Views) */}
+        {/* Segmented Command Deck Switcher */}
         <div className="grid grid-cols-2 border-t border-white/[0.07] bg-zinc-900/60">
           {(
             [
               {
                 id: 'agencies',
                 icon: Siren,
-                ar: 'الجهات القانونية والترهيب',
-                en: 'Agencies & Direct Threats',
+                ar: 'الجهات والعمليات المضادة',
+                en: 'Agencies & Jurisdiction Ops',
               },
               {
                 id: 'vault',
@@ -450,7 +701,7 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
         </div>
       </div>
 
-      {/* Live Law Operation Outcome Banner (immediate feedback on Mole / Expunge success or backfire) */}
+      {/* Live Law Operation Outcome Banner */}
       {latestLawOutcome && (
         <div
           data-law-outcome-banner="true"
@@ -521,18 +772,23 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="font-black text-zinc-100 text-xs flex flex-wrap items-center gap-1.5">
-                          <span>{isAr ? comp.codenameAr || agency.nameAr : comp.codenameEn || agency.nameEn}</span>
+                          <span>
+                            {isAr ? comp.codenameAr || agency.nameAr : comp.codenameEn || agency.nameEn}
+                          </span>
                           <span className="text-[10px] font-mono font-bold text-sky-300 bg-sky-500/15 border border-sky-400/35 px-1.5 py-0.5 rounded">
                             {isAr ? `إنقاذات: ${savesCount}` : `Saves: ${savesCount}`}
                           </span>
                         </div>
                         <div className="text-[10px] text-zinc-400 mt-0.5">
                           {isAr ? agency.nameAr : agency.nameEn} •{' '}
-                          {isAr ? comp.roleAr || MOLE_EFFECT_LABEL[agency.id].ar : comp.roleEn || MOLE_EFFECT_LABEL[agency.id].en}
+                          {isAr
+                            ? comp.roleAr || MOLE_EFFECT_LABEL[agency.id].ar
+                            : comp.roleEn || MOLE_EFFECT_LABEL[agency.id].en}
                         </div>
                       </div>
                       <span className="font-mono text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 shrink-0">
-                        -{suppPct}% • {daysLeft}{isAr ? 'ي' : 'd'}
+                        -{suppPct}% • {daysLeft}
+                        {isAr ? 'ي' : 'd'}
                       </span>
                     </div>
 
@@ -551,7 +807,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                               : 'text-emerald-300'
                           }`}
                         >
-                          {exposure}%{expDanger ? (isAr ? ' • خطر سقوط!' : ' • BURN RISK!') : ''}
+                          {exposure}%
+                          {expDanger ? (isAr ? ' • خطر سقوط!' : ' • BURN RISK!') : ''}
                         </span>
                       </div>
                       <div className="h-1.5 rounded-full bg-zinc-900 overflow-hidden">
@@ -568,11 +825,12 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                       </div>
                     </div>
 
-                    {/* Latest Field Wire Report */}
                     {(comp.lastReportAr || comp.lastReportEn) && (
                       <div className="rounded-lg bg-zinc-900/80 border border-white/[0.06] px-2.5 py-1.5 text-[10px] text-zinc-300 leading-snug">
                         <span className="font-mono text-amber-300 font-bold">
-                          {isAr ? `آخر برقية (ي${comp.lastReportDay || state.day}): ` : `Last Wire (D${comp.lastReportDay || state.day}): `}
+                          {isAr
+                            ? `آخر برقية (ي${comp.lastReportDay || state.day}): `
+                            : `Last Wire (D${comp.lastReportDay || state.day}): `}
                         </span>
                         {isAr ? comp.lastReportAr : comp.lastReportEn}
                       </div>
@@ -582,7 +840,6 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                       {isAr ? MOLE_EFFECT_LABEL[agency.id].ar : MOLE_EFFECT_LABEL[agency.id].en}
                     </p>
 
-                    {/* Active Tactical Controls: Call in a Favor + Cover Tracks + Cut Loose */}
                     {(onCallMoleFavor || onManageMole) && (
                       <div className="space-y-1.5 pt-1 border-t border-white/[0.06]">
                         {onCallMoleFavor && (
@@ -665,16 +922,45 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
         </div>
       )}
 
-      {/* ================= VIEW 1: AGENCIES & DIRECT THREATS ================= */}
+      {/* ================= VIEW 1: AGENCIES & JURISDICTION OPS ================= */}
       {view === 'agencies' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <span className="text-[11px] text-zinc-400">
-              {isAr
-                ? 'اجمع ملفات Kompromat لابتزاز المسؤولين بأمان، أو استخدم التهديد المباشر بقوة عصابتك وسمعة Infamy.'
-                : 'Gather Kompromat files for surgical blackmail, or issue Direct Threats powered by your gang & Infamy standing.'}
-            </span>
-            <div className="flex items-center gap-2 font-mono text-[10px]">
+          {/* Targeted Intel Tier Selector + Cooldowns Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-zinc-950/80 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold text-zinc-400">
+                {isAr ? 'مستوى استخبارات Kompromat:' : 'Target Intel Op Tier:'}
+              </span>
+              {([1, 2, 3] as LeverageTier[]).map((tier) => {
+                const locked = tier === 3 && !wanted.hasWiretapNetwork;
+                const active = effectiveTier === tier;
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    disabled={locked}
+                    onClick={() => setSelectedIntelTier(tier)}
+                    className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-bold border cursor-pointer transition disabled:opacity-35 disabled:cursor-not-allowed ${
+                      active
+                        ? 'bg-sky-500/25 border-sky-400/60 text-sky-200'
+                        : 'bg-zinc-900 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    T{tier}
+                    {tier === 1
+                      ? isAr
+                        ? ' عادي'
+                        : ' Std'
+                      : tier === 2
+                      ? ' 1.65×'
+                      : isAr
+                      ? ' 2.6× (تنصت)'
+                      : ' 2.6× (Net)'}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
               <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.07] text-sky-300">
                 {intelCdLeft > 0
                   ? isAr
@@ -683,6 +969,15 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                   : isAr
                   ? 'استخبارات: جاهز'
                   : 'Intel: READY'}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.07] text-emerald-300">
+                {agencyOpCdLeft > 0
+                  ? isAr
+                    ? `عمليات: ${agencyOpCdLeft}ي`
+                    : `Ops CD: ${agencyOpCdLeft}d`
+                  : isAr
+                  ? 'عمليات: جاهز'
+                  : 'Ops: READY'}
               </span>
               <span className="px-2 py-0.5 rounded bg-zinc-900 border border-white/[0.07] text-rose-300">
                 {threatCdLeft > 0
@@ -702,17 +997,20 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
               const comp = wanted.compromisedOfficials.find(
                 (c) => c.agency === ag.id && c.untilDay > state.day
               );
-              const gatherCost = getGatherIntelCost(state, ag.id);
+              const gatherCost = getGatherIntelCost(state, ag.id, effectiveTier);
               const canGather =
                 !isBlocked &&
                 intelCdLeft === 0 &&
                 wanted.leverageFiles.length < 12 &&
                 totalFunds >= gatherCost;
+              const allowsThreat = DIRECT_THREAT_ALLOWED_AGENCIES.has(ag.id);
               const threatPrev = getDirectThreatPreview(state, ag.id);
+              const casePct = Math.round(wanted.agencyCases?.[ag.id] ?? 0);
 
               return (
                 <div
                   key={ag.id}
+                  data-law-agency-card={ag.id}
                   className={`rounded-2xl border p-4 space-y-3 bg-zinc-950/90 transition ${
                     supp > 0
                       ? 'border-emerald-500/45 shadow-[0_0_24px_rgba(16,185,129,0.08)]'
@@ -733,126 +1031,292 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         {isAr ? ag.jurisdictionAr : ag.jurisdictionEn}
                       </p>
                     </div>
-                    {supp > 0 && comp && (
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className="text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded-lg">
-                          -{Math.round(supp * 100)}% • {comp.untilDay - state.day}{isAr ? 'ي' : 'd'}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="text-[10px] font-mono font-bold bg-zinc-900 text-zinc-200 border border-white/[0.08] px-2 py-0.5 rounded">
+                        {isAr ? `ملف: ${casePct}%` : `Case: ${casePct}%`}
+                      </span>
+                      {supp > 0 && comp && (
+                        <span className="text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-lg">
+                          -{Math.round(supp * 100)}% • {comp.untilDay - state.day}
+                          {isAr ? 'ي' : 'd'}
                         </span>
-                        <span className="text-[9px] font-mono text-amber-300/90">
-                          {isAr
-                            ? `${comp.codenameAr || 'جاسوس نشط'} • انكشاف ${Math.round(comp.exposure ?? 12)}%`
-                            : `${comp.codenameEn || 'Active Mole'} • Exp ${Math.round(comp.exposure ?? 12)}%`}
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Direct Threat Odds Bar ONLY for Local PD & Customs/DEA */}
+                  {allowsThreat ? (
+                    <div className="bg-zinc-900/70 border border-white/[0.05] rounded-xl p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-mono">
+                        <span className="text-zinc-400">
+                          {ag.id === 'customs_dea'
+                            ? isAr
+                              ? 'احتمال ترهيب مفتش الميناء'
+                              : 'Port Inspector Intimidation Odds'
+                            : isAr
+                            ? 'احتمال نجاح التهديد المباشر'
+                            : 'Direct Threat Success Odds'}
+                        </span>
+                        <span
+                          className={`font-black ${
+                            threatPrev.successChancePct >= 65
+                              ? 'text-emerald-400'
+                              : threatPrev.successChancePct >= 40
+                              ? 'text-amber-300'
+                              : 'text-rose-400'
+                          }`}
+                        >
+                          {threatPrev.successChancePct}%
                         </span>
                       </div>
-                    )}
-                  </div>
+                      <div className="h-1.5 rounded-full bg-zinc-950 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            threatPrev.successChancePct >= 65
+                              ? 'bg-emerald-500'
+                              : threatPrev.successChancePct >= 40
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500'
+                          }`}
+                          style={{ width: `${threatPrev.successChancePct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                        <span className="text-emerald-400/90">
+                          {isAr
+                            ? `نجاح: -${threatPrev.wpReduction} WP`
+                            : `Win: -${threatPrev.wpReduction} WP`}
+                        </span>
+                        <span className="text-rose-400/90">
+                          {isAr
+                            ? `فشل: +${threatPrev.failHeatGain}% Heat / +${threatPrev.failWpGain} WP`
+                            : `Fail: +${threatPrev.failHeatGain}% / +${threatPrev.failWpGain} WP`}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-zinc-900/70 border border-white/[0.05] rounded-xl p-2.5 text-[10px] text-zinc-400 leading-relaxed">
+                      {ag.id === 'fbi'
+                        ? isAr
+                          ? 'الـ FBI هيئة فيدرالية محصّنة ضد الترهيب المباشر — استخدم المسح المضاد للتنصت، تلفيق RICO لمنافس، أو اختراق جاسوس.'
+                          : 'FBI task forces cannot be street-threatened — use Counter-Surveillance Sweep, Plant RICO Evidence, or Kompromat Moles.'
+                        : isAr
+                        ? 'الإنتربول شبكة دولية فوق الترهيب المحلي — تجاوز النشرة الحمراء 5★ عبر الهوية النظيفة أو عميل إنتربول.'
+                        : 'Interpol cannot be street-threatened — bypass 5★ Biometric Red Notices via Clean Identity Pouches or an Interpol Mole.'}
+                    </div>
+                  )}
 
-                  {/* Direct Threat Odds Bar */}
-                  <div className="bg-zinc-900/70 border border-white/[0.05] rounded-xl p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono">
-                      <span className="text-zinc-400">
-                        {isAr ? 'احتمال نجاح التهديد المباشر' : 'Direct Threat Success Odds'}
-                      </span>
-                      <span
-                        className={`font-black ${
-                          threatPrev.successChancePct >= 65
-                            ? 'text-emerald-400'
-                            : threatPrev.successChancePct >= 40
-                            ? 'text-amber-300'
-                            : 'text-rose-400'
-                        }`}
-                      >
-                        {threatPrev.successChancePct}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-zinc-950 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${
-                          threatPrev.successChancePct >= 65
-                            ? 'bg-emerald-500'
-                            : threatPrev.successChancePct >= 40
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500'
-                        }`}
-                        style={{ width: `${threatPrev.successChancePct}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
-                      <span className="text-emerald-400/90">
-                        {isAr ? `نجاح: -${threatPrev.wpReduction} WP` : `Win: -${threatPrev.wpReduction} WP`}
-                      </span>
-                      <span className="text-rose-400/90">
-                        {isAr
-                          ? `فشل: +${threatPrev.failHeatGain}% Heat / +${threatPrev.failWpGain} WP`
-                          : `Fail: +${threatPrev.failHeatGain}% / +${threatPrev.failWpGain} WP`}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Dual Agency Action Buttons */}
+                  {/* Primary Action Row: Gather Intel + Agency-Authentic Operation 1 */}
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       disabled={!canGather}
-                      onClick={() => onGatherIntel(ag.id)}
-                      className="min-h-[40px] flex flex-col items-center justify-center rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-35 text-sky-200 border border-sky-500/35 px-2 py-1.5 font-bold cursor-pointer transition"
+                      onClick={() => onGatherIntel(ag.id, effectiveTier)}
+                      className="min-h-[44px] flex flex-col items-center justify-center rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-35 text-sky-200 border border-sky-500/35 px-2 py-1.5 font-bold cursor-pointer transition"
                     >
                       <span className="flex items-center gap-1 text-[11px]">
                         <FolderLock className="w-3.5 h-3.5" />
-                        {isAr ? 'جمع ملف ضغط' : 'Gather Intel'}
+                        {isAr ? `جمع ملف T${effectiveTier}` : `Gather T${effectiveTier} Intel`}
                       </span>
                       <span className="text-[10px] font-mono text-sky-300">
                         ${gatherCost.toLocaleString('en-US')}
                       </span>
                     </button>
 
+                    {allowsThreat ? (
+                      <button
+                        type="button"
+                        disabled={!threatPrev.eligible}
+                        onClick={() => {
+                          const k = `threat_${ag.id}`;
+                          if (confirmLawKey === k) {
+                            setConfirmLawKey(null);
+                            onDirectThreat(ag.id);
+                          } else {
+                            setConfirmLawKey(k);
+                          }
+                        }}
+                        className={`min-h-[44px] flex flex-col items-center justify-center rounded-xl disabled:opacity-35 border px-2 py-1.5 font-bold cursor-pointer transition active:scale-[0.98] ${
+                          confirmLawKey === `threat_${ag.id}`
+                            ? 'bg-rose-600 text-white border-rose-300 ring-2 ring-rose-400/50'
+                            : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'
+                        }`}
+                      >
+                        <span className="flex items-center gap-1 text-xs">
+                          <Skull className="w-3.5 h-3.5" />
+                          {confirmLawKey === `threat_${ag.id}`
+                            ? isAr
+                              ? 'تأكيد التهديد؟'
+                              : 'Confirm Threat?'
+                            : isAr
+                            ? 'تهديد مباشر'
+                            : 'Direct Threat'}
+                        </span>
+                        <span className="text-[10px] font-mono text-rose-300">
+                          {(state.heatOps?.layingLowDaysLeft ?? 0) > 0
+                            ? isAr
+                              ? 'مغلق (اختفاء)'
+                              : 'Locked (Go Dark)'
+                            : threatPrev.enforcersCount < 1
+                            ? isAr
+                              ? 'يتطلب مقاتل 1+ بالمدينة'
+                              : 'Need 1+ Local Fighter'
+                            : threatCdLeft > 0
+                            ? `CD ${threatCdLeft}d`
+                            : wanted.points <= 0
+                            ? isAr
+                              ? `${threatPrev.successChancePct}% • غير مستفز (+8% Heat)`
+                              : `${threatPrev.successChancePct}% • Unprovoked (+8% Heat)`
+                            : `${threatPrev.successChancePct}% • -${threatPrev.wpReduction} WP`}
+                        </span>
+                      </button>
+                    ) : ag.id === 'fbi' ? (
+                      <button
+                        type="button"
+                        data-law-op="counter_sweep"
+                        disabled={
+                          !onCounterSweep ||
+                          isBlocked ||
+                          agencyOpCdLeft > 0 ||
+                          totalFunds < sweepCost
+                        }
+                        onClick={() => onCounterSweep?.()}
+                        className="min-h-[44px] flex flex-col items-center justify-center rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-35 text-amber-200 border border-amber-500/35 px-2 py-1.5 font-bold cursor-pointer transition"
+                      >
+                        <span className="flex items-center gap-1 text-[11px]">
+                          <Radio className="w-3.5 h-3.5" />
+                          {isAr ? 'مسح مضاد للتنصت' : 'Counter-Sweep'}
+                        </span>
+                        <span className="text-[10px] font-mono text-amber-300">
+                          ${sweepCost.toLocaleString('en-US')} • -{LAW_OPS3_CONFIG.sweepCaseCut}%
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        data-law-op="clean_identity"
+                        disabled={
+                          !onAcquireCleanIdentity ||
+                          isBlocked ||
+                          agencyOpCdLeft > 0 ||
+                          totalFunds < cleanIdCost
+                        }
+                        onClick={() => onAcquireCleanIdentity?.()}
+                        className="min-h-[44px] flex flex-col items-center justify-center rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-35 text-emerald-200 border border-emerald-500/35 px-2 py-1.5 font-bold cursor-pointer transition"
+                      >
+                        <span className="flex items-center gap-1 text-[11px]">
+                          <Globe className="w-3.5 h-3.5" />
+                          {isAr
+                            ? `حقيبة هوية نظيفة (+${LAW_OPS3_CONFIG.cleanIdentityCharges})`
+                            : `Clean ID Pouch (+${LAW_OPS3_CONFIG.cleanIdentityCharges})`}
+                        </span>
+                        <span className="text-[10px] font-mono text-emerald-300">
+                          ${cleanIdCost.toLocaleString('en-US')} • {isAr ? `رصيد ${cleanIdCharges}` : `Has ${cleanIdCharges}`}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Secondary Jurisdiction-Authentic Operation Strip */}
+                  {ag.id === 'local_pd' && onActivatePrecinctPayroll && (
                     <button
                       type="button"
-                      disabled={!threatPrev.eligible}
-                      onClick={() => {
-                        const k = `threat_${ag.id}`;
-                        if (confirmLawKey === k) {
-                          setConfirmLawKey(null);
-                          onDirectThreat(ag.id);
-                        } else {
-                          setConfirmLawKey(k);
-                        }
-                      }}
-                      className={`min-h-[44px] flex flex-col items-center justify-center rounded-xl disabled:opacity-35 border px-2 py-1.5 font-bold cursor-pointer transition active:scale-[0.98] ${
-                        confirmLawKey === `threat_${ag.id}`
-                          ? 'bg-rose-600 text-white border-rose-300 ring-2 ring-rose-400/50'
-                          : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/35'
-                      }`}
+                      data-law-op="precinct_payroll"
+                      disabled={isBlocked || agencyOpCdLeft > 0 || totalFunds < payrollCost}
+                      onClick={onActivatePrecinctPayroll}
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-35 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2 font-bold text-[11px] cursor-pointer transition"
                     >
-                      <span className="flex items-center gap-1 text-xs">
-                        <Skull className="w-3.5 h-3.5" />
-                        {confirmLawKey === `threat_${ag.id}`
-                          ? isAr
-                            ? 'تأكيد التهديد؟'
-                            : 'Confirm Threat?'
-                          : isAr
-                          ? 'تهديد مباشر'
-                          : 'Direct Threat'}
+                      <span>
+                        {isAr
+                          ? `رواتب قسم الشرطة (${LAW_OPS3_CONFIG.precinctPayrollDays}ي • -25% مداهمات و-${LAW_OPS3_CONFIG.precinctPayrollCaseCut}% ملف)`
+                          : `Precinct Payroll (${LAW_OPS3_CONFIG.precinctPayrollDays}d • -25% Raids & -${LAW_OPS3_CONFIG.precinctPayrollCaseCut}% Case)`}
                       </span>
-                      <span className="text-[10px] font-mono text-rose-300">
-                        {(state.heatOps?.layingLowDaysLeft ?? 0) > 0
-                          ? isAr
-                            ? 'مغلق (اختفاء)'
-                            : 'Locked (Go Dark)'
-                          : threatPrev.enforcersCount < 1
-                          ? isAr
-                            ? 'يتطلب مقاتل 1+ بالمدينة'
-                            : 'Need 1+ Local Fighter'
-                          : threatCdLeft > 0
-                          ? `CD ${threatCdLeft}d`
-                          : wanted.points <= 0
-                          ? isAr
-                            ? `${threatPrev.successChancePct}% • غير مستفز (+8% Heat / 7ي)`
-                            : `${threatPrev.successChancePct}% • Unprovoked (+8% Heat / 7d)`
-                          : `${threatPrev.successChancePct}% • -${threatPrev.wpReduction} WP`}
+                      <span className="font-mono text-[10px] text-emerald-300 shrink-0">
+                        ${payrollCost.toLocaleString('en-US')}
                       </span>
                     </button>
-                  </div>
+                  )}
+
+                  {ag.id === 'customs_dea' && onActivatePortGreenlane && (
+                    <button
+                      type="button"
+                      data-law-op="port_greenlane"
+                      disabled={isBlocked || agencyOpCdLeft > 0 || totalFunds < greenlaneCost}
+                      onClick={onActivatePortGreenlane}
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 disabled:opacity-35 border border-emerald-500/30 text-emerald-200 flex items-center justify-between gap-2 font-bold text-[11px] cursor-pointer transition"
+                    >
+                      <span>
+                        {isAr
+                          ? `الممر الأخضر بالميناء (${LAW_OPS3_CONFIG.portGreenlaneDays}ي • -30% جمارك و-35% مداهمة مصانع)`
+                          : `Port Greenlane (${LAW_OPS3_CONFIG.portGreenlaneDays}d • -30% Customs & -35% Site Raids)`}
+                      </span>
+                      <span className="font-mono text-[10px] text-emerald-300 shrink-0">
+                        ${greenlaneCost.toLocaleString('en-US')}
+                      </span>
+                    </button>
+                  )}
+
+                  {ag.id === 'fbi' && onPlantRicoEvidence && state.rivals.length > 0 && (
+                    <div className="rounded-xl border border-rose-500/25 bg-rose-950/20 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="font-bold text-rose-300">
+                          {isAr
+                            ? 'تلفيق ملف RICO لمنافس (توجيه الـ FBI بعيدًا عنك)'
+                            : 'Plant RICO Evidence on Rival (Divert FBI Heat)'}
+                        </span>
+                        <span className="font-mono text-zinc-400">
+                          {plantRicoCdLeft > 0
+                            ? `CD ${plantRicoCdLeft}d`
+                            : `$${ricoCost.toLocaleString('en-US')}`}
+                        </span>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <select
+                          value={effectiveRicoTarget}
+                          onChange={(e) => setRicoTargetId(e.target.value)}
+                          className="flex-1 min-w-0 min-h-[36px] bg-zinc-950 border border-white/[0.12] rounded-lg px-2 py-1 text-base md:text-xs text-zinc-200"
+                        >
+                          {state.rivals.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {isAr ? r.nameAr : r.nameEn}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          data-law-op="plant_rico"
+                          disabled={
+                            isBlocked ||
+                            plantRicoCdLeft > 0 ||
+                            !effectiveRicoTarget ||
+                            totalFunds < ricoCost
+                          }
+                          onClick={() => {
+                            const k = `rico_${effectiveRicoTarget}`;
+                            if (confirmLawKey === k) {
+                              setConfirmLawKey(null);
+                              onPlantRicoEvidence(effectiveRicoTarget);
+                            } else {
+                              setConfirmLawKey(k);
+                            }
+                          }}
+                          className={`px-3 py-1 rounded-lg border font-bold text-[10px] cursor-pointer transition disabled:opacity-35 shrink-0 ${
+                            confirmLawKey === `rico_${effectiveRicoTarget}`
+                              ? 'bg-rose-600 border-rose-300 text-white'
+                              : 'bg-rose-500/20 hover:bg-rose-500/35 border-rose-400/45 text-rose-200'
+                          }`}
+                        >
+                          {confirmLawKey === `rico_${effectiveRicoTarget}`
+                            ? isAr
+                              ? 'تأكيد التلفيق؟'
+                              : 'Confirm Frame?'
+                            : isAr
+                            ? 'تلفيق RICO'
+                            : 'Plant RICO'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -860,14 +1324,92 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
         </div>
       )}
 
-      {/* ================= VIEW 2: KOMPROMAT VAULT & LAW PERKS ================= */}
+      {/* ================= VIEW 2: KOMPROMAT VAULT, HEAT OPS & LAW PERKS ================= */}
       {view === 'vault' && (
         <div className="space-y-4">
+          {/* Direct Federal Dossier & Scapegoat Access (L-06 Fix: usable even at 0% Heat!) */}
+          {(onBurnDossier || onScapegoat) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {onBurnDossier && (
+                <div className="rounded-2xl border border-amber-500/30 bg-zinc-950/90 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-amber-300 flex items-center gap-1.5 text-xs">
+                      <FileWarning className="w-4 h-4 shrink-0" />
+                      {isAr ? 'طمس الملف الفيدرالي (Burn Dossier)' : 'Burn Federal Dossier'}
+                    </span>
+                    <span className="font-mono text-[10px] text-emerald-400 font-bold">
+                      -{HEAT_OPS_CONFIG.dossierCool}% / -{WANTED_CONFIG.dossierWantedReduction} WP
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!ops.dossierEligible}
+                    onClick={onBurnDossier}
+                    className="w-full min-h-[38px] rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 text-amber-200 border border-amber-500/40 font-bold text-[11px] cursor-pointer transition"
+                  >
+                    {ops.dossierEligible
+                      ? isAr
+                        ? `طمس الملفات (-$${ops.dossierCost.toLocaleString('en-US')} نظيف/جاري)`
+                        : `Burn Dossier (-$${ops.dossierCost.toLocaleString('en-US')} Clean/Checking)`
+                      : isAr
+                      ? ops.dossierLockAr
+                      : ops.dossierLockEn}
+                  </button>
+                </div>
+              )}
+              {onScapegoat && (
+                <div className="rounded-2xl border border-rose-500/30 bg-zinc-950/90 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-rose-300 flex items-center gap-1.5 text-xs">
+                      <UserMinus className="w-4 h-4 shrink-0" />
+                      {isAr ? 'كبش فداء استباقي (Scapegoat)' : 'Preemptive Scapegoat'}
+                    </span>
+                    <span className="font-mono text-[10px] text-emerald-400 font-bold">
+                      -{HEAT_OPS_CONFIG.scapegoatCool}% / -{WANTED_CONFIG.scapegoatWantedReduction} WP
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!ops.scapegoatEligible}
+                    onClick={() => {
+                      const k = 'law_vault_scapegoat';
+                      if (confirmLawKey === k) {
+                        setConfirmLawKey(null);
+                        onScapegoat();
+                      } else {
+                        setConfirmLawKey(k);
+                      }
+                    }}
+                    className={`w-full min-h-[38px] rounded-xl disabled:opacity-35 border font-bold text-[11px] cursor-pointer transition ${
+                      confirmLawKey === 'law_vault_scapegoat'
+                        ? 'bg-rose-600 text-white border-rose-300'
+                        : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border-rose-500/40'
+                    }`}
+                  >
+                    {ops.scapegoatEligible
+                      ? confirmLawKey === 'law_vault_scapegoat'
+                        ? isAr
+                          ? 'تأكيد التضحية بكبش الفداء؟'
+                          : 'Confirm Scapegoat Sacrifice?'
+                        : isAr
+                        ? 'تنفيذ كبش فداء لخفض WP والحرارة'
+                        : 'Execute Scapegoat (Cut WP & Heat)'
+                      : isAr
+                      ? ops.scapegoatLockAr
+                      : ops.scapegoatLockEn}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 3 Counter-Intelligence Perks */}
           <div className="space-y-2">
             <div className="flex items-center gap-1.5 font-black text-amber-300 text-xs uppercase tracking-wider px-1">
               <Radio className="w-3.5 h-3.5" />
-              {isAr ? 'البنية الاستخباراتية للنفوذ القانوني (Law Perks)' : 'Counter-Intelligence Infrastructure'}
+              {isAr
+                ? 'البنية الاستخباراتية للنفوذ القانوني (Law Perks)'
+                : 'Counter-Intelligence Infrastructure'}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
               {(Object.keys(LAW_PERKS) as LawPerkId[]).map((pid) => {
@@ -907,7 +1449,9 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                         onClick={() => onBuyLawPerk(pid)}
                         className="w-full min-h-[36px] rounded-xl bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-35 text-amber-200 border border-amber-500/40 font-mono font-bold cursor-pointer transition"
                       >
-                        {isAr ? `تفعيل ($${perkCost.toLocaleString('en-US')})` : `Unlock ($${perkCost.toLocaleString('en-US')})`}
+                        {isAr
+                          ? `تفعيل ($${perkCost.toLocaleString('en-US')})`
+                          : `Unlock ($${perkCost.toLocaleString('en-US')})`}
                       </button>
                     )}
                   </div>
@@ -937,8 +1481,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                 <FolderLock className="w-7 h-7 text-zinc-600 mx-auto" />
                 <p className="text-zinc-400 font-semibold">
                   {isAr
-                    ? 'الخزنة فارغة حاليًا. اذهب لتبويب «الجهات والترهيب» لجمع ملفات Kompromat على المسؤولين.'
-                    : 'Your Kompromat Vault is empty. Switch to "Agencies & Threats" to gather dirt on law officials.'}
+                    ? 'الخزنة فارغة حاليًا. اذهب لتبويب «الجهات والعمليات المضادة» لجمع ملفات Kompromat على المسؤولين (أو احجزها للاستخدام داخل المحكمة!).'
+                    : 'Your Kompromat Vault is empty. Switch to "Agencies & Jurisdiction Ops" to gather dirt on officials (also usable inside Trial!).'}
                 </p>
               </div>
             ) : (
@@ -947,6 +1491,10 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                   const prev = getBlackmailPreview(state, file, myActorId);
                   const canUse = !isBlocked && blackmailCdLeft === 0;
                   const canExpunge = canUse && !(wanted.points <= 0 && state.heat <= 5);
+                  const expiresIn =
+                    file.expiresDay !== undefined
+                      ? Math.max(0, file.expiresDay - state.day)
+                      : null;
                   return (
                     <div
                       key={file.id}
@@ -954,13 +1502,24 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-[10px] font-mono font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">
                               TIER {file.tier}
                             </span>
                             <span className="text-[10px] font-mono text-zinc-400 uppercase">
                               {file.agency.replace('_', ' ')}
                             </span>
+                            {expiresIn !== null && (
+                              <span
+                                className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
+                                  expiresIn <= 7
+                                    ? 'bg-rose-500/20 text-rose-300 font-bold'
+                                    : 'bg-zinc-900 text-zinc-400'
+                                }`}
+                              >
+                                {isAr ? `صلاحية ${expiresIn}ي` : `Expires ${expiresIn}d`}
+                              </span>
+                            )}
                           </div>
                           <div className="font-bold text-zinc-100 mt-1">
                             {isAr ? file.labelAr : file.labelEn}

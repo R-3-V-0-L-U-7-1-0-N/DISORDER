@@ -839,6 +839,7 @@ export default function App() {
     handleTravel,
     handleRaidChoice,
     handleTrialChoice,
+    handleUseKompromatInTrial,
     handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,
@@ -1837,7 +1838,13 @@ export default function App() {
       )}
       {Boolean(state.activeTrial) && (
         <Suspense fallback={null}>
-          <TrialModal state={state} lang={lang} isOnline={Boolean(mpRoom)} onChoice={handleTrialChoice} />
+          <TrialModal
+            state={state}
+            lang={lang}
+            isOnline={Boolean(mpRoom)}
+            onChoice={handleTrialChoice}
+            onUseKompromat={handleUseKompromatInTrial}
+          />
         </Suspense>
       )}
       {(Boolean(state.activeMafiaAmbush) || Boolean(state.warfare?.pendingUltimatum)) && (

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Gavel, Handshake, Scale, ShieldAlert, ShieldCheck, UserX } from 'lucide-react';
+import { FolderLock, Gavel, Handshake, Scale, ShieldAlert, ShieldCheck, UserX } from 'lucide-react';
 import { COMBAT_CONSTANTS } from '../engine/combatCore';
 import { GameState, Lang } from '../engine/types';
+import { normalizeWantedState } from '../engine/wanted';
 import { ModalShell } from './ui';
 
 interface Props {
@@ -12,9 +13,16 @@ interface Props {
     choice: 'bail' | 'acquittal' | 'detention' | 'defense' | 'plea' | 'flip',
     targetRivalId?: string
   ) => void;
+  onUseKompromat?: (fileId: string) => void;
 }
 
-export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onChoice }) => {
+export const TrialModal: React.FC<Props> = ({
+  state,
+  lang,
+  isOnline = false,
+  onChoice,
+  onUseKompromat,
+}) => {
   const trial = state.activeTrial;
   const [flipTarget, setFlipTarget] = useState(state.rivals[0]?.id || '');
   const [confirmChoice, setConfirmChoice] = useState<'defense' | 'flip' | null>(null);
@@ -34,8 +42,21 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
   const hasOffshoreSafety = state.bank.offshore >= 10000;
   const canAffordPlea = totalFunds >= trial.pleaFine;
   const defenseShortfall = Math.max(0, trial.defenseLegalFee - totalFunds);
-  const flipFine = Math.round(trial.pleaFine * 0.25);
+  const flipIntel = effectiveFlipTarget
+    ? state.warfare?.donIntel?.[effectiveFlipTarget]
+    : undefined;
+  const hasFlipIntelBonus = Boolean(
+    flipIntel &&
+      ((flipIntel.reconUntilDay ?? 0) > state.day || (flipIntel.moleUntilDay ?? 0) > state.day)
+  );
+  const flipFine = Math.round(trial.pleaFine * (hasFlipIntelBonus ? 0.125 : 0.25));
   const flipShortfall = Math.max(0, flipFine - totalFunds);
+  const wantedNorm = normalizeWantedState(state.wanted);
+  const eligibleTrialFiles = wantedNorm.leverageFiles.filter((f) =>
+    isFBI
+      ? f.agency === 'fbi' || f.agency === 'interpol'
+      : f.agency === 'local_pd' || f.agency === 'customs_dea' || f.agency === 'fbi'
+  );
   const pleaDays =
     COMBAT_CONSTANTS.trial.pleaPrisonDays +
     (!isOnline
@@ -43,6 +64,15 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
         ? 2
         : state.difficulty === 'hard'
         ? 1
+        : 0
+      : 0);
+  const convictionDays =
+    COMBAT_CONSTANTS.trial.convictionPrisonDays +
+    (!isOnline
+      ? state.difficulty === 'legendary'
+        ? 4
+        : state.difficulty === 'hard'
+        ? 2
         : 0
       : 0);
 
@@ -121,6 +151,48 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
           </div>
         </div>
 
+        {/* Law 3.0: Courtroom Blackmail — Burn Kompromat to weaken Prosecution Case */}
+        {onUseKompromat && !trial.kompromatUsed && eligibleTrialFiles.length > 0 && (
+          <div
+            data-trial-kompromat="true"
+            className="rounded-xl border border-amber-500/45 bg-amber-950/30 p-3 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-amber-300 flex items-center gap-1.5">
+                <FolderLock className="w-4 h-4 shrink-0" />
+                {isAr
+                  ? 'ابتزاز المدّعي العام / القاضي (حرق ملف Kompromat)'
+                  : 'Courtroom Blackmail (Burn Kompromat File)'}
+              </span>
+              <span className="font-mono text-[10px] text-amber-200/90">
+                {isAr ? 'مرة واحدة بالمحاكمة' : '1× per trial'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {eligibleTrialFiles.slice(0, 4).map((file) => {
+                const cutPct = file.tier === 3 ? 32 : file.tier === 2 ? 25 : 18;
+                return (
+                  <button
+                    key={file.id}
+                    type="button"
+                    onClick={() => onUseKompromat(file.id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-100 text-[11px] font-bold cursor-pointer transition"
+                  >
+                    T{file.tier} {isAr ? file.labelAr : file.labelEn} (-{cutPct}% {isAr ? 'أدلة' : 'Case'})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {trial.kompromatUsed && (
+          <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3 py-1.5 text-[11px] text-emerald-300 font-semibold">
+            {isAr
+              ? 'تم استخدام ملف Kompromat لإضعاف لائحة الاتهام داخل المحكمة.'
+              : 'Kompromat leverage deployed — Prosecution Case weakened.'}
+          </div>
+        )}
+
         {/* Offshore Safety Notice for FBI */}
         {isFBI && (
           <div
@@ -138,8 +210,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
             <span>
               {hasOffshoreSafety
                 ? isAr
-                  ? `شبكة أمان الأوفشور مفعّلة ($${state.bank.offshore.toLocaleString('en-US')}): حتى لو خسرت الدفاع القانوني ستنجو بعد 10 أيام سجن.`
-                  : `Offshore Backup Active ($${state.bank.offshore.toLocaleString('en-US')}): Even if Legal Defense fails, you survive after 10 days.`
+                  ? `شبكة أمان الأوفشور مفعّلة ($${state.bank.offshore.toLocaleString('en-US')}): حتى لو خسرت الدفاع القانوني ستنجو بعد ${convictionDays} أيام سجن.`
+                  : `Offshore Backup Active ($${state.bank.offshore.toLocaleString('en-US')}): Even if Legal Defense fails, you survive after ${convictionDays} days.`
                 : canAffordPlea
                 ? isAr
                   ? 'تحذير: لا تملك $10,000+ في الأوفشور! خسارة الدفاع القانوني = Game Over. صفقة الإقرار بالذنب أو الوشاية تضمن نجاتك.'
@@ -244,8 +316,8 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
                 </div>
                 <div className="text-[11px] text-zinc-400">
                   {isAr
-                    ? `الفوز = براءة كاملة مقابل أتعاب $${trial.defenseLegalFee.toLocaleString('en-US')}${defenseShortfall > 0 ? ` (يُرحّل $${defenseShortfall.toLocaleString('en-US')} كدين)` : ''}. الخسارة = تجميد الجاري والشهادات والسندات المحلية (أو Game Over بلا أوفشور $10K+).`
-                    : `Win = Federal Acquittal ($${trial.defenseLegalFee.toLocaleString('en-US')} fee${defenseShortfall > 0 ? `, $${defenseShortfall.toLocaleString('en-US')} added to Debt` : ''}). Loss = Checking, CDs & Bonds frozen (or Game Over without $10K+ Offshore).`}
+                    ? `الفوز = براءة كاملة مقابل أتعاب $${trial.defenseLegalFee.toLocaleString('en-US')}${defenseShortfall > 0 ? ` (يُرحّل $${defenseShortfall.toLocaleString('en-US')} كدين)` : ''}. الخسارة = تجميد الكاش والحساب الجاري المحلي (${convictionDays} يوم سجن، أو Game Over بلا أوفشور $10K+).`
+                    : `Win = Federal Acquittal ($${trial.defenseLegalFee.toLocaleString('en-US')} fee${defenseShortfall > 0 ? `, $${defenseShortfall.toLocaleString('en-US')} added to Debt` : ''}). Loss = Domestic Cash & Checking frozen (${convictionDays}d prison, or Game Over without $10K+ Offshore).`}
                 </div>
               </div>
               <span className="font-mono font-bold text-emerald-400 text-sm shrink-0 ms-2">
@@ -298,6 +370,13 @@ export const TrialModal: React.FC<Props> = ({ state, lang, isOnline = false, onC
                         ? `يومان سجن فقط وغرامة مخففة ($${flipFine.toLocaleString('en-US')}${flipShortfall > 0 ? ` — يُرحّل $${flipShortfall.toLocaleString('en-US')} كدين` : ''})، لكن ينهار ولاء العصابة (-35) ويكرهك المجلس وتُوسم كوشّاي 15 يومًا.`
                         : `Only 2 days + reduced fine ($${flipFine.toLocaleString('en-US')}${flipShortfall > 0 ? ` — $${flipShortfall.toLocaleString('en-US')} added to Debt` : ''}), but Gang Loyalty drops -35, Council turns hostile & Snitch mark (15d).`}
                     </div>
+                    {hasFlipIntelBonus && (
+                      <div className="text-[10px] font-mono font-bold text-emerald-300 mt-0.5">
+                        {isAr
+                          ? '✓ ملف استخباراتي نشط على هذا المنافس: خصم 50% إضافي للغرامة + حذف 120 WP إضافية!'
+                          : '✓ Active Rival Intel Dossier: Extra -50% Fine & +120 bonus WP cut!'}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

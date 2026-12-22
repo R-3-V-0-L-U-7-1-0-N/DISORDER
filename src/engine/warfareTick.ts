@@ -44,6 +44,8 @@ import {
 } from './warfareCore';
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { escalateUltimatumToWar } from './warfareOperations';
+import { processPlotsDailyTick } from './warfarePlots4';
+import { processTreatiesDailyTick, triggerDefensivePactAutoJoin } from './warfareTreaties4';
 
 /** Phase 2: Eliminates AI Dons bankrupt for 3 consecutive days with 0 facilities. */
 function processDonBankruptcies(state: GameState): GameState {
@@ -276,6 +278,7 @@ function processBloodFeudRetaliation(
   const readyWars = afterWf.activeWars.filter(
     (w) =>
       w.expiresDay >= state.day &&
+      !(w.frozenUntilDay && w.frozenUntilDay > state.day) &&
       (w.actorA === actorId || w.actorB === actorId) &&
       state.day >= safeNonNeg(w.lastStrikeDay) + minInterval
   );
@@ -506,6 +509,7 @@ function processAiVsAiWarfare(
           `حرب كارتيلات بين العائلات! أعلن ${withDonTitleAr(aggressor.nameAr)} حربًا مفتوحة ضد ${defender.nameAr}!`,
           `AI CARTEL WAR! ${withDonTitleEn(aggressor.nameEn)} declared an open Blood Feud against ${defender.nameEn}!`
         );
+        cur = triggerDefensivePactAutoJoin(cur, defender.id, aggressor.id);
       }
     }
   }
@@ -516,6 +520,7 @@ function processAiVsAiWarfare(
   const readyAiWars = freshWf.activeWars.filter(
     (w) =>
       w.expiresDay >= cur.day &&
+      !(w.frozenUntilDay && w.frozenUntilDay > cur.day) &&
       Boolean(freshWorld.dons[w.actorA]) &&
       Boolean(freshWorld.dons[w.actorB]) &&
       cur.day >= safeNonNeg(w.lastStrikeDay) + 2
@@ -746,6 +751,9 @@ export function processDailyWarfareTick(
       `CARTEL WAR CONCLUDED! ${arch.summaryEn}`
     );
   }
+  // Mafia 4.0: Treaties, Shadow Conspiracies, Cartel Moles & Vassal Mutiny run in BOTH Tycoon & Domination!
+  cur = processTreatiesDailyTick(cur, actorId);
+  cur = processPlotsDailyTick(cur, actorId);
   if (!modeCfg.allowKineticWarfare && !cur.spectatorMode) {
     return cur;
   }

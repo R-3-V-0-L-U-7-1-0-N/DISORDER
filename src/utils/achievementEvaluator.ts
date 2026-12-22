@@ -427,7 +427,9 @@ export function evaluateAllAchievements(
   if (t.cleanEquity >= 500_000) grant('clean_launderer', d);
   if (t.cleanEquity >= 5_000_000) grant('clean_empire', d);
   if (state.frontLevel >= 5) grant('shadow_banker', d);
-  if (t.cdAndBondCount >= 3 || t.totalBankYield >= 100_000) grant('bond_baron', d);
+  if (t.activeLendingCount >= 3 || t.offshore >= 250_000 || t.totalBankYield >= 100_000) {
+    grant('bond_baron', d);
+  }
   if (t.totalPassiveIncome >= 1_000_000) grant('passive_tycoon', d);
   if (t.ledgerKinds.has('bank_credit_paid_off') && t.bankLienAmount === 0) grant('clean_credit', d);
   if (t.activeLendingCount >= 1 || t.ledgerKinds.has('player_loan_issue')) grant('loan_shark_desk', d);
@@ -675,7 +677,7 @@ export function computeAchievementProgress(
     case 'shadow_banker':
       return countBar(state.frontLevel + 1, 6, 'مستوى واجهة', 'Front Lv.');
     case 'bond_baron':
-      return moneyBar(t.totalBankYield, 100_000, '$100K');
+      return moneyBar(Math.max(t.totalBankYield, Math.round(t.offshore * 0.4)), 100_000, '$100K');
     case 'passive_tycoon':
       return moneyBar(t.totalPassiveIncome, 1_000_000, '$1.00M');
     case 'lending_syndicate':

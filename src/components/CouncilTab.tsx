@@ -40,6 +40,8 @@ import {
   PeaceTreatyPayload,
   PlannedStrikePayload,
   PlannedStrikeType,
+  SecretPlotKind,
+  TreatyTier,
   UltimatumResponseChoice,
   WarStance,
 } from '../engine/types';
@@ -53,6 +55,9 @@ import { DON_MEMBERSHIP_REQUIREMENTS, SPONSORSHIP_CONFIG } from '../data/syndica
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { WarDecisionModal, WarDecisionMode } from './WarDecisionModal';
 import { WarTheaterPanel } from './WarTheaterPanel';
+import { DiplomacyTreatiesBar } from './mafia/DiplomacyTreatiesBar';
+import { ShadowPlotsPanel } from './mafia/ShadowPlotsPanel';
+import { VassalMutinyBanner } from './mafia/VassalMutinyBanner';
 import { getAvailableEnforcers } from '../engine/assets';
 import { getActiveFirepower } from '../engine/combat';
 import { getNetWorth } from '../engine/market';
@@ -153,10 +158,23 @@ interface Props {
   onBreakBloodAlliance?: (allyDonId: string) => void;
   onCallAllyToArms?: (allyDonId: string, targetEnemyId: string) => void;
   onRespondCallToArms?: (choice: 'accept' | 'decline') => void;
+  onSignTreaty?: (targetDonId: string, tier: TreatyTier) => void;
+  onBreakTreaty?: (targetDonId: string) => void;
+  onPayBloodPenance?: () => void;
+  onInitiatePlot?: (payload: {
+    kind: SecretPlotKind;
+    targetDonId: string;
+    coConspiratorIds?: string[];
+  }) => void;
+  onExecutePlot?: (plotId: string) => void;
+  onCancelPlot?: (plotId: string) => void;
+  onManageCartelMole?: (targetDonId: string, action: 'cover_tracks' | 'extract') => void;
+  onWeaponizeLawMole?: (targetDonId: string, agency: 'fbi' | 'customs_dea') => void;
+  onResolveVassalMutiny?: (choice: 'appease' | 'crush' | 'release') => void;
   navIntent?: { seq: number; subView?: string; focusEntityId?: string };
 }
 
-type MafiaView = 'overview' | 'families' | 'rising' | 'council';
+type MafiaView = 'overview' | 'families' | 'shadow' | 'rising' | 'council';
 
 export const CouncilTab: React.FC<Props> = React.memo(({
   state,
@@ -200,6 +218,15 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   onBreakBloodAlliance,
   onCallAllyToArms,
   onRespondCallToArms,
+  onSignTreaty,
+  onBreakTreaty,
+  onPayBloodPenance,
+  onInitiatePlot,
+  onExecutePlot,
+  onCancelPlot,
+  onManageCartelMole,
+  onWeaponizeLawMole,
+  onResolveVassalMutiny,
   navIntent,
 }) => {
   const isAr = lang === 'ar';
@@ -221,7 +248,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
 
   useEffect(() => {
     if (!navIntent) return;
-    const validViews: MafiaView[] = ['overview', 'families', 'rising', 'council'];
+    const validViews: MafiaView[] = ['overview', 'families', 'shadow', 'rising', 'council'];
     const targetSub = navIntent.subView as MafiaView | undefined;
     const timers: number[] = [];
     if (targetSub && validViews.includes(targetSub)) {
@@ -342,6 +369,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
   const atVassalCap = activeVassalCount >= SPONSORSHIP_CONFIG.maxActiveVassals;
 
   const showFamilies = view === 'overview' || view === 'families';
+  const showShadow = view === 'overview' || view === 'shadow';
   const showRising = view === 'overview' || view === 'rising';
   const showCouncil = view === 'overview' || view === 'council';
 
@@ -678,18 +706,25 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           )}
         </div>
 
-        {/* Segmented Mafia Section Switcher */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-white/[0.07] bg-zinc-900/60">
+        {/* Segmented Mafia Section Switcher (5 Clean Panels) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 border-t border-white/[0.07] bg-zinc-900/60">
           {(
             [
               { id: 'overview', icon: Crown, ar: 'نظرة شاملة', en: 'Overview', badge: 0 },
-              { id: 'families', icon: Users, ar: `الدونات (${state.rivals.length})`, en: `Dons (${state.rivals.length})`, badge: 0 },
+              { id: 'families', icon: Users, ar: `الدونات والمعاهدات (${state.rivals.length})`, en: `Dons & Treaties (${state.rivals.length})`, badge: 0 },
+              {
+                id: 'shadow',
+                icon: Skull,
+                ar: `الظل والمؤامرات (${warfare.activePlots?.length ?? 0})`,
+                en: `Shadow & Plots (${warfare.activePlots?.length ?? 0})`,
+                badge: (warfare.activePlots || []).filter((p) => state.day >= p.readyDay).length,
+              },
               {
                 id: 'rising',
                 icon: TrendingUp,
-                ar: `العصابات الصاعدة (${risingCrewList.length})`,
-                en: `Rising Crews (${risingCrewList.length})`,
-                badge: pendingPetition ? 1 : 0,
+                ar: `التابعون (${risingCrewList.length})`,
+                en: `Vassals (${risingCrewList.length})`,
+                badge: (pendingPetition ? 1 : 0) + (warfare.pendingVassalMutiny ? 1 : 0),
               },
               { id: 'council', icon: Gavel, ar: 'مجلس العرّاب', en: 'Council', badge: 0 },
             ] as const
@@ -720,6 +755,39 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           })}
         </div>
       </div>
+
+      {/* Mafia 4.0 Interactive Vassal Mutiny Crisis Banner */}
+      <VassalMutinyBanner
+        state={state}
+        lang={lang}
+        onResolveMutiny={onResolveVassalMutiny}
+      />
+
+      {/* Mafia 4.0 4-Tier Diplomatic Treaty Ladder (Tycoon & Domination) */}
+      {showFamilies && (
+        <DiplomacyTreatiesBar
+          state={state}
+          lang={lang}
+          myActorId={myActorId}
+          onSignTreaty={onSignTreaty}
+          onBreakTreaty={onBreakTreaty}
+          onPayBloodPenance={onPayBloodPenance}
+        />
+      )}
+
+      {/* Mafia 4.0 Shadow Conspiracies, Cartel Moles & Law Mole Weaponization */}
+      {showShadow && (
+        <ShadowPlotsPanel
+          state={state}
+          lang={lang}
+          myActorId={myActorId}
+          onInitiatePlot={onInitiatePlot}
+          onExecutePlot={onExecutePlot}
+          onCancelPlot={onCancelPlot}
+          onManageCartelMole={onManageCartelMole}
+          onWeaponizeLawMole={onWeaponizeLawMole}
+        />
+      )}
 
       {/* ================= INTEGRATED FEATURE: GODFATHER COUNCIL ================= */}
       {showCouncil && (
@@ -1804,7 +1872,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             {onFamilyGift && (
                               <button
                                 type="button"
-                                disabled={isBlocked || familyCdLeft > 0 || totalWithChecking < giftCost}
+                                disabled={isBlocked || familyCdLeft > 0 || totalWithChecking < giftCost || isAtWar(warfare, myActorId, r.id, state.day)}
                                 onClick={() => onFamilyGift(r.id)}
                                 className="min-h-[34px] flex items-center justify-center gap-1 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-30 text-emerald-300 border border-emerald-500/35 px-2 py-1 rounded-lg font-semibold cursor-pointer text-[11px]"
                               >
@@ -1820,7 +1888,14 @@ export const CouncilTab: React.FC<Props> = React.memo(({
                             {onFamilyExtort && (
                               <button
                                 type="button"
-                                disabled={isBlocked || layingLow || familyCdLeft > 0 || enforcersCount < 2 || extortPayout <= 0}
+                                disabled={
+                                  isBlocked ||
+                                  layingLow ||
+                                  familyCdLeft > 0 ||
+                                  freeEnforcersCount < 2 ||
+                                  extortPayout <= 0 ||
+                                  hasBloodAllianceBetween(warfare, myActorId, r.id)
+                                }
                                 onClick={() => {
                                   const k = `extort_${r.id}`;
                                   if (confirmWarKey === k) {

@@ -51,6 +51,7 @@ import {
   addWantedPoints,
   getAgencySuppression,
   getPlayerWantedStars,
+  hasActiveMole,
   recordMoleIntercept,
 } from './wanted';
 
@@ -689,8 +690,9 @@ export function evaluateFallGuy(
     lockAr = `القضية ثقيلة: الشرطة ترفض صغار الشارع وتحتاج ${reqCount} عناصر رتبة 2+ (سعاة/قتلة أو أعلى).`;
     lockEn = `Heavy case: Police refuse street mules — requires ${reqCount} Rank 2+ operatives.`;
   } else {
-    const seniorNeed = severity >= fg.fbiHighSevThreshold ? 2 : 1;
-    const altNeed = severity >= fg.fbiHighSevThreshold ? 6 : 4;
+    const isRichPlayer = netWorth >= fg.richPlayerNetWorthGate;
+    const seniorNeed = severity >= fg.fbiHighSevThreshold || isRichPlayer ? 2 : 1;
+    const altNeed = severity >= fg.fbiHighSevThreshold || isRichPlayer ? 6 : 4;
     const seniorCount =
       norm.runnerUnits.lieutenants +
       norm.runnerUnits.capos +
@@ -792,11 +794,17 @@ export function createRaidEncounter(
   const earlyPoliceGrace =
     !isFBI && diff.id === 'legendary' && state.day <= 5 && netWorth < 12_000 ? 0.85 : 1.0;
 
+  const raidMoleAgency = isFBI ? ('fbi' as const) : ('local_pd' as const);
+  const hasMoleInside = hasActiveMole(state, raidMoleAgency);
+  const moleFpMult = hasMoleInside ? 0.8 : 1.0;
+
   const baseReq = isFBI
     ? rd.fbiBasePower + severity * rd.fbiPowerPerSeverity + wealthScale
     : rd.policeBasePower + severity * rd.policePowerPerSeverity + wealthScale;
-  const requiredFirepower =
-    Math.round(baseReq * diff.raidPowerMult * earlyPoliceGrace) + federalTaskForceScale;
+  const requiredFirepower = Math.max(
+    10,
+    Math.round((Math.round(baseReq * diff.raidPowerMult * earlyPoliceGrace) + federalTaskForceScale) * moleFpMult)
+  );
 
   const ratio = deployment.totalFirepower / Math.max(1, requiredFirepower);
 
@@ -823,12 +831,14 @@ export function createRaidEncounter(
     isFBI ? rd.fbiBribeWealthRate : rd.policeBribeWealthRate,
     { floor: 0, roundStep: 100 }
   );
+  const moleBribeDisc = hasMoleInside ? 0.75 : 1.0;
   const bribeCost = Math.round(
     (isFBI
       ? rd.fbiBribeBase + severity * rd.fbiBribePerSeverity + bribeWealthPart
       : rd.policeBribeBase + severity * rd.policeBribePerSeverity + bribeWealthPart) *
       lawyerDiscount *
       fbiProfileMult *
+      moleBribeDisc *
       diff.bribeCostMult
   );
   const bailWealthPart = computeElasticProgressiveValue(
@@ -848,8 +858,13 @@ export function createRaidEncounter(
       : diff.id === 'legendary'
       ? rd.bribeDiffPenaltyLegendary
       : 0;
+  const fixerBribeBonus = state.wanted?.hasMediaFixer ? 10 : 0;
+  const moleBribeBonus = hasMoleInside ? 20 : 0;
   const bribeChance = clamp(
-    (isFBI ? rd.bribeBaseChanceFbi : rd.bribeBaseChancePolice) + diffBribeBonus,
+    (isFBI ? rd.bribeBaseChanceFbi : rd.bribeBaseChancePolice) +
+      diffBribeBonus +
+      fixerBribeBonus +
+      moleBribeBonus,
     rd.bribeMinChance,
     rd.bribeMaxChance
   );
@@ -861,6 +876,16 @@ export function createRaidEncounter(
     lawyerDiscount,
     fbiProfileMult
   );
+  const baseFallGuyLoyaltyHit = isFBI
+    ? severity >= fg.fbiHighSevThreshold
+      ? fg.fbiHighLoyaltyHit
+      : fg.fbiStdLoyaltyHit
+    : severity >= fg.policeHighSevThreshold
+    ? fg.policeHighLoyaltyHit
+    : fg.policeStdLoyaltyHit;
+  const fallGuyLoyaltyHit = state.wanted?.hasIronNerve
+    ? Math.max(4, Math.round(baseFallGuyLoyaltyHit * 0.6))
+    : baseFallGuyLoyaltyHit;
 
   return {
     agency,
@@ -884,13 +909,8 @@ export function createRaidEncounter(
         : 1,
     fallGuyMinRank: isFBI ? 3 : severity >= fg.policeHighSevThreshold ? 2 : 1,
     fallGuyAltCount: isFBI ? (severity >= fg.fbiHighSevThreshold ? 6 : 4) : 2,
-    fallGuyLoyaltyHit: isFBI
-      ? severity >= fg.fbiHighSevThreshold
-        ? fg.fbiHighLoyaltyHit
-        : fg.fbiStdLoyaltyHit
-      : severity >= fg.policeHighSevThreshold
-      ? fg.policeHighLoyaltyHit
-      : fg.policeStdLoyaltyHit,
+    fallGuyLoyaltyHit,
+    ...(hasMoleInside ? { hasMoleInside: true, moleAgency: raidMoleAgency } : {}),
   };
 }
 
@@ -1343,20 +1363,24 @@ export function initiateLegalCase(
       diff.bribeCostMult
   );
 
+  // L-01 + Law 3.0: Police Custody acquittalChance derives directly from caseStrength + Media Fixer perk (+8%)!
+  const fixerTrialBonus = state.wanted?.hasMediaFixer ? 8 : 0;
   const acquittalChance = clamp(
     Math.round(
-      tr.acquittalBase +
+      100 -
+        caseStrength +
         diffAcqMod +
-        (state.gang.hasLawyer ? tr.acquittalLawyerBonus : 0) +
-        (seizedCargoValue === 0 ? tr.acquittalNoCargoBonus : tr.acquittalCargoPenalty) -
-        safeSusp * tr.acquittalSuspWeight -
-        safeHeat * tr.acquittalHeatWeight
+        (state.gang.hasLawyer ? 8 : 0) +
+        fixerTrialBonus +
+        (seizedCargoValue === 0 ? 10 : -8)
     ),
     tr.acquittalMin,
     tr.acquittalMax
   );
   const defenseWinChance = clamp(
-    Math.round(100 - caseStrength + (state.gang.hasLawyer ? tr.defenseLawyerBonus : 0)),
+    Math.round(
+      100 - caseStrength + (state.gang.hasLawyer ? tr.defenseLawyerBonus : 0) + fixerTrialBonus
+    ),
     tr.defenseMin,
     tr.defenseMax
   );

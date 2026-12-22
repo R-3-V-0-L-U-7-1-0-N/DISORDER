@@ -544,49 +544,6 @@ export function computeOperationalAlerts(
     });
   }
 
-  // Maturing Bank CDs & Bonds (within 2 days)
-  const maturingCds = (state.bank?.cds || []).filter(
-    (cd) => cd.maturityDay >= state.day && cd.maturityDay - state.day <= 2
-  );
-  if (maturingCds.length > 0) {
-    const totalCdVal = maturingCds.reduce((s, c) => s + Math.round(c.principal * (1 + c.rate)), 0);
-    const soonest = Math.min(...maturingCds.map((c) => c.maturityDay - state.day));
-    alerts.push({
-      id: 'cd_maturing_soon',
-      severity: 'info',
-      category: 'finance',
-      route: 'bank',
-      titleAr: `استحقاق ${maturingCds.length} وديعة بنكية خلال ${soonest <= 0 ? 'اليوم' : `${soonest} يوم`}`,
-      titleEn: `${maturingCds.length} Term CD(s) Maturing ${soonest <= 0 ? 'Today' : `in ${soonest}d`}`,
-      detailAr: `سيُضاف ~$${totalCdVal.toLocaleString('en-US')} تلقائيًا إلى حسابك الجاري بالبنك عند الاستحقاق.`,
-      detailEn: `~$${totalCdVal.toLocaleString('en-US')} settles automatically into your Checking account on maturity.`,
-      actionAr: 'عرض البنك',
-      actionEn: 'View Bank',
-      channel: 'wire',
-      toneHint: 'steel',
-      notifyToast: false,
-    });
-  }
-
-  const maturingBonds = (state.bank?.bonds || []).filter(
-    (b) => b.maturityDay >= state.day && b.maturityDay - state.day <= 2
-  );
-  if (maturingBonds.length > 0) {
-    const totalBondVal = maturingBonds.reduce((s, b) => s + b.principal, 0);
-    alerts.push({
-      id: 'bond_maturing_soon',
-      severity: 'info',
-      category: 'finance',
-      route: 'bank',
-      titleAr: `استحقاق أصل سندات ($${totalBondVal.toLocaleString('en-US')}) قريبًا`,
-      titleEn: `Bond Principal ($${totalBondVal.toLocaleString('en-US')}) Maturing Soon`,
-      detailAr: 'سيعود كامل أصل السند إلى حسابك الجاري خلال يومين.',
-      detailEn: 'Full bond principal will return to your Checking account within 2 days.',
-      actionAr: 'عرض السندات',
-      actionEn: 'View Bonds',
-    });
-  }
-
   // ================= 3. PRODUCTION ASSETS, PRECURSORS & CARGO =================
   let totalChemicalPrecursorsNeeded = 0;
 

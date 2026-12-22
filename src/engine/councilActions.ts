@@ -29,7 +29,6 @@ import {
   GodfatherDecree,
 } from './types';
 import { shiftUnderworldRep } from './underworld';
-import { archiveResolvedWar } from './warfareCore';
 
 const CATEGORY_LABELS: Record<CommodityCategory, { ar: string; en: string }> = {
   cannabis: { ar: 'القنب', en: 'Cannabis' },
@@ -571,6 +570,19 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
   const c = COUNCIL_CONSTANTS;
   const cfg = COUNCIL_V2_CONFIG.decrees.pax_mafiosa;
   const { origState, paid, myActorId, curLegit, nextCooldown, expiresDay, liveDecrees } = ctx;
+  const activeWars = paid.warfare?.activeWars || [];
+  // M-02 Anti-Exploit: Invoking Pax Mafiosa while actively losing a war (warScore <= -15) is seen as cowardly abuse of the Chair!
+  const isLosingAnyWar = activeWars.some((w) => {
+    if (w.expiresDay < origState.day) return false;
+    const scoreA = w.warScoreA ?? 0;
+    if (w.actorA === myActorId) return scoreA <= -15;
+    if (w.actorB === myActorId) return -scoreA <= -15;
+    return false;
+  });
+  const effectiveLegitDelta = isLosingAnyWar ? -20 : cfg.legitimacyDelta;
+  const effectiveRelBoost = isLosingAnyWar ? -6 : c.paxMafiosaRelBoost;
+  const effectiveHonorShift = isLosingAnyWar ? 0 : c.paxMafiosaHonorShift;
+
   const decree: ActiveCouncilDecree = {
     id: `dec-pax-${origState.day}`,
     kind: 'pax_mafiosa',
@@ -582,19 +594,21 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
   };
   const nextRivals = paid.rivals.map((r) => ({
     ...r,
-    relation: Math.min(100, r.relation + c.paxMafiosaRelBoost),
+    relation: clamp(r.relation + effectiveRelBoost, -100, 100),
   }));
-  const archivedPaxWars = (paid.warfare?.activeWars || []).map((w) =>
-    archiveResolvedWar(origState, w, 'truce', null, myActorId)
-  );
+  // Mafia 4.0: Pax Mafiosa FREEZES active wars for 10d (pausing exhaustion & strikes instead of erasing war progress!)
+  const frozenWars = activeWars.map((w) => ({
+    ...w,
+    frozenUntilDay: Math.max(safeNonNeg(w.frozenUntilDay), expiresDay),
+    expiresDay: Math.max(w.expiresDay, expiresDay + 5),
+  }));
   const nextWarfare = paid.warfare
     ? {
         ...paid.warfare,
-        activeWars: [],
+        activeWars: frozenWars,
         pendingUltimatum: null,
         pendingPeaceOffer: null,
         pendingCallToArms: null,
-        warHistory: [...archivedPaxWars, ...(paid.warfare.warHistory || [])].slice(0, 16),
       }
     : paid.warfare;
   let next = appendCouncilLog(
@@ -606,20 +620,26 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
       council: {
         ...paid.council,
         decreeCooldownUntil: nextCooldown,
-        legitimacy: clampLegitimacy(curLegit + cfg.legitimacyDelta),
+        legitimacy: clampLegitimacy(curLegit + effectiveLegitDelta),
         activeDecrees: [...liveDecrees.filter((d) => d.kind !== 'pax_mafiosa'), decree],
       },
     },
-    'success',
-    `مرسوم العرّاب: فرضت «هدنة المجلس العليا (Pax Mafiosa)» لمدة ${cfg.durationDays} أيام! أُوقفت جميع الحروب النشطة، وخرقها يفرض عقوبة −300 رهبة!`,
-    `Godfather Decree: Declared Pax Mafiosa for ${cfg.durationDays}d! All active Blood Feuds halted; breaking the ceasefire costs −300 Infamy!`
+    isLosingAnyWar ? 'warn' : 'success',
+    isLosingAnyWar
+      ? `مرسوم العرّاب (إنقاذ ذاتي): فرضت «هدنة المجلس العليا» وأنت خاسر في الحرب! توقفت المعارك لـ ${cfg.durationDays} أيام لكن المجلس احتقر الاستغلال (−20 شرعية و−6 علاقات).`
+      : `مرسوم العرّاب: فرضت «هدنة المجلس العليا (Pax Mafiosa)» لمدة ${cfg.durationDays} أيام! أُوقفت جميع الحروب النشطة، وخرقها يفرض عقوبة −300 رهبة!`,
+    isLosingAnyWar
+      ? `Godfather Decree (Self-Rescue): Invoked Pax Mafiosa while losing a war! Fighting paused for ${cfg.durationDays}d, but the Commission saw through it (−20 Legitimacy, −6 relations, 0 Honor).`
+      : `Godfather Decree: Declared Pax Mafiosa for ${cfg.durationDays}d! All active Blood Feuds halted; breaking the ceasefire costs −300 Infamy!`
   );
-  next = shiftUnderworldRep(
-    next,
-    c.paxMafiosaHonorShift,
-    'فرض هدنة المجلس العليا (Pax Mafiosa)',
-    'Enforced Pax Mafiosa Commission Ceasefire'
-  );
+  if (effectiveHonorShift !== 0) {
+    next = shiftUnderworldRep(
+      next,
+      effectiveHonorShift,
+      'فرض هدنة المجلس العليا (Pax Mafiosa)',
+      'Enforced Pax Mafiosa Commission Ceasefire'
+    );
+  }
   return recordLedger(next, {
     category: 'empire',
     kind: 'decree_pax_mafiosa',
@@ -627,9 +647,13 @@ function applyPaxMafiosaDecree(ctx: ExpandedDecreeCtx): GameState {
     cashDelta: -ctx.decreeCost,
     titleAr: decree.titleAr,
     titleEn: decree.titleEn,
-    detailAr: `وقف شامل للحروب 10 أيام • +${cfg.legitimacyDelta} شرعية`,
-    detailEn: `10d global ceasefire • +${cfg.legitimacyDelta} Legitimacy`,
-    severity: 'positive',
+    detailAr: isLosingAnyWar
+      ? `وقف طارئ للحروب 10 أيام • ${effectiveLegitDelta} شرعية (خاسر حرب)`
+      : `وقف شامل للحروب 10 أيام • +${effectiveLegitDelta} شرعية`,
+    detailEn: isLosingAnyWar
+      ? `10d emergency ceasefire • ${effectiveLegitDelta} Legitimacy (losing war)`
+      : `10d global ceasefire • +${effectiveLegitDelta} Legitimacy`,
+    severity: isLosingAnyWar ? 'warn' : 'positive',
   });
 }
 
@@ -769,6 +793,11 @@ export function issueExpandedCouncilDecree(
     if (!payload.targetRivalId || !state.rivals.some((r) => r.id === payload.targetRivalId)) {
       return state;
     }
+  }
+
+  // Mafia 4.0: Pax Mafiosa requires >= 50% Legitimacy to compel families to freeze fighting
+  if (kind === 'pax_mafiosa' && getCouncilLegitimacy(state.council) < 50) {
+    return state;
   }
 
   const decreeCost = getEffectiveExpandedDecreeCost(state, kind, myActorId);

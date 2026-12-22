@@ -181,6 +181,11 @@ export function createInitialWarfareState(): CartelWarfareState {
     oathbreakerUntilDay: 0,
     assassinationCooldownUntil: 1,
     counterHitUntil: {},
+    treaties: [],
+    activePlots: [],
+    bloodVendettas: [],
+    pendingVassalMutiny: null,
+    capoSabotageUntil: {},
   };
 }
 
@@ -226,6 +231,11 @@ export function normalizeWarfareState(
           stanceChangedDayB: Math.max(0, num(w.stanceChangedDayB, 0)),
           exhaustionA: clamp(num(w.exhaustionA, 0), 0, 100),
           exhaustionB: clamp(num(w.exhaustionB, 0), 0, 100),
+          ...(w.warGoal ? { warGoal: w.warGoal } : {}),
+          ...(Array.isArray(w.contestedCities) ? { contestedCities: w.contestedCities } : {}),
+          ...(w.cityControlA && typeof w.cityControlA === 'object' ? { cityControlA: w.cityControlA } : {}),
+          ...(w.lastClashDay !== undefined ? { lastClashDay: Math.max(1, num(w.lastClashDay, 1)) } : {}),
+          ...(w.frozenUntilDay !== undefined ? { frozenUntilDay: Math.max(0, num(w.frozenUntilDay, 0)) } : {}),
         }))
     : [];
 
@@ -321,6 +331,7 @@ export function normalizeWarfareState(
                   moleUntilDay: Math.max(0, num(v.moleUntilDay, 0)),
                   ...(typeof v.moleCodenameAr === 'string' ? { moleCodenameAr: v.moleCodenameAr } : {}),
                   ...(typeof v.moleCodenameEn === 'string' ? { moleCodenameEn: v.moleCodenameEn } : {}),
+                  ...(v.moleExposure !== undefined ? { moleExposure: clamp(num(v.moleExposure, 0), 0, 100) } : {}),
                 },
               ])
           )
@@ -422,6 +433,41 @@ export function normalizeWarfareState(
       raw.counterHitUntil && typeof raw.counterHitUntil === 'object'
         ? Object.fromEntries(
             Object.entries(raw.counterHitUntil as Record<string, unknown>)
+              .filter(([k]) => Boolean(k))
+              .map(([k, v]) => [k, Math.max(0, Math.round(num(v, 0)))])
+              .filter(([, v]) => (v as number) > 0)
+          )
+        : {},
+    treaties: Array.isArray(raw.treaties)
+      ? raw.treaties
+          .filter(
+            (t) =>
+              t &&
+              typeof t.id === 'string' &&
+              typeof t.actorA === 'string' &&
+              typeof t.actorB === 'string' &&
+              typeof t.tier === 'string'
+          )
+          .slice(0, 32)
+      : [],
+    activePlots: Array.isArray(raw.activePlots)
+      ? raw.activePlots
+          .filter((p) => p && typeof p.id === 'string' && typeof p.targetId === 'string')
+          .slice(0, 6)
+      : [],
+    bloodVendettas: Array.isArray(raw.bloodVendettas)
+      ? raw.bloodVendettas
+          .filter((v) => v && typeof v.actorA === 'string' && typeof v.actorB === 'string')
+          .slice(0, 16)
+      : [],
+    pendingVassalMutiny:
+      raw.pendingVassalMutiny && typeof raw.pendingVassalMutiny.vassalId === 'string'
+        ? raw.pendingVassalMutiny
+        : null,
+    capoSabotageUntil:
+      raw.capoSabotageUntil && typeof raw.capoSabotageUntil === 'object'
+        ? Object.fromEntries(
+            Object.entries(raw.capoSabotageUntil as Record<string, unknown>)
               .filter(([k]) => Boolean(k))
               .map(([k, v]) => [k, Math.max(0, Math.round(num(v, 0)))])
               .filter(([, v]) => (v as number) > 0)
@@ -558,9 +604,18 @@ export function recordWarClash(
       100
     );
 
+    const prevCityCtrl = w.cityControlA?.[params.cityId] ?? 0;
+    const ctrlShift = winA > 0 ? 35 : winB > 0 ? -35 : 0;
+    const nextCityControlA = {
+      ...(w.cityControlA || {}),
+      [params.cityId]: clamp(prevCityCtrl + ctrlShift, -100, 100),
+    };
+
     return {
       ...w,
       lastStrikeDay: params.day,
+      lastClashDay: params.day,
+      cityControlA: nextCityControlA,
       casualtiesA: nextCasA,
       casualtiesB: nextCasB,
       battlesWonA: nextWinA,

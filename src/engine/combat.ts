@@ -23,5 +23,5 @@ export type { CombatDeployment, FallGuyAssessment, WeaponAssignment } from './co
 export { resolveRaidChoice } from './raidResolution';
 export type { RaidResolutionResult } from './raidResolution';
 
-export { resolveTrialChoice } from './trialResolution';
+export { applyKompromatInTrial, resolveTrialChoice } from './trialResolution';
 export type { TrialResolutionResult } from './trialResolution';

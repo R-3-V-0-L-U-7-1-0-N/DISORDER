@@ -11,6 +11,7 @@ import {
   safeNonNeg,
   safeNonNegInt,
 } from './mathGuards';
+import { normalizeReputationState } from './reputation';
 import { DifficultyLevel, GameState, LoanSharkState } from './types';
 import { shiftUnderworldRep } from './underworld';
 
@@ -132,6 +133,7 @@ export interface LoanSharkStatus {
   allowed: boolean;
   eligible: boolean;
   loanAmount: number;
+  maxLoanAmount: number;
   feeRate: number;
   debtAdded: number;
   maxDebt: number;
@@ -146,14 +148,42 @@ export interface LoanSharkStatus {
   lockReasonEn: string;
 }
 
-export function getLoanSharkStatus(state: GameState): LoanSharkStatus {
+/** Bank 2.0: Rank-scaled Street Shark cap (preserves exact $3K base at Rank 1-2 & remains disabled on Legendary). */
+export function getScaledLoanSharkCap(rank: number, difficulty?: DifficultyLevel | null): {
+  maxLoan: number;
+  maxDebt: number;
+  maxLiquid: number;
+} {
+  const rules = getLoanSharkRules(difficulty);
+  if (!rules.enabled) return { maxLoan: 0, maxDebt: 0, maxLiquid: 0 };
+  if (rank <= 2) {
+    return { maxLoan: rules.loanAmount, maxDebt: rules.maxDebt, maxLiquid: rules.maxLiquid };
+  }
+  const tierLoan =
+    rank >= 9 ? 750_000 : rank >= 7 ? 350_000 : rank >= 5 ? 150_000 : 25_000;
+  const diffMult = difficulty === 'hard' ? 0.65 : difficulty === 'easy' ? 1.25 : 1.0;
+  const maxLoan = Math.round((tierLoan * diffMult) / 1000) * 1000;
+  return {
+    maxLoan,
+    maxDebt: Math.max(rules.maxDebt, maxLoan * 3),
+    maxLiquid: Math.max(rules.maxLiquid, Math.round(maxLoan * 1.5)),
+  };
+}
+
+export function getLoanSharkStatus(state: GameState, requestedAmount?: number): LoanSharkStatus {
   const diff = getDifficultyConfig(state.difficulty);
   const rules = getLoanSharkRules(state.difficulty);
   const ls = normalizeLoanSharkState(state.loanShark);
+  const rank = normalizeReputationState(state.reputation).rank;
+  const scaled = getScaledLoanSharkCap(rank, state.difficulty);
 
   const allowed = Boolean(diff.allowLoanShark && rules.enabled);
   const feeRate = getEscalatedFeeRate(ls.loansTaken);
-  const debtAdded = Math.round(rules.loanAmount * (1 + feeRate));
+  const effectiveLoanAmount =
+    typeof requestedAmount === 'number' && Number.isFinite(requestedAmount) && requestedAmount > 0
+      ? Math.round(clamp(requestedAmount, Math.min(1_000, scaled.maxLoan), scaled.maxLoan))
+      : rules.loanAmount;
+  const debtAdded = Math.round(effectiveLoanAmount * (1 + feeRate));
   const currentLiquid =
     safeNonNeg(state.dirtyCash) +
     safeNonNeg(state.cleanCash) +
@@ -177,12 +207,12 @@ export function getLoanSharkStatus(state: GameState): LoanSharkStatus {
   } else if (isActionCrisisLocked(state)) {
     lockReasonAr = 'غير متاح أثناء المداهمات أو المحاكمات أو الانتخابات.';
     lockReasonEn = 'Unavailable during active raids, trials, or elections.';
-  } else if (currentDebt >= rules.maxDebt) {
-    lockReasonAr = `وصلت للسقف الائتماني للمرابي ($${formatUsd(rules.maxDebt)}). سدد جزءًا من دينك أولاً.`;
-    lockReasonEn = `Reached Loan Shark credit cap ($${formatUsd(rules.maxDebt)}). Repay some debt first.`;
-  } else if (currentLiquid >= rules.maxLiquid) {
-    lockReasonAr = `المرابي للطوارئ فقط: يجب أن تقل سيولتك (كاش + جاري) عن $${formatUsd(rules.maxLiquid)}.`;
-    lockReasonEn = `Emergency only: liquid funds (Cash + Checking) must be below $${formatUsd(rules.maxLiquid)}.`;
+  } else if (currentDebt >= scaled.maxDebt) {
+    lockReasonAr = `وصلت للسقف الائتماني للمرابي ($${formatUsd(scaled.maxDebt)}). سدد جزءًا من دينك أولاً.`;
+    lockReasonEn = `Reached Loan Shark credit cap ($${formatUsd(scaled.maxDebt)}). Repay some debt first.`;
+  } else if (currentLiquid >= scaled.maxLiquid) {
+    lockReasonAr = `المرابي متاح عند سيولة أقل من $${formatUsd(scaled.maxLiquid)} (كاش + جاري).`;
+    lockReasonEn = `Available when liquid funds (Cash + Checking) are below $${formatUsd(scaled.maxLiquid)}.`;
   } else if (cooldownLeft > 0) {
     lockReasonAr = `مهلة الانتظار بين القروض: متاح بعد ${cooldownLeft} يوم.`;
     lockReasonEn = `Loan cooldown active: available in ${cooldownLeft}d.`;
@@ -191,11 +221,12 @@ export function getLoanSharkStatus(state: GameState): LoanSharkStatus {
   return {
     allowed,
     eligible: allowed && !lockReasonEn,
-    loanAmount: rules.loanAmount,
+    loanAmount: effectiveLoanAmount,
+    maxLoanAmount: scaled.maxLoan,
     feeRate,
     debtAdded,
-    maxDebt: rules.maxDebt,
-    maxLiquid: rules.maxLiquid,
+    maxDebt: scaled.maxDebt,
+    maxLiquid: scaled.maxLiquid,
     currentLiquid,
     cooldownLeft,
     graceDays: rules.graceDays,

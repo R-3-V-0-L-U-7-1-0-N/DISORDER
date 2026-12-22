@@ -247,9 +247,19 @@ export function getEffectiveLobbyCost(
     typeof rivalMeta?.relation === 'number' && rivalMeta.relation <= -60 && diff.id !== 'easy'
       ? 1.25
       : 1.0;
+  // Mafia 4.0 Oathbreaker real teeth: +35% lobbying surcharge while Oathbreaker mark is active
+  const oathbreakerMult =
+    (state.warfare?.oathbreakerUntilDay ?? 0) > state.day ? 1.35 : 1.0;
   return Math.max(
     2000,
-    Math.round((base + wealthSurcharge) * fx.lobbyCostMult * diff.bribeCostMult * betrayalMult * hostilePremium)
+    Math.round(
+      (base + wealthSurcharge) *
+        fx.lobbyCostMult *
+        diff.bribeCostMult *
+        betrayalMult *
+        hostilePremium *
+        oathbreakerMult
+    )
   );
 }
 

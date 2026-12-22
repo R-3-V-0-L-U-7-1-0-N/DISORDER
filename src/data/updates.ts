@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v5.4.1',
-    date: '2026-12-20',
+    version: 'v6.0.0',
+    date: '2026-12-22',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إعادة هيكلة الأعمدة الثلاثة v6.0.0 — البنك 2.0، القانون 3.0، والمافيا والحروب 4.0',
+    titleEn: 'v6.0.0 — Tri-Pillar Restructuring (Bank 2.0, Law & Counter-Intel 3.0, Mafia & Plots 4.0)',
+    summaryAr:
+      'أكبر إعادة هيكلة معمارية في تاريخ DISORDER عبر 3 أعمدة استراتيجية متكاملة: (1) البنك والتمويل 2.0 بتقييم ائتماني (300–850)، قروض Swiss Lombard بضمان الأوفشور، قرض رهن البضاعة، ائتمان النقابة من الدونات الحلفاء، إعادة الجدولة وتوحيد الديون، لوحة صفقات إقراض حية مرتبطة بالعصابات والدونات بهياكل سداد أسبوعية وضمانات، وإدارة نشطة للعقود عبر 4 لوحات نظيفة؛ (2) القانون والمخابرات المضادة 3.0 بـ 4 ملفات تحقيق مستقلة للجهات، أجهزة تنصّت حية ومسح مضاد للتنصت، عمليات خاصة بكل جهة (رواتب القسم، الممر الأخضر للميناء، تلفيق RICO لمنافس، حقيبة الهوية النظيفة للنشرة الحمراء 5★ البيومترية، مسح الهوية)، تقييد التهديد المباشر على الشرطة والجمارك فقط، دور الجاسوس داخل المداهمة، وابتزاز المدّعي داخل المحكمة بملفات Kompromat؛ (3) المافيا والخيانات 4.0 بسُلّم معاهدات من 4 مستويات يعمل في Tycoon وCartel War، مؤامرات الظل (الزفاف الأحمر حتى ضد حليف الدم، شراء الكابو/قلب التابع، التمويل السري، ليلة السكاكين الطويلة)، انكشاف مخبري الكارتيل وتسليح جواسيس القانون بلا عقوبة شرف، تجميد الحروب بـ Pax Mafiosa، الاستيلاء السليم على المنشآت، والتابعية القسرية.',
+    summaryEn:
+      'The largest architectural overhaul in DISORDER history across all 3 strategic pillars: (1) Bank & Finance 2.0 introducing a live Credit Score (300–850), Swiss Lombard Offshore Credit (70% LTV), Cargo Pawn Bridge Loans, Allied Don Syndicate Credit, Refinancing & Street Debt Consolidation, a live World-Linked Lending Deal Board (Weekly Vig + Collateral + Factor/Recall/Reroute + 5-way default resolution), and a 4-panel Bank UI; (2) Law & Counter-Intel 3.0 introducing 4 independent Agency Case Files, live FBI/DEA Wiretaps & Counter-Surveillance Sweeps, jurisdiction-authentic agency ops (Precinct Payroll, Port Greenlane, Plant RICO Evidence, Clean Identity Pouches for 5★ Biometric Red Notices, Witness & ID Purge), Direct Threat restricted strictly to Local PD & Customs/DEA, Mole-Inside-Raid tactical bonuses, and Courtroom Kompromat Blackmail inside Trials; (3) Mafia, Treaties & Plots 4.0 introducing a 4-Tier Diplomatic Treaty Ladder (NAP/Trade/Defensive/Blood Pact in BOTH Tycoon & Cartel War), Shadow Conspiracies (The Red Wedding even on Blood Allies, Buy Capo / Subvert Vassal, Secret Proxy Funding, Night of the Long Knives Coup), Cartel Mole exposure & Law Mole weaponization (0 Infamy), Pax Mafiosa war-freeze, Intact Facility Capture, Forced Tributary Vassalage, and full MP & Save Hydration parity.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'البنك والتمويل 2.0 (إقراض واقتراض حقيقي + 4 لوحات نظيفة): تقييم ائتماني (AAA–D)، قروض Swiss Lombard على الأوفشور (0% شك مالي)، رهن بضاعة المخبأ (Pawn Bridge)، اقتراض كاش قذر من الدونات الحلفاء، إعادة جدولة وتوحيد دين الشارع، لوحة صفقات إقراض حية مرتبطة بالعصابات والدونات (سداد أسبوعي Weekly Vig + ضمانات Kompromat/سلائف/مقاتلين + تسييل Factoring وسحب مبكر Recall وإعادة توجيه + 5 حلول للتعثر)، وحذف كود الشهادات/السندات الميت مع الحفاظ على توافق الحفظ القديم.',
+        en: 'Bank & Finance 2.0 (Full Borrowing, Deal Board & 4-Panel UI): Live Credit Rating (300–850 / AAA–D), Swiss Lombard Offshore Credit (70% LTV, 0% Suspicion), Cargo Pawn Bridge Loans, Allied Don Syndicate Credit, Refinance & Debt Consolidation, World-Linked Lending Deal Board (Weekly Vig + Collateral Clauses + Recall/Factor/Reroute + 5-way default resolution), and dead CD/Bond cleanup with full legacy .blsave compatibility.',
+      },
+      {
+        kind: 'feature',
+        ar: 'القانون والمخابرات المضادة 3.0 (ملفات تحقيق مستقلة وعمليات منطقية): 4 ملفات تحقيق منفصلة للجهات، تنصّت فيدرالي وجمركي حي وإنذار مداهمة مسبق من الجاسوس، تقييد التهديد المباشر على الشرطة المحلية ومفتشي الميناء فقط واستبداله بعمليات واقعية (رواتب القسم، الممر الأخضر للميناء، مسح التنصت، تلفيق RICO لمنافس، حقيبة الهوية النظيفة لتجاوز النشرة الحمراء 5★ البيومترية، ومسح الهوية)، دعم الجاسوس فعليًا داخل المداهمة، وحرق ملف Kompromat داخل المحكمة لإضعاف الاتهام.',
+        en: 'Law & Counter-Intel 3.0 (Agency Cases, Wiretaps & Courtroom Leverage): 4 independent Agency Case Files, live FBI/DEA Wiretaps + 1d advance Mole Raid Tip-Offs, Direct Threat restricted strictly to Local PD & Port Inspectors while adding Precinct Payroll, Port Greenlane, Counter-Surveillance Sweep, Plant RICO Evidence, 5★ Biometric Red Notice Clean ID Pouches & Witness Purge, active Mole-Inside-Raid combat/bribe perks, and Courtroom Kompromat Blackmail inside Trials.',
+      },
+      {
+        kind: 'feature',
+        ar: 'المافيا والتحالفات والخيانات 4.0 (5 تبويبات فرعية): سلّم معاهدات من 4 مستويات (عدم اعتداء ← تجارة وتهريب ← دفاع مشترك تلقائي ← ميثاق دم) يعمل في Tycoon وCartel War، مؤامرات الظل (الزفاف الأحمر الغادر حتى ضد حلفاء الدم، شراء الكابو/قلب التابع، التمويل السري، انقلاب ليلة السكاكين الطويلة)، انكشاف مخبري الكارتيل وتسليح جواسيس الـ FBI/DEA ضد الدونات بـ 0 عقوبة شرف، أزمات تمرد التابعين التفاعلية، وأنياب حقيقية لوصمة الغادر مع «دية الدم» لمسحها.',
+        en: 'Mafia, Treaties & Plots 4.0 (5-Panel Command Hub): 4-Tier Diplomatic Treaty Ladder (NAP → Trade Pact → Auto-Joining Defensive Pact → Blood Pact) active in BOTH Tycoon & Cartel War, Shadow Conspiracies (The Red Wedding even against Blood Allies, Buy Capo / Subvert Vassal, Secret Proxy Funding, Night of the Long Knives Coup), Cartel Mole exposure & 0-Infamy Law Mole weaponization, interactive Vassal Mutiny crises, and real Oathbreaker teeth cleared via Blood-Price Penance.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تطور الحروب، اللعب الجماعي، وإغلاق أخطاء المرحلة 0: تحويل Pax Mafiosa لتجميد الحروب بدل محوها، إضافة خيار «الاستيلاء على المنشأة سليمة (Capture Intact)» داخل Strike Planner و«التابعية القسرية» وشريط كاش مرن في Sit-Down، معركة حقيقية واحتمال انكشاف لضربات الوكالة (للعصابات والدونات التابعين)، مزامنة جميع الأوامر الجديدة في سيرفر الأونلاين وحفظ .blsave، وإغلاق فوري لأعطال الماسك/الشيك/مناعة الشرطة/الوضع الشرعي والتهريب.',
+        en: 'Warfare Evolution, Multiplayer & Phase 0 Seal: Pax Mafiosa now freezes active wars instead of erasing them, Strike Planner gains Capture Intact hostile takeovers, Sit-Down Peace gains an uncapped elastic cash slider & Forced Tributary Vassalage, Proxy Strikes run real skirmish & exposure rolls on Rising Crews and Vassal Dons, plus full MP server handlers, .blsave hydration, and Phase 0 bug fixes across Bank, Law, and Council.',
+      },
+    ],
+  },
+  {
+    version: 'v5.4.1',
+    date: '2026-12-20',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم المراجعة الشاملة v5.4.1 — تحصين الأمن، الاقتصاد، الحروب، الأونلاين، والـ PWA',
     titleEn: 'v5.4.1 — Deep Audit Hardening Seal (Security, Economy, Warfare, MP Sync & PWA)',
     summaryAr:

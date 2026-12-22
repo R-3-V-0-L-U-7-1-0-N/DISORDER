@@ -25,7 +25,7 @@ import {
   resolveTrialChoice,
 } from '../combat';
 import { issueGodfatherDecree, pickAutoVoteTarget } from '../council';
-import { depositChecking, openCD } from '../bank';
+import { depositChecking, withdrawOffshore } from '../bank';
 import { applySandboxAction } from '../sandbox';
 import { activateGoDark } from '../heatOps';
 import { getNetWorth } from '../market';
@@ -81,7 +81,7 @@ describe('Recovery Batch 1 & 2 Regression Suite', () => {
     expect(deductedNan.combatUnits.soldiers).toBe(3);
 
     expect(depositChecking({ ...base, cleanCash: 5000 }, Number.NaN)).toEqual({ ...base, cleanCash: 5000 });
-    expect(openCD({ ...base, cleanCash: 5000 }, Number.NaN, 30).bank.cds.length).toBe(0);
+    expect(withdrawOffshore({ ...base, bank: { ...base.bank, offshoreUnlocked: true, offshore: 5000 } }, Number.NaN).bank.offshore).toBe(5000);
     expect(buyCommodity(base, 'weed', Number.NaN)).toBe(base);
     expect(payDebt(base, Number.NaN)).toBe(base);
     expect(launderMoney(base, Number.NaN)).toBe(base);

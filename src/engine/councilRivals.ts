@@ -19,7 +19,11 @@ import {
 } from './donStrategyAI';
 import { DIFFICULTY_MARKET_MAKER_MULT, adjustCityThirst } from './economy';
 import { computeElasticProgressiveValue, computeElasticWealthCost, getRegimeInstabilityMultiplier } from './elasticEconomics';
-import { isRivalAutoSupportingPlayer, syncRivalsToSyndicateWorld } from './rivalSync';
+import {
+  hasBloodAllianceBetween,
+  isRivalAutoSupportingPlayer,
+  syncRivalsToSyndicateWorld,
+} from './rivalSync';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
@@ -49,6 +53,7 @@ import {
   PagerMessage,
 } from './types';
 import { getPlayerUnderworldAlignment, normalizeUnderworldRepState } from './underworld';
+import { getAgencySuppression } from './wanted';
 
 export const ELECTION_CYCLE_DAYS = 30;
 export const ELECTION_WINDOW_SECONDS = 10;
@@ -703,16 +708,27 @@ function tickSingleRival(params: {
     playerNwNow > c.snitchTargetMinNetWorth
   ) {
     leakedByRivalId = rival.id;
-    const addedHeat = isDirtyWarActor && aiProf.tier === 'ruthless' ? c.snitchHeatGain + 3 : c.snitchHeatGain;
-    heatDelta += addedHeat;
-    if (isDirtyWarActor && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) {
-      wpDelta += aiProf.tier === 'ruthless' ? 45 : 25;
+    // Cross-Pillar Mafia 4.0 × Law 3.0: An active FBI or Local PD Mole intercepts & kills rival police tip-offs!
+    const hasLawShieldMole =
+      getAgencySuppression(state, 'fbi') > 0 || getAgencySuppression(state, 'local_pd') > 0;
+    if (hasLawShieldMole) {
+      logs.push({
+        type: 'success',
+        ar: `جاسوسك القانوني أحبط تسريبًا أمنيًا من ${rival.nameAr} قبل وصوله للشرطة! (0% Heat عليك وحق ثأر ضده)`,
+        en: `Your Law Mole intercepted a police tip-off from ${rival.nameEn} before it hit the desk! (0 Heat & Casus Belli gained)`,
+      });
+    } else {
+      const addedHeat = isDirtyWarActor && aiProf.tier === 'ruthless' ? c.snitchHeatGain + 3 : c.snitchHeatGain;
+      heatDelta += addedHeat;
+      if (isDirtyWarActor && (aiProf.tier === 'tactical' || aiProf.tier === 'ruthless')) {
+        wpDelta += aiProf.tier === 'ruthless' ? 45 : 25;
+      }
+      logs.push({
+        type: 'warn',
+        ar: `حرب ظل! ${rival.nameAr} سرّب تحركاتك للسلطات (+${addedHeat}% Heat${wpDelta > 0 ? ` و+${wpDelta} WP` : ''}) — حصلت على حق ثأر (Casus Belli) ضده!`,
+        en: `Shadow Warfare! ${rival.nameEn} leaked your dossier to authorities (+${addedHeat}% Heat${wpDelta > 0 ? ` & +${wpDelta} WP` : ''}) — you gained valid Casus Belli!`,
+      });
     }
-    logs.push({
-      type: 'warn',
-      ar: `حرب ظل! ${rival.nameAr} سرّب تحركاتك للسلطات (+${addedHeat}% Heat${wpDelta > 0 ? ` و+${wpDelta} WP` : ''}) — حصلت على حق ثأر (Casus Belli) ضده!`,
-      en: `Shadow Warfare! ${rival.nameEn} leaked your dossier to authorities (+${addedHeat}% Heat${wpDelta > 0 ? ` & +${wpDelta} WP` : ''}) — you gained valid Casus Belli!`,
-    });
   }
 
   return {
@@ -1030,8 +1046,10 @@ export function processRivalsAndCouncilTurn(
       thirst: nextThirst,
       rngStart: rng,
     });
+    const isBloodAlly = hasBloodAllianceBetween(state.warfare, actorId, rival.id);
+    const isSponsoredVassal = state.syndicateWorld?.dons?.[rival.id]?.sponsorId === actorId;
     const decayedRival =
-      hegemonyDecayStep > 0 && !step.nextRival.bribedForElection
+      hegemonyDecayStep > 0 && !step.nextRival.bribedForElection && !isBloodAlly && !isSponsoredVassal
         ? {
             ...step.nextRival,
             relation: Math.max(-100, step.nextRival.relation - hegemonyDecayStep),

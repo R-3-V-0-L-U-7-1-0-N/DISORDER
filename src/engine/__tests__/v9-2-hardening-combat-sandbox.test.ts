@@ -19,7 +19,6 @@ import {
   peakDumpStash,
   postWholesaleListing,
 } from '../economy';
-import { openCD, buyBond } from '../bank';
 import { activateGoDark, getHeatOpsStatus, normalizeHeatOpsState } from '../heatOps';
 import { applySandboxAction, computeMathXRay } from '../sandbox';
 import { normalizeReputationState } from '../reputation';
@@ -78,15 +77,20 @@ describe('Checkpoint Hardening, Combat/Escape Rebalance & Bidirectional Sandbox 
     expect(afterSecondDump).toBe(afterFirstDump);
   });
 
-  it('P0.3: Federal Trial Conviction freezes domestic CDs & Bonds too (ONLY Offshore survives)', () => {
+  it('P0.3: Federal Trial Conviction freezes domestic Checking & legacy CDs/Bonds too (ONLY Offshore survives)', () => {
     let s = createInitialState('90d', 9203, 'medium');
     s = {
       ...s,
       cleanCash: 100_000,
-      bank: { ...s.bank, checking: 50_000, offshoreUnlocked: true, offshore: 15_000 },
+      bank: {
+        ...s.bank,
+        checking: 50_000,
+        offshoreUnlocked: true,
+        offshore: 15_000,
+        cds: [{ id: 'legacy-cd', principal: 30_000, rate: 0.03, termDays: 30, startDay: 1, maturityDay: 31 }],
+        bonds: [{ id: 'legacy-bond', kind: 'gov', principal: 20_000, monthlyCouponRate: 0.012, startDay: 1, maturityDay: 181, lastCouponDay: 1 }],
+      },
     };
-    s = openCD(s, 30_000, 30);
-    s = buyBond(s, 'gov', 20_000);
     expect(s.bank.cds.length).toBe(1);
     expect(s.bank.bonds.length).toBe(1);
 

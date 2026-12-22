@@ -31,13 +31,8 @@ import {
   upgradeAsset,
 } from '../assets';
 import {
-  breakCD,
-  buyBond,
   depositChecking,
   depositOffshore,
-  openCD,
-  processDailyBankTick,
-  sellBondEarly,
   unlockOffshore,
   withdrawChecking,
   withdrawOffshore,
@@ -143,32 +138,13 @@ describe('Living Economy, Wholesale & Multiplayer Actor Isolation', () => {
   });
 });
 
-describe('Banking, CD Terms & Crisis Exploit Prevention (C2 & H1)', () => {
-  it('supports all 4 CD terms including 90d (6%) and 180d (10%), bonds, and offshore accounts', () => {
+describe('Banking, Offshore & Crisis Exploit Prevention (C2 & H1)', () => {
+  it('supports checking deposits, offshore accounts, front fee tiers, repatriation & CTR threshold', () => {
     let s = createInitialState('90d', 4444, 'medium');
     s = { ...s, cleanCash: 200_000 };
 
     s = depositChecking(s, 50_000);
     expect(s.bank.checking).toBe(50_000);
-
-    s = openCD(s, 10_000, 90);
-    s = openCD(s, 10_000, 180);
-    expect(s.bank.cds.length).toBe(2);
-    expect(s.bank.cds[0].rate).toBe(0.06);
-    expect(s.bank.cds[1].rate).toBe(0.1);
-
-    const tick = processDailyBankTick({ ...s, day: s.day + 90 });
-    expect(tick.nextBank.cds.length).toBe(1);
-    expect(tick.nextBank.checking).toBe(s.bank.checking + 10_600);
-
-    const afterBreak = breakCD(s, s.bank.cds[0].id);
-    expect(afterBreak.bank.cds.length).toBe(1);
-    expect(afterBreak.bank.checking).toBe(s.bank.checking + 9_000);
-
-    let b = buyBond(s, 'gov', 10_000);
-    expect(b.bank.bonds.length).toBe(1);
-    b = sellBondEarly(b, b.bank.bonds[0].id);
-    expect(b.bank.bonds.length).toBe(0);
 
     let off = unlockOffshore(s);
     expect(off.bank.offshoreUnlocked).toBe(true);
@@ -217,8 +193,6 @@ describe('Banking, CD Terms & Crisis Exploit Prevention (C2 & H1)', () => {
 
     expect(depositChecking(s, 10_000)).toBe(s);
     expect(withdrawChecking(s, 10_000)).toBe(s);
-    expect(openCD(s, 10_000, 30)).toBe(s);
-    expect(buyBond(s, 'gov', 10_000)).toBe(s);
     expect(depositOffshore(s, 10_000)).toBe(s);
     expect(withdrawOffshore(s, 5_000)).toBe(s);
     expect(launderMoney(s, 5_000)).toBe(s);

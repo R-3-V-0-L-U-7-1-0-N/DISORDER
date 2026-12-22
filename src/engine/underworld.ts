@@ -674,12 +674,24 @@ export function getFamilyExtortPayout(rivalNetWorth: number): number {
   return Math.min(surplus, target);
 }
 
-export function executeFamilyGift(state: GameState, rivalId: string): GameState {
+export function executeFamilyGift(
+  state: GameState,
+  rivalId: string,
+  actorId: string = 'player'
+): GameState {
   if (isActionCrisisLocked(state)) return state;
   const cur = normalizeUnderworldRepState(state.underworldRep);
   if (state.day < cur.familyActionCooldownUntil) return state;
   const target = state.rivals.find((r) => r.id === rivalId);
   if (!target) return state;
+  // M-06 Fix: Cannot send casual goodwill gifts to an active Blood Feud enemy (use Sit-Down Peace Treaty instead!)
+  const activelyAtWar = (state.warfare?.activeWars || []).some(
+    (w) =>
+      w.expiresDay >= state.day &&
+      ((w.actorA === actorId && w.actorB === rivalId) ||
+        (w.actorB === actorId && w.actorA === rivalId))
+  );
+  if (activelyAtWar) return state;
 
   const c = UNDERWORLD_CONSTANTS;
   const cost = getFamilyGiftCost(target.netWorth);

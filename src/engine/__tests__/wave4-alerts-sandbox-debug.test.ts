@@ -25,7 +25,7 @@ describe('Wave 4 — Comprehensive Notification Alerts & Pro Sandbox Debugging W
     expect(ids.has('weapons_jammed')).toBe(true);
     expect(ids.has('precursors_low')).toBe(true);
     expect(ids.has('collector_due_soon')).toBe(true);
-    expect(ids.has('cd_maturing_soon')).toBe(true);
+    expect(ids.has('bank_credit_due_soon')).toBe(true);
     expect(ids.has('cash_runway_critical')).toBe(true);
     expect(alerts.some((a) => a.id.startsWith('asset_full_'))).toBe(true);
     expect(alerts.some((a) => a.id.startsWith('asset_hot_'))).toBe(true);

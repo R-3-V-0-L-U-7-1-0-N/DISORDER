@@ -16,7 +16,11 @@ import {
   getEffectiveCityOffshoreFeeRate,
   getEffectiveOffshoreRepatriationRate,
 } from '../engine/worldEvents';
-import { getTotalBankCreditOwed } from '../engine/bankingOverhaul';
+import {
+  getTotalBankCreditOwed,
+  getUnpledgedOffshore,
+} from '../engine/bankingOverhaul';
+import { getEffectiveDailyLaunderCap } from '../engine/worldEvents';
 import { GameState, Lang } from '../engine/types';
 import { Button, ModalShell } from './ui';
 
@@ -67,7 +71,7 @@ export const BankTransferModal: React.FC<Props> = ({
         ? state.cleanCash
         : from === 'checking'
         ? state.bank.checking
-        : state.bank.offshore;
+        : getUnpledgedOffshore(state);
     if (from === 'checking' && to === 'offshore') {
       return Math.max(0, raw - getTotalBankCreditOwed(state));
     }
@@ -207,7 +211,10 @@ export const BankTransferModal: React.FC<Props> = ({
   const toMeta = accountMeta[activeDest.id];
   const FromIcon = fromMeta.icon;
 
-  const rawSourceBalance = fromMeta.balance;
+  const pledgedOffshore = Math.max(0, state.bank.offshorePledged ?? 0);
+  const unpledgedOffshore = getUnpledgedOffshore(state);
+  const rawSourceBalance =
+    fromAcc === 'offshore' ? unpledgedOffshore : fromMeta.balance;
   const sourceBalance =
     fromAcc === 'checking' && activeDest.id === 'offshore'
       ? Math.max(0, rawSourceBalance - getTotalBankCreditOwed(state))
@@ -217,7 +224,27 @@ export const BankTransferModal: React.FC<Props> = ({
   const feeAmt = Math.round(clampedAmt * activeDest.feeRate);
   const netAmt = Math.max(0, clampedAmt - feeAmt);
 
+  const safeOffshoreRepatCap = Math.max(
+    10_000,
+    Math.round(Math.max(getEffectiveDailyLaunderCap(state), state.bank.offshore * 0.15))
+  );
+  const prevOffshoreOutToday = Math.max(0, state.offshoreWithdrawnToday ?? 0);
+  const nextOffshoreOutToday = prevOffshoreOutToday + clampedAmt;
+  const offshoreRepatExcess =
+    fromAcc === 'offshore' && activeDest.id === 'checking'
+      ? Math.max(0, nextOffshoreOutToday - safeOffshoreRepatCap)
+      : 0;
   const diffSuspMult = DIFFICULTY_CONFIGS[state.difficulty || 'medium'].suspicionMult;
+  const offshoreRepatSuspBump =
+    offshoreRepatExcess > 0
+      ? Math.min(
+          22,
+          Math.max(
+            2,
+            Math.round((offshoreRepatExcess / Math.max(1, safeOffshoreRepatCap)) * 10 * diffSuspMult)
+          )
+        )
+      : 0;
   const prevDepToday = Math.max(0, state.bankDepositedToday ?? 0);
   const ctrCrossed = Math.max(
     0,
@@ -563,6 +590,28 @@ export const BankTransferModal: React.FC<Props> = ({
                 {isAr
                   ? `رقابة مشددة (Heat 80%+): السحب النقدي التراكمي اليوم فوق $${BANK_CONSTANTS.highHeatWithdrawThreshold.toLocaleString('en-US')} يضيف +${highHeatWithdrawBump}% شك مالي.`
                   : `High-Heat Watch (80%+): Cumulative daily cash withdrawals crossing $${BANK_CONSTANTS.highHeatWithdrawThreshold.toLocaleString('en-US')} add +${highHeatWithdrawBump}% Suspicion.`}
+              </span>
+            </div>
+          )}
+
+          {fromAcc === 'offshore' && pledgedOffshore > 0 && (
+            <div className="flex items-start gap-2 bg-teal-950/45 border border-teal-500/40 text-teal-200 rounded-xl p-2.5 text-[11px] leading-relaxed">
+              <Lock className="w-4 h-4 text-teal-300 shrink-0 mt-0.5" />
+              <span>
+                {isAr
+                  ? `ضمان لومبارد مقفول: $${pledgedOffshore.toLocaleString('en-US')} مرهونة بقرض لومبارد ولا يمكن سحبها قبل السداد (الحر المتاح: $${unpledgedOffshore.toLocaleString('en-US')}).`
+                  : `Lombard Collateral Locked: $${pledgedOffshore.toLocaleString('en-US')} is pledged to Swiss Lombard credit (Free balance: $${unpledgedOffshore.toLocaleString('en-US')}).`}
+              </span>
+            </div>
+          )}
+
+          {offshoreRepatSuspBump > 0 && (
+            <div className="flex items-start gap-2 bg-purple-950/45 border border-purple-500/45 text-purple-200 rounded-xl p-2.5 text-[11px] leading-relaxed">
+              <AlertTriangle className="w-4 h-4 text-purple-300 shrink-0 mt-0.5" />
+              <span>
+                {isAr
+                  ? `تنبيه سقف استرداد الأوفشور: الحد اليومي الآمن $${safeOffshoreRepatCap.toLocaleString('en-US')} (تجاوز $${offshoreRepatExcess.toLocaleString('en-US')} سيرفع الشك المالي +${offshoreRepatSuspBump}%). استخدم قرض لومبارد لسيولة بلا شك!`
+                  : `Offshore Repatriation Cap Alert: Safe daily allowance is $${safeOffshoreRepatCap.toLocaleString('en-US')} (+$${offshoreRepatExcess.toLocaleString('en-US')} excess adds +${offshoreRepatSuspBump}% Suspicion). Use Swiss Lombard Credit for 0% Suspicion liquidity!`}
               </span>
             </div>
           )}

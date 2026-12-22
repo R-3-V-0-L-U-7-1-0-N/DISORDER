@@ -17,6 +17,7 @@ import {
   getFrontModeModifiers,
   processDailyBankCreditTick,
   processDailyPlayerLendingTick,
+  processDailyUnderworldBorrowingTick,
 } from './bankingOverhaul';
 import { processDailyGlobalBulkTick, refreshBulkTenders } from './bulkMarket';
 import { createRaidEncounter, getActiveFirepower } from './combat';
@@ -72,11 +73,15 @@ import { GameState } from './types';
 import { getPlayerUnderworldAlignment, shiftUnderworldRep } from './underworld';
 import { evaluateVictoryGoalStatus } from './victory';
 import {
+  LAW_OPS3_CONFIG,
   addWantedPoints,
   getAgencySuppression,
   getPlayerWantedStars,
+  hasActiveMole,
   isMoleCustomsCorridorActive,
+  isPrecinctPayrollActive,
   isWantedNoFlyActive,
+  normalizeWantedState,
   processDailyWantedTick,
   recordMoleIntercept,
 } from './wanted';
@@ -218,20 +223,43 @@ function prepareTravelDeparture(
     !skipTravelCost &&
     crossBorder &&
     (heatFx.internationalBlocked || isWantedNoFlyActive(current)) &&
-    !current.gang.hasFakePassport &&
+    (!current.gang.hasFakePassport || isWantedNoFlyActive(current)) &&
     !bribeApplicable
   ) {
+    const is5StarRed = getPlayerWantedStars(current) >= 5;
     return {
       aborted: true,
       state: appendLog(
         current,
         'danger',
-        'أنت على قائمة الترقب الدولية (Heat 80%+)! تحتاج لجواز سفر مزور أو رشوة الجمارك للسفر دوليًا.',
-        'International No-Fly Alert (Heat 80%+)! You need a Fake Passport or Customs Bribe to travel abroad.'
+        is5StarRed
+          ? 'نشرة الإنتربول الحمراء البيومترية (5★)! جواز السفر المزور وحده لا يكفي — تحتاج لعميل إنتربول أو هوية نظيفة أو رشوة جمارك.'
+          : 'أنت على قائمة الترقب الدولية! تحتاج لجواز سفر مزور أو رشوة الجمارك أو عميل إنتربول للسفر دوليًا.',
+        is5StarRed
+          ? 'Interpol 5★ Biometric Red Notice! Fake Passport alone cannot clear it — use an Interpol Mole, Clean Identity, or Customs Bribe.'
+          : 'International No-Fly Alert! You need a Fake Passport, Customs Bribe, or Interpol Mole to travel abroad.'
       ),
       pendingArrival: null,
       pendingCustomsIntercept: null,
     };
+  }
+  // Consume 1 Clean Identity charge when bypassing 5★ Red Notice without an Interpol Mole
+  if (
+    !skipTravelCost &&
+    crossBorder &&
+    getPlayerWantedStars(current) >= 5 &&
+    !hasActiveMole(current, 'interpol')
+  ) {
+    const normW = normalizeWantedState(current.wanted);
+    if (normW.cleanIdentityCharges > 0) {
+      current = {
+        ...current,
+        wanted: {
+          ...normW,
+          cleanIdentityCharges: normW.cleanIdentityCharges - 1,
+        },
+      };
+    }
   }
 
   const bribe = bribeApplicable ? getCustomsBribeCost(current, targetCityId) : 0;
@@ -1126,8 +1154,21 @@ function resolveTaxAuditStage(
   const rAud = nextRand(currentIn.prngState);
   let current: GameState = { ...currentIn, prngState: rAud.nextState };
   const isSevereAudit = curSusp >= severeAuditSusp;
-  const auditProb = isSevereAudit ? dc.auditSevereProb : dc.auditNormalProb;
+  const fbiTapBonus = current.wanted?.activeWiretaps?.fbi ? 0.15 : 0;
+  const baseAuditProb = Math.min(0.85, (isSevereAudit ? dc.auditSevereProb : dc.auditNormalProb) + fbiTapBonus);
+  // Law 3.0: Genuine FBI Mole actively suppresses Federal Tax Audits and records verified intercepts!
+  const fbiMoleSupp = hasActiveMole(current, 'fbi') ? getAgencySuppression(current, 'fbi') : 0;
+  const auditProb = baseAuditProb * (1 - fbiMoleSupp);
   if (rAud.value >= auditProb) {
+    if (fbiMoleSupp > 0 && rAud.value < baseAuditProb) {
+      current = recordMoleIntercept(
+        current,
+        'fbi',
+        'raid',
+        'جمّد أمر تفتيش ضريبي فيدرالي على حساباتك البنكية قبل توقيعه!',
+        'Quashed a Federal Tax Audit order against your domestic accounts before sign-off!'
+      );
+    }
     return { state: current, triggered: false, taxAuditActualFine: 0, taxAuditHeatGain: 0 };
   }
 
@@ -1252,13 +1293,19 @@ function resolveNightlyRaidStage(
       : hc.raidProbBase;
   const deterrenceMult = isFbiThreat
     ? 1
-    : 1 - getActiveRaidDeterrence(getActiveFirepower(current));
+    : (1 - getActiveRaidDeterrence(getActiveFirepower(current))) *
+      (isPrecinctPayrollActive(current) ? 1 - LAW_OPS3_CONFIG.precinctPayrollRaidReduction : 1.0) *
+      (current.wanted?.hasIronNerve ? 0.85 : 1.0);
   const raidAgency = isFbiThreat ? 'fbi' : 'local_pd';
+  const wiretapRaidBoost = current.wanted?.activeWiretaps?.[raidAgency] ? 1.15 : 1.0;
   const moleSupp = getAgencySuppression(current, raidAgency);
-  const noMoleRawProb = Math.min(hc.raidProbMax, baseRaidProb * diff.raidProbMult * deterrenceMult);
+  const noMoleRawProb = Math.min(
+    hc.raidProbMax,
+    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost
+  );
   const rawRaidProb = Math.min(
     hc.raidProbMax,
-    baseRaidProb * diff.raidProbMult * deterrenceMult * (1 - moleSupp)
+    baseRaidProb * diff.raidProbMult * deterrenceMult * wiretapRaidBoost * (1 - moleSupp)
   );
   const hideMult =
     raidHeatRef >= hc.manhuntHeatThreshold ? hc.goDarkManhuntRaidMult : hc.goDarkRaidMult;
@@ -1512,6 +1559,8 @@ export function advanceDays(
 
     const playerLendingTick = processDailyPlayerLendingTick(current, actorId);
     current = playerLendingTick.nextState;
+
+    current = processDailyUnderworldBorrowingTick(current, actorId);
 
     let collectorCashSeized = 0;
     let collectorHeatGain = 0;

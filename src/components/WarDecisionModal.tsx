@@ -114,6 +114,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
   const [treatyTurf, setTreatyTurf] = useState<boolean>(false);
   const [treatyVote, setTreatyVote] = useState<boolean>(false);
   const [treatyReleaseVassal, setTreatyReleaseVassal] = useState<string>('');
+  const [treatyForcedVassalage, setTreatyForcedVassalage] = useState<boolean>(false);
   const [treatyNapDays, setTreatyNapDays] = useState<number>(15);
 
   if (!open || !don) return null;
@@ -161,6 +162,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
     demandTurfShare: treatyTurf,
     demandCouncilVote: treatyVote,
     ...(treatyReleaseVassal ? { demandReleaseVassalId: treatyReleaseVassal } : {}),
+    demandForcedVassalage: treatyForcedVassalage,
     nonAggressionDays: treatyNapDays,
   };
   const treatyPrev =
@@ -446,11 +448,12 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
               <div className="font-bold text-zinc-200">
                 {isAr ? '1. نوع العملية والهدف' : '1. Operation Type & Target'}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono text-[10.5px]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 font-mono text-[10.5px]">
                 {(
                   [
                     { id: 'smash_grab', ar: 'نهب مصنع', en: 'Smash & Grab', reqWar: false },
                     { id: 'loot_burn', ar: 'حرق مصنع', en: 'Loot & Burn', reqWar: false },
+                    { id: 'capture_intact', ar: 'استيلاء سليم', en: 'Capture Intact', reqWar: false },
                     { id: 'convoy', ar: 'اعتراض قافلة', en: 'Convoy Hit', reqWar: false },
                     { id: 'turf_ambush', ar: 'كمين إقليمي', en: 'Turf Ambush', reqWar: true },
                     { id: 'field_assassination', ar: 'اغتيال / عقد', en: 'Assassinate', reqWar: false },
@@ -484,6 +487,10 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                   ? isAr
                     ? 'أرض محروقة (تدمير اقتصادي): يُدمّر المصنع (مع T1 أو RPG-7 أو صدمة) أو يُشمّعه 12ي، +28 عطش سوق و+24 زخم حرب • غنيمة أقل (35% بضاعة + 8% كاش).'
                     : 'Loot & Burn (SCORCHED EARTH): Destroys/seals site 12d (RPG-7 +35% FP & destroys T2+), +28 Thirst & +24 War Score • Lower loot (35% cargo + 8% cash).'
+                  : strikeType === 'capture_intact'
+                  ? isAr
+                    ? 'استيلاء سليم (غزو أصول): أصعب بـ +12% دفاع لكنه ينقل ملكية المنشأة مباشرة لإمبراطوريتك بمستوى (Tier - 1) مع إصلاح 4 أيام!'
+                    : 'Capture Intact (HOSTILE TAKEOVER): +12% enemy defense, but transfers the facility directly into your empire at (Tier - 1) with a 4d repair seal!'
                   : strikeType === 'convoy'
                   ? isAr
                     ? 'اعتراض قافلة (هدف سهل): أضعف دفاع للعدو (55% FP) • ينهب 10% كاش + حتى 18 وحدة سلعة ويُعطّل الدون 3 أيام (+14% مع عقيدة الحصار).'
@@ -497,7 +504,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                     : 'Assassination (ELIMINATION): Permanently removes Don • Direct or Remote (Intel Lv.2+), boosted by .50 Cal (+18%) & False Flag framing.'}
               </div>
 
-              {(strikeType === 'smash_grab' || strikeType === 'loot_burn') && activeSites.length > 0 && (
+              {(strikeType === 'smash_grab' || strikeType === 'loot_burn' || strikeType === 'capture_intact') && activeSites.length > 0 && (
                 <select
                   aria-label={isAr ? 'اختر المنشأة المستهدفة' : 'Select target facility'}
                   value={resolvedFacId || ''}
@@ -858,7 +865,7 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
               </div>
               <input
                 type="range"
-                min={-Math.min(75_000, treatyPrev.maxOfferCash)}
+                min={-treatyPrev.maxOfferCash}
                 max={treatyPrev.maxDemandCash}
                 step={2000}
                 value={treatyCash}
@@ -930,6 +937,25 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                   <div className="font-bold flex items-center gap-1">
                     <Shield className="w-3.5 h-3.5" />
                     {isAr ? 'معاهدة عدم اعتداء (15 يومًا)' : 'Binding 15d Non-Aggression Pact'}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  data-treaty-forced-vassalage="true"
+                  onClick={() => setTreatyForcedVassalage((v) => !v)}
+                  className={`p-2 rounded-xl border text-start cursor-pointer sm:col-span-2 ${
+                    treatyForcedVassalage
+                      ? 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-100'
+                      : 'bg-zinc-950 border-zinc-800 text-zinc-400'
+                  }`}
+                >
+                  <div className="font-bold flex items-center justify-between gap-2">
+                    <span>
+                      {isAr
+                        ? 'إخضاع وتابعية قسرية (15% جزية دائمة — يتطلب +65 War Score)'
+                        : 'Forced Tributary Vassalage (15% Tribute — Requires +65 War Score)'}
+                    </span>
+                    <span className="font-mono text-[10px] opacity-85">+55 pts</span>
                   </div>
                 </button>
                 {donVassals.length > 0 && (

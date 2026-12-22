@@ -490,9 +490,10 @@ describe('v5.4.1 Deep Audit Seal — Engine, Economy, Warfare & Persistence Regr
     const truced = negotiateWarTruce(warState, enemyId, 'player');
     expect(truced.warfare!.pendingPeaceOffer).toBeNull();
 
-    // HIGH-09: Pax Mafiosa archives active wars & clears pending peace offers
+    // HIGH-09 + Mafia 4.0: Pax Mafiosa freezes active wars & clears pending peace offers
     const paxState = issueExpandedCouncilDecree(warState, 'pax_mafiosa', {}, 'player');
-    expect(paxState.warfare!.activeWars.length).toBe(0);
+    expect(paxState.warfare!.activeWars.length).toBe(1);
+    expect(paxState.warfare!.activeWars[0].frozenUntilDay).toBeGreaterThan(paxState.day);
     expect(paxState.warfare!.pendingPeaceOffer).toBeNull();
 
     // HIGH-10: Answering Call-to-Arms against a Blood Ally dissolves the Blood Alliance
@@ -677,6 +678,6 @@ describe('v5.4.1 Deep Audit Seal — Engine, Economy, Warfare & Persistence Regr
     });
     expect(calls).toBe(1);
     expect(stallRes.capturedDays.length).toBe(0);
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
   });
 });

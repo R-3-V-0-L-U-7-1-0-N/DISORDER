@@ -15,7 +15,7 @@ import { nextRand } from './prng';
 import { awardReputation, penalizeReputation } from './reputation';
 import { GameState, LegalCase } from './types';
 import { shiftUnderworldRep } from './underworld';
-import { addWantedPoints, reduceWantedPoints } from './wanted';
+import { addWantedPoints, normalizeWantedState, reduceWantedPoints } from './wanted';
 
 export interface TrialResolutionResult {
   nextState: GameState;
@@ -308,6 +308,10 @@ function resolveFederalFlip(
     };
   }
 
+  const intelRec = state.warfare?.donIntel?.[targetRivalId];
+  const hasRivalIntel = Boolean(
+    intelRec && (intelRec.reconUntilDay >= state.day || intelRec.moleUntilDay >= state.day)
+  );
   const diffId = getDifficultyConfig(state.difficulty).id;
   const flipRetention =
     diffId === 'legendary'
@@ -315,7 +319,11 @@ function resolveFederalFlip(
       : diffId === 'hard'
       ? 0.78
       : tr.flipRivalWealthRetention;
-  const reducedFine = Math.round(safeNonNeg(trial.pleaFine) * tr.flipFineShare);
+  // Law 3.0: Holding Recon/Mole intel on the flipped Don yields a much stronger federal deal (-50% fine & +120 WP cleared!)
+  const reducedFine = Math.round(
+    safeNonNeg(trial.pleaFine) * tr.flipFineShare * (hasRivalIntel ? 0.5 : 1.0)
+  );
+  const flipWpCut = tr.flipWpReduction + (hasRivalIntel ? 120 : 0);
   const split = splitCashOrDebt(state, reducedFine);
   const days = tr.flipCustodyDays;
   const relocated = applyRelocationAndTime(state, rng, 'bronx', deferTimeAdvance ? 0 : days, true, actorId);
@@ -338,7 +346,7 @@ function resolveFederalFlip(
   const normGang = normalizeGangState(state.gang);
 
   const flippedBase = shiftUnderworldRep(
-    reduceWantedPoints(state, tr.flipWpReduction),
+    reduceWantedPoints(state, flipWpCut),
     tr.flipUnderworldPenalty,
     `وشاية فيدرالية ضد ${target.nameAr}`,
     `Turned informant against ${target.nameEn}`
@@ -364,9 +372,34 @@ function resolveFederalFlip(
       }
     : state.syndicateWorld;
 
+  const isPairWithTarget = (a: string, b: string) =>
+    (a === actorId && b === targetRivalId) || (a === targetRivalId && b === actorId);
+  const hadTreatyOrAlliance = Boolean(
+    state.warfare?.bloodAlliances?.some((al) => isPairWithTarget(al.actorA, al.actorB)) ||
+      state.warfare?.nonAggressionPacts?.some((p) => p.expiresDay >= state.day && isPairWithTarget(p.actorA, p.actorB)) ||
+      state.warfare?.treaties?.some((t) => t.expiresDay >= state.day && isPairWithTarget(t.actorA, t.actorB))
+  );
   const nextWarfareFlip = state.warfare
     ? {
         ...state.warfare,
+        // M-03 Fix: Flipping on a Don to the FBI immediately severs any Blood Alliance, NAP, or Diplomatic Treaty & brands Oathbreaker!
+        bloodAlliances: (state.warfare.bloodAlliances || []).filter(
+          (al) => !isPairWithTarget(al.actorA, al.actorB)
+        ),
+        nonAggressionPacts: (state.warfare.nonAggressionPacts || []).filter(
+          (p) => !isPairWithTarget(p.actorA, p.actorB)
+        ),
+        treaties: (state.warfare.treaties || []).filter(
+          (t) => !isPairWithTarget(t.actorA, t.actorB)
+        ),
+        ...(hadTreatyOrAlliance
+          ? {
+              oathbreakerUntilDay: Math.max(
+                safeNonNeg(state.warfare.oathbreakerUntilDay),
+                state.day + 20
+              ),
+            }
+          : {}),
         grievances: [
           ...state.warfare.grievances,
           {
@@ -504,8 +537,8 @@ function applyFederalConviction(
         cashDelta: frozenDomestic > 0 ? -frozenDomestic : undefined,
         titleAr: 'إدانة فيدرالية وتجميد الأصول المحلية',
         titleEn: 'Federal Conviction — Domestic Asset Freeze',
-        detailAr: `${spanAr} • تجميد $${formatUsd(frozenDomestic)} (كاش/جاري/شهادات/سندات) • نجاة عبر الأوفشور ($${formatUsd(offshoreBal)})`,
-        detailEn: `${spanEn} • Froze $${formatUsd(frozenDomestic)} (Cash/Checking/CDs/Bonds) • Rescued by Offshore ($${formatUsd(offshoreBal)})`,
+        detailAr: `${spanAr} • تجميد $${formatUsd(frozenDomestic)} (كاش وحساب جاري) • نجاة عبر الأوفشور ($${formatUsd(offshoreBal)})`,
+        detailEn: `${spanEn} • Froze $${formatUsd(frozenDomestic)} (Cash & Checking) • Rescued by Offshore ($${formatUsd(offshoreBal)})`,
         severity: 'danger',
       },
       frozenDomestic > 0 ? { totalFinesAndBribes: frozenDomestic } : undefined
@@ -513,8 +546,8 @@ function applyFederalConviction(
     return {
       nextState: prisonState,
       logType: 'danger',
-      ar: `خسرت المحاكمة الفيدرالية! تم تجميد حسابك الجاري وشهاداتك وسنداتك المحلية ومصادرة كاشك، لكن حساب الأوفشور أنقذك بعد ${days} أيام سجن للعودة من جديد.`,
-      en: `Convicted in Federal Court! Cash, Checking, CDs & Bonds frozen, but your Offshore account rescued you after ${days} days to rebuild.`,
+      ar: `خسرت المحاكمة الفيدرالية! تم تجميد حسابك الجاري ومصادرة كاشك وبضاعتك، لكن حساب الأوفشور أنقذك بعد ${days} أيام سجن للعودة من جديد.`,
+      en: `Convicted in Federal Court! Domestic Cash, Checking & Cargo were frozen, but your Offshore vault rescued you after ${days} days to rebuild.`,
       deferredDays: deferTimeAdvance ? days : 0,
     };
   }
@@ -646,4 +679,61 @@ export function resolveTrialChoice(
     return resolveFederalDefense(state, trial, roll, rng, heatFloor, actorId, deferTimeAdvance);
   }
   return { nextState: state, logType: 'warn', ar: '', en: '' };
+}
+
+/**
+ * Law 3.0: Spend a matching agency Kompromat file INSIDE an active trial to blackmail the prosecutor/judge!
+ * Cuts Case Strength by -25% (-32% for Tier 3), immediately boosting Acquittal & Legal Defense odds.
+ */
+export function applyKompromatInTrial(state: GameState, fileId: string): GameState {
+  const trial = state.activeTrial;
+  if (!trial || trial.kompromatUsed || state.gameOver) return state;
+
+  const w = normalizeWantedState(state.wanted);
+  const file = w.leverageFiles.find((f) => f.id === fileId);
+  if (!file) return state;
+
+  const validAgency =
+    trial.agency === 'police'
+      ? file.agency === 'local_pd'
+      : file.agency === 'fbi' || file.agency === 'interpol';
+  if (!validAgency) return state;
+
+  const tr = COMBAT_CONSTANTS.trial;
+  const cut = file.tier === 3 ? 32 : file.tier === 2 ? 25 : 18;
+  const nextStrength = Math.max(tr.caseMinStrength, trial.caseStrength - cut);
+  const actualDrop = Math.max(0, trial.caseStrength - nextStrength);
+  const nextAcq = Math.min(tr.acquittalMax, trial.acquittalChance + actualDrop);
+  const nextDef = Math.min(tr.defenseMax, trial.defenseWinChance + actualDrop);
+
+  let next: GameState = {
+    ...state,
+    wanted: {
+      ...w,
+      leverageFiles: w.leverageFiles.filter((f) => f.id !== fileId),
+    },
+    activeTrial: {
+      ...trial,
+      caseStrength: nextStrength,
+      acquittalChance: nextAcq,
+      defenseWinChance: nextDef,
+      kompromatUsed: true,
+    },
+  };
+  next = shiftUnderworldRep(
+    next,
+    -30,
+    'ابتزاز المدّعي العام داخل قاعة المحكمة بملف Kompromat',
+    'Blackmailed trial prosecutor using Kompromat dossier'
+  );
+  return recordLedger(next, {
+    category: 'empire',
+    kind: 'trial_kompromat_blackmail',
+    cityId: state.cityId,
+    titleAr: `ابتزاز المحكمة بملف T${file.tier} (-${actualDrop}% قوة الأدلة)`,
+    titleEn: `Courtroom Kompromat Blackmail (-${actualDrop}% Case Strength)`,
+    detailAr: `قوة الأدلة ${trial.caseStrength}% → ${nextStrength}% • فوز الدفاع الآن ${nextDef}%`,
+    detailEn: `Case Strength ${trial.caseStrength}% → ${nextStrength}% • Defense Odds now ${nextDef}%`,
+    severity: 'positive',
+  });
 }

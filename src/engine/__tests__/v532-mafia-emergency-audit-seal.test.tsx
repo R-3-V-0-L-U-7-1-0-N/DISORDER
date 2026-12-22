@@ -212,6 +212,6 @@ describe('v5.3.2 — Mafia & Warfare Emergency Integrity Seal (All 12 Audit Fixe
     );
     expect(ctHtml).toContain(`FBI Tip-Off Strike ($${fbiPrice.toLocaleString('en-US')})`);
     expect(ctHtml).toContain(`~$${estTax.toLocaleString('en-US')}/d`);
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
   });
 });

@@ -130,6 +130,24 @@ export const RaidModal: React.FC<Props> = ({
           </div>
         </div>
 
+        {raid.hasMoleInside && (
+          <div
+            data-raid-mole-inside="true"
+            className="bg-emerald-950/50 border border-emerald-500/45 text-emerald-200 rounded-lg px-3 py-2 text-[11px] flex items-center justify-between gap-2"
+          >
+            <span className="font-bold">
+              {isAr
+                ? 'جاسوس داخل الفرقة المهاجمة نشط!'
+                : 'ACTIVE MOLE INSIDE RAID SQUAD!'}
+            </span>
+            <span className="font-mono text-[10px] text-emerald-300 shrink-0">
+              {isAr
+                ? '-20% قوة العدو • -25% تكلفة الرشوة • +20% نجاح الرشوة'
+                : '-20% Enemy FP • -25% Bribe Cost • +20% Bribe Odds'}
+            </span>
+          </div>
+        )}
+
         {(deployment.unloadedWeapons > 0 ||
           deployment.jammedWeapons > 0 ||
           deployment.hqLockedWeapons > 0) && (

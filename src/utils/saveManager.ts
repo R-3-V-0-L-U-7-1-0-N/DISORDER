@@ -140,6 +140,8 @@ function sanitizeRaidEncounter(raw: unknown): RaidEncounter | null {
     ...(raw.fallGuyMinRank !== undefined ? { fallGuyMinRank: clampInt(raw.fallGuyMinRank, 1, 4, 1) } : {}),
     ...(raw.fallGuyAltCount !== undefined ? { fallGuyAltCount: clampInt(raw.fallGuyAltCount, 1, 12, 2) } : {}),
     ...(raw.fallGuyLoyaltyHit !== undefined ? { fallGuyLoyaltyHit: clampInt(raw.fallGuyLoyaltyHit, 0, 100, 25) } : {}),
+    ...(raw.hasMoleInside ? { hasMoleInside: true } : {}),
+    ...(raw.moleAgency === 'local_pd' || raw.moleAgency === 'fbi' ? { moleAgency: raw.moleAgency } : {}),
   };
 }
 
@@ -223,6 +225,7 @@ function sanitizeLegalCase(raw: unknown): LegalCase | null {
     seizedDirtyCash: clampInt(raw.seizedDirtyCash, 0, 500_000_000, 0),
     reasonAr: typeof raw.reasonAr === 'string' ? raw.reasonAr.slice(0, 200) : 'قضية قانونية',
     reasonEn: typeof raw.reasonEn === 'string' ? raw.reasonEn.slice(0, 200) : 'Legal case',
+    ...(raw.kompromatUsed ? { kompromatUsed: true } : {}),
   };
 }
 
@@ -359,11 +362,19 @@ function sanitizeBankState(raw: unknown, hydratedDay: number): BankState {
         id: cl.id.slice(0, 64),
         principal,
         remainingBalance,
-        dailyRate: clamp(safeNum(cl.dailyRate, 0.005), 0.001, 0.05),
+        dailyRate: clamp(safeNum(cl.dailyRate, 0.005), 0.0005, 0.05),
         termDays,
         startDay,
         dueDay,
         defaulted: Boolean(cl.defaulted),
+        ...(cl.kind === 'swiss_lombard' ? { kind: 'swiss_lombard' as const } : {}),
+        ...(typeof cl.pledgedOffshore === 'number' && Number.isFinite(cl.pledgedOffshore) && cl.pledgedOffshore > 0
+          ? { pledgedOffshore: Math.round(cl.pledgedOffshore) }
+          : {}),
+        ...(typeof cl.refinancedCount === 'number' && Number.isFinite(cl.refinancedCount) && cl.refinancedCount > 0
+          ? { refinancedCount: clampInt(cl.refinancedCount, 0, 5, 0) }
+          : {}),
+        ...(cl.autoCleanFallback ? { autoCleanFallback: true } : {}),
       });
     }
   }
@@ -411,9 +422,72 @@ function sanitizeBankState(raw: unknown, hydratedDay: number): BankState {
         extensionsUsed: clampInt(lc.extensionsUsed, 0, 3, 0),
         repaymentDest,
         fundingSource,
+        ...(lc.structure === 'weekly_vig' ? { structure: 'weekly_vig' as const } : {}),
+        ...(lc.collateralType === 'kompromat' ||
+        lc.collateralType === 'cargo_precursors' ||
+        lc.collateralType === 'enforcer_retainer'
+          ? { collateralType: lc.collateralType }
+          : {}),
+        ...(lc.entityKind === 'rising_crew' || lc.entityKind === 'don' || lc.entityKind === 'street'
+          ? { entityKind: lc.entityKind }
+          : {}),
+        ...(typeof lc.entityId === 'string' && lc.entityId.trim() ? { entityId: lc.entityId.slice(0, 64) } : {}),
+        ...(typeof lc.lastVigDay === 'number' && Number.isFinite(lc.lastVigDay)
+          ? { lastVigDay: clampInt(lc.lastVigDay, 1, 200_000, startDay) }
+          : {}),
       });
     }
   }
+
+  const rawHist = isPlainRecord(src.creditHistory) ? src.creditHistory : null;
+  const creditHistory = rawHist
+    ? {
+        repaidOnTime: clampInt(rawHist.repaidOnTime, 0, 500, 0),
+        defaults: clampInt(rawHist.defaults, 0, 500, 0),
+      }
+    : undefined;
+  const syndicateLoans = Array.isArray(src.syndicateLoans)
+    ? src.syndicateLoans
+        .filter((sl) => isPlainRecord(sl) && typeof sl.id === 'string' && typeof sl.lenderDonId === 'string')
+        .slice(0, 6)
+        .map((sl) => {
+          const startDay = clampInt(sl.startDay, 1, 200_000, hydratedDay);
+          const termDays = clampInt(sl.termDays, 3, 90, 14);
+          return {
+            id: String(sl.id).slice(0, 64),
+            lenderDonId: String(sl.lenderDonId).slice(0, 64),
+            lenderNameAr: typeof sl.lenderNameAr === 'string' ? sl.lenderNameAr.slice(0, 80) : String(sl.lenderDonId),
+            lenderNameEn: typeof sl.lenderNameEn === 'string' ? sl.lenderNameEn.slice(0, 80) : String(sl.lenderDonId),
+            principal: Math.max(1, Math.round(safeNum(sl.principal, 10_000))),
+            remainingBalance: Math.max(1, Math.round(safeNum(sl.remainingBalance, 10_000))),
+            dailyRate: clamp(safeNum(sl.dailyRate, 0.015), 0.001, 0.08),
+            termDays,
+            startDay,
+            dueDay: clampInt(sl.dueDay, startDay + 1, 200_100, startDay + termDays),
+            defaulted: Boolean(sl.defaulted),
+          };
+        })
+    : undefined;
+  const rawPawn = isPlainRecord(src.pawnLoan) ? src.pawnLoan : null;
+  const pawnLoan =
+    rawPawn &&
+    typeof rawPawn.id === 'string' &&
+    typeof rawPawn.commodityId === 'string' &&
+    COMMODITY_MAP[rawPawn.commodityId] &&
+    safeNum(rawPawn.principal, 0) > 0
+      ? {
+          id: rawPawn.id.slice(0, 64),
+          cityId: typeof rawPawn.cityId === 'string' && CITY_MAP[rawPawn.cityId] ? rawPawn.cityId : 'bronx',
+          commodityId: rawPawn.commodityId,
+          pledgedQty: clampInt(rawPawn.pledgedQty, 1, 100_000, 1),
+          pledgedAvgCost: Math.max(1, Math.round(safeNum(rawPawn.pledgedAvgCost, 100))),
+          pledgedPurity: clamp(safeNum(rawPawn.pledgedPurity, 1), 0.5, 2.0),
+          principal: Math.round(safeNum(rawPawn.principal, 0)),
+          totalDue: Math.max(1, Math.round(safeNum(rawPawn.totalDue, safeNum(rawPawn.principal, 1)))),
+          startDay: clampInt(rawPawn.startDay, 1, 200_000, hydratedDay),
+          dueDay: clampInt(rawPawn.dueDay, 2, 200_100, hydratedDay + 10),
+        }
+      : null;
 
   return {
     checking: Math.max(0, Math.round(safeNum(src.checking, 0))),
@@ -425,6 +499,15 @@ function sanitizeBankState(raw: unknown, hydratedDay: number): BankState {
     creditLoans,
     bankLienAmount: Math.max(0, Math.round(safeNum(src.bankLienAmount, 0))),
     lendingContracts,
+    ...(typeof src.creditScore === 'number' && Number.isFinite(src.creditScore)
+      ? { creditScore: clampInt(src.creditScore, 300, 850, 650) }
+      : {}),
+    ...(typeof src.offshorePledged === 'number' && Number.isFinite(src.offshorePledged) && src.offshorePledged > 0
+      ? { offshorePledged: Math.round(src.offshorePledged) }
+      : {}),
+    ...(creditHistory ? { creditHistory } : {}),
+    ...(syndicateLoans && syndicateLoans.length > 0 ? { syndicateLoans } : {}),
+    ...(pawnLoan ? { pawnLoan } : {}),
   };
 }
 

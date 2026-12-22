@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceDays, createInitialState, gangAction } from '../turnProcessor';
 import { getCargoCapacity, getCargoUsed, getNetWorth } from '../market';
 import { openOrUpgradeStashHouse, processLivingEconomyTick, postWholesaleListing } from '../economy';
-import { depositOffshore, openCD, processDailyBankTick } from '../bank';
+import { depositOffshore, processDailyBankTick } from '../bank';
 import { activateGoDark, breakCoverEarly, executePreemptiveScapegoat } from '../heatOps';
 import { estimateCargoPayoutInCity, getEffectiveAmmoRestockCost } from '../worldEvents';
 import { buildAsset } from '../assets';
@@ -39,10 +39,6 @@ describe('Recovery Batch 5 Regression Suite (Final 15 Findings -> 124/124)', () 
     expect(tick.nextBank.offshore).toBeGreaterThan(jumped.bank.offshore);
     expect(tick.nextBank.lastOffshoreInterestDay).toBe(30);
     expect(tick.ledgerEntries.some((e) => e.kind === 'offshore_interest')).toBe(true);
-
-    const withCd = openCD({ ...base, day: 1, cleanCash: 5_000 }, 2_000, 30);
-    const cdTick = processDailyBankTick({ ...withCd, day: 31 });
-    expect(cdTick.ledgerEntries.some((e) => e.kind === 'cd_mature')).toBe(true);
   });
 
   it('ENG-21 & ENG-22: same-day Go Dark abort restores exact drop only; Runner scapegoat avoids fightersLost & trims cargo overflow', () => {

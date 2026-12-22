@@ -48,6 +48,7 @@ import {
 } from './localForce';
 import { nextRand } from './prng';
 import { City, CombatRankId, Commodity, DifficultyLevel, GameState, PagerMessage, ProductionAsset } from './types';
+import { LAW_OPS3_CONFIG, getAgencySuppression, isPortGreenlaneActive } from './wanted';
 
 export const ASSET_TICK_CONSTANTS = {
   agriDecayMinPurity: 0.9,
@@ -364,7 +365,12 @@ function resolveAssetSiteRaid(
   let rng = rngStart;
   const rRaid = nextRand(rng);
   rng = rRaid.nextState;
-  const prob = tc.raidProbByDiff[diff.id] ?? tc.raidProbByDiff.medium;
+  const baseProb = tc.raidProbByDiff[diff.id] ?? tc.raidProbByDiff.medium;
+  const deaMoleSupp = getAgencySuppression(state, 'customs_dea');
+  const greenlaneMult = isPortGreenlaneActive(state)
+    ? 1 - LAW_OPS3_CONFIG.portGreenlaneSiteRaidCut
+    : 1.0;
+  const prob = clamp(baseProb * (1 - deaMoleSupp * 0.75) * greenlaneMult, 0.01, 0.95);
   if (rRaid.value >= prob) {
     return {
       asset: assetIn,

@@ -122,7 +122,7 @@ describe('v3.2.0 — Deep Economic Rebalance, Late-Game Anti-Exploit & 30-Point 
     };
     let foundFail = false;
     for (let seed = 1; seed <= 40; seed++) {
-      const res = executeDirectThreat({ ...armedGhost, prngState: seed * 12345 }, 'fbi');
+      const res = executeDirectThreat({ ...armedGhost, prngState: seed * 12345 }, 'customs_dea');
       if (res.wanted!.points > 0) {
         expect(res.wanted!.identified).toBe(false);
         expect(res.wanted!.timesArrested).toBe(0);
@@ -225,7 +225,7 @@ describe('v3.2.0 — Deep Economic Rebalance, Late-Game Anti-Exploit & 30-Point 
     const alerts = computeOperationalAlerts(withStashAndChecking, 'player');
     expect(alerts.some((a) => a.id === 'cash_runway_critical')).toBe(false);
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

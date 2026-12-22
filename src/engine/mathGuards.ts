@@ -106,3 +106,29 @@ export function withDonTitleAr(name: string): string {
   if (!trimmed) return 'الدون';
   return /^(?:ال)?دون\s/.test(trimmed) ? trimmed : `الدون ${trimmed}`;
 }
+
+/**
+ * Pure Anti-Exploit helper (E1-03): computes weighted-average Offshore interest clock
+ * so $1K seed-deposit Day 29->30 sniping and Day 20-29 fresh snipes cannot harvest unearned yield.
+ */
+export function computeWeightedOffshoreInterestClock(
+  prevOffshore: number,
+  prevClock: number | undefined,
+  netAdded: number,
+  currentDay: number
+): number {
+  const cycle = 30;
+  const snipeDay = 20;
+  const day = Math.max(0, Math.floor(safeNonNeg(currentDay)));
+  const prevBal = safeNonNeg(prevOffshore);
+  const added = safeNonNeg(netAdded);
+
+  if (prevBal <= 0) {
+    return day % cycle >= snipeDay ? day : Math.floor(day / cycle) * cycle;
+  }
+  const baseClock =
+    typeof prevClock === 'number' && Number.isFinite(prevClock)
+      ? prevClock
+      : Math.floor(day / cycle) * cycle;
+  return Math.round((prevBal * baseClock + added * day) / Math.max(1, prevBal + added));
+}

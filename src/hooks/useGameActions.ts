@@ -20,12 +20,25 @@ import {
   withdrawOffshore,
 } from '../engine/bank';
 import {
+  PlayerLendingOptions,
+  borrowFromSyndicateDon,
+  consolidateStreetDebtWithBankCredit,
+  factorPlayerLoan,
+  getTotalBankCreditOwed,
   issuePlayerLoan,
+  recallPlayerLoanEarly,
+  refinanceBankCreditLoan,
+  refreshLendingDealBoard,
   repayBankCreditLoan,
   repayBankLien,
+  repayPawnBridgeLoan,
+  repaySyndicateLoan,
+  reroutePlayerLoanPayout,
   resolveDefaultedLoan,
   setFrontOperatingMode,
   takeBankCreditLoan,
+  takePawnBridgeLoan,
+  takeSwissLombardLoan,
 } from '../engine/bankingOverhaul';
 import {
   cancelGlobalBulkListing,
@@ -33,7 +46,7 @@ import {
   manualRefreshBulkTenders,
   postGlobalBulkListing,
 } from '../engine/bulkMarket';
-import { resolveRaidChoice, resolveTrialChoice } from '../engine/combat';
+import { applyKompromatInTrial, resolveRaidChoice, resolveTrialChoice } from '../engine/combat';
 import {
   castElectionVote,
   inciteCommissionCoup,
@@ -105,7 +118,6 @@ import {
   CustomUltimatumPayload,
   DefaultLoanAction,
   LendingAccountId,
-  LendingFundingSource,
   FrontOperatingMode,
   CartelPricingPolicy,
   CombatRankId,
@@ -118,12 +130,15 @@ import {
   InputContractType,
   LawAgencyId,
   LawPerkId,
+  LeverageTier,
   MafiaAmbushChoice,
   MoleManageAction,
   PeaceTreatyPayload,
   PlannedStrikePayload,
   ProductionMethod,
+  SecretPlotKind,
   StashItemRules,
+  TreatyTier,
   UltimatumResponseChoice,
   WarStance,
   WholesalePriceTier,
@@ -135,27 +150,42 @@ import {
 } from '../engine/underworld';
 import { continueAfterVictory } from '../engine/victory';
 import {
+  acquireCleanIdentity,
+  activatePortGreenlane,
+  activatePrecinctPayroll,
   buyLawPerk,
   callMoleFavor,
   executeBlackmailOfficial,
   executeDirectThreat,
+  executeIdentityPurge,
   gatherAgencyIntel,
   manageCompromisedMole,
+  plantRicoEvidenceOnRival,
+  runCounterSurveillanceSweep,
 } from '../engine/wanted';
 import {
   breakBloodAlliance,
+  breakDiplomaticTreaty,
   callAllyToArms,
+  cancelSecretPlot,
   demandSyndicateCapitulation,
   demandWarReparations,
-  forgeBloodAlliance,
   executeAnonymousPoliceLeak,
   executeCustomUltimatum,
   executeFieldAssassination,
   executePeaceTreaty,
   executePlannedStrike,
+  executeSecretPlot,
   executeStrongholdElimination,
+  forgeBloodAlliance,
+  initiateSecretPlot,
   interceptDonConvoy,
+  manageCartelMole,
   negotiateWarTruce,
+  payBloodPricePenance,
+  resolveVassalMutiny,
+  signDiplomaticTreaty,
+  weaponizeLawMoleAgainstDon,
   orderVassalProxyStrike,
   plantCartelMole,
   proposeJointWarPact,
@@ -317,6 +347,21 @@ export function useGameActions({
           appendLog(res.nextState, res.logType, res.ar, res.en),
           'player'
         );
+      });
+    },
+    [emitMp, isOnline, setLocalState]
+  );
+
+  const handleUseKompromatInTrial = useCallback(
+    (fileId: string) => {
+      if (isOnline) {
+        SFX.pager();
+        emitMp('trial_use_kompromat', { fileId });
+        return;
+      }
+      setLocalState((s) => {
+        SFX.pager();
+        return checkBankruptcy(applyKompromatInTrial(s, fileId), 'player');
       });
     },
     [emitMp, isOnline, setLocalState]
@@ -623,10 +668,21 @@ export function useGameActions({
         if (isOnline) emitMp('bank_set_front_mode', { mode });
         else setLocalState((s) => setFrontOperatingMode(s, mode));
       },
-      onTakeBankCredit: (amount: number, termDays: number) => {
+      onTakeBankCredit: (
+        amount: number,
+        termDays: number,
+        opts?: { autoCleanFallback?: boolean }
+      ) => {
         SFX.cash();
-        if (isOnline) emitMp('bank_take_credit', { amount, termDays });
-        else setLocalState((s) => takeBankCreditLoan(s, amount, termDays));
+        if (isOnline) {
+          emitMp('bank_take_credit', {
+            amount,
+            termDays,
+            autoCleanFallback: Boolean(opts?.autoCleanFallback),
+          });
+        } else {
+          setLocalState((s) => takeBankCreditLoan(s, amount, termDays, opts));
+        }
       },
       onRepayBankCredit: (id: string, amount: number) => {
         SFX.cash();
@@ -638,12 +694,52 @@ export function useGameActions({
         if (isOnline) emitMp('bank_repay_lien', { amount });
         else setLocalState((s) => repayBankLien(s, amount));
       },
+      onRefinanceBankCredit: (id: string) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_refinance_credit', { id });
+        else setLocalState((s) => refinanceBankCreditLoan(s, id));
+      },
+      onConsolidateDebt: (termDays: number = 30) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_consolidate_debt', { termDays });
+        else setLocalState((s) => consolidateStreetDebtWithBankCredit(s, termDays));
+      },
+      onTakeSwissLombard: (amount: number, termDays: number) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_take_lombard', { amount, termDays });
+        else setLocalState((s) => takeSwissLombardLoan(s, amount, termDays));
+      },
+      onPayDebt: (amount: number) => {
+        SFX.cash();
+        if (isOnline) emitMp('pay_debt', { amount });
+        else setLocalState((s) => payDebt(s, amount, 'player', true));
+      },
+      onTakePawnLoan: (commodityId: string, qty: number, termDays: number = 10) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_take_pawn', { commodityId, qty, termDays });
+        else setLocalState((s) => takePawnBridgeLoan(s, commodityId, qty, termDays));
+      },
+      onRepayPawnLoan: () => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_repay_pawn');
+        else setLocalState((s) => repayPawnBridgeLoan(s));
+      },
+      onBorrowSyndicateDon: (donId: string, amount: number, termDays: number) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_borrow_syndicate', { donId, amount, termDays });
+        else setLocalState((s) => borrowFromSyndicateDon(s, donId, amount, termDays, 'player'));
+      },
+      onRepaySyndicateLoan: (loanId: string, amount?: number) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_repay_syndicate', { id: loanId, amount });
+        else setLocalState((s) => repaySyndicateLoan(s, loanId, amount));
+      },
       onIssuePlayerLoan: (
         tier: BorrowerTierId,
         amount: number,
         termDays: number,
         interestPct: number,
-        opts?: { repaymentDest?: LendingAccountId; fundingSource?: LendingFundingSource }
+        opts?: PlayerLendingOptions
       ) => {
         SFX.cash();
         if (isOnline) {
@@ -654,6 +750,14 @@ export function useGameActions({
             interestPct,
             repaymentDest: opts?.repaymentDest ?? 'dirty',
             fundingSource: opts?.fundingSource ?? 'local',
+            structure: opts?.structure ?? 'bullet',
+            collateralType: opts?.collateralType ?? 'unsecured',
+            retainerFighters: opts?.retainerFighters ?? 0,
+            entityKind: opts?.entityKind ?? 'street',
+            entityId: opts?.entityId,
+            borrowerNameAr: opts?.borrowerNameAr,
+            borrowerNameEn: opts?.borrowerNameEn,
+            riskDelta: opts?.riskDelta ?? 0,
           });
         } else {
           applyLocalWithBankruptcy((s) =>
@@ -667,6 +771,24 @@ export function useGameActions({
         if (isOnline) emitMp('bank_resolve_loan', { id, action });
         else setLocalState((s) => resolveDefaultedLoan(s, id, action, 'player'));
       },
+      onRefreshLendingDeals: () => {
+        if (isOnline) emitMp('bank_refresh_deals');
+        else setLocalState((s) => refreshLendingDealBoard(s));
+      },
+      onRecallPlayerLoan: (id: string) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_recall_loan', { id });
+        else setLocalState((s) => recallPlayerLoanEarly(s, id));
+      },
+      onFactorPlayerLoan: (id: string) => {
+        SFX.cash();
+        if (isOnline) emitMp('bank_factor_loan', { id });
+        else setLocalState((s) => factorPlayerLoan(s, id));
+      },
+      onReroutePlayerLoan: (id: string, newDest: LendingAccountId) => {
+        if (isOnline) emitMp('bank_reroute_loan', { id, newDest });
+        else setLocalState((s) => reroutePlayerLoanPayout(s, id, newDest, getTotalBankCreditOwed(s)));
+      },
       onUnlockOffshore: () => {
         if (isOnline) emitMp('bank_unlock_offshore');
         else applyLocalWithBankruptcy((s) => unlockOffshore(s));
@@ -679,10 +801,10 @@ export function useGameActions({
         if (isOnline) emitMp('bank_withdraw_offshore', { amount: amt });
         else setLocalState((s) => withdrawOffshore(s, amt));
       },
-      onEmergencyLoan: () => {
+      onEmergencyLoan: (amount?: number) => {
         SFX.cash();
-        if (isOnline) emitMp('emergency_loan');
-        else setLocalState((s) => takeEmergencyLoan(s));
+        if (isOnline) emitMp('emergency_loan', amount ? { amount } : undefined);
+        else setLocalState((s) => takeEmergencyLoan(s, amount));
       },
       onStreetHustle: () => {
         SFX.cash();
@@ -925,6 +1047,55 @@ export function useGameActions({
         if (isOnline) emitMp('warfare_respond_call_to_arms', { choice });
         else applyLocalWithBankruptcy((s) => respondToCallToArms(s, choice, 'player'));
       },
+      onSignTreaty: (targetDonId: string, tier: TreatyTier) => {
+        SFX.cash();
+        if (isOnline) emitMp('warfare_sign_treaty', { targetDonId, tier });
+        else applyLocalWithBankruptcy((s) => signDiplomaticTreaty(s, targetDonId, tier, 'player'));
+      },
+      onBreakTreaty: (targetDonId: string) => {
+        SFX.danger();
+        if (isOnline) emitMp('warfare_break_treaty', { targetDonId });
+        else applyLocalWithBankruptcy((s) => breakDiplomaticTreaty(s, targetDonId, 'player'));
+      },
+      onPayBloodPenance: () => {
+        SFX.cash();
+        if (isOnline) emitMp('warfare_pay_penance');
+        else applyLocalWithBankruptcy((s) => payBloodPricePenance(s, 'player'));
+      },
+      onInitiatePlot: (payload: {
+        kind: SecretPlotKind;
+        targetDonId: string;
+        coConspiratorIds?: string[];
+      }) => {
+        SFX.danger();
+        if (isOnline) emitMp('warfare_initiate_plot', payload);
+        else applyLocalWithBankruptcy((s) => initiateSecretPlot(s, payload, 'player'));
+      },
+      onExecutePlot: (plotId: string) => {
+        SFX.danger();
+        if (isOnline) emitMp('warfare_execute_plot', { plotId });
+        else applyLocalWithBankruptcy((s) => executeSecretPlot(s, plotId, 'player'));
+      },
+      onCancelPlot: (plotId: string) => {
+        SFX.pager();
+        if (isOnline) emitMp('warfare_cancel_plot', { plotId });
+        else applyLocalWithBankruptcy((s) => cancelSecretPlot(s, plotId));
+      },
+      onManageCartelMole: (targetDonId: string, action: 'cover_tracks' | 'extract') => {
+        SFX.cash();
+        if (isOnline) emitMp('warfare_manage_cartel_mole', { targetDonId, action });
+        else applyLocalWithBankruptcy((s) => manageCartelMole(s, targetDonId, action));
+      },
+      onWeaponizeLawMole: (targetDonId: string, agency: 'fbi' | 'customs_dea') => {
+        SFX.danger();
+        if (isOnline) emitMp('warfare_weaponize_law_mole', { targetDonId, agency });
+        else applyLocalWithBankruptcy((s) => weaponizeLawMoleAgainstDon(s, targetDonId, agency, 'player'));
+      },
+      onResolveVassalMutiny: (choice: 'appease' | 'crush' | 'release') => {
+        SFX.pager();
+        if (isOnline) emitMp('warfare_resolve_mutiny', { choice });
+        else applyLocalWithBankruptcy((s) => resolveVassalMutiny(s, choice, 'player'));
+      },
     }),
     [applyLocalWithBankruptcy, emitMp, handleSetAutoVoteMode, isOnline]
   );
@@ -936,10 +1107,10 @@ export function useGameActions({
         if (isOnline) emitMp('law_buy_perk', { perkId });
         else applyLocalWithBankruptcy((s) => buyLawPerk(s, perkId));
       },
-      onGatherIntel: (agency: LawAgencyId) => {
+      onGatherIntel: (agency: LawAgencyId, requestedTier?: LeverageTier) => {
         SFX.pager();
-        if (isOnline) emitMp('law_gather_intel', { agency });
-        else applyLocalWithBankruptcy((s) => gatherAgencyIntel(s, agency));
+        if (isOnline) emitMp('law_gather_intel', { agency, requestedTier });
+        else applyLocalWithBankruptcy((s) => gatherAgencyIntel(s, agency, requestedTier));
       },
       onBlackmail: (fileId: string, mode: BlackmailMode) => {
         SFX.pager();
@@ -960,6 +1131,46 @@ export function useGameActions({
         SFX.cash();
         if (isOnline) emitMp('law_mole_manage', { agency, action });
         else applyLocalWithBankruptcy((s) => manageCompromisedMole(s, agency, action));
+      },
+      onActivatePrecinctPayroll: () => {
+        SFX.cash();
+        if (isOnline) emitMp('law_precinct_payroll');
+        else applyLocalWithBankruptcy((s) => activatePrecinctPayroll(s));
+      },
+      onActivatePortGreenlane: () => {
+        SFX.cash();
+        if (isOnline) emitMp('law_port_greenlane');
+        else applyLocalWithBankruptcy((s) => activatePortGreenlane(s));
+      },
+      onCounterSweep: () => {
+        SFX.pager();
+        if (isOnline) emitMp('law_counter_sweep');
+        else applyLocalWithBankruptcy((s) => runCounterSurveillanceSweep(s));
+      },
+      onPlantRicoEvidence: (targetRivalId: string) => {
+        SFX.danger();
+        if (isOnline) emitMp('law_plant_rico', { targetRivalId });
+        else applyLocalWithBankruptcy((s) => plantRicoEvidenceOnRival(s, targetRivalId, 'player'));
+      },
+      onAcquireCleanIdentity: () => {
+        SFX.cash();
+        if (isOnline) emitMp('law_clean_identity');
+        else applyLocalWithBankruptcy((s) => acquireCleanIdentity(s));
+      },
+      onIdentityPurge: () => {
+        SFX.cash();
+        if (isOnline) emitMp('law_identity_purge');
+        else applyLocalWithBankruptcy((s) => executeIdentityPurge(s));
+      },
+      onBurnDossier: () => {
+        SFX.cash();
+        if (isOnline) emitMp('heat_burn_dossier');
+        else applyLocalWithBankruptcy((s) => burnFederalDossier(s, 'player'));
+      },
+      onScapegoat: () => {
+        SFX.danger();
+        if (isOnline) emitMp('heat_scapegoat');
+        else applyLocalWithBankruptcy((s) => executePreemptiveScapegoat(s, 'player'));
       },
     }),
     [applyLocalWithBankruptcy, emitMp, isOnline]
@@ -1082,6 +1293,7 @@ export function useGameActions({
     handleTravel,
     handleRaidChoice,
     handleTrialChoice,
+    handleUseKompromatInTrial,
     handleMafiaAmbushChoice,
     handleSetAutoVoteMode,
     handleSandboxAction,

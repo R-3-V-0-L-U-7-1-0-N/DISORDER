@@ -232,7 +232,7 @@ describe('v3.7.0 — 100-Achievement Empire System, Rarity Tiers, 10 Secrets & T
     expect(toastHtml).toContain('MYTHIC');
     expect(toastHtml).toContain('+3 more unlocked');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

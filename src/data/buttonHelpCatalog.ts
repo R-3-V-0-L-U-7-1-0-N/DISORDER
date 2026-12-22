@@ -564,14 +564,14 @@ export const BUTTON_HELP_CATALOG: Record<string, ButtonHelpEntry> = {
     descAr: 'اقتراض أموال نظيفة بضمان واجهتك الشرعية (Lv.2+) لمدة 5–60 يومًا. يُسحب السداد الآلي عند الاستحقاق من الحساب الجاري فقط!',
     descEn: 'Borrows clean Checking funds backed by your Legal Front (Lv.2+) for 5–60d. Auto-settlement at maturity draws from Checking ONLY!',
   },
-  bank_cd_bond: {
-    id: 'bank_cd_bond',
-    categoryAr: 'الاستثمار البنكي',
-    categoryEn: 'CDs & Sovereign Bonds',
-    titleAr: 'شهادات الإيداع والسندات (CDs & Bonds)',
-    titleEn: 'Certificates of Deposit & Bonds',
-    descAr: 'تستثمر أموالك النظيفة بعائد آمن مضمون حتى تاريخ الاستحقاق لتوليد دخل شرعي نظيف ومستقر.',
-    descEn: 'Invests clean funds for guaranteed safe yield upon maturity, building clean equity.',
+  bank_lombard: {
+    id: 'bank_lombard',
+    categoryAr: 'ائتمان لومبارد السويسري',
+    categoryEn: 'Swiss Lombard Offshore Credit',
+    titleAr: 'قرض لومبارد بضمان الأوفشور (Swiss Lombard)',
+    titleEn: 'Offshore-Backed Swiss Lombard Credit',
+    descAr: 'يقرضك حتى 70% من رصيد الأوفشور غير المرهون بفائدة منخفضة جدًا و0% رسوم تحويل أو شك مالي، مع قفل الضمان في الأوفشور حتى السداد.',
+    descEn: 'Borrows up to 70% of unpledged Offshore funds at ultra-low rates with 0% repatriation fee or Suspicion, locking collateral until repaid.',
   },
   bank_lending: {
     id: 'bank_lending',
@@ -1120,7 +1120,7 @@ export function resolveButtonHelpEntry(el: InspectableElement): ButtonHelpEntry 
   if (/offshore|أوفشور|zurich/.test(raw)) return BUTTON_HELP_CATALOG.bank_offshore;
   if (/transfer|تحويل|deposit|withdraw|إيداع|سحب/.test(raw)) return BUTTON_HELP_CATALOG.bank_transfer;
   if (/credit|ائتمان|repay|سداد القرض/.test(raw)) return BUTTON_HELP_CATALOG.bank_credit;
-  if (/bond|cd|وديعة|سند/.test(raw)) return BUTTON_HELP_CATALOG.bank_cd_bond;
+  if (/lombard|لومبارد/.test(raw)) return BUTTON_HELP_CATALOG.bank_lombard;
   if (/issue loan|enforce|extend|seize|إقراض|تحصيل|تمديد|مصادرة/.test(raw)) return BUTTON_HELP_CATALOG.bank_lending;
   if (/loan shark|street hustle|مرابي|شغلانة شارع/.test(raw)) return BUTTON_HELP_CATALOG.bank_emergency;
   if (/upgrade|downgrade|ترقية|تخفيض/.test(raw)) return BUTTON_HELP_CATALOG.bank_upgrade;

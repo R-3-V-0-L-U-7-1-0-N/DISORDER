@@ -20,6 +20,11 @@ import {
 } from '../data/upgrades';
 import { adjustCityThirst } from './economy';
 import { mergeWeightedLot } from './economyCore';
+import {
+  getBankCreditLimit,
+  getFrontBackedCreditOwed,
+  getFrontModeModifiers,
+} from './bankingOverhaul';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { buildTradeBuyFactors, buildTradeSellFactors } from './ledgerAnalytics';
@@ -429,15 +434,19 @@ export function dumpCargo(
 export function payDebt(
   state: GameState,
   amount: number,
-  actorId: string = 'player'
+  actorId: string = 'player',
+  allowChecking: boolean = true
 ): GameState {
   if (isActionCrisisLocked(state) || !Number.isFinite(amount) || amount <= 0) return state;
   const safeDebt = safeNonNeg(state.debt);
-  const totalCash = safeNonNeg(state.dirtyCash) + safeNonNeg(state.cleanCash);
+  const totalCash =
+    safeNonNeg(state.dirtyCash) +
+    safeNonNeg(state.cleanCash) +
+    (allowChecking ? safeNonNeg(state.bank?.checking) : 0);
   const amt = Math.floor(Math.min(amount, safeDebt, totalCash));
   if (amt <= 0) return state;
 
-  const paid = spendCash(state, amt, false);
+  const paid = spendCash(state, amt, allowChecking);
   if (!paid) return state;
 
   const sc = STREET_ACTION_CONSTANTS;
@@ -486,8 +495,8 @@ export function payDebt(
   return checkBankruptcy(next, actorId);
 }
 
-export function takeEmergencyLoan(state: GameState): GameState {
-  const status = getLoanSharkStatus(state);
+export function takeEmergencyLoan(state: GameState, requestedAmount?: number): GameState {
+  const status = getLoanSharkStatus(state, requestedAmount);
   if (!status.eligible) return state;
 
   const prevLs = normalizeLoanSharkState(state.loanShark);
@@ -599,9 +608,11 @@ export function launderMoney(state: GameState, amount: number): GameState {
   const sc = STREET_ACTION_CONSTANTS;
   const frontIdx = clamp(safeNonNegInt(state.frontLevel), 0, FRONT_UPGRADES.length - 1);
   const front = FRONT_UPGRADES[frontIdx];
+  const modeSpec = getFrontModeModifiers(state);
+  const effectiveFeeRate = Math.max(0.02, roundTo(front.feeRate - (modeSpec.launderFeeDiscount ?? 0), 3));
   const effectiveCap = getEffectiveDailyLaunderCap(state);
   const citySuspMult = CITY_MAP[state.cityId]?.traits?.launderSuspMult ?? 1.0;
-  const launderFee = front.feeRate > 0 ? Math.max(1, Math.ceil(amt * front.feeRate)) : 0;
+  const launderFee = effectiveFeeRate > 0 ? Math.max(1, Math.ceil(amt * effectiveFeeRate)) : 0;
   const netClean = amt - launderFee;
   if (netClean <= 0) return state;
   const prevLaunderedToday = safeNonNeg(state.launderedToday);
@@ -785,6 +796,31 @@ export function getFrontDowngradeStatus(state: GameState): {
         targetLevel: prevLvl,
         reasonAr: `رتبة ${r.nameAr} تتطلب واجهة Lv.${r.minFrontLevel + 1}. سرّحهم أولاً.`,
         reasonEn: `${r.nameEn} require Front Lv.${r.minFrontLevel + 1}. Dismiss them first.`,
+      };
+    }
+  }
+
+  // B-03 Fix: Prevent collateral stripping — cannot downgrade Legal Front below active Bank Credit backing or with active Bank Lien
+  const activeLien = safeNonNeg(state.bank?.bankLienAmount);
+  if (activeLien > 0) {
+    return {
+      eligible: false,
+      refund,
+      targetLevel: prevLvl,
+      reasonAr: `لا يمكن تخفيض الواجهة مع وجود حجز بنكي نشط ($${formatUsd(activeLien)}).`,
+      reasonEn: `Cannot downgrade Legal Front while a Bank Lien ($${formatUsd(activeLien)}) is active.`,
+    };
+  }
+  const activeFrontCredit = getFrontBackedCreditOwed(state);
+  if (activeFrontCredit > 0) {
+    const nextCreditCap = getBankCreditLimit({ ...state, frontLevel: prevLvl });
+    if (activeFrontCredit > nextCreditCap) {
+      return {
+        eligible: false,
+        refund,
+        targetLevel: prevLvl,
+        reasonAr: `لديك قروض بنكية نشطة ($${formatUsd(activeFrontCredit)}) تتجاوز سقف Lv.${prevLvl + 1} ($${formatUsd(nextCreditCap)}). سدّد جزءًا منها أولاً.`,
+        reasonEn: `Active Bank Credit ($${formatUsd(activeFrontCredit)}) exceeds Lv.${prevLvl + 1} limit ($${formatUsd(nextCreditCap)}). Repay debt first.`,
       };
     }
   }

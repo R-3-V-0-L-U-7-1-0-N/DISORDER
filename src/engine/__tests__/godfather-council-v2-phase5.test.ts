@@ -194,7 +194,8 @@ describe('Phase 5 — Godfather Council 2.0 (Expanded Market & War Decrees, Legi
     };
     const afterPax = issueExpandedCouncilDecree(withWar, 'pax_mafiosa', {}, 'player');
     expect(isPaxMafiosaActive(afterPax.council, afterPax.day)).toBe(true);
-    expect(afterPax.warfare!.activeWars.length).toBe(0);
+    expect(afterPax.warfare!.activeWars.length).toBe(1);
+    expect(afterPax.warfare!.activeWars[0].frozenUntilDay).toBeGreaterThan(afterPax.day);
     const uwAfterPax = normalizeUnderworldRepState(afterPax.underworldRep).score;
 
     // Breaking Pax Mafiosa by raiding an unsanctioned Don inflicts -300 Infamy!

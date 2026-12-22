@@ -6,7 +6,6 @@ import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import {
   AMMO_DEPOT_UPGRADES,
   ARMORY_UPGRADES,
-  BANK_CONSTANTS,
   CARGO_UPGRADES,
   COMBAT_RANK_MAP,
   FRONT_UPGRADES,
@@ -1203,22 +1202,33 @@ export function applySandboxAction(
 
     case 'spawn_bank_investments': {
       const seq = state.logSeq + 1;
-      const cd = {
-        id: `sb-cd-${state.day}-${seq}`,
+      const creditLoan = {
+        id: `sb-credit-${state.day}-${seq}`,
         principal: 25_000,
-        rate: 0.03,
-        termDays: 30,
-        startDay: Math.max(1, state.day - 29),
-        maturityDay: state.day + 1,
+        remainingBalance: 26_500,
+        dailyRate: 0.005,
+        termDays: 15,
+        startDay: Math.max(1, state.day - 14),
+        dueDay: state.day + 1,
+        defaulted: false,
+        kind: 'front_credit' as const,
       };
-      const bond = {
-        id: `sb-bond-${state.day}-${seq + 1}`,
-        kind: 'corp' as const,
-        principal: 25_000,
-        monthlyCouponRate: BANK_CONSTANTS.corpBondMonthlyCoupon,
-        startDay: Math.max(1, state.day - 178),
-        maturityDay: state.day + 2,
-        lastCouponDay: Math.max(1, state.day - 29),
+      const lendingContract = {
+        id: `sb-lend-${state.day}-${seq + 1}`,
+        borrowerTier: 'broker' as const,
+        borrowerNameAr: 'سمسار الميناء (تجريبي)',
+        borrowerNameEn: 'Port Broker (Sandbox)',
+        principal: 20_000,
+        interestRate: 0.16,
+        totalDue: 23_200,
+        termDays: 14,
+        startDay: Math.max(1, state.day - 13),
+        dueDay: state.day + 1,
+        defaultRiskPct: 18,
+        status: 'active' as const,
+        extensionsUsed: 0,
+        repaymentDest: 'checking' as const,
+        fundingSource: 'local' as const,
       };
       return appendLog(
         {
@@ -1226,13 +1236,13 @@ export function applySandboxAction(
           logSeq: seq + 1,
           bank: {
             ...state.bank,
-            cds: [...(state.bank.cds || []), cd].slice(-12),
-            bonds: [...(state.bank.bonds || []), bond].slice(-12),
+            creditLoans: [...(state.bank.creditLoans || []), creditLoan].slice(-6),
+            lendingContracts: [...(state.bank.lendingContracts || []), lendingContract].slice(-8),
           },
         },
         'success',
-        '[Sandbox] تم حقن شهادة CD تستحق غدًا وسند شركات يستحق خلال يومين للاختبار.',
-        '[Sandbox] Injected 1 maturing-tomorrow CD ($25K) & 1 Corporate Bond ($25K, 2d left).'
+        '[Sandbox] تم حقن قرض ائتمان بنكي ($26.5K) وعقد إقراض ($23.2K) يستحقان غدًا للاختبار.',
+        '[Sandbox] Injected 1 due-tomorrow Bank Credit ($26.5K) & 1 maturing Lending Contract ($23.2K).'
       );
     }
 

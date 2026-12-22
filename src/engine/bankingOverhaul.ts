@@ -4,11 +4,20 @@ import {
   getAvailableCombatUnitsByRank,
   getAvailableEnforcers,
 } from './assets';
+import {
+  CREDIT_SCORE_CONFIG,
+  applyCreditScoreDelta,
+  applyStreetDebtConsolidation,
+  getCreditScoreProfile,
+  getPlayerCreditScore,
+  getUnpledgedOffshore,
+} from './bankFinance2';
 import { isLayingLow } from './heatOps';
 import { LedgerEntryInput, recordLedger } from './ledger';
-import { computeLocalCombatUnits } from './localForce';
+import { computeLocalCombatUnits, computeSyndicateThreatPower } from './localForce';
 import {
   clamp,
+  computeWeightedOffshoreInterestClock,
   formatUsd,
   getDifficultyConfig,
   isActionCrisisLocked,
@@ -16,21 +25,59 @@ import {
   safeNonNeg,
   safeNonNegInt,
 } from './mathGuards';
+import { getEffectiveDailyLaunderCap } from './worldEvents';
 import { nextRand } from './prng';
 import { awardReputation, normalizeReputationState } from './reputation';
+import { syncRivalsToSyndicateWorld } from './rivalSync';
 import {
   BankCreditLoan,
+  BankState,
   BorrowerTierId,
   DefaultLoanAction,
   FrontOperatingMode,
   GameState,
   LendingAccountId,
+  LendingCollateralType,
+  LendingEntityKind,
   LendingFundingSource,
+  LendingStructure,
   PagerMessage,
   PlayerLoanContract,
 } from './types';
 import { getPlayerUnderworldAlignment, shiftUnderworldRep } from './underworld';
-import { addWantedPoints, normalizeWantedState } from './wanted';
+import { addWantedPoints, hasActiveMole, normalizeWantedState } from './wanted';
+
+export {
+  CREDIT_SCORE_CONFIG,
+  borrowFromSyndicateDon,
+  factorPlayerLoan,
+  generateLendingDealBoard,
+  getActiveLendingDeals,
+  getCreditScoreProfile,
+  getPawnBridgePreview,
+  getPlayerCreditScore,
+  getRefinanceLoanPreview,
+  getSwissLombardPreview,
+  getSyndicateCreditOptions,
+  getTotalUnderworldBorrowingOwed,
+  getUnpledgedOffshore,
+  processDailyUnderworldBorrowingTick,
+  recallPlayerLoanEarly,
+  refinanceBankCreditLoan,
+  refreshLendingDealBoard,
+  repayPawnBridgeLoan,
+  repaySyndicateLoan,
+  reroutePlayerLoanPayout,
+  takePawnBridgeLoan,
+  takeSwissLombardLoan,
+} from './bankFinance2';
+export type {
+  CreditRatingGrade,
+  CreditScoreProfile,
+  PawnBridgePreview,
+  SwissLombardPreview,
+  SyndicateLenderOption,
+} from './bankFinance2';
 
 export interface FrontModeSpec {
   id: FrontOperatingMode;
@@ -42,6 +89,7 @@ export interface FrontModeSpec {
   passiveIncomeMult: number;
   suspicionDecayMult: number;
   dailySuspicionAdd: number;
+  launderFeeDiscount?: number;
 }
 
 export const FRONT_MODE_SPECS: Record<FrontOperatingMode, FrontModeSpec> = {
@@ -49,12 +97,13 @@ export const FRONT_MODE_SPECS: Record<FrontOperatingMode, FrontModeSpec> = {
     id: 'legit',
     nameAr: 'تغطية شرعية',
     nameEn: 'Legit Cover',
-    descAr: 'سقف غسيل -25% • دخل -45% • تبريد الشك 1.75×',
-    descEn: '-25% launder cap • -45% passive • 1.75× Suspicion cooling',
+    descAr: 'سقف غسيل -25% • دخل شرعي +15% • تبريد الشك 1.75×',
+    descEn: '-25% launder cap • +15% legal passive • 1.75× Suspicion cooling',
     launderCapMult: 0.75,
-    passiveIncomeMult: 0.55,
+    passiveIncomeMult: 1.15,
     suspicionDecayMult: 1.75,
     dailySuspicionAdd: 0,
+    launderFeeDiscount: 0,
   },
   balanced: {
     id: 'balanced',
@@ -66,17 +115,19 @@ export const FRONT_MODE_SPECS: Record<FrontOperatingMode, FrontModeSpec> = {
     passiveIncomeMult: 1.0,
     suspicionDecayMult: 1.0,
     dailySuspicionAdd: 0,
+    launderFeeDiscount: 0,
   },
   skim: {
     id: 'skim',
     nameAr: 'تضخيم عدواني',
     nameEn: 'Aggressive Skim',
-    descAr: 'سقف غسيل +35% • دخل نظيف +60% • +2.5% شك مالي/يوم',
-    descEn: '+35% launder cap • +60% passive income • +2.5% Suspicion/d',
+    descAr: 'سقف غسيل +35% • خصم عمولة -2% • دخل -10% • +2.5% شك/يوم',
+    descEn: '+35% launder cap • -2% launder fee • -10% passive • +2.5% Suspicion/d',
     launderCapMult: 1.35,
-    passiveIncomeMult: 1.6,
+    passiveIncomeMult: 0.9,
     suspicionDecayMult: 0.65,
     dailySuspicionAdd: 2.5,
+    launderFeeDiscount: 0.02,
   },
 };
 
@@ -121,14 +172,16 @@ export const BANK_CREDIT_CONFIG = {
   maxSuspicionLegendary: 25,
   minFrontStandard: 1, // Lv.2 (Car Wash+)
   minFrontLegendary: 2, // Lv.3 (Nightclub+)
-  frontLimitByLevel: [0, 30_000, 80_000, 180_000, 320_000, 500_000] as readonly number[],
-  rankBonusPerLevel: 8_000,
+  frontLimitByLevel: [0, 30_000, 80_000, 180_000, 380_000, 900_000] as readonly number[],
+  rankBonusPerLevel: 12_000,
+  maxAssetBackingCap: 6_000_000,
+  maxDynamicCreditCap: 15_000_000,
   legendaryLimitMult: 0.5,
   baseDailyRate: 0.0045,
   termRateSlope: 0.002,
   suspRateSlope: 0.004,
   frontRateDiscount: 0.0004,
-  minDailyRate: 0.0025,
+  minDailyRate: 0.002,
   maxDailyRate: 0.011,
   defaultSuspicionJump: 28,
   defaultFbiWpBase: 85,
@@ -136,6 +189,14 @@ export const BANK_CREDIT_CONFIG = {
 
 export function getTotalBankCreditOwed(state: GameState): number {
   const loans = state.bank?.creditLoans || [];
+  const activeSum = loans.reduce((s, l) => s + safeNonNeg(l.remainingBalance), 0);
+  const lien = safeNonNeg(state.bank?.bankLienAmount);
+  return Math.round(activeSum + lien);
+}
+
+/** Strictly front-backed working credit owed (excludes Swiss Lombard which is offshore-collateralized). */
+export function getFrontBackedCreditOwed(state: GameState): number {
+  const loans = (state.bank?.creditLoans || []).filter((l) => l.kind !== 'swiss_lombard');
   const activeSum = loans.reduce((s, l) => s + safeNonNeg(l.remainingBalance), 0);
   const lien = safeNonNeg(state.bank?.bankLienAmount);
   return Math.round(activeSum + lien);
@@ -149,9 +210,18 @@ export function getBankCreditLimit(state: GameState): number {
   if (frontIdx < minFront) return 0;
   const base = cfg.frontLimitByLevel[frontIdx] ?? 0;
   const rank = normalizeReputationState(state.reputation).rank;
-  const raw = base + Math.max(0, rank - 1) * cfg.rankBonusPerLevel;
+  const rankBonus =
+    Math.max(0, rank - 1) * cfg.rankBonusPerLevel +
+    (rank >= 6 ? (rank - 5) * 140_000 : 0);
+  const domesticAssetCapEx = (state.assets || []).reduce(
+    (sum, a) => sum + safeNonNeg(a.investedCapEx),
+    0
+  );
+  const assetBacking = Math.min(cfg.maxAssetBackingCap, Math.round(domesticAssetCapEx * 0.1));
+  const scoreProfile = getCreditScoreProfile(getPlayerCreditScore(state));
+  const raw = (base + rankBonus + assetBacking) * scoreProfile.limitMult;
   const mult = state.difficulty === 'legendary' ? cfg.legendaryLimitMult : 1.0;
-  return Math.round(raw * mult);
+  return Math.min(Math.round(cfg.maxDynamicCreditCap * mult), Math.round(raw * mult));
 }
 
 export interface BankCreditPreview {
@@ -166,6 +236,8 @@ export interface BankCreditPreview {
   dailyRate: number;
   estTotalInterest: number;
   estTotalRepay: number;
+  maxSuspicionAllowed: number;
+  creditScore: number;
 }
 
 export function getBankCreditPreview(
@@ -175,8 +247,8 @@ export function getBankCreditPreview(
 ): BankCreditPreview {
   const cfg = BANK_CREDIT_CONFIG;
   const creditLimit = getBankCreditLimit(state);
-  const activeLoans = state.bank?.creditLoans || [];
-  const activePrincipal = activeLoans.reduce((s, l) => s + safeNonNeg(l.remainingBalance), 0);
+  const frontLoans = (state.bank?.creditLoans || []).filter((l) => l.kind !== 'swiss_lombard');
+  const activePrincipal = frontLoans.reduce((s, l) => s + safeNonNeg(l.remainingBalance), 0);
   const lien = safeNonNeg(state.bank?.bankLienAmount);
   const availableCredit = Math.max(0, creditLimit - activePrincipal - lien);
 
@@ -188,25 +260,41 @@ export function getBankCreditPreview(
   const termDays = Math.max(0, Math.floor(Number.isFinite(requestedTermDays) ? requestedTermDays : 0));
 
   const frontIdx = clamp(safeNonNegInt(state.frontLevel), 0, FRONT_UPGRADES.length - 1);
+  const scoreProfile = getCreditScoreProfile(getPlayerCreditScore(state));
   const dailyRate = clamp(
     roundTo(
       cfg.baseDailyRate +
         (Math.min(cfg.maxTermDays, Math.max(cfg.minTermDays, termDays)) / cfg.maxTermDays) *
           cfg.termRateSlope +
         (safeNonNeg(state.suspicion) / 100) * cfg.suspRateSlope -
-        frontIdx * cfg.frontRateDiscount,
+        frontIdx * cfg.frontRateDiscount +
+        scoreProfile.dailyRateDelta,
       5
     ),
     cfg.minDailyRate,
     cfg.maxDailyRate
   );
-  const estTotalInterest = Math.round(amount * dailyRate * Math.max(1, termDays));
+  // B-01 Fix: Compound daily interest identically to processDailyBankCreditTick so preview matches real debit
+  let compounded = amount;
+  const effDays = Math.max(1, termDays);
+  if (amount > 0) {
+    for (let d = 0; d < effDays; d++) {
+      compounded += Math.max(1, Math.round(compounded * dailyRate));
+    }
+  }
+  const estTotalInterest = Math.max(0, compounded - amount);
   const estTotalRepay = amount + estTotalInterest;
 
   const minFront =
     state.difficulty === 'legendary' ? cfg.minFrontLegendary : cfg.minFrontStandard;
-  const maxSusp =
+  const baseSuspCap =
     state.difficulty === 'legendary' ? cfg.maxSuspicionLegendary : cfg.maxSuspicionStandard;
+  const moleSuspBonus = hasActiveMole(state, 'fbi')
+    ? 15
+    : hasActiveMole(state, 'customs_dea')
+    ? 10
+    : 0;
+  const maxSusp = clamp(baseSuspCap + scoreProfile.suspToleranceBonus + moleSuspBonus, 20, 75);
 
   let lockReasonAr = '';
   let lockReasonEn = '';
@@ -222,7 +310,7 @@ export function getBankCreditPreview(
   } else if (safeNonNeg(state.suspicion) >= maxSusp) {
     lockReasonAr = `الشك المالي (${Math.round(state.suspicion)}%) مرتفع — يجب أن يقل عن ${maxSusp}%.`;
     lockReasonEn = `Audit Suspicion (${Math.round(state.suspicion)}%) too high — must be under ${maxSusp}%.`;
-  } else if (activeLoans.length >= cfg.maxActiveCreditLoans) {
+  } else if (frontLoans.length >= cfg.maxActiveCreditLoans) {
     lockReasonAr = `بلغت الحد الأقصى للقروض البنكية النشطة (${cfg.maxActiveCreditLoans}).`;
     lockReasonEn = `Max active bank credit lines reached (${cfg.maxActiveCreditLoans}).`;
   } else if (maxAllowedTerm < cfg.minTermDays) {
@@ -251,13 +339,16 @@ export function getBankCreditPreview(
     dailyRate,
     estTotalInterest,
     estTotalRepay,
+    maxSuspicionAllowed: maxSusp,
+    creditScore: scoreProfile.score,
   };
 }
 
 export function takeBankCreditLoan(
   state: GameState,
   requestedAmount: number,
-  requestedTermDays: number
+  requestedTermDays: number,
+  opts?: { autoCleanFallback?: boolean }
 ): GameState {
   const prev = getBankCreditPreview(state, requestedAmount, requestedTermDays);
   if (!prev.eligible) return state;
@@ -272,6 +363,9 @@ export function takeBankCreditLoan(
     startDay: state.day,
     dueDay: state.day + prev.termDays,
     defaulted: false,
+    kind: 'front_credit',
+    autoCleanFallback: Boolean(opts?.autoCleanFallback),
+    refinancedCount: 0,
   };
 
   const nextSeq = safeNonNegInt(state.logSeq) + 1;
@@ -312,6 +406,19 @@ export function takeBankCreditLoan(
   );
 }
 
+export function consolidateStreetDebtWithBankCredit(
+  state: GameState,
+  requestedTermDays: number = 30
+): GameState {
+  const streetDebt = safeNonNeg(state.debt);
+  if (streetDebt < BANK_CREDIT_CONFIG.minLoanAmount) return state;
+  const probe = getBankCreditPreview(state, BANK_CREDIT_CONFIG.minLoanAmount, requestedTermDays);
+  const amountToConsolidate = Math.min(streetDebt, probe.availableCredit);
+  const prev = getBankCreditPreview(state, amountToConsolidate, requestedTermDays);
+  if (!prev.eligible || prev.amount < BANK_CREDIT_CONFIG.minLoanAmount) return state;
+  return applyStreetDebtConsolidation(state, prev.amount, prev.termDays, prev.dailyRate);
+}
+
 export function repayBankCreditLoan(
   state: GameState,
   loanId: string,
@@ -332,20 +439,52 @@ export function repayBankCreditLoan(
 
   const fromChecking = Math.min(checking, pay);
   const fromClean = pay - fromChecking;
+  const prevBal = Math.max(1, safeNonNeg(target.remainingBalance));
   const newBal = Math.max(0, safeNonNeg(target.remainingBalance) - pay);
+
+  // Release pledged offshore collateral proportionally (or 100% on full payoff) for Swiss Lombard loans
+  let releasedPledge = 0;
+  let updatedTargetPledge = safeNonNeg(target.pledgedOffshore);
+  if (target.kind === 'swiss_lombard' && updatedTargetPledge > 0) {
+    if (newBal <= 0) {
+      releasedPledge = updatedTargetPledge;
+      updatedTargetPledge = 0;
+    } else {
+      releasedPledge = Math.min(
+        updatedTargetPledge,
+        Math.floor(updatedTargetPledge * (pay / prevBal))
+      );
+      updatedTargetPledge = Math.max(0, updatedTargetPledge - releasedPledge);
+    }
+  }
+
   const nextLoans =
     newBal <= 0
       ? loans.filter((l) => l.id !== loanId)
-      : loans.map((l) => (l.id === loanId ? { ...l, remainingBalance: newBal } : l));
+      : loans.map((l) =>
+          l.id === loanId
+            ? {
+                ...l,
+                remainingBalance: newBal,
+                ...(target.kind === 'swiss_lombard' ? { pledgedOffshore: updatedTargetPledge } : {}),
+              }
+            : l
+        );
+
+  let nextBank: BankState = {
+    ...state.bank,
+    checking: checking - fromChecking,
+    offshorePledged: Math.max(0, safeNonNeg(state.bank.offshorePledged) - releasedPledge),
+    creditLoans: nextLoans,
+  };
+  if (newBal <= 0) {
+    nextBank = applyCreditScoreDelta(nextBank, CREDIT_SCORE_CONFIG.onTimePayoffGain, 'repaid');
+  }
 
   const next: GameState = {
     ...state,
     cleanCash: clean - fromClean,
-    bank: {
-      ...state.bank,
-      checking: checking - fromChecking,
-      creditLoans: nextLoans,
-    },
+    bank: nextBank,
   };
 
   return recordLedger(
@@ -357,14 +496,20 @@ export function repayBankCreditLoan(
       cashDelta: -pay,
       titleAr:
         newBal <= 0
-          ? `سداد كامل قرض بنكي (-$${formatUsd(pay)})`
-          : `سداد جزئي لقرض بنكي (-$${formatUsd(pay)})`,
+          ? `سداد كامل ${target.kind === 'swiss_lombard' ? 'قرض لومبارد' : 'قرض بنكي'} (-$${formatUsd(pay)})`
+          : `سداد جزئي لـ ${target.kind === 'swiss_lombard' ? 'قرض لومبارد' : 'قرض بنكي'} (-$${formatUsd(pay)})`,
       titleEn:
         newBal <= 0
-          ? `Bank Credit Paid Off (-$${formatUsd(pay)})`
-          : `Bank Credit Payment (-$${formatUsd(pay)})`,
-      detailAr: newBal <= 0 ? 'تم إغلاق خط الائتمان بالكامل' : `المتبقي على القرض: $${formatUsd(newBal)}`,
-      detailEn: newBal <= 0 ? 'Credit line closed cleanly' : `Remaining credit balance: $${formatUsd(newBal)}`,
+          ? `${target.kind === 'swiss_lombard' ? 'Swiss Lombard' : 'Bank Credit'} Paid Off (-$${formatUsd(pay)})`
+          : `${target.kind === 'swiss_lombard' ? 'Swiss Lombard' : 'Bank Credit'} Payment (-$${formatUsd(pay)})`,
+      detailAr:
+        newBal <= 0
+          ? `تم إغلاق القرض بالكامل (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} تصنيف ائتماني)${releasedPledge > 0 ? ` • تحرير $${formatUsd(releasedPledge)} أوفشور` : ''}`
+          : `المتبقي على القرض: $${formatUsd(newBal)}`,
+      detailEn:
+        newBal <= 0
+          ? `Closed cleanly (+${CREDIT_SCORE_CONFIG.onTimePayoffGain} Credit Score)${releasedPledge > 0 ? ` • $${formatUsd(releasedPledge)} Offshore unlocked` : ''}`
+          : `Remaining credit balance: $${formatUsd(newBal)}`,
       severity: 'positive',
     },
     { totalDebtPaid: pay }
@@ -421,9 +566,15 @@ export function processDailyBankCreditTick(
 } {
   const loans = state.bank?.creditLoans || [];
   let checking = safeNonNeg(state.bank.checking);
+  let cleanCash = safeNonNeg(state.cleanCash);
+  let offshore = safeNonNeg(state.bank.offshore);
+  let offshorePledged = safeNonNeg(state.bank.offshorePledged);
   let lien = safeNonNeg(state.bank?.bankLienAmount);
   let autoDebitedCash = 0;
   let bankDefaulted = false;
+  let scoreDelta = 0;
+  let repaidCount = 0;
+  let defaultCount = 0;
 
   const logs: Array<{ type: PagerMessage['type']; ar: string; en: string }> = [];
   const ledgerEntries: LedgerEntryInput[] = [];
@@ -466,48 +617,88 @@ export function processDailyBankCreditTick(
     const accrued = safeNonNeg(raw.remainingBalance) + interest;
 
     if (state.day >= raw.dueDay) {
-      const debit = Math.min(checking, accrued);
-      checking -= debit;
-      autoDebitedCash += debit;
-      const shortfall = accrued - debit;
+      const debitCheck = Math.min(checking, accrued);
+      checking -= debitCheck;
+      autoDebitedCash += debitCheck;
+      let remDue = accrued - debitCheck;
+      let debitClean = 0;
+      if (remDue > 0 && raw.autoCleanFallback && cleanCash > 0) {
+        debitClean = Math.min(cleanCash, remDue);
+        cleanCash -= debitClean;
+        autoDebitedCash += debitClean;
+        remDue -= debitClean;
+      }
+      const totalDebit = debitCheck + debitClean;
+      const loanPledge = safeNonNeg(raw.pledgedOffshore);
 
-      if (shortfall <= 0) {
+      if (remDue <= 0) {
+        if (raw.kind === 'swiss_lombard' && loanPledge > 0) {
+          offshorePledged = Math.max(0, offshorePledged - loanPledge);
+        }
+        scoreDelta += CREDIT_SCORE_CONFIG.onTimePayoffGain;
+        repaidCount += 1;
         logs.push({
           type: 'success',
-          ar: `تم سداد قرضك البنكي تلقائيًا عند الاستحقاق ($${formatUsd(debit)} من الجاري).`,
-          en: `Bank Credit Line settled automatically at maturity ($${formatUsd(debit)} from Checking).`,
+          ar: `تم سداد ${raw.kind === 'swiss_lombard' ? 'قرض لومبارد السويسري' : 'قرضك البنكي'} تلقائيًا عند الاستحقاق ($${formatUsd(totalDebit)} • +${CREDIT_SCORE_CONFIG.onTimePayoffGain} تصنيف ائتماني).`,
+          en: `${raw.kind === 'swiss_lombard' ? 'Swiss Lombard' : 'Bank Credit Line'} settled at maturity ($${formatUsd(totalDebit)} • +${CREDIT_SCORE_CONFIG.onTimePayoffGain} Credit Score).`,
         });
         ledgerEntries.push({
           category: 'finance',
           kind: 'bank_credit_paid_off',
           cityId: state.cityId,
-          cashDelta: -debit,
-          titleAr: `تسوية قرض بنكي عند الاستحقاق (-$${formatUsd(debit)})`,
-          titleEn: `Bank Credit Settled at Maturity (-$${formatUsd(debit)})`,
-          detailAr: 'تم الخصم التلقائي من الحساب الجاري بدون تعثّر',
-          detailEn: 'Auto-debited cleanly from Checking',
+          cashDelta: -totalDebit,
+          titleAr: `تسوية ${raw.kind === 'swiss_lombard' ? 'لومبارد' : 'قرض بنكي'} عند الاستحقاق (-$${formatUsd(totalDebit)})`,
+          titleEn: `${raw.kind === 'swiss_lombard' ? 'Swiss Lombard' : 'Bank Credit'} Settled (-$${formatUsd(totalDebit)})`,
+          detailAr: 'تم السداد بالكامل عند الاستحقاق بدون تعثّر',
+          detailEn: 'Settled cleanly at maturity',
           severity: 'positive',
+        });
+      } else if (raw.kind === 'swiss_lombard') {
+        // Swiss Private Margin Liquidation: sells pledged offshore collateral (+5% fee) with 0% Suspicion & 0 FBI WP!
+        const liqFee = Math.round(remDue * CREDIT_SCORE_CONFIG.lombardLiquidationFeeRate);
+        const totalSeize = Math.min(offshore, remDue + liqFee);
+        offshore = Math.max(0, offshore - totalSeize);
+        offshorePledged = Math.max(0, offshorePledged - loanPledge);
+        scoreDelta += CREDIT_SCORE_CONFIG.lombardLiquidationPenalty;
+        defaultCount += 1;
+        logs.push({
+          type: 'warn',
+          ar: `تصفية رهن لومبارد السويسري: صودِر $${formatUsd(totalSeize)} من الأوفشور المرهون (شامل +5% رسوم) لتغطية العجز — سرّية سويسرية تامة (0% شك، 0 FBI).`,
+          en: `Swiss Lombard Margin Call: Liquidated $${formatUsd(totalSeize)} from pledged Offshore (+5% fee) — private settlement (0% Suspicion, 0 FBI WP).`,
+        });
+        ledgerEntries.push({
+          category: 'finance',
+          kind: 'swiss_lombard_liquidated',
+          cityId: state.cityId,
+          cashDelta: -(totalDebit + totalSeize),
+          titleAr: `تصفية ضمان لومبارد السويسري (-$${formatUsd(totalSeize)})`,
+          titleEn: `Swiss Lombard Collateral Liquidated (-$${formatUsd(totalSeize)})`,
+          detailAr: 'تسوية سويسرية خاصة بدون بلاغ فيدرالي أو شك مالي',
+          detailEn: 'Private Swiss liquidation with 0 FBI report & 0 Suspicion',
+          severity: 'warn',
         });
       } else {
         bankDefaulted = true;
-        lien += shortfall;
+        lien += remDue;
+        scoreDelta += CREDIT_SCORE_CONFIG.bankDefaultPenalty;
+        defaultCount += 1;
         nextSusp = clamp(roundTo(nextSusp + BANK_CREDIT_CONFIG.defaultSuspicionJump, 1), 0, 100);
         wpAdd += Math.round(BANK_CREDIT_CONFIG.defaultFbiWpBase * diff.wantedGainMult);
         logs.push({
           type: 'danger',
-          ar: `تعثّر قرض بنكي! فُرض حجز بنكي بمبلغ $${formatUsd(shortfall)} وقفز الشك المالي +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% مع بلاغ فيدرالي للـ FBI.`,
-          en: `BANK CREDIT DEFAULT! A $${formatUsd(shortfall)} Bank Lien was placed, Suspicion jumped +${BANK_CREDIT_CONFIG.defaultSuspicionJump}%, and the bank filed an FBI report.`,
+          ar: `تعثّر قرض بنكي! فُرض حجز بنكي بمبلغ $${formatUsd(remDue)} وقفز الشك المالي +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% مع بلاغ فيدرالي للـ FBI (${CREDIT_SCORE_CONFIG.bankDefaultPenalty} تصنيف ائتماني).`,
+          en: `BANK CREDIT DEFAULT! A $${formatUsd(remDue)} Bank Lien was placed, Suspicion jumped +${BANK_CREDIT_CONFIG.defaultSuspicionJump}%, and the bank filed an FBI report (${CREDIT_SCORE_CONFIG.bankDefaultPenalty} Credit Score).`,
         });
         ledgerEntries.push({
           category: 'finance',
           kind: 'bank_credit_default',
           cityId: state.cityId,
-          cashDelta: debit > 0 ? -debit : undefined,
+          cashDelta: totalDebit > 0 ? -totalDebit : undefined,
           suspicionDelta: BANK_CREDIT_CONFIG.defaultSuspicionJump,
-          titleAr: `تعثّر قرض بنكي وحجز ($${formatUsd(shortfall)})`,
-          titleEn: `Bank Credit Default & Lien ($${formatUsd(shortfall)})`,
-          detailAr: `سُحب $${formatUsd(debit)} من الجاري • حجز متبقٍ $${formatUsd(shortfall)} • +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% شك`,
-          detailEn: `Debited $${formatUsd(debit)} from Checking • Lien $${formatUsd(shortfall)} • +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% Suspicion`,
+          titleAr: `تعثّر قرض بنكي وحجز ($${formatUsd(remDue)})`,
+          titleEn: `Bank Credit Default & Lien ($${formatUsd(remDue)})`,
+          detailAr: `سُحب $${formatUsd(totalDebit)} • حجز متبقٍ $${formatUsd(remDue)} • +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% شك`,
+          detailEn: `Debited $${formatUsd(totalDebit)} • Lien $${formatUsd(remDue)} • +${BANK_CREDIT_CONFIG.defaultSuspicionJump}% Suspicion`,
           severity: 'danger',
         });
       }
@@ -516,15 +707,38 @@ export function processDailyBankCreditTick(
     }
   }
 
+  let nextBank = {
+    ...state.bank,
+    checking,
+    offshore,
+    offshorePledged: Math.min(offshore, offshorePledged),
+    creditLoans: remainingLoans,
+    bankLienAmount: lien,
+  };
+  if (scoreDelta !== 0 || repaidCount > 0 || defaultCount > 0) {
+    const curHist = nextBank.creditHistory || { repaidOnTime: 0, defaults: 0 };
+    const nextScore = Math.round(
+      clamp(
+        getPlayerCreditScore({ bank: nextBank }) + scoreDelta,
+        CREDIT_SCORE_CONFIG.minScore,
+        CREDIT_SCORE_CONFIG.maxScore
+      )
+    );
+    nextBank = {
+      ...nextBank,
+      creditScore: nextScore,
+      creditHistory: {
+        repaidOnTime: curHist.repaidOnTime + repaidCount,
+        defaults: curHist.defaults + defaultCount,
+      },
+    };
+  }
+
   let next: GameState = {
     ...state,
+    cleanCash,
     suspicion: nextSusp,
-    bank: {
-      ...state.bank,
-      checking,
-      creditLoans: remainingLoans,
-      bankLienAmount: lien,
-    },
+    bank: nextBank,
   };
 
   if (wpAdd > 0) {
@@ -742,7 +956,7 @@ export function getLendingRoutingSpec(
 
 function getAvailableLendingFunds(state: GameState, fundingSource: LendingFundingSource): number {
   if (fundingSource === 'offshore') {
-    return state.bank?.offshoreUnlocked ? safeNonNeg(state.bank?.offshore) : 0;
+    return state.bank?.offshoreUnlocked ? getUnpledgedOffshore(state) : 0;
   }
   return (
     safeNonNeg(state.dirtyCash) +
@@ -784,34 +998,6 @@ function deductLendingFunds(
   return { dirtyCash, cleanCash, checking, offshore };
 }
 
-function computeSafeOffshoreClock(
-  prevOffshore: number,
-  prevClock: number | undefined,
-  addedNet: number,
-  currentDay: number
-): number {
-  const cycle = 30;
-  const day = Math.max(1, Math.floor(safeNonNeg(currentDay, 1)));
-  const prevBal = safeNonNeg(prevOffshore);
-  const added = safeNonNeg(addedNet);
-  if (prevBal <= 0) {
-    return day % cycle >= 20 ? day : Math.max(0, day - cycle + 10);
-  }
-  const baseClock =
-    typeof prevClock === 'number' && Number.isFinite(prevClock)
-      ? Math.max(0, Math.floor(prevClock))
-      : Math.floor(Math.max(0, day - 1) / cycle) * cycle;
-  return Math.round((prevBal * baseClock + added * day) / Math.max(1, prevBal + added));
-}
-
-function getLocalFrontSafeLaunderCap(state: GameState): number {
-  const frontIdx = clamp(safeNonNegInt(state.frontLevel), 0, FRONT_UPGRADES.length - 1);
-  const front = FRONT_UPGRADES[frontIdx] || FRONT_UPGRADES[0];
-  const diff = getDifficultyConfig(state.difficulty);
-  const modeMod = getFrontModeModifiers(state);
-  return Math.max(5_000, Math.round(front.dailyCap * diff.launderCapMult * modeMod.launderCapMult));
-}
-
 function creditRepaymentDestination(
   state: GameState,
   grossAmount: number,
@@ -836,28 +1022,31 @@ function creditRepaymentDestination(
   const effectiveDest: LendingAccountId =
     dest === 'offshore' && !state.bank?.offshoreUnlocked ? 'checking' : dest;
   const spec = getLendingRoutingSpec(state, effectiveDest, fundingSource);
-  const routingFee = Math.round(safeNonNeg(grossAmount) * spec.feeRate);
-  const netCredited = Math.max(0, Math.round(safeNonNeg(grossAmount)) - routingFee);
+  const safeGross = Math.round(safeNonNeg(grossAmount));
 
   let nextDirtyCash = safeNonNeg(state.dirtyCash);
   let nextCleanCash = safeNonNeg(state.cleanCash);
   let nextChecking = safeNonNeg(state.bank?.checking);
   let nextOffshore = safeNonNeg(state.bank?.offshore);
   let nextLastOffshoreInterestDay = state.bank?.lastOffshoreInterestDay;
+  let routingFee = 0;
+  let netCredited = safeGross;
   let overflowToDirty = 0;
   let extraSusp = 0;
   let extraWp = 0;
 
   if (effectiveDest === 'dirty') {
-    nextDirtyCash += netCredited;
+    nextDirtyCash += safeGross;
   } else {
-    // v3.2.0 Anti-Free-Laundering Guard: Non-dirty repayments respect Legal Front safe launder capacity
-    // unless funded directly from Offshore and returning to Offshore.
+    // B-02 Fix: Use authoritative worldEvents safe launder cap & charge routing fee ONLY on washed portion (never on overflow!)
     const offshoreRoundTrip = fundingSource === 'offshore' && effectiveDest === 'offshore';
-    const safeCap = getLocalFrontSafeLaunderCap(state);
-    const hardWashCap = offshoreRoundTrip ? netCredited : Math.round(safeCap * 3);
-    const routedCleanAmt = Math.min(netCredited, hardWashCap);
-    overflowToDirty = Math.max(0, netCredited - routedCleanAmt);
+    const safeCap = Math.max(5_000, getEffectiveDailyLaunderCap(state));
+    const hardWashCap = offshoreRoundTrip ? safeGross : Math.round(safeCap * 3);
+    const grossWashable = Math.min(safeGross, hardWashCap);
+    overflowToDirty = Math.max(0, safeGross - grossWashable);
+    routingFee = Math.round(grossWashable * spec.feeRate);
+    const routedCleanAmt = Math.max(0, grossWashable - routingFee);
+    netCredited = routedCleanAmt + overflowToDirty;
 
     if (!offshoreRoundTrip && routedCleanAmt > safeCap) {
       const diff = getDifficultyConfig(state.difficulty);
@@ -873,7 +1062,7 @@ function creditRepaymentDestination(
     } else if (effectiveDest === 'checking') {
       nextChecking += routedCleanAmt;
     } else {
-      nextLastOffshoreInterestDay = computeSafeOffshoreClock(
+      nextLastOffshoreInterestDay = computeWeightedOffshoreInterestClock(
         nextOffshore,
         nextLastOffshoreInterestDay,
         routedCleanAmt,
@@ -935,6 +1124,23 @@ export interface PlayerLendingPreview {
   activeExposure: number;
   portfolioCap: number;
   availablePortfolio: number;
+  safeWashCap: number;
+  estOverflowToDirty: number;
+  estExtraSuspicion: number;
+  estExtraWp: number;
+}
+
+export interface PlayerLendingOptions {
+  repaymentDest?: LendingAccountId;
+  fundingSource?: LendingFundingSource;
+  structure?: LendingStructure;
+  collateralType?: LendingCollateralType;
+  retainerFighters?: number;
+  entityKind?: LendingEntityKind;
+  entityId?: string;
+  borrowerNameAr?: string;
+  borrowerNameEn?: string;
+  riskDelta?: number;
 }
 
 export function getPlayerLendingPreview(
@@ -943,7 +1149,7 @@ export function getPlayerLendingPreview(
   requestedAmount: number,
   requestedTermDays: number,
   requestedInterestPct: number,
-  opts?: { repaymentDest?: LendingAccountId; fundingSource?: LendingFundingSource }
+  opts?: PlayerLendingOptions
 ): PlayerLendingPreview {
   const tier = BORROWER_TIERS[tierId] || BORROWER_TIERS.merchant;
   const cfg = PLAYER_LENDING_CONFIG;
@@ -951,6 +1157,13 @@ export function getPlayerLendingPreview(
   const maxActive = getMaxActivePlayerLoans(state);
   const repaymentDest: LendingAccountId = opts?.repaymentDest || 'dirty';
   const fundingSource: LendingFundingSource = opts?.fundingSource === 'offshore' ? 'offshore' : 'local';
+  const structure: LendingStructure = opts?.structure === 'weekly_vig' ? 'weekly_vig' : 'bullet';
+  const collateralType: LendingCollateralType = opts?.collateralType || 'unsecured';
+  const freeEnf = safeNonNegInt(getAvailableEnforcers(state));
+  const retainerFighters =
+    collateralType === 'enforcer_retainer'
+      ? clamp(safeNonNegInt(opts?.retainerFighters, 1), 0, Math.min(5, freeEnf))
+      : 0;
 
   const amount = Math.max(0, Math.floor(Number.isFinite(requestedAmount) ? requestedAmount : 0));
   const termDays = Math.max(0, Math.floor(Number.isFinite(requestedTermDays) ? requestedTermDays : 0));
@@ -965,35 +1178,64 @@ export function getPlayerLendingPreview(
   const availablePortfolio = Math.max(0, portfolioCap - activeExposure);
 
   const clampedTermForRate = clamp(termDays || cfg.minTermDays, cfg.minTermDays, cfg.maxTermDays);
+  const collateralRateOffset =
+    collateralType === 'cargo_precursors'
+      ? -5
+      : collateralType === 'kompromat'
+      ? -3
+      : 0;
   // v3.2.0: Concave interest curve with NO flat +8% exploit (keeps effective daily yield <= ~1.6%/d)
   const maxAcceptablePct = clamp(
-    Math.round(Math.pow(clampedTermForRate, 0.9) * tier.maxDailyRate * 100 + 2),
+    Math.round(Math.pow(clampedTermForRate, 0.9) * tier.maxDailyRate * 100 + 2 + collateralRateOffset),
     cfg.minInterestPct,
     cfg.maxInterestPct
   );
 
-  const freeEnf = safeNonNegInt(getAvailableEnforcers(state));
   const uw = getPlayerUnderworldAlignment(state);
   const greedExcess = Math.max(0, interestPct - Math.round(maxAcceptablePct * 0.6));
   const sizeRatio = clamp(amount / Math.max(1, tier.maxAmount), 0, 1);
   const sizeRisk = Math.round(Math.pow(sizeRatio, 0.45) * 14);
   const termRisk = Math.min(18, Math.round(Math.log2(1 + clampedTermForRate / 7) * 4.0));
   const enfDeterrence = Math.min(14, Math.round(freeEnf * 1.8));
-  const infamyDeterrence = uw.isApexInfamy ? 4 : 0;
+  const infamyDeterrence = uw.isApexInfamy ? 4 : uw.side === 'infamy' ? Math.min(3, uw.level) : 0;
+  const honorRiskBonus = uw.side === 'honor' ? Math.min(5, uw.level) : 0;
+  const vigBonus = structure === 'weekly_vig' ? 6 : 0;
+  const collateralRiskBonus =
+    collateralType === 'cargo_precursors'
+      ? 4
+      : collateralType === 'enforcer_retainer'
+      ? Math.min(16, retainerFighters * 3)
+      : 0;
+  const dealRiskDelta = typeof opts?.riskDelta === 'number' && Number.isFinite(opts.riskDelta) ? opts.riskDelta : 0;
   const defaultRiskPct = clamp(
     Math.round(
-      tier.baseDefaultPct + greedExcess * 0.85 + sizeRisk + termRisk - enfDeterrence - infamyDeterrence
+      tier.baseDefaultPct +
+        greedExcess * 0.85 +
+        sizeRisk +
+        termRisk +
+        dealRiskDelta -
+        enfDeterrence -
+        infamyDeterrence -
+        honorRiskBonus -
+        vigBonus -
+        collateralRiskBonus
     ),
-    8,
+    6,
     82
   );
 
   const routing = getLendingRoutingSpec(state, repaymentDest, fundingSource);
   const totalDue = Math.round(amount * (1 + interestPct / 100));
-  const routingFee = Math.round(totalDue * routing.feeRate);
-  const netReturn = Math.max(0, totalDue - routingFee);
+  const simCredit = creditRepaymentDestination(state, totalDue, repaymentDest, fundingSource);
+  const routingFee = simCredit.routingFee;
+  const netReturn = simCredit.netCredited;
   const expectedProfit = netReturn - amount;
   const availableFunds = getAvailableLendingFunds(state, fundingSource);
+  const bankOwed = getTotalBankCreditOwed(state);
+  const safeWashCap = Math.max(5_000, getEffectiveDailyLaunderCap(state));
+  const estOverflowToDirty = simCredit.overflowToDirty;
+  const estExtraSuspicion = Math.max(0, simCredit.suspicionDelta - routing.suspicionDelta);
+  const estExtraWp = simCredit.extraWp;
 
   let lockReasonAr = '';
   let lockReasonEn = '';
@@ -1012,6 +1254,14 @@ export function getPlayerLendingPreview(
   } else if (repaymentDest === 'offshore' && !state.bank?.offshoreUnlocked) {
     lockReasonAr = 'افتح حساب الأوفشور أولاً لاستقبال السداد فيه.';
     lockReasonEn = 'Unlock your Offshore Vault first to receive repayments there.';
+  } else if (
+    fundingSource === 'local' &&
+    repaymentDest === 'offshore' &&
+    bankOwed > 0 &&
+    Math.max(0, availableFunds - bankOwed) < amount
+  ) {
+    lockReasonAr = `لا يمكن تمرير أموال قرض بنكي نشط ($${formatUsd(bankOwed)}) إلى الأوفشور عبر الإقراض.`;
+    lockReasonEn = `Cannot tunnel borrowed Bank Credit ($${formatUsd(bankOwed)}) into Offshore via Lending.`;
   } else if (amount < tier.minAmount || amount > tier.maxAmount) {
     lockReasonAr = `نطاق القرض لهذه الفئة: $${formatUsd(tier.minAmount)} – $${formatUsd(tier.maxAmount)}.`;
     lockReasonEn = `Loan range for this tier: $${formatUsd(tier.minAmount)} – $${formatUsd(tier.maxAmount)}.`;
@@ -1059,6 +1309,10 @@ export function getPlayerLendingPreview(
     activeExposure,
     portfolioCap,
     availablePortfolio,
+    safeWashCap,
+    estOverflowToDirty,
+    estExtraSuspicion,
+    estExtraWp,
   };
 }
 
@@ -1068,7 +1322,7 @@ export function issuePlayerLoan(
   requestedAmount: number,
   requestedTermDays: number,
   requestedInterestPct: number,
-  opts?: { repaymentDest?: LendingAccountId; fundingSource?: LendingFundingSource }
+  opts?: PlayerLendingOptions
 ): GameState {
   const prev = getPlayerLendingPreview(
     state,
@@ -1082,11 +1336,19 @@ export function issuePlayerLoan(
 
   const r = nextRand(state.prngState);
   const nameIdx = Math.floor(r.value * prev.tier.sampleNamesEn.length) % prev.tier.sampleNamesEn.length;
+  const structure: LendingStructure = opts?.structure === 'weekly_vig' ? 'weekly_vig' : 'bullet';
+  const collateralType: LendingCollateralType = opts?.collateralType || 'unsecured';
+  const freeEnf = safeNonNegInt(getAvailableEnforcers(state));
+  const retainerFighters =
+    collateralType === 'enforcer_retainer'
+      ? clamp(safeNonNegInt(opts?.retainerFighters, 1), 0, Math.min(5, freeEnf))
+      : 0;
+  const entityKind: LendingEntityKind = opts?.entityKind || 'street';
   const contract: PlayerLoanContract = {
     id: `plloan_${state.day}_${(r.nextState >>> 0) % 100_000}`,
     borrowerTier: prev.tier.id,
-    borrowerNameAr: prev.tier.sampleNamesAr[nameIdx],
-    borrowerNameEn: prev.tier.sampleNamesEn[nameIdx],
+    borrowerNameAr: opts?.borrowerNameAr || prev.tier.sampleNamesAr[nameIdx],
+    borrowerNameEn: opts?.borrowerNameEn || prev.tier.sampleNamesEn[nameIdx],
     principal: prev.amount,
     interestRate: prev.interestPct / 100,
     totalDue: prev.totalDue,
@@ -1098,16 +1360,33 @@ export function issuePlayerLoan(
     extensionsUsed: 0,
     repaymentDest: prev.repaymentDest,
     fundingSource: prev.fundingSource,
+    structure,
+    collateralType,
+    ...(retainerFighters > 0 ? { retainerFighters } : {}),
+    entityKind,
+    ...(opts?.entityId ? { entityId: opts.entityId } : {}),
+    ...(structure === 'weekly_vig' ? { lastVigPaidDay: state.day } : {}),
   };
 
   const deducted = deductLendingFunds(state, contract.principal, prev.fundingSource);
   const routing = getLendingRoutingSpec(state, prev.repaymentDest, prev.fundingSource);
+
+  let nextRivals = state.rivals;
+  let nextSynWorld = state.syndicateWorld;
+  if (entityKind === 'don' && opts?.entityId) {
+    nextRivals = state.rivals.map((rv) =>
+      rv.id === opts.entityId ? { ...rv, relation: Math.min(100, rv.relation + 12) } : rv
+    );
+    nextSynWorld = syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals);
+  }
 
   let next: GameState = {
     ...state,
     prngState: r.nextState,
     dirtyCash: deducted.dirtyCash,
     cleanCash: deducted.cleanCash,
+    rivals: nextRivals,
+    syndicateWorld: nextSynWorld,
     bank: {
       ...state.bank,
       checking: deducted.checking,
@@ -1246,6 +1525,61 @@ export function processDailyPlayerLendingTick(
           en: `${c.borrowerNameEn} DEFAULTED on $${formatUsd(c.totalDue)}! Open Bank → Loan Shark Desk to Enforce, Roll Over, or Seize Collateral.`,
         });
       }
+    } else if (
+      c.status === 'active' &&
+      c.structure === 'weekly_vig' &&
+      cur.day < c.dueDay &&
+      cur.day - safeNonNegInt(c.lastVigPaidDay, c.startDay) >= 7
+    ) {
+      // Weekly Vig periodic interest installment (reduces remaining totalDue cleanly — zero free money!)
+      const interestRem = Math.max(0, safeNonNeg(c.totalDue) - safeNonNeg(c.principal));
+      const weeksLeft = Math.max(1, Math.ceil((c.dueDay - cur.day) / 7) + 1);
+      const vigAmt = Math.min(interestRem, Math.max(50, Math.round(interestRem / weeksLeft)));
+      if (vigAmt > 0) {
+        const dest: LendingAccountId = c.repaymentDest || 'dirty';
+        const srcPool: LendingFundingSource = c.fundingSource || 'local';
+        const vigCredited = creditRepaymentDestination(cur, vigAmt, dest, srcPool);
+        cur = {
+          ...cur,
+          dirtyCash: vigCredited.nextDirtyCash,
+          cleanCash: vigCredited.nextCleanCash,
+          suspicion: vigCredited.nextSuspicion,
+          bank: {
+            ...cur.bank,
+            checking: vigCredited.nextChecking,
+            offshore: vigCredited.nextOffshore,
+            lastOffshoreInterestDay: vigCredited.nextLastOffshoreInterestDay,
+          },
+        };
+        repaidCashTotal += vigCredited.netCredited;
+        const cleanVig = Math.max(0, vigCredited.netCredited - vigCredited.overflowToDirty);
+        repaidByDest[vigCredited.effectiveDest] += cleanVig;
+        if (vigCredited.overflowToDirty > 0) repaidByDest.dirty += vigCredited.overflowToDirty;
+        logs.push({
+          type: 'info',
+          ar: `دفعة فائدة أسبوعية (Vig): استلمت +$${formatUsd(vigCredited.netCredited)} من ${c.borrowerNameAr}.`,
+          en: `Weekly Vig collected: +$${formatUsd(vigCredited.netCredited)} interest payment from ${c.borrowerNameEn}.`,
+        });
+        ledgerEntries.push({
+          category: 'finance',
+          kind: 'player_loan_vig',
+          cityId: cur.cityId,
+          cashDelta: vigCredited.netCredited,
+          profit: vigCredited.netCredited,
+          titleAr: `فائدة أسبوعية (Vig): ${c.borrowerNameAr}`,
+          titleEn: `Weekly Vig: ${c.borrowerNameEn}`,
+          detailAr: `دفعة دورية إلى ${vigCredited.destLabelAr}`,
+          detailEn: `Periodic vig routed to ${vigCredited.destLabelEn}`,
+          severity: 'positive',
+        });
+        remaining.push({
+          ...c,
+          totalDue: Math.max(c.principal, c.totalDue - vigAmt),
+          lastVigPaidDay: cur.day,
+        });
+      } else {
+        remaining.push({ ...c, lastVigPaidDay: cur.day });
+      }
     } else {
       remaining.push(c);
     }
@@ -1301,6 +1635,110 @@ export function resolveDefaultedLoan(
   const dest: LendingAccountId = loan.repaymentDest || 'dirty';
   const srcPool: LendingFundingSource = loan.fundingSource || 'local';
 
+  if (action === 'write_off') {
+    let next: GameState = {
+      ...state,
+      bank: {
+        ...state.bank,
+        lendingContracts: contracts.filter((c) => c.id !== loanId),
+      },
+    };
+    next = shiftUnderworldRep(
+      next,
+      5,
+      `شطب دين متعثر عن ${loan.borrowerNameAr} برحابة صدر`,
+      `Wrote off defaulted debt of ${loan.borrowerNameEn} cleanly`
+    );
+    const nextSeq = safeNonNegInt(next.logSeq) + 1;
+    next = {
+      ...next,
+      logSeq: nextSeq,
+      pagerLog: [
+        {
+          id: `log-${next.day}-${nextSeq}`,
+          day: next.day,
+          type: 'info' as const,
+          textAr: `شطبت عقد ${loan.borrowerNameAr} بهدوء (0 حرارة، 0 مطلوبية، +5 شرف).`,
+          textEn: `Wrote off ${loan.borrowerNameEn}'s defaulted loan cleanly (0 Heat, 0 WP, +5 Honor).`,
+        },
+        ...(next.pagerLog || []),
+      ].slice(0, 80),
+    };
+    return recordLedger(next, {
+      category: 'finance',
+      kind: 'player_loan_writeoff',
+      cityId: state.cityId,
+      profit: -loan.principal,
+      titleAr: `شطب قرض متعثر: ${loan.borrowerNameAr}`,
+      titleEn: `Loan Written Off: ${loan.borrowerNameEn}`,
+      detailAr: 'إغلاق نظيف بلا حرارة أو مطلوبية (+5 شرف)',
+      detailEn: 'Clean write-off with 0 Heat & 0 WP (+5 Honor)',
+      severity: 'neutral',
+    });
+  }
+
+  if (action === 'workout') {
+    if (loan.extensionsUsed >= cfg.maxExtensionsPerLoan) return state;
+    const upfrontGross = Math.max(100, Math.round(loan.principal * 0.25));
+    const credited = creditRepaymentDestination(state, upfrontGross, dest, srcPool);
+    const remPrincipal = Math.max(100, loan.principal - upfrontGross);
+    const halvedInterest = Math.round(Math.max(0, loan.totalDue - loan.principal) * 0.5);
+    const updated: PlayerLoanContract = {
+      ...loan,
+      principal: remPrincipal,
+      totalDue: remPrincipal + halvedInterest,
+      dueDay: state.day + 14,
+      defaultRiskPct: clamp(loan.defaultRiskPct - 15, 6, 75),
+      status: 'active',
+      extensionsUsed: loan.extensionsUsed + 1,
+    };
+    let next: GameState = {
+      ...state,
+      dirtyCash: credited.nextDirtyCash,
+      cleanCash: credited.nextCleanCash,
+      suspicion: credited.nextSuspicion,
+      bank: {
+        ...state.bank,
+        checking: credited.nextChecking,
+        offshore: credited.nextOffshore,
+        lastOffshoreInterestDay: credited.nextLastOffshoreInterestDay,
+        lendingContracts: contracts.map((c) => (c.id === loanId ? updated : c)),
+      },
+    };
+    next = shiftUnderworldRep(
+      next,
+      12,
+      `تسوية عادلة لإنقاذ دين ${loan.borrowerNameAr}`,
+      `Fair workout restructuring for ${loan.borrowerNameEn}`
+    );
+    const nextSeq = safeNonNegInt(next.logSeq) + 1;
+    next = {
+      ...next,
+      logSeq: nextSeq,
+      pagerLog: [
+        {
+          id: `log-${next.day}-${nextSeq}`,
+          day: next.day,
+          type: 'success' as const,
+          textAr: `تسوية إنقاذ عادلة مع ${loan.borrowerNameAr}: استلمت +$${formatUsd(credited.netCredited)} مقدمًا وخُفض خطر التعثر -15% لمدة +14ي (+12 شرف).`,
+          textEn: `Fair Workout with ${loan.borrowerNameEn}: Collected +$${formatUsd(credited.netCredited)} upfront, -15% default risk, +14d term (+12 Honor).`,
+        },
+        ...(next.pagerLog || []),
+      ].slice(0, 80),
+    };
+    return recordLedger(next, {
+      category: 'finance',
+      kind: 'player_loan_workout',
+      cityId: state.cityId,
+      cashDelta: credited.netCredited,
+      titleAr: `تسوية إنقاذ قرض: ${loan.borrowerNameAr} (+$${formatUsd(credited.netCredited)})`,
+      titleEn: `Fair Loan Workout: ${loan.borrowerNameEn} (+$${formatUsd(credited.netCredited)})`,
+      detailAr: 'دفعة 25% فورية • خصم الفائدة للنصف • -15% خطر تعثر • +12 شرف',
+      detailEn: '25% upfront cash • Half interest • -15% default risk • +12 Honor',
+      severity: 'positive',
+    });
+  }
+
   if (action === 'extend') {
     if (loan.extensionsUsed >= cfg.maxExtensionsPerLoan) return state;
     const nextDue = Math.round(loan.totalDue * (1 + cfg.extensionFeeRatio));
@@ -1340,14 +1778,29 @@ export function resolveDefaultedLoan(
 
     const r = nextRand(state.prngState);
     const r2 = nextRand(r.nextState);
+    const rKia = nextRand(r2.nextState);
     const diff = getDifficultyConfig(state.difficulty);
+    const uw = getPlayerUnderworldAlignment(state);
+    const threatPower = computeSyndicateThreatPower(state);
     const enfPowerBonus = Math.min(0.15, Math.max(localFighters, freeEnf) * 0.025);
-    const skippedTown = r.value < Math.max(0.16, (loan.defaultRiskPct / 100) * 0.48 - enfPowerBonus * 0.5);
-    // v3.2.0: Enforce recovers strictly from PRINCIPAL (never >85% of principal) so defaults are real losses!
-    const recoveryRatio = skippedTown
-      ? 0.2 + r2.value * 0.15
-      : clamp(0.55 + enfPowerBonus + r2.value * 0.15, 0.55, 0.85);
-    const recoveredGross = Math.round(loan.principal * recoveryRatio);
+    // Bank 2.0: Infamy 1..5 & armed firepower genuinely strengthen Enforce recovery & deter skip-town!
+    const infamyRecoveryBonus = uw.side === 'infamy' ? uw.level * 0.05 : 0;
+    const fpRecoveryBonus = uw.side === 'infamy' ? Math.min(0.15, threatPower / 1500) : 0;
+    const skipDeterrence = enfPowerBonus * 0.5 + (uw.side === 'infamy' ? uw.level * 0.035 : 0);
+    const skippedTown = r.value < Math.max(0.08, (loan.defaultRiskPct / 100) * 0.48 - skipDeterrence);
+    const maxRecoveryRatio = 0.85 + infamyRecoveryBonus + fpRecoveryBonus;
+    const baseRecoveryRatio = clamp(
+      0.55 + enfPowerBonus + infamyRecoveryBonus * 0.6 + r2.value * 0.15,
+      0.55,
+      maxRecoveryRatio
+    );
+    const interestShare =
+      !skippedTown && uw.side === 'infamy' && uw.level >= 3
+        ? Math.round(Math.max(0, loan.totalDue - loan.principal) * (uw.level >= 5 ? 0.5 : 0.3))
+        : 0;
+    const recoveredGross = skippedTown
+      ? Math.round(loan.principal * (0.2 + r2.value * 0.15))
+      : Math.round(loan.principal * Math.min(1.0, baseRecoveryRatio)) + interestShare;
     const isHeavyTier = loan.borrowerTier === 'crew' || loan.borrowerTier === 'cartel';
     const heatGain = clamp(
       roundTo(
@@ -1365,11 +1818,11 @@ export function resolveDefaultedLoan(
     const credited = creditRepaymentDestination(state, recoveredGross, dest, srcPool);
     const profit = credited.netCredited - loan.principal;
 
-    // Heavy-tier debt enforcement carries real casualty risk (1 fighter KIA — deduct from un-garrisoned pool first)
+    // Heavy-tier debt enforcement carries independent casualty risk (1 fighter KIA — deduct from un-garrisoned pool first)
     let nextGang = state.gang;
     let nextAssets = state.assets;
     let fighterKia = false;
-    if (isHeavyTier && !skippedTown && r2.value < (loan.borrowerTier === 'cartel' ? 0.35 : 0.2)) {
+    if (isHeavyTier && !skippedTown && rKia.value < (loan.borrowerTier === 'cartel' ? 0.35 : 0.2)) {
       const cu = state.gang.combatUnits || { soldiers: 0, sicarios: 0, militia: 0, specops: 0 };
       const availByRank = getAvailableCombatUnitsByRank(state);
       const order = ['soldiers', 'sicarios', 'militia', 'specops'] as const;
@@ -1393,7 +1846,7 @@ export function resolveDefaultedLoan(
 
     let next: GameState = {
       ...state,
-      prngState: r2.nextState,
+      prngState: rKia.nextState,
       dirtyCash: credited.nextDirtyCash,
       cleanCash: credited.nextCleanCash,
       suspicion: credited.nextSuspicion,
@@ -1424,14 +1877,6 @@ export function resolveDefaultedLoan(
       `تحصيل دين بالقوة من ${loan.borrowerNameAr}`,
       `Enforced defaulted debt on ${loan.borrowerNameEn}`
     );
-
-    if (skippedTown) {
-      next = addWantedPoints(next, Math.round(35 * diff.wantedGainMult), {
-        frontCoverApplies: true,
-        actorId,
-        agency: 'local_pd',
-      });
-    }
 
     const nextSeq = safeNonNegInt(next.logSeq) + 1;
     next = {
@@ -1506,8 +1951,58 @@ export function resolveDefaultedLoan(
     });
   }
 
+  let extraSeizeAr = '';
+  let extraSeizeEn = '';
+  const clause = loan.collateralType || 'unsecured';
+
+  // World-Linked Seizure Clauses (Rising Crew Vassalage / AI Don Vote / Precursors / Kompromat)
+  if (loan.entityKind === 'rising_crew' && loan.entityId && next.syndicateWorld?.risingCrews?.[loan.entityId]) {
+    const crew = next.syndicateWorld.risingCrews[loan.entityId];
+    next = {
+      ...next,
+      syndicateWorld: {
+        ...next.syndicateWorld,
+        risingCrews: {
+          ...next.syndicateWorld.risingCrews,
+          [loan.entityId]: {
+            ...crew,
+            sponsorId: actorId,
+            sponsorLoyalty: 65,
+            tributeRate: 0.12,
+          },
+        },
+      },
+    };
+    extraSeizeAr = ' + فرض التبعية القسرية على العصابة الصاعدة!';
+    extraSeizeEn = ' + Forced Vassalage over Rising Crew!';
+  } else if (loan.entityKind === 'don' && loan.entityId && next.rivals.some((r) => r.id === loan.entityId)) {
+    const nextRivals = next.rivals.map((r) =>
+      r.id === loan.entityId ? { ...r, bribedForElection: true } : r
+    );
+    next = {
+      ...next,
+      rivals: nextRivals,
+      syndicateWorld: syncRivalsToSyndicateWorld(next.syndicateWorld, nextRivals),
+    };
+    extraSeizeAr = ' + مصادرة صوته في انتخابات المجلس!';
+    extraSeizeEn = ' + Locked their Council Election vote!';
+  } else if (clause === 'cargo_precursors') {
+    const drums = clamp(Math.round(loan.principal / 6_000), 3, 25);
+    next = {
+      ...next,
+      precursors: safeNonNegInt(next.precursors) + drums,
+    };
+    extraSeizeAr = ` + ${drums} برميل سلائف كيميائية!`;
+    extraSeizeEn = ` + ${drums} Chemical Precursor drums!`;
+  }
+
   let gotKompromat = false;
-  if (loan.borrowerTier === 'cartel' || loan.borrowerTier === 'crew' || loan.borrowerTier === 'broker') {
+  if (
+    clause === 'kompromat' ||
+    loan.borrowerTier === 'cartel' ||
+    loan.borrowerTier === 'crew' ||
+    loan.borrowerTier === 'broker'
+  ) {
     const w = normalizeWantedState(next.wanted);
     if (w.leverageFiles.length < 12) {
       gotKompromat = true;
@@ -1528,6 +2023,7 @@ export function resolveDefaultedLoan(
               agency,
               tier: tierNum,
               acquiredDay: state.day,
+              expiresDay: state.day + 40,
               labelAr: `ملف ضغط مصادَر من ${loan.borrowerNameAr}`,
               labelEn: `Seized Kompromat from ${loan.borrowerNameEn}`,
             },
@@ -1555,8 +2051,8 @@ export function resolveDefaultedLoan(
         id: `log-${next.day}-${nextSeq}`,
         day: next.day,
         type: 'info' as const,
-        textAr: `صادرت ضمانات ${loan.borrowerNameAr}: +$${formatUsd(credited.netCredited)} إلى ${credited.destLabelAr}${gotKompromat ? ' + ملف Kompromat سري!' : ''}.`,
-        textEn: `Seized ${loan.borrowerNameEn}'s collateral: +$${formatUsd(credited.netCredited)} to ${credited.destLabelEn}${gotKompromat ? ' + Kompromat dossier!' : ''}.`,
+        textAr: `صادرت ضمانات ${loan.borrowerNameAr}: +$${formatUsd(credited.netCredited)} إلى ${credited.destLabelAr}${extraSeizeAr}${gotKompromat ? ' + ملف Kompromat سري!' : ''}.`,
+        textEn: `Seized ${loan.borrowerNameEn}'s collateral: +$${formatUsd(credited.netCredited)} to ${credited.destLabelEn}${extraSeizeEn}${gotKompromat ? ' + Kompromat dossier!' : ''}.`,
       },
       ...(next.pagerLog || []),
     ].slice(0, 80),
@@ -1570,8 +2066,8 @@ export function resolveDefaultedLoan(
     profit: credited.netCredited - loan.principal,
     titleAr: `مصادرة ضمان (${credited.destLabelAr}): ${loan.borrowerNameAr} (+$${formatUsd(credited.netCredited)})`,
     titleEn: `Seized Collateral (${credited.destLabelEn}): ${loan.borrowerNameEn} (+$${formatUsd(credited.netCredited)})`,
-    detailAr: gotKompromat ? 'استرداد 45% + ملف Kompromat في خزنة القانون' : 'استرداد 45% من أصل القرض',
-    detailEn: gotKompromat ? '45% recovery + Kompromat file vaulted' : '45% principal recovery',
+    detailAr: `${extraSeizeAr ? extraSeizeAr.slice(3) : gotKompromat ? 'استرداد 45% + ملف Kompromat' : 'استرداد 45% من أصل القرض'}`,
+    detailEn: `${extraSeizeEn ? extraSeizeEn.slice(3) : gotKompromat ? '45% recovery + Kompromat vaulted' : '45% principal recovery'}`,
     severity: 'neutral',
   });
 }

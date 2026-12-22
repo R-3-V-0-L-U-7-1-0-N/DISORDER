@@ -2,15 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { STASH_HOUSE_TIERS as UPGRADE_STASH_TIERS } from '../../data/upgrades';
 import {
   BANK_ENGINE_RULES,
-  breakCD,
-  buyBond,
   computeWeightedOffshoreInterestClock,
   depositChecking,
   depositOffshore,
   getOffshoreWireFeeRate,
-  openCD,
   processDailyBankTick,
-  sellBondEarly,
   unlockOffshore,
   withdrawChecking,
   withdrawOffshore,
@@ -185,7 +181,7 @@ describe('Phase 1A — Engine Core Math Guards, PRNG, Bank, LoanShark & Market (
     expect(res.nextState.debt).toBe(4_700);
   });
 
-  it('4. bank.ts guards NaN/negative amounts, enforces offshore clock anti-sniping & settles CDs/Bonds/Offshore cleanly', () => {
+  it('4. bank.ts guards NaN/negative amounts, enforces offshore clock anti-sniping & settles Offshore interest cleanly', () => {
     const base = createInitialState('90d', 10104, 'medium');
     expect(getOffshoreWireFeeRate(0)).toBe(0.08);
     expect(getOffshoreWireFeeRate(2)).toBe(BANK_ENGINE_RULES.offshoreTier2FeeRate);
@@ -203,25 +199,19 @@ describe('Phase 1A — Engine Core Math Guards, PRNG, Bank, LoanShark & Market (
     };
     expect(depositChecking(rich, Number.NaN)).toBe(rich);
     expect(withdrawChecking(rich, -500)).toBe(rich);
-    expect(openCD(rich, Number.POSITIVE_INFINITY, 90)).toBe(rich);
-    expect(buyBond(rich, 'gov', 500)).toBe(rich);
     expect(depositOffshore(rich, 999)).toBe(rich);
     expect(withdrawOffshore(rich, Number.NaN)).toBe(rich);
-    expect(breakCD(rich, 'non-existent')).toBe(rich);
-    expect(sellBondEarly(rich, 'non-existent')).toBe(rich);
     expect(unlockOffshore(rich)).toBe(rich);
 
-    let s = openCD(rich, 10_000, 30);
-    s = buyBond(s, 'gov', 10_000);
     const maturedDayState: GameState = {
-      ...s,
-      day: s.day + 30,
-      bank: { ...s.bank, lastOffshoreInterestDay: s.day },
+      ...rich,
+      day: rich.day + 30,
+      bank: { ...rich.bank, lastOffshoreInterestDay: rich.day },
     };
     const tick = processDailyBankTick(maturedDayState);
     expect(tick.nextBank.cds.length).toBe(0);
-    expect(tick.nextBank.bonds.length).toBe(1);
-    expect(tick.bankYieldEarned).toBe(150 + 120 + 100);
+    expect(tick.nextBank.bonds.length).toBe(0);
+    expect(tick.bankYieldEarned).toBe(100);
     expect(tick.nextBank.offshore).toBe(50_100);
   });
 

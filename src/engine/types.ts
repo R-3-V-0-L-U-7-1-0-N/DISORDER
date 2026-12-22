@@ -150,6 +150,8 @@ export interface BondHolding {
 
 export type FrontOperatingMode = 'legit' | 'balanced' | 'skim';
 
+export type BankCreditLoanKind = 'front_credit' | 'swiss_lombard';
+
 export interface BankCreditLoan {
   id: string;
   principal: number;
@@ -159,12 +161,72 @@ export interface BankCreditLoan {
   startDay: number;
   dueDay: number;
   defaulted: boolean;
+  /** v6.0.0 Bank 2.0: Formal Legal Front Credit vs Offshore-backed Swiss Lombard Loan */
+  kind?: BankCreditLoanKind;
+  /** v6.0.0 Swiss Lombard: Locked Offshore collateral (cannot withdraw/spend/re-pledge until repaid) */
+  pledgedOffshore?: number;
+  /** v6.0.0 Auto-debit fallback: if Checking falls short at maturity, pull remainder from Clean Cash */
+  autoCleanFallback?: boolean;
+  /** v6.0.0 Refinance tracker (max 1 refinance per loan) */
+  refinancedCount?: number;
 }
 
 export type BorrowerTierId = 'merchant' | 'broker' | 'crew' | 'cartel';
-export type DefaultLoanAction = 'enforce' | 'extend' | 'seize';
+export type DefaultLoanAction = 'enforce' | 'extend' | 'workout' | 'seize' | 'write_off';
 export type LendingAccountId = 'dirty' | 'clean' | 'checking' | 'offshore';
 export type LendingFundingSource = 'local' | 'offshore';
+export type LendingStructure = 'bullet' | 'weekly_vig';
+export type LendingCollateralType =
+  | 'unsecured'
+  | 'kompromat'
+  | 'cargo_precursors'
+  | 'enforcer_retainer';
+export type LendingEntityKind = 'street' | 'rising_crew' | 'don';
+
+export interface LendingDealOffer {
+  id: string;
+  borrowerTier: BorrowerTierId;
+  entityKind: LendingEntityKind;
+  entityId?: string;
+  borrowerNameAr: string;
+  borrowerNameEn: string;
+  traitAr: string;
+  traitEn: string;
+  minAmount: number;
+  maxAmount: number;
+  recommendedRate: number;
+  recommendedTerm: number;
+  baseRiskDelta: number;
+  collateralHint: LendingCollateralType;
+  expiresDay: number;
+}
+
+export interface SyndicateDebtLoan {
+  id: string;
+  lenderDonId: string;
+  lenderNameAr: string;
+  lenderNameEn: string;
+  principal: number;
+  remainingBalance: number;
+  dailyRate: number;
+  termDays: number;
+  startDay: number;
+  dueDay: number;
+  defaulted: boolean;
+}
+
+export interface PawnBridgeLoan {
+  id: string;
+  cityId: string;
+  commodityId: string;
+  pledgedQty: number;
+  pledgedAvgCost: number;
+  pledgedPurity: number;
+  principal: number;
+  totalDue: number;
+  startDay: number;
+  dueDay: number;
+}
 
 export interface PlayerLoanContract {
   id: string;
@@ -184,6 +246,16 @@ export interface PlayerLoanContract {
   repaymentDest?: LendingAccountId;
   /** Loan Shark Desk 2.0: Funding pool used to issue principal ('local' = Dirty->Clean->Checking, or 'offshore') */
   fundingSource?: LendingFundingSource;
+  /** v6.0.0 Lending 2.0: Bullet maturity vs Weekly Vig payments */
+  structure?: LendingStructure;
+  /** v6.0.0 Lending 2.0: Enforceable collateral clause */
+  collateralType?: LendingCollateralType;
+  /** v6.0.0 Optional enforcers assigned to lower default risk */
+  retainerFighters?: number;
+  /** v6.0.0 World-entity borrower link (Street / Rising Crew / AI Don) */
+  entityKind?: LendingEntityKind;
+  entityId?: string;
+  lastVigPaidDay?: number;
 }
 
 export interface BankState {
@@ -191,14 +263,28 @@ export interface BankState {
   offshore: number;
   offshoreUnlocked: boolean;
   lastOffshoreInterestDay?: number;
+  /** Legacy save compatibility only (CDs & Bonds retired in v6.0.0) */
   cds: CDAccount[];
   bonds: BondHolding[];
-  /** Custom formal Bank Credit Line loans backed by Legal Front */
+  /** Custom formal Bank Credit Line & Swiss Lombard loans */
   creditLoans?: BankCreditLoan[];
   /** Unpaid defaulted bank credit balance (blocks new credit & garnishes Checking) */
   bankLienAmount?: number;
   /** Active/defaulted player-issued underworld Loan Shark contracts */
   lendingContracts?: PlayerLoanContract[];
+  /** v6.0.0 Dynamic Formal Credit Score (300..850, default 620) */
+  creditScore?: number;
+  /** v6.0.0 Swiss Lombard locked offshore collateral (cannot be withdrawn/spent/re-pledged) */
+  offshorePledged?: number;
+  /** v6.0.0 Credit bureau track record */
+  creditHistory?: { repaidOnTime: number; defaults: number };
+  /** v6.0.0 Inspectable Underworld Lending Deal Board (refreshes every 3d) */
+  lendingDeals?: LendingDealOffer[];
+  lendingDealsRefreshedDay?: number;
+  /** v6.0.0 Active Dirty Cash loans borrowed from Allied/Friendly AI Dons */
+  syndicateLoans?: SyndicateDebtLoan[];
+  /** v6.0.0 Active Stash/Inventory Pawn Bridge Loan */
+  pawnLoan?: PawnBridgeLoan | null;
 }
 
 // === Cartel War Economy: Hierarchical Ranks, Armory & Ammo Depot ===
@@ -388,6 +474,9 @@ export interface RaidEncounter {
   fallGuyMinRank?: number; // 1 = any, 2 = mid+, 3 = senior officer (or fallback squad)
   fallGuyAltCount?: number; // Alternative mid-rank squad size for FBI if no senior officers
   fallGuyLoyaltyHit?: number;
+  /** v6.0.0 Law 3.0: Active agency mole provides tactical raid advantage */
+  hasMoleInside?: boolean;
+  moleAgency?: LawAgencyId;
 }
 
 export interface LegalCase {
@@ -402,6 +491,8 @@ export interface LegalCase {
   seizedDirtyCash: number;
   reasonAr: string;
   reasonEn: string;
+  /** v6.0.0 Law 3.0: Prevents double-spending Kompromat inside the same trial */
+  kompromatUsed?: boolean;
 }
 
 export interface PagerMessage {
@@ -575,7 +666,66 @@ export interface CommissionPetition {
 }
 
 // === Phase 4 (DISORDER 2.0): Cartel Warfare, Casus Belli & Rational Blood Feuds ===
-export type FacilityRaidMode = 'smash_grab' | 'loot_burn';
+export type FacilityRaidMode = 'smash_grab' | 'loot_burn' | 'capture_intact';
+
+export type WarGoalKind =
+  | 'turf_conquest'
+  | 'forced_vassalage'
+  | 'monopoly_break'
+  | 'blood_vendetta';
+
+export type TreatyTier = 'nap' | 'trade' | 'defensive' | 'blood';
+
+export interface DiplomaticTreaty {
+  id: string;
+  tier: TreatyTier;
+  actorA: string;
+  actorB: string;
+  startedDay: number;
+  expiresDay: number;
+  brokenBy?: string;
+}
+
+export type SecretPlotKind =
+  | 'red_wedding'
+  | 'subvert_vassal'
+  | 'buy_capo'
+  | 'secret_funding'
+  | 'council_coup';
+
+export interface SecretPlot {
+  id: string;
+  kind: SecretPlotKind;
+  initiatorId: string;
+  targetId: string;
+  secondaryTargetId?: string;
+  coConspirators?: string[];
+  startedDay: number;
+  readyDay: number;
+  /** 0..100 probability the plot remains undetected */
+  secrecyPct: number;
+  fundedAmount?: number;
+  exposed?: boolean;
+}
+
+export interface BloodVendetta {
+  actorA: string;
+  actorB: string;
+  expiresDay: number;
+  reasonAr?: string;
+  reasonEn?: string;
+}
+
+export interface PendingVassalMutiny {
+  vassalId: string;
+  vassalNameAr: string;
+  vassalNameEn: string;
+  defectionTargetId?: string;
+  defectionTargetNameAr?: string;
+  defectionTargetNameEn?: string;
+  issuedDay: number;
+  buyoutCost: number;
+}
 
 export type RivalWarResponse = 'vendetta' | 'asymmetric' | 'concede';
 
@@ -652,6 +802,7 @@ export type TaskForceScale = 'light' | 'balanced' | 'all_in';
 export type PlannedStrikeType =
   | 'smash_grab'
   | 'loot_burn'
+  | 'capture_intact'
   | 'turf_ambush'
   | 'convoy'
   | 'field_assassination';
@@ -662,6 +813,8 @@ export interface DonIntelRecord {
   moleUntilDay: number;
   moleCodenameAr?: string;
   moleCodenameEn?: string;
+  /** v6.0.0 Mafia 4.0: Cartel Mole Internal Exposure (0..100) */
+  moleExposure?: number;
 }
 
 export interface ActiveWarIndemnity {
@@ -738,6 +891,8 @@ export interface PeaceTreatyPayload {
   demandTurfShare?: boolean;
   demandCouncilVote?: boolean;
   demandReleaseVassalId?: string;
+  /** v6.0.0 Mafia 4.0: Force defeated Don into Tributary Vassalage (+65 War Score) */
+  demandForcedVassalage?: boolean;
   nonAggressionDays?: number;
 }
 
@@ -813,6 +968,12 @@ export interface CartelWar {
   stanceChangedDayB?: number;
   exhaustionA?: number;
   exhaustionB?: number;
+  /** v6.0.0 Mafia 4.0: War Goal, Contested Frontline Cities & Pax Ceasefire Freeze */
+  warGoal?: WarGoalKind;
+  contestedCities?: string[];
+  cityControlA?: Record<string, number>;
+  lastClashDay?: number;
+  frozenUntilDay?: number;
 }
 
 export interface CasusBelliRecord {
@@ -901,6 +1062,16 @@ export interface CartelWarfareState {
   assassinationCooldownUntil?: number;
   /** v5.1.0 Counter-Hit windows (donId -> expiresDay) granted when player survives an AI assassination attempt */
   counterHitUntil?: Record<string, number>;
+  /** v6.0.0 Mafia 4.0: 4-Tier Diplomatic Treaties (NAP / Trade / Defensive / Blood) */
+  treaties?: DiplomaticTreaty[];
+  /** v6.0.0 Mafia 4.0: Active Secret Plots & Betrayal Conspiracies */
+  activePlots?: SecretPlot[];
+  /** v6.0.0 Mafia 4.0: Active Blood Vendettas (30d post-betrayal hatred) */
+  bloodVendettas?: BloodVendetta[];
+  /** v6.0.0 Mafia 4.0: Interactive Vassal Mutiny crisis prompt */
+  pendingVassalMutiny?: PendingVassalMutiny | null;
+  /** v6.0.0 Mafia 4.0: Bought Capos granting -40% enemy defense on next strike (donId -> expiresDay) */
+  capoSabotageUntil?: Record<string, number>;
 }
 
 export interface SyndicateWorldState {
@@ -1108,8 +1279,28 @@ export interface LeverageFile {
   agency: LawAgencyId;
   tier: LeverageTier;
   acquiredDay: number;
+  /** v6.0.0 Law 3.0: Intel shelf life (typically 40d from acquisition) */
+  expiresDay?: number;
   labelAr: string;
   labelEn: string;
+}
+
+export interface AgencyWiretap {
+  plantedDay: number;
+  detected: boolean;
+}
+
+export interface IntimidatedAgencyRecord {
+  untilDay: number;
+  suppression: number;
+}
+
+export interface ActiveRaidTipoff {
+  agency: 'police' | 'fbi';
+  cityId: string;
+  scheduledDay: number;
+  moleCodenameAr?: string;
+  moleCodenameEn?: string;
 }
 
 export interface CompromisedOfficial {
@@ -1133,7 +1324,7 @@ export interface CompromisedOfficial {
 export interface WantedState {
   /** Institutional Wanted Points (0..2500 escalating curve) -> derives 0★..5★ */
   points: number;
-  /** Identification Gate: only true after an actual arrest/identification */
+  /** Identification Gate: only true after arrest, FBI/DEA Case >= 50%, or repeated major violence */
   identified: boolean;
   /** Total times actually arrested */
   timesArrested: number;
@@ -1145,9 +1336,9 @@ export interface WantedState {
   aftermathDaysLeft: number;
   /** Collected Kompromat/Blackmail files for Law Enforcement Hub */
   leverageFiles: LeverageFile[];
-  /** Currently compromised officials suppressing agency pressure */
+  /** Currently compromised officials (true recruited moles) suppressing agency pressure */
   compromisedOfficials: CompromisedOfficial[];
-  /** Law Enforcement Perks (Phase 2) */
+  /** Law Enforcement Perks (Phase 2 / Law 3.0) */
   hasWiretapNetwork?: boolean;
   hasMediaFixer?: boolean;
   hasIronNerve?: boolean;
@@ -1157,6 +1348,26 @@ export interface WantedState {
   threatCooldownUntil?: number;
   /** Mole Network 2.0: Active Customs & DEA backdoor corridor expiry day */
   moleCustomsCorridorUntilDay?: number;
+  /** v6.0.0 Law 3.0: Independent 0..100 active case file progress per agency */
+  agencyCases?: Record<LawAgencyId, number>;
+  /** v6.0.0 Law 3.0: Active federal/agency wiretaps planted on player ops */
+  activeWiretaps?: Partial<Record<LawAgencyId, AgencyWiretap>>;
+  /** v6.0.0 Law 3.0: Temporary Direct-Threat intimidation windows (strictly separated from real Moles!) */
+  intimidatedAgencies?: Partial<Record<LawAgencyId, IntimidatedAgencyRecord>>;
+  /** v6.0.0 Law 3.0: Local PD Precinct Payroll active expiry day */
+  precinctPayrollUntilDay?: number;
+  /** v6.0.0 Law 3.0: Customs/DEA Port Authority Greenlane active expiry day */
+  portGreenlaneUntilDay?: number;
+  /** v6.0.0 Law 3.0: Interpol Clean Identity remaining Red-Notice border crossings */
+  cleanIdentityCharges?: number;
+  /** v6.0.0 Law 3.0: Historical count of Clean Identity / Witness Purge operations */
+  cleanIdentityUses?: number;
+  /** v6.0.0 Law 3.0: 1-day advance mole tip-off of an incoming raid */
+  activeRaidTipoff?: ActiveRaidTipoff | null;
+  /** v6.0.0 Law 3.0: Cooldown for jurisdiction-specific agency operations */
+  agencyOpCooldownUntil?: number;
+  /** v6.0.0 Law 3.0: Cooldown for planting RICO evidence on a rival Don */
+  plantEvidenceCooldownUntil?: number;
 }
 
 export type UnderworldAlignmentTier =

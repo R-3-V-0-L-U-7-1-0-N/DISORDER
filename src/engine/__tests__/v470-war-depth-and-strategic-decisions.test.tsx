@@ -324,6 +324,6 @@ describe('v4.7.0 — War Depth 2.0: Relation-Driven Fog of War, Custom Ultimatum
     expect(treatyModalHtml).toContain('data-war-decision-modal="treaty"');
     expect(treatyModalHtml).toContain('data-treaty-verdict="accept"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v5.4.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.0.0');
   });
 });

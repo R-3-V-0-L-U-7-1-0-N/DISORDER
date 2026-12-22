@@ -75,6 +75,7 @@ import {
   recordWarClash,
   spendWarFunds,
 } from './warfareCore';
+import { getOathbreakerPenalties } from './warfareTreaties4';
 
 export const WARFARE_DEPTH_CONFIG = {
   /** Relation threshold above which a Don's intel is naturally transparent (friendly/allied) */
@@ -852,7 +853,13 @@ export function getPlannedStrikePreview(
 
   // Approach modifiers (genuine trade-offs + hard counters!)
   let attMult = scaleMult[payload.scale];
-  let defMult = 1 - (intel?.defenseDebuffPct ?? 0) / 100;
+  const capoSabotageActive = Boolean(
+    don && safeNonNegInt(wf.capoSabotageUntil?.[don.id]) >= state.day
+  );
+  let defMult =
+    (1 - (intel?.defenseDebuffPct ?? 0) / 100) *
+    (capoSabotageActive ? 0.6 : 1.0) *
+    (payload.strikeType === 'capture_intact' ? 1.12 : 1.0);
   let heatMult = 1.0;
   let wpMult = 1.0;
   const isAssassLocal = Boolean(don && canRaidFacilityLocally(state, don.cityId));
@@ -1004,7 +1011,9 @@ export function getPlannedStrikePreview(
     lockReasonAr = `تبريد عقود الاغتيال: متبقٍ ${assassCdLeft} يوم.`;
     lockReasonEn = `Assassination cooldown: ${assassCdLeft}d remaining.`;
   } else if (
-    (payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') &&
+    (payload.strikeType === 'smash_grab' ||
+      payload.strikeType === 'loot_burn' ||
+      payload.strikeType === 'capture_intact') &&
     !targetSite
   ) {
     lockReasonAr = 'لا توجد منشآت نشطة لهذا الدون.';
@@ -1096,7 +1105,9 @@ export function executePlannedStrike(
       ? don.assets.find((a) => a.id === payload.facilityId && a.sealedDaysLeft <= 0)
       : don.assets.find((a) => a.sealedDaysLeft <= 0);
   const targetCityId =
-    payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn'
+    payload.strikeType === 'smash_grab' ||
+    payload.strikeType === 'loot_burn' ||
+    payload.strikeType === 'capture_intact'
       ? targetSite?.cityId || don.homeCityId
       : don.cityId;
   const city = CITY_MAP[targetCityId];
@@ -1358,11 +1369,22 @@ export function executePlannedStrike(
     }
 
     const updatedAssets = don.assets.map((a) => ({ ...a }));
-    if ((payload.strikeType === 'smash_grab' || payload.strikeType === 'loot_burn') && targetSite) {
+    let capturedSiteAsset: import('./types').ProductionAsset | null = null;
+    if (
+      (payload.strikeType === 'smash_grab' ||
+        payload.strikeType === 'loot_burn' ||
+        payload.strikeType === 'capture_intact') &&
+      targetSite
+    ) {
       const idx = updatedAssets.findIndex((a) => a.id === targetSite.id);
       const isBurnOp = payload.strikeType === 'loot_burn';
+      const isCaptureOp = payload.strikeType === 'capture_intact';
       const storedQty = safeNonNegInt(targetSite.storedQty);
-      const cargoFrac = isBurnOp ? WARFARE_CONSTANTS.lootFracBurn : WARFARE_CONSTANTS.lootFracSmash;
+      const cargoFrac = isCaptureOp
+        ? 0.5
+        : isBurnOp
+        ? WARFARE_CONSTANTS.lootFracBurn
+        : WARFARE_CONSTANTS.lootFracSmash;
       const rawCargoLoot = Math.min(storedQty, Math.max(storedQty > 0 ? 1 : 0, Math.round(storedQty * cargoFrac)));
       const comm = COMMODITY_MAP[targetSite.commodityId];
       let fencedCargoCash = 0;
@@ -1410,7 +1432,29 @@ export function executePlannedStrike(
       }
 
       if (idx !== -1) {
-        if (isBurnOp) {
+        if (isCaptureOp) {
+          burnedSite = true;
+          const seized = updatedAssets.splice(idx, 1)[0];
+          const capturedTier = Math.max(1, seized.tier - 1) as 1 | 2 | 3 | 4;
+          capturedSiteAsset = {
+            ...seized,
+            id: `cap-${seized.typeId}-${seized.cityId}-${state.day}`,
+            tier: capturedTier,
+            garrison: 0,
+            garrisonUnits: undefined,
+            storedQty: 0,
+            sealedDaysLeft: 4,
+            assetHeat: 25,
+            mothballed: false,
+          };
+          nextMarketControl = applySabotageMarketShareHit(
+            nextMarketControl,
+            targetSite.cityId,
+            [targetSite.commodityId],
+            don.id,
+            actorId
+          );
+        } else if (isBurnOp) {
           burnedSite = true;
           if (targetSite.tier <= 1 || payload.approach === 'shock_awe' || usedRpgInBurn) {
             updatedAssets.splice(idx, 1);
@@ -1517,6 +1561,10 @@ export function executePlannedStrike(
     const planActAr = `تعرّض لعملية تكتيكية — قوافله معطّلة (${nextPlanDisrupt}ي متبقية).`;
     const planActEn = `Hit by tactical strike — supply convoys disrupted (${nextPlanDisrupt}d left).`;
 
+    const nextAssetsForPlayer = capturedSiteAsset
+      ? [...state.assets, capturedSiteAsset]
+      : state.assets;
+    state = { ...state, assets: nextAssetsForPlayer };
     nextDons[don.id] = {
       ...don,
       assets: updatedAssets,
@@ -1892,12 +1940,17 @@ export function getPeaceTreatyPreview(
   const maxOfferCash = Math.max(0, Math.round((totalFunds * 0.4) / 1_000) * 1_000);
 
   let playerLeverage = 0;
+  let playerWarScore = 0;
+  const oathPen = getOathbreakerPenalties(wf, state.day);
   if (activeWar) {
     const mom = getWarMomentumStatus(activeWar, actorId);
+    playerWarScore = mom.score;
     const isA = activeWar.actorA === actorId;
     const myExh = isA ? safeNonNegInt(activeWar.exhaustionA) : safeNonNegInt(activeWar.exhaustionB);
     const enemyExh = isA ? safeNonNegInt(activeWar.exhaustionB) : safeNonNegInt(activeWar.exhaustionA);
-    playerLeverage = Math.round(mom.score + enemyExh * 0.55 - myExh * 0.35 + 10);
+    playerLeverage = Math.round(
+      mom.score + enemyExh * 0.55 - myExh * 0.35 + 10 - oathPen.peaceLeveragePenalty
+    );
   }
 
   // Positive cashTransfer = player demands cash (costs leverage); Negative = player offers cash (adds leverage!)
@@ -1912,9 +1965,12 @@ export function getPeaceTreatyPreview(
     (payload.demandTurfShare ? 22 : 0) +
     (payload.demandCouncilVote ? 25 : 0) +
     (payload.demandReleaseVassalId ? 30 : 0) +
+    (payload.demandForcedVassalage ? 55 : 0) +
     ((payload.nonAggressionDays ?? 0) > 0 ? 5 : 0);
 
-  const willAccept = playerLeverage >= treatyCostPoints;
+  const willAccept =
+    playerLeverage >= treatyCostPoints &&
+    (!payload.demandForcedVassalage || playerWarScore >= 65);
 
   let lockReasonAr = '';
   let lockReasonEn = '';
@@ -2066,8 +2122,19 @@ export function executePeaceTreaty(
           cash: donCash,
           netWorth: donNw,
           bribedForElection: Boolean(don.bribedForElection || payload.demandCouncilVote),
-          lastActionAr: 'وقّع معاهدة سلام رسمية (Sit-Down) وأنهى الحرب.',
-          lastActionEn: 'Signed a formal Sit-Down Peace Treaty ending the war.',
+          ...(payload.demandForcedVassalage
+            ? {
+                sponsorId: actorId,
+                sponsorLoyalty: 45,
+                tributeRate: 0.15,
+              }
+            : {}),
+          lastActionAr: payload.demandForcedVassalage
+            ? 'خضع للتابعية القسرية بموجب معاهدة السلام!'
+            : 'وقّع معاهدة سلام رسمية (Sit-Down) وأنهى الحرب.',
+          lastActionEn: payload.demandForcedVassalage
+            ? 'Forced into Tributary Vassalage under the Peace Treaty!'
+            : 'Signed a formal Sit-Down Peace Treaty ending the war.',
         },
       },
     },
@@ -2147,6 +2214,7 @@ export function processWarDepthDailyTick(
   let playerSevereExhaustionActive = false;
   const nextWars = wf.activeWars.map((w) => {
     if (w.expiresDay < state.day) return w;
+    if (w.frozenUntilDay && w.frozenUntilDay > state.day) return w;
     const stA: WarStance = w.stanceA || 'guerrilla';
     const stB: WarStance = w.stanceB || 'guerrilla';
     const exhAddA = (stA === 'total_war' ? 6 : stA === 'blockade' ? 2 : 3) + (stB === 'guerrilla' ? 3 : 0);

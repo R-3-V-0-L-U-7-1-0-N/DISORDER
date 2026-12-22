@@ -649,13 +649,14 @@ function advanceCityMarketShares(params: {
   actorId: string;
   playerPresence: Set<string>;
   donByHomeComm: Map<string, CouncilRival>;
+  tradePartnerIds: Set<string>;
   counterDumpLogged: boolean;
 }): {
   nextCity: Record<string, MarketControlEntry>;
   counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null;
   counterDumpCosts: Record<string, number>;
 } {
-  const { city, items, cityPolicy, diff, actorId, playerPresence, donByHomeComm } = params;
+  const { city, items, cityPolicy, diff, actorId, playerPresence, donByHomeComm, tradePartnerIds } = params;
   const nextCity: Record<string, MarketControlEntry> = {};
   const counterDumpCosts: Record<string, number> = {};
   let counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null = null;
@@ -677,6 +678,7 @@ function advanceCityMarketShares(params: {
       if (
         turfDon &&
         turfDon.id !== actorId &&
+        !tradePartnerIds.has(turfDon.id) &&
         safeNonNeg(turfDon.netWorth) >= 8_000 &&
         safeNonNeg(turfDon.disruptedDaysLeft) <= 0 &&
         safeFinite(turfDon.relation, 0) < MONOPOLY_CONFIG.counterDumpHostileRelationCutoff &&
@@ -776,6 +778,17 @@ export function processDailyMonopolyTick(
 
   const playerPresence = buildPlayerPresenceSet(state);
   const donByHomeComm = buildTurfDonMap(state.rivals);
+  const tradePartnerIds = new Set<string>();
+  for (const t of state.warfare?.treaties || []) {
+    if (t.expiresDay > 0 && t.expiresDay < state.day) continue;
+    if (t.tier === 'nap') continue;
+    if (t.actorA === actorId) tradePartnerIds.add(t.actorB);
+    else if (t.actorB === actorId) tradePartnerIds.add(t.actorA);
+  }
+  for (const ba of state.warfare?.bloodAlliances || []) {
+    if (ba.actorA === actorId) tradePartnerIds.add(ba.actorB);
+    else if (ba.actorB === actorId) tradePartnerIds.add(ba.actorA);
+  }
   const maxHeatCap = roundTo(MONOPOLY_CONFIG.squeezeScrutinyHeatCap * diff.heatGainMult, 1);
   const maxWpCap = Math.round(MONOPOLY_CONFIG.squeezeScrutinyWpCap * diff.wantedGainMult);
 
@@ -794,6 +807,7 @@ export function processDailyMonopolyTick(
       actorId,
       playerPresence,
       donByHomeComm,
+      tradePartnerIds,
       counterDumpLogged,
     });
     for (const [did, amt] of Object.entries(cityCosts)) {

@@ -23,6 +23,7 @@ import { shiftUnderworldRep } from './underworld';
 import {
   addWantedPoints,
   applyPostFirefightAftermath,
+  recordMoleIntercept,
   reduceWantedPoints,
 } from './wanted';
 
@@ -60,7 +61,8 @@ function resolveRaidEscape(
   const curCity = CITY_MAP[state.cityId];
   const isIntl = Boolean(curCity?.isInternational);
 
-  const destCity = !isIntl || normGang.hasFakePassport ? 'bronx' : state.cityId;
+  // L-03 Fix: Domestic raid escape slips away inside current city instead of teleporting across the US to Bronx in 0 days
+  const destCity = isIntl && normGang.hasFakePassport ? 'bronx' : state.cityId;
   const escapeDays = isIntl && normGang.hasFakePassport ? 1 : 0;
   const relocated = applyRelocationAndTime(
     state,
@@ -168,17 +170,36 @@ function resolveRaidFirefight(
         : clamp(Math.max(safeHeat, Math.min(rd.policeWinHeatCap, roundTo(safeHeat + rd.policeWinHeatAdd, 1))), 0, 100);
     const immunityDays = raid.agency === 'fbi' ? rd.fbiWinImmunityDays : rd.policeWinImmunityDays;
 
+    // L-03 Fix: Police firefight victory grants Local PD immunity only; FBI firefight victory grants federal raid immunity
     let winState: GameState = {
       ...state,
       prngState: attr.nextPrng,
       heat: nextWinHeat,
-      raidImmunityUntilDay: Math.max(safeNonNeg(state.raidImmunityUntilDay), state.day + immunityDays),
+      ...(raid.agency === 'fbi'
+        ? {
+            raidImmunityUntilDay: Math.max(safeNonNeg(state.raidImmunityUntilDay), state.day + immunityDays),
+          }
+        : {
+            policeRaidImmunityUntilDay: Math.max(
+              safeNonNeg(state.policeRaidImmunityUntilDay),
+              state.day + immunityDays
+            ),
+          }),
       heatOps: clearLayingLowState(state),
       gang: attr.nextGang,
       assets: clampedAssets,
       activeRaid: null,
     };
     winState = applyPostFirefightAftermath(winState, raid.agency);
+    if (raid.hasMoleInside && raid.moleAgency) {
+      winState = recordMoleIntercept(
+        winState,
+        raid.moleAgency,
+        'raid',
+        'سرّب تشكيل قوة المداهمة وأضعف الحصار (-20% قوة نيران للعدو).',
+        'Leaked raid squad formation and weakened the perimeter (-20% enemy firepower).'
+      );
+    }
     const winDiff = getDifficultyConfig(state.difficulty);
     const priorFirefightsWon = state.ledger?.stats?.firefightsWon ?? 0;
     const currentWp = safeNonNeg(state.wanted?.points);
@@ -433,7 +454,9 @@ function resolveRaidBribe(
       actualBribeHeatDelta < 0
         ? `File closed & ${actualBribeHeatDelta}% Heat relief`
         : `File closed (Heat unchanged at ${nextBribeHeat}%)`;
-    const bribedState = recordLedger(
+    // L-03 Fix: Accepted emergency raid bribe grants 2d agency-specific cooldown immunity (no instant next-night double raid)
+    const bribeImmunityDays = 2;
+    let bribedState = recordLedger(
       {
         ...state,
         prngState: rng,
@@ -441,6 +464,19 @@ function resolveRaidBribe(
         cleanCash: paid.cleanCash,
         bank: { ...state.bank, checking: paid.checking },
         heat: nextBribeHeat,
+        ...(raid.agency === 'fbi'
+          ? {
+              raidImmunityUntilDay: Math.max(
+                safeNonNeg(state.raidImmunityUntilDay),
+                state.day + bribeImmunityDays
+              ),
+            }
+          : {
+              policeRaidImmunityUntilDay: Math.max(
+                safeNonNeg(state.policeRaidImmunityUntilDay),
+                state.day + bribeImmunityDays
+              ),
+            }),
         heatOps: clearLayingLowState(state),
         activeRaid: null,
       },
@@ -465,6 +501,15 @@ function resolveRaidBribe(
       },
       { totalFinesAndBribes: raid.bribeCost }
     );
+    if (raid.hasMoleInside && raid.moleAgency) {
+      bribedState = recordMoleIntercept(
+        bribedState,
+        raid.moleAgency,
+        'raid',
+        'سهّل تمرير الرشوة الطارئة (-25% تكلفة و+20% نجاح) وأقفل ملف المداهمة!',
+        'Brokered the emergency raid bribe (-25% cost & +20% odds) and buried the warrant!'
+      );
+    }
     return {
       nextState: bribedState,
       logType: 'success',

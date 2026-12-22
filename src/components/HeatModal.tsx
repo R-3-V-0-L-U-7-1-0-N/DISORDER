@@ -11,7 +11,7 @@ import {
 import { getHeatAlertTier, getHeatCautionThreshold, isHeatApex } from '../engine/alerts';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { HEAT_OPS_CONFIG, getEffectiveGoDarkDailyCool, getGoDarkDailyUpkeep, getHeatOpsStatus } from '../engine/heatOps';
-import { WANTED_CONFIG, getPlayerWantedStars, normalizeWantedState } from '../engine/wanted';
+import { WANTED_CONFIG, getDetectedWiretaps, getPlayerWantedStars, normalizeWantedState } from '../engine/wanted';
 import { GameState, Lang } from '../engine/types';
 import { ModalShell } from './ui';
 
@@ -48,6 +48,11 @@ export const HeatModal: React.FC<Props> = ({
   const ops = getHeatOpsStatus(state, myActorId);
   const wanted = normalizeWantedState(state.wanted);
   const stars = getPlayerWantedStars(state);
+  const detectedWiretaps = getDetectedWiretaps(state);
+  const raidTipoff =
+    wanted.activeRaidTipoff && wanted.activeRaidTipoff.scheduledDay >= state.day
+      ? wanted.activeRaidTipoff
+      : null;
 
   const heatTier = getHeatAlertTier(state.heat, state.difficulty || 'medium');
   const cautionMin = getHeatCautionThreshold(state.difficulty || 'medium');
@@ -174,6 +179,46 @@ export const HeatModal: React.FC<Props> = ({
               </div>
             </div>
           </div>
+
+          {/* Law 3.0 Tactical Warnings: Active Mole Raid Tip-Off & Detected Wiretaps */}
+          {raidTipoff && (
+            <div className="rounded-xl border border-amber-500/50 bg-amber-950/35 px-3 py-2 text-[11px] text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold text-amber-300">
+                  {isAr
+                    ? `تحذير مسبق من جاسوسك (ليلة اليوم ${raidTipoff.scheduledDay})`
+                    : `Mole Raid Tip-Off (Day ${raidTipoff.scheduledDay})`}
+                </div>
+                <div>
+                  {isAr
+                    ? `حذّرك ${raidTipoff.moleCodenameAr || 'جاسوسك'} من مداهمة ${raidTipoff.agency === 'fbi' ? 'FBI' : 'شرطة'} وشيكة — اختفِ (Go Dark) أو هدّئ حرارتك الآن!`
+                    : `${raidTipoff.moleCodenameEn || 'Your Mole'} warns of an imminent ${raidTipoff.agency === 'fbi' ? 'FBI' : 'Police'} raid — Go Dark or cool Heat now!`}
+                </div>
+              </div>
+            </div>
+          )}
+          {detectedWiretaps.length > 0 && (
+            <div className="rounded-xl border border-rose-500/50 bg-rose-950/40 px-3 py-2 text-[11px] text-rose-200 flex items-center justify-between gap-2">
+              <span>
+                {isAr
+                  ? `تحذير تنصّت نشط (${detectedWiretaps.map((w) => w.toUpperCase()).join('، ')}): +15% خطر مداهمة و+2%/يوم نمو ملف التحقيق.`
+                  : `Active Wiretap Detected (${detectedWiretaps.map((w) => w.toUpperCase()).join(', ')}): +15% raid risk & +2%/d Case acceleration.`}
+              </span>
+              {onOpenLawSection && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenLawSection();
+                  }}
+                  className="px-2 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 border border-rose-400/50 text-rose-100 font-bold text-[10px] shrink-0 cursor-pointer"
+                >
+                  {isAr ? 'مسح التنصت' : 'Sweep'}
+                </button>
+              )}
+            </div>
+          )}
 
           {ops.layingLowDaysLeft > 0 && (
             <div className="bg-sky-950/45 border border-sky-500/50 rounded-xl p-3.5 space-y-2.5">

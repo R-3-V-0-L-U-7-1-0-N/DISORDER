@@ -125,3 +125,34 @@ export {
   shiftDonPairRelation,
 } from './warfareDiplomacy';
 export type { BloodAlliancePreview } from './warfareDiplomacy';
+
+export {
+  TREATY_CONFIG,
+  TREATY_TIER_ORDER,
+  breakDiplomaticTreaty,
+  getActiveTreatyBetween,
+  getBloodPricePenanceCost,
+  getDefensiveOverwatchBonus,
+  getDiplomaticTreatyPreview,
+  getOathbreakerPenalties,
+  getTradePactModifiers,
+  hasActiveBloodVendetta,
+  hasTreatyTierOrHigher,
+  payBloodPricePenance,
+  processTreatiesDailyTick,
+  signDiplomaticTreaty,
+  triggerDefensivePactAutoJoin,
+} from './warfareTreaties4';
+export type { DiplomaticTreatyPreview, OathbreakerPenalties } from './warfareTreaties4';
+
+export {
+  PLOTS4_CONFIG,
+  cancelSecretPlot,
+  executeSecretPlot,
+  getSecretPlotCost,
+  initiateSecretPlot,
+  manageCartelMole,
+  processPlotsDailyTick,
+  resolveVassalMutiny,
+  weaponizeLawMoleAgainstDon,
+} from './warfarePlots4';

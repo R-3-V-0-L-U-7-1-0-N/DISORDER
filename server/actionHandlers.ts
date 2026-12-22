@@ -13,23 +13,31 @@ import {
   upgradeAsset,
 } from '../src/engine/assets';
 import {
-  breakCD,
-  buyBond,
   depositChecking,
   depositOffshore,
-  openCD,
-  sellBondEarly,
   unlockOffshore,
   withdrawChecking,
   withdrawOffshore,
 } from '../src/engine/bank';
 import {
+  borrowFromSyndicateDon,
+  consolidateStreetDebtWithBankCredit,
+  factorPlayerLoan,
+  getTotalBankCreditOwed,
   issuePlayerLoan,
+  recallPlayerLoanEarly,
+  refinanceBankCreditLoan,
+  refreshLendingDealBoard,
   repayBankCreditLoan,
   repayBankLien,
+  repayPawnBridgeLoan,
+  repaySyndicateLoan,
+  reroutePlayerLoanPayout,
   resolveDefaultedLoan,
   setFrontOperatingMode,
   takeBankCreditLoan,
+  takePawnBridgeLoan,
+  takeSwissLombardLoan,
 } from '../src/engine/bankingOverhaul';
 import {
   BULK_MARKET_CONFIG,
@@ -42,7 +50,7 @@ import {
   settleGlobalBulkBuyOrderForBuyer,
   settleGlobalBulkSaleForSeller,
 } from '../src/engine/bulkMarket';
-import { resolveRaidChoice, resolveTrialChoice } from '../src/engine/combat';
+import { applyKompromatInTrial, resolveRaidChoice, resolveTrialChoice } from '../src/engine/combat';
 import {
   COUNCIL_CONSTANTS,
   issueGodfatherDecree,
@@ -91,14 +99,23 @@ import {
   voteOnMembershipPetition,
 } from '../src/engine/syndicates';
 import {
+  breakDiplomaticTreaty,
+  cancelSecretPlot,
   demandSyndicateCapitulation,
+  executeSecretPlot,
   executeStrongholdElimination,
+  initiateSecretPlot,
+  manageCartelMole,
   negotiateWarTruce,
+  payBloodPricePenance,
   raidRivalFacility,
   resolveMafiaAmbushChoice,
+  resolveVassalMutiny,
   respondToCallToArms,
   respondToPeaceOffer,
   respondToUltimatum,
+  signDiplomaticTreaty,
+  weaponizeLawMoleAgainstDon,
 } from '../src/engine/warfare';
 import { awardReputation, computeTradeProfitRp } from '../src/engine/reputation';
 import {
@@ -135,13 +152,19 @@ import {
   washUnderworldReputation,
 } from '../src/engine/underworld';
 import {
+  acquireCleanIdentity,
+  activatePortGreenlane,
+  activatePrecinctPayroll,
   buyLawPerk,
   callMoleFavor,
   executeBlackmailOfficial,
   executeDirectThreat,
+  executeIdentityPurge,
   gatherAgencyIntel,
   isWantedNoFlyActive,
   manageCompromisedMole,
+  plantRicoEvidenceOnRival,
+  runCounterSurveillanceSweep,
 } from '../src/engine/wanted';
 import {
   ROOM_SYNC_CONSTANTS,
@@ -167,7 +190,6 @@ import {
   parseAssetTypeId,
   parseAutoVoteMode,
   parseBlackmailMode,
-  parseBondKind,
   parseBulkOrderSide,
   parseCartelPolicy,
   parseCityId,
@@ -692,7 +714,11 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
     }
     case 'law_gather_intel': {
       const agency = parseLawAgencyId(p.agency);
-      if (agency) slot.state = gatherAgencyIntel(slot.state, agency);
+      const reqTier =
+        p.requestedTier === 1 || p.requestedTier === 2 || p.requestedTier === 3
+          ? (p.requestedTier as 1 | 2 | 3)
+          : undefined;
+      if (agency) slot.state = gatherAgencyIntel(slot.state, agency, reqTier);
       return true;
     }
     case 'law_blackmail': {
@@ -719,6 +745,29 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
       if (agency && action) slot.state = manageCompromisedMole(slot.state, agency, action);
       return true;
     }
+    case 'law_precinct_payroll':
+      slot.state = activatePrecinctPayroll(slot.state);
+      return true;
+    case 'law_port_greenlane':
+      slot.state = activatePortGreenlane(slot.state);
+      return true;
+    case 'law_counter_sweep':
+      slot.state = runCounterSurveillanceSweep(slot.state);
+      return true;
+    case 'law_plant_rico': {
+      const targetRivalId = cleanStr(p.targetRivalId, 64);
+      if (targetRivalId) {
+        slot.state = plantRicoEvidenceOnRival(slot.state, targetRivalId, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'law_clean_identity':
+      slot.state = acquireCleanIdentity(slot.state);
+      return true;
+    case 'law_identity_purge':
+      slot.state = executeIdentityPurge(slot.state);
+      return true;
     case 'mafia_wash_rep': {
       const dir = parseWashDirection(p.direction);
       if (dir) {
@@ -833,6 +882,95 @@ function handleHeatLawMafiaAction(ctx: ActionContext, type: string, p: UnknownRe
       const choice = p.choice === 'accept' || p.choice === 'decline' ? p.choice : null;
       if (choice) {
         slot.state = respondToCallToArms(slot.state, choice, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_sign_treaty': {
+      const targetDonId = cleanStr(p.targetDonId, 64);
+      const tier =
+        p.tier === 'nap' || p.tier === 'trade' || p.tier === 'defensive' || p.tier === 'blood'
+          ? p.tier
+          : null;
+      if (targetDonId && tier) {
+        slot.state = signDiplomaticTreaty(slot.state, targetDonId, tier, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_break_treaty': {
+      const targetDonId = cleanStr(p.targetDonId, 64);
+      if (targetDonId) {
+        slot.state = breakDiplomaticTreaty(slot.state, targetDonId, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_pay_penance':
+      slot.state = payBloodPricePenance(slot.state, slot.playerId);
+      syncWorldAndWarfareToRoom(room, slot);
+      return true;
+    case 'warfare_initiate_plot': {
+      const targetDonId = cleanStr(p.targetDonId, 64);
+      const kind =
+        p.kind === 'red_wedding' ||
+        p.kind === 'buy_capo' ||
+        p.kind === 'subvert_vassal' ||
+        p.kind === 'secret_funding' ||
+        p.kind === 'council_coup'
+          ? p.kind
+          : null;
+      const coConspiratorIds = Array.isArray(p.coConspiratorIds)
+        ? p.coConspiratorIds
+            .filter((x): x is string => typeof x === 'string')
+            .map((x) => cleanStr(x, 64))
+            .filter(Boolean)
+            .slice(0, 6)
+        : undefined;
+      if (targetDonId && kind) {
+        slot.state = initiateSecretPlot(slot.state, { kind, targetDonId, coConspiratorIds }, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_execute_plot': {
+      const plotId = cleanStr(p.plotId, 80);
+      if (plotId) {
+        slot.state = executeSecretPlot(slot.state, plotId, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_cancel_plot': {
+      const plotId = cleanStr(p.plotId, 80);
+      if (plotId) {
+        slot.state = cancelSecretPlot(slot.state, plotId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_manage_cartel_mole': {
+      const targetDonId = cleanStr(p.targetDonId, 64);
+      const action = p.action === 'cover_tracks' || p.action === 'extract' ? p.action : null;
+      if (targetDonId && action) {
+        slot.state = manageCartelMole(slot.state, targetDonId, action);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_weaponize_law_mole': {
+      const targetDonId = cleanStr(p.targetDonId, 64);
+      const agency = p.agency === 'fbi' || p.agency === 'customs_dea' ? p.agency : null;
+      if (targetDonId && agency) {
+        slot.state = weaponizeLawMoleAgainstDon(slot.state, targetDonId, agency, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'warfare_resolve_mutiny': {
+      const choice = p.choice === 'appease' || p.choice === 'crush' || p.choice === 'release' ? p.choice : null;
+      if (choice) {
+        slot.state = resolveVassalMutiny(slot.state, choice, slot.playerId);
         syncWorldAndWarfareToRoom(room, slot);
       }
       return true;
@@ -1102,28 +1240,6 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
       if (amt) slot.state = withdrawChecking(slot.state, amt);
       return true;
     }
-    case 'bank_open_cd': {
-      const amt = posInt(p.amount);
-      const term = boundedInt(p.termDays, ac.minCdTermDays, ac.maxCdTermDays);
-      if (amt && term) slot.state = openCD(slot.state, amt, term);
-      return true;
-    }
-    case 'bank_break_cd': {
-      const id = cleanStr(p.id, 64);
-      if (id) slot.state = breakCD(slot.state, id);
-      return true;
-    }
-    case 'bank_buy_bond': {
-      const amt = posInt(p.amount);
-      const kind = parseBondKind(p.kind);
-      if (amt && kind) slot.state = buyBond(slot.state, kind, amt);
-      return true;
-    }
-    case 'bank_sell_bond': {
-      const id = cleanStr(p.id, 64);
-      if (id) slot.state = sellBondEarly(slot.state, id);
-      return true;
-    }
     case 'bank_unlock_offshore':
       slot.state = unlockOffshore(slot.state);
       return true;
@@ -1174,18 +1290,101 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
           ? p.repaymentDest
           : 'dirty';
       const fundingSource = p.fundingSource === 'offshore' ? 'offshore' : 'local';
+      const structure = p.structure === 'weekly_vig' ? 'weekly_vig' : 'bullet';
+      const collateralType =
+        p.collateralType === 'kompromat' ||
+        p.collateralType === 'cargo_precursors' ||
+        p.collateralType === 'enforcer_retainer'
+          ? p.collateralType
+          : 'unsecured';
       if (tier && amt && term && ratePct) {
         slot.state = issuePlayerLoan(slot.state, tier, amt, term, ratePct, {
           repaymentDest,
           fundingSource,
+          structure,
+          collateralType,
         });
       }
       return true;
     }
     case 'bank_resolve_loan': {
       const id = cleanStr(p.id, 64);
-      const act = p.action === 'enforce' || p.action === 'extend' || p.action === 'seize' ? p.action : null;
+      const act =
+        p.action === 'enforce' ||
+        p.action === 'extend' ||
+        p.action === 'seize' ||
+        p.action === 'workout' ||
+        p.action === 'write_off'
+          ? p.action
+          : null;
       if (id && act) slot.state = resolveDefaultedLoan(slot.state, id, act, slot.playerId);
+      return true;
+    }
+    case 'bank_take_lombard': {
+      const amt = posInt(p.amount, 5_000_000_000);
+      const term = boundedInt(p.termDays, 7, 90);
+      if (amt && term) slot.state = takeSwissLombardLoan(slot.state, amt, term);
+      return true;
+    }
+    case 'bank_refinance_credit': {
+      const id = cleanStr(p.id, 64);
+      if (id) slot.state = refinanceBankCreditLoan(slot.state, id);
+      return true;
+    }
+    case 'bank_consolidate_debt':
+      slot.state = consolidateStreetDebtWithBankCredit(slot.state);
+      return true;
+    case 'bank_take_pawn_loan': {
+      const commodityId = parseCommodityId(p.commodityId);
+      const qty = posInt(p.qty, 100_000);
+      const termDays = boundedInt(p.termDays, 3, 21) ?? 10;
+      if (commodityId && qty) {
+        slot.state = takePawnBridgeLoan(slot.state, commodityId, qty, termDays);
+      }
+      return true;
+    }
+    case 'bank_repay_pawn_loan':
+      slot.state = repayPawnBridgeLoan(slot.state);
+      return true;
+    case 'bank_borrow_syndicate': {
+      const lenderDonId = cleanStr(p.lenderDonId, 64);
+      const amt = posInt(p.amount, 50_000_000);
+      const term = boundedInt(p.termDays, 7, 30);
+      if (lenderDonId && amt && term) {
+        slot.state = borrowFromSyndicateDon(slot.state, lenderDonId, amt, term, slot.playerId);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'bank_repay_syndicate': {
+      const id = cleanStr(p.id, 64);
+      const amt = posInt(p.amount, 500_000_000);
+      if (id && amt) {
+        slot.state = repaySyndicateLoan(slot.state, id, amt);
+        syncWorldAndWarfareToRoom(room, slot);
+      }
+      return true;
+    }
+    case 'bank_refresh_deals':
+      slot.state = refreshLendingDealBoard(slot.state);
+      return true;
+    case 'bank_factor_loan': {
+      const id = cleanStr(p.id, 64);
+      if (id) slot.state = factorPlayerLoan(slot.state, id);
+      return true;
+    }
+    case 'bank_recall_loan': {
+      const id = cleanStr(p.id, 64);
+      if (id) slot.state = recallPlayerLoanEarly(slot.state, id);
+      return true;
+    }
+    case 'bank_reroute_loan': {
+      const id = cleanStr(p.id, 64);
+      const dest =
+        p.dest === 'clean' || p.dest === 'checking' || p.dest === 'offshore' ? p.dest : 'dirty';
+      if (id) {
+        slot.state = reroutePlayerLoanPayout(slot.state, id, dest, getTotalBankCreditOwed(slot.state));
+      }
       return true;
     }
     default:
@@ -1221,6 +1420,11 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
         slot.inCustodyDaysLeft = (slot.inCustodyDaysLeft ?? 0) + (res.deferredDays ?? 0);
         slot.ready = true;
       }
+      return true;
+    }
+    case 'trial_use_kompromat': {
+      const fileId = cleanStr(p.fileId, 64);
+      if (fileId) slot.state = applyKompromatInTrial(slot.state, fileId);
       return true;
     }
     case 'trial_choice': {

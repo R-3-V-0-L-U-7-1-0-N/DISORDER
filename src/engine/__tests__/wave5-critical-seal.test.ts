@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BANK_CONSTANTS, CD_OPTIONS, normalizeGangState } from '../../data/upgrades';
+import { BANK_CONSTANTS, normalizeGangState } from '../../data/upgrades';
 import { buildSaveEnvelope, parseAndValidateSaveFile } from '../../utils/saveManager';
 import { depositChecking, depositOffshore, processDailyBankTick } from '../bank';
 import { executeBulkTender, refreshBulkTenders } from '../bulkMarket';
@@ -163,15 +163,7 @@ describe('Wave 5 — Critical Solo & UI Red Team P0/P1 Seal', () => {
     seedSnipe = depositOffshore({ ...seedSnipe, day: 29 }, 10_000_000);
     const day30 = processDailyBankTick({ ...seedSnipe, day: 30 });
     expect(day30.bankYieldEarned).toBe(0);
-
-    const cd30 = CD_OPTIONS.find((c) => c.termDays === 30)!;
-    const cd365 = CD_OPTIONS.find((c) => c.termDays === 365)!;
-    expect(cd30.rate).toBe(0.015);
-    expect(cd365.rate).toBeGreaterThanOrEqual(0.28);
-    const corpMonthlyEv =
-      (1 - BANK_CONSTANTS.corpBondDefaultChance) * BANK_CONSTANTS.corpBondMonthlyCoupon -
-      BANK_CONSTANTS.corpBondDefaultChance * 0.45;
-    expect(corpMonthlyEv).toBeGreaterThan(BANK_CONSTANTS.govBondMonthlyCoupon);
+    expect(BANK_CONSTANTS.offshoreMonthlyRate).toBe(0.002);
 
     let medSt = openOrUpgradeStashHouse({
       ...createInitialState('90d', 95005, 'medium'),

@@ -904,7 +904,7 @@ export const SandboxPanel: React.FC<Props> = ({
                         onClick={() => dispatchAction({ kind: 'spawn_bank_investments' })}
                         className="bg-teal-950/55 hover:bg-teal-900/55 disabled:opacity-30 text-teal-200 border border-teal-500/40 py-2 rounded-lg font-bold cursor-pointer"
                       >
-                        {isAr ? 'حقن CD + سند يستحق غدًا' : 'Spawn Maturing CD+Bond'}
+                        {isAr ? 'حقن قرض ائتمان + عقد إقراض غدًا' : 'Spawn Due Credit + Loan'}
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2">

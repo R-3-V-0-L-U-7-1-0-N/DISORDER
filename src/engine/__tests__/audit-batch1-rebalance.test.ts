@@ -286,13 +286,15 @@ describe('Audit Batch 1 — Exploit Fixes, Invariant Seals & Gang Rebalance', ()
     const crewCargo: GameState = { ...soloCargo, gang: crewGang };
     expect(getCustomsBribeCost(crewCargo, 'tokyo')).toBeLessThan(getCustomsBribeCost(soloCargo, 'tokyo'));
 
-    let armed: GameState = { ...base, dirtyCash: 100_000, heat: 70 };
+    let armed: GameState = { ...base, dirtyCash: 100_000, heat: 55 };
     armed = gangAction(armed, 'hire_combat:soldiers');
     armed = gangAction(armed, 'buy_weapon:shotgun_tac');
     const polRaid = { ...createRaidEncounter(armed, 'police', 't', 't'), firefightChance: 100 };
     const won = resolveRaidChoice({ ...armed, activeRaid: polRaid }, 'firefight');
-    expect(won.nextState.raidImmunityUntilDay).toBe(armed.day + 3);
+    expect(won.nextState.policeRaidImmunityUntilDay).toBe(armed.day + 3);
     expect(getHeatOpsStatus(won.nextState).tonightRaidChancePct).toBe(0);
+    // L-03 Seal: Police shootout victory does NOT block Federal FBI raids once Heat crosses 75%+!
+    expect(getHeatOpsStatus({ ...won.nextState, heat: 82 }).tonightRaidChancePct).toBeGreaterThan(0);
   });
 
   it('reconciles partial-cash daily snapshot cashFactors cleanly & reconciles Rank 10 immediately on Offshore deposit', () => {

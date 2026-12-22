@@ -265,10 +265,6 @@ export function parseTrialChoice(
     : null;
 }
 
-export function parseBondKind(val: unknown): 'gov' | 'corp' | null {
-  return val === 'gov' || val === 'corp' ? val : null;
-}
-
 export function parseWashDirection(val: unknown): 'honor' | 'revered' | 'infamous' | null {
   const s = cleanStr(val, 24);
   return s === 'honor' || s === 'revered' || s === 'infamous' ? s : null;
