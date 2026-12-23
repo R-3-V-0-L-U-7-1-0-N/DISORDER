@@ -44,6 +44,7 @@ import { DURATION_CONFIGS } from '../data/upgrades';
 import { getCargoCapacity, getCargoUsed, getNetWorth } from '../engine/market';
 import { isBankrupt } from '../engine/turnProcessor';
 import { AlertCategory, AlertTargetRoute, AlertVisualTier, computeOperationalAlerts, getAlertVisualTier, getHeatAlertTier, isHeatApex } from '../engine/alerts';
+import { LegalTabId } from '../data/legal';
 import { LATEST_GAME_UPDATE } from '../data/updates';
 import { getReputationEffects } from '../engine/reputation';
 import { getPlayerWantedStars, normalizeWantedState } from '../engine/wanted';
@@ -90,6 +91,7 @@ interface Props {
   onToggleLang: () => void;
   onOpenCodex: () => void;
   onOpenUpdates?: () => void;
+  onOpenLegal?: (tab?: LegalTabId) => void;
   onOpenProfile?: () => void;
   onOpenMainMenu?: () => void;
   characterName?: string;
@@ -151,6 +153,7 @@ export const TopBar: React.FC<Props> = React.memo(({
   onToggleLang,
   onOpenCodex,
   onOpenUpdates,
+  onOpenLegal,
   onOpenProfile,
   onOpenMainMenu,
   characterName,
@@ -1567,6 +1570,24 @@ export const TopBar: React.FC<Props> = React.memo(({
                   </button>
                 )}
 
+                {onOpenLegal && (
+                  <button
+                    type="button"
+                    data-topbar-legal="desktop"
+                    onClick={() => {
+                      setDesktopMenuOpen(false);
+                      onOpenLegal('about');
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl border bg-zinc-900/90 hover:bg-zinc-800/90 text-zinc-200 border-zinc-700/80 text-xs font-bold cursor-pointer transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Scale className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>{isAr ? 'عن اللعبة والخصوصية والشروط' : 'About, Privacy & Terms'}</span>
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-400">18+</span>
+                  </button>
+                )}
+
                 {/* Safe Danger Zone: 2-Step Restart + Surrender */}
                 <div className="pt-2 border-t border-zinc-800/90 grid grid-cols-2 gap-2">
                   {!isOnline && (
@@ -2378,6 +2399,21 @@ export const TopBar: React.FC<Props> = React.memo(({
                     <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200">
                       {LATEST_GAME_UPDATE.version}
                     </span>
+                  </button>
+                )}
+
+                {onOpenLegal && (
+                  <button
+                    type="button"
+                    data-topbar-legal="mobile"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenLegal('about');
+                    }}
+                    className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 font-bold cursor-pointer"
+                  >
+                    <Scale className="w-4 h-4 text-zinc-400 shrink-0" />
+                    <span>{isAr ? 'قانوني وعن اللعبة' : 'Legal & About'}</span>
                   </button>
                 )}
 

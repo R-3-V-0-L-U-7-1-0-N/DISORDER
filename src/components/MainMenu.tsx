@@ -18,6 +18,7 @@ import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { PROFILE_ACHIEVEMENTS } from '../data/profileCatalog';
 import { BANNER_MAP } from '../data/profileCatalog';
+import { LegalTabId } from '../data/legal';
 import { LATEST_GAME_UPDATE } from '../data/updates';
 import { DURATION_CONFIGS } from '../data/upgrades';
 import { getNetWorth } from '../engine/market';
@@ -66,6 +67,7 @@ export interface MainMenuProps {
   onOpenProfile: (initialTab?: 'identity' | 'career' | 'achievements' | 'account') => void;
   onOpenCodex: () => void;
   onOpenUpdates: () => void;
+  onOpenLegal?: (tab?: LegalTabId) => void;
   onToggleTheme: () => void;
   onToggleLang: () => void;
   onToggleAutoResume: () => void;
@@ -89,6 +91,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenProfile,
   onOpenCodex,
   onOpenUpdates,
+  onOpenLegal,
   onToggleTheme,
   onToggleLang,
   onToggleAutoResume,
@@ -667,15 +670,72 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
       </main>
 
-      <footer className="max-w-3xl w-full mx-auto pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-500">
-        <span>
-          {isAr
-            ? `معرّف الملف: ${profile.profileId} • حفظ محلي فوري`
-            : `Profile ID: ${profile.profileId} • Local-First & Cloud-Ready`}
-        </span>
-        <span>
-          {isAr ? 'PC • Android • Web • حقوق Revolution Games' : 'PC • Android • Web • Revolution Games'}
-        </span>
+      <footer className="max-w-3xl w-full mx-auto pt-3 border-t border-white/[0.06] flex flex-col gap-2 text-[11px] font-mono text-zinc-500">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {isAr
+              ? `معرّف الملف: ${profile.profileId} • حفظ محلي فوري`
+              : `Profile ID: ${profile.profileId} • Local-First & Cloud-Ready`}
+          </span>
+          <div data-menu-legal-links="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+            {onOpenLegal ? (
+              <>
+                <button
+                  type="button"
+                  data-menu-legal-btn="about"
+                  onClick={() => onOpenLegal('about')}
+                  className="text-zinc-400 hover:text-amber-300 cursor-pointer transition"
+                >
+                  {isAr ? 'عن اللعبة' : 'About'}
+                </button>
+                <button
+                  type="button"
+                  data-menu-legal-btn="privacy"
+                  onClick={() => onOpenLegal('privacy')}
+                  className="text-zinc-400 hover:text-amber-300 cursor-pointer transition"
+                >
+                  {isAr ? 'الخصوصية' : 'Privacy Policy'}
+                </button>
+                <button
+                  type="button"
+                  data-menu-legal-btn="terms"
+                  onClick={() => onOpenLegal('terms')}
+                  className="text-zinc-400 hover:text-amber-300 cursor-pointer transition"
+                >
+                  {isAr ? 'الشروط' : 'Terms'}
+                </button>
+                <button
+                  type="button"
+                  data-menu-legal-btn="disclaimer"
+                  onClick={() => onOpenLegal('disclaimer')}
+                  className="text-zinc-400 hover:text-rose-300 cursor-pointer transition"
+                >
+                  {isAr ? 'إخلاء 18+' : '18+ Notice'}
+                </button>
+              </>
+            ) : (
+              <>
+                <a href="/about.html" target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-amber-300 transition">
+                  {isAr ? 'عن اللعبة' : 'About'}
+                </a>
+                <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-amber-300 transition">
+                  {isAr ? 'الخصوصية' : 'Privacy Policy'}
+                </a>
+                <a href="/terms.html" target="_blank" rel="noopener noreferrer" className="text-zinc-400 hover:text-amber-300 transition">
+                  {isAr ? 'الشروط' : 'Terms'}
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-zinc-600">
+          <span>
+            {isAr ? '© 2026 Revolution Games • جميع الحقوق محفوظة' : '© 2026 Revolution Games • All Rights Reserved'}
+          </span>
+          <span>
+            {isAr ? 'PC • Android • Web • 18+ محاكاة خيالية' : 'PC • Android • Web • 18+ Fictional Sim'}
+          </span>
+        </div>
       </footer>
     </div>
   );

@@ -1,151 +1,214 @@
 <!doctype html>
-<html lang="en" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#09090b" />
-    <title>Privacy Policy — DISORDER (Revolution Games)</title>
-    <style>
-      body {
-        margin: 0;
-        background: #09090b;
-        color: #e4e4e7;
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-        line-height: 1.65;
-        padding: 24px 16px 48px;
-      }
-      main {
-        max-width: 780px;
-        margin: 0 auto;
-        background: #18181b;
-        border: 1px solid #27272a;
-        border-radius: 16px;
-        padding: 28px;
-      }
-      h1 { color: #34d399; margin-top: 0; font-size: 1.6rem; }
-      h2 { color: #f4f4f5; margin-top: 1.6rem; font-size: 1.1rem; }
-      p, li { color: #d4d4d8; font-size: 0.95rem; }
-      .badge {
-        display: inline-block;
-        background: rgba(16, 185, 129, 0.15);
-        color: #6ee7b7;
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        border-radius: 999px;
-        padding: 3px 10px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        margin-bottom: 12px;
-      }
-      hr { border: 0; border-top: 1px solid #27272a; margin: 28px 0; }
-      [dir="rtl"] { font-family: system-ui, Tahoma, Arial, sans-serif; }
-    </style>
-  </head>
-  <body>
-    <main>
-      <span class="badge">Revolution Games • com.revolution.disorder</span>
-      <h1>DISORDER — Privacy Policy</h1>
-      <p><strong>Effective Date:</strong> December 2026 (Updated for v3.3.0 Cloud Profiles)</p>
-      <p>
-        DISORDER is a fictional text-based economic strategy game developed by
-        <strong>Revolution Games</strong>. You can play completely offline as a Guest,
-        or optionally create a Cloud Boss Profile to sync identity and achievements
-        across devices.
-      </p>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — DISORDER | Revolution Games</title>
+  <meta name="description" content="Official Privacy Policy & Google Play Data Safety disclosure for DISORDER by Revolution Games." />
+  <meta name="theme-color" content="#09090b" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+      background: radial-gradient(circle at top right, #1f1708 0%, #09090b 45%, #050507 100%);
+      color: #e4e4e7;
+      line-height: 1.7;
+    }
+    a { color: #fbbf24; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 28px 18px 56px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 24px;
+    }
+    .brand { font-weight: 900; letter-spacing: 0.14em; color: #fbbf24; font-size: 14px; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+    .nav a {
+      padding: 6px 12px; border-radius: 10px; background: rgba(24,24,27,0.9);
+      border: 1px solid rgba(255,255,255,0.1); color: #d4d4d8; font-weight: 600;
+    }
+    .nav a.active { background: rgba(245,158,11,0.18); border-color: rgba(251,191,36,0.55); color: #fde68a; }
+    .hero {
+      background: linear-gradient(135deg, rgba(24,24,27,0.92), rgba(39,28,10,0.55));
+      border: 1px solid rgba(251,191,36,0.3); border-radius: 18px; padding: 22px;
+      margin-bottom: 22px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      padding: 3px 9px; border-radius: 999px; background: rgba(244,63,94,0.15);
+      border: 1px solid rgba(244,63,94,0.4); color: #fda4af; margin-bottom: 8px;
+    }
+    h1 { margin: 4px 0 8px; font-size: 26px; color: #fafafa; }
+    .sub { margin: 0; font-size: 13.5px; color: #a1a1aa; }
+    .lang-jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 13px; font-weight: 700; }
+    .lang-jump a {
+      padding: 6px 12px; border-radius: 10px; background: rgba(9,9,11,0.85);
+      border: 1px solid rgba(251,191,36,0.35); color: #fde68a;
+    }
+    .card {
+      background: rgba(24,24,27,0.72); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; padding: 18px 20px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 8px; font-size: 16px; color: #fcd34d; }
+    p { margin: 0 0 10px; font-size: 14px; color: #d4d4d8; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol { margin: 6px 0 0; padding-inline-start: 22px; font-size: 14px; color: #d4d4d8; }
+    li { margin-bottom: 6px; }
+    .section-divider {
+      margin: 34px 0 22px; padding-top: 22px; border-top: 1px dashed rgba(251,191,36,0.3);
+    }
+    .rtl { direction: rtl; text-align: right; }
+    .warn-box {
+      background: rgba(136,19,55,0.22); border: 1px solid rgba(244,63,94,0.4);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+    }
+    footer {
+      margin-top: 32px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; color: #71717a; display: flex; flex-wrap: wrap;
+      justify-content: space-between; gap: 10px;
+    }
 
-      <h2>1. Offline Solo Play &amp; Guest Mode</h2>
-      <p>
-        All Solo campaigns, Auto-Saves, Manual Save Slots, exported
-        <code>.blsave.json</code> files, portable <code>.blprofile.json</code> backups,
-        and Tutorial Academy progress are stored locally on your device. No personal
-        data is transmitted while playing offline as a Guest.
-      </p>
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">♠ DISORDER • REVOLUTION GAMES</div>
+      <nav class="nav" aria-label="Legal navigation">
+        <a href="/">Play DISORDER</a>
+        <a href="/about.html">About</a>
+        <a href="/privacy.html" class="active">Privacy Policy</a>
+        <a href="/terms.html">Terms</a>
+        <a href="/delete-account.html">Delete Account</a>
+      </nav>
+    </header>
 
-      <h2>2. Optional Cloud Boss Profile (Supabase)</h2>
+    <section class="hero" id="en">
+      <div class="badge">18+ FICTIONAL STRATEGY SIM • EFFECTIVE 2026-12-23</div>
+      <h1>Privacy Policy</h1>
+      <p class="sub">How Revolution Games handles local saves, optional Supabase Cloud profiles, Google AdMob ads, Google Play Billing, and permanent account deletion in DISORDER.</p>
+      <div class="lang-jump">
+        <a href="#en">English</a>
+        <a href="#ar">النسخة العربية (AR)</a>
+        <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>
+      </div>
+    </section>
+
+    <article class="card">
+      <h2>1. Overview &amp; Controller</h2>
+      <p>This Privacy Policy explains how <strong>Revolution Games</strong> ("we", "our") collects, uses, and protects information when you play <strong>DISORDER</strong> on Web (<a href="https://disorder-game.vercel.app">disorder-game.vercel.app</a>), PWA, or Android.</p>
+      <p>Official Privacy Contact: <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>.</p>
+    </article>
+
+    <article class="card">
+      <h2>2. Data We Collect &amp; Process</h2>
       <ul>
-        <li>
-          If you voluntarily sign in via <strong>Google</strong>, <strong>Discord</strong>,
-          or <strong>@Username &amp; Password</strong>, we store your authentication record
-          and Boss Profile data (chosen <code>@Username</code>, Character Name, selected
-          cosmetics, Achievements, Lifetime Career stats, Hall of Fame, and server-verified
-          Premium Entitlements) securely on <strong>Supabase</strong> (PostgreSQL + Auth)
-          over encrypted HTTPS.
-        </li>
-        <li>
-          Linking a real recovery email is strictly optional and used solely for
-          password recovery or account security notices.
-        </li>
+        <li><strong>Local On-Device Storage:</strong> Guest gameplay, saves (<code>localStorage</code> / <code>.blsave</code>), settings, language, and theme stay strictly on your device unless you enable Cloud Sync.</li>
+        <li><strong>Optional Cloud Account (Supabase):</strong> When you sign in via Google OAuth, Discord OAuth, or <code>@Username</code> + Password, we store your internal account ID, display character name, unique <code>@Username</code>, optional recovery or OAuth email address, career XP, unlocked achievements, equipped cosmetics, and Hall of Fame stats.</li>
+        <li><strong>Online Multiplayer (Render + Neon PostgreSQL):</strong> Active rooms temporarily process your display name, game state, in-room chat messages, and rotating SHA-256 session tokens for reconnection and anti-cheat validation.</li>
+        <li><strong>Advertising &amp; Device Data (Google AdMob / Ad Partners):</strong> Free tiers may display banner, interstitial, or optional rewarded ads. Certified ad networks may collect your device Advertising ID (AdID), coarse IP-based region, device/OS diagnostics, and ad interaction metrics for frequency capping, attribution, and fraud prevention.</li>
+        <li><strong>In-App Purchases (Google Play Billing):</strong> Optional cosmetic and convenience purchases are billed exclusively through Google Play or authorized payment processors. We never collect, see, or store credit card or bank numbers — only verified purchase entitlement tokens.</li>
       </ul>
+    </article>
 
-      <h2>3. Optional Online Multiplayer</h2>
+    <article class="card">
+      <h2>3. Advertising Consent &amp; Opt-Out</h2>
+      <p>Where required by law (including EEA/UK GDPR and California CCPA), you will be offered a consent choice between personalized and non-personalized advertisements. You can also reset your Advertising ID or opt out of ad personalization at any time in Android Settings (<em>Settings → Google → Ads</em>) or browser settings.</p>
+      <p>Revolution Games does <strong>not</strong> sell your personal information to data brokers.</p>
+    </article>
+
+    <article class="card">
+      <h2>4. Third-Party Infrastructure Providers</h2>
       <ul>
-        <li>
-          When you join an Online Multiplayer room, your chosen nickname, in-room chat
-          messages, and gameplay actions are transmitted over encrypted HTTPS/WSS to
-          synchronize room state.
-        </li>
-        <li>
-          A rotating session token (<code>authToken</code>) is stored locally so you can
-          reconnect to an active room.
-        </li>
+        <li><strong>Vercel:</strong> Web/PWA hosting with HTTPS and strict Content Security Policy.</li>
+        <li><strong>Supabase:</strong> Authentication (Google, Discord, @Username) and PostgreSQL Row-Level Security cloud profile storage.</li>
+        <li><strong>Render &amp; Neon PostgreSQL:</strong> Authoritative multiplayer server &amp; temporary 24-hour TTL room persistence.</li>
+        <li><strong>Google Play Services &amp; Google AdMob:</strong> Android billing, purchase verification, and ad delivery.</li>
       </ul>
+    </article>
 
-      <h2>4. No Third-Party Data Sales</h2>
-      <p>
-        DISORDER does not sell user data and does not collect contacts, precise
-        location, or device phone numbers.
-      </p>
+    <article class="card">
+      <h2>5. Data Retention &amp; Permanent Account Deletion</h2>
+      <p>Inactive online rooms expire automatically after 24 hours. Cloud profiles are retained only while active. You can permanently erase your account and data anytime:</p>
+      <ul>
+        <li><strong>In-App Instant Deletion:</strong> Open <em>Boss Profile → Account Tab → Permanently Delete Account</em> to delete both local and cloud data and release your <code>@Username</code> immediately.</li>
+        <li><strong>Web Deletion Instructions:</strong> Visit <a href="/delete-account.html">disorder-game.vercel.app/delete-account.html</a>.</li>
+        <li><strong>Email Deletion Request:</strong> Email <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>; requests are fulfilled within 7 business days.</li>
+      </ul>
+    </article>
 
-      <h2>5. Permanent Account &amp; Data Deletion (In-App)</h2>
-      <p>
-        You may permanently delete your Cloud and Local Boss Profile at any time inside
-        the game via <strong>Boss Profile → Account &amp; @Username → Delete Account &amp; Data</strong>
-        (requiring typed <code>delete</code> confirmation). Deletion immediately erases
-        your cloud profile record, authentication account, achievements, Hall of Fame,
-        and releases your <code>@Username</code>. For additional support, contact
-        Revolution Games via:
-        <strong>github.com/R-3-V-0-L-U-7-1-0-N/disorder</strong>.
-      </p>
+    <article class="card">
+      <h2>6. Children's Privacy (18+ Only) &amp; Security</h2>
+      <p>DISORDER is designed strictly for adults (18+) due to fictional syndicate strategy themes. We do not knowingly collect data from anyone under 18. Contact <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a> immediately if you believe a minor submitted data. All network traffic is encrypted via HTTPS/TLS with Row-Level Security on cloud records.</p>
+    </article>
 
-      <h2>6. Content Notice &amp; Age Rating (18+ / Mature)</h2>
-      <p>
-        DISORDER is strictly a fictional crime-economy simulation intended for adult
-        players (18+). It does not promote or instruct any real-world illegal activity.
-      </p>
-
-      <hr />
-
-      <section dir="rtl">
-        <h1>سياسة الخصوصية — DISORDER</h1>
-        <p>
-          لعبة <strong>DISORDER</strong> هي لعبة محاكاة اقتصادية واستراتيجية نصية
-          خيالية من تطوير <strong>Revolution Games</strong> وموجّهة للبالغين فقط (+18).
-        </p>
-        <ul>
-          <li>
-            <strong>اللعب الفردي ووضع الضيف (أوفلاين):</strong> جميع جولاتك وملفات الحفظ
-            وتقدّم الأكاديمية تُحفظ محليًا على جهازك ولا يتم إرسال بيانات شخصية أثناء
-            اللعب كضيف.
-          </li>
-          <li>
-            <strong>ملف الزعيم السحابي الاختياري (Supabase):</strong> عند تسجيل الدخول
-            اختياريًا عبر <strong>Google</strong> أو <strong>Discord</strong> أو
-            <strong>@Username وكلمة مرور</strong>، تُحفظ بيانات هويتك (المعرّف الفريد،
-            اسم الشخصية، المظاهر، الإنجازات، المسيرة، قاعة المشاهير، ومشتريات Premium)
-            بشكل مشفّر عبر خوادم Supabase لمزامنتها بين أجهزتك. ربط بريد الاسترداد اختياري
-            ويُستخدم لاستعادة كلمة المرور فقط.
-          </li>
-          <li>
-            <strong>اللعب الجماعي (أونلاين):</strong> تُرسل فقط بيانات الغرفة والاسم
-            ورسائل الشات وحالة الدور عبر اتصال مشفّر HTTPS/WSS.
-          </li>
-          <li>
-            <strong>حذف الحساب والبيانات نهائيًا:</strong> يمكنك حذف حسابك السحابي والمحلي
-            وتحرير معرّفك الفريد فورًا من داخل اللعبة عبر
-            <strong>ملف الزعيم ← الحساب و @Username ← حذف الحساب والبيانات</strong>
-            (بتأكيد كتابة <code>delete</code>).
-          </li>
-        </ul>
+    <div class="section-divider rtl" id="ar" lang="ar">
+      <section class="hero">
+        <div class="badge">محاكاة استراتيجية خيالية +18 • سارية من 2026-12-23</div>
+        <h1>سياسة الخصوصية وحماية البيانات</h1>
+        <p class="sub">توضيح شامل لكيفية التعامل مع الحفظ المحلي، الحساب السحابي، الإعلانات، المشتريات التجميلية، وحق حذف الحساب نهائيًا في DISORDER.</p>
+        <div class="lang-jump">
+          <a href="#ar">العربية</a>
+          <a href="#en">English Version</a>
+          <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>
+        </div>
       </section>
-    </main>
-  </body>
+
+      <article class="card">
+        <h2>1. مقدمة ومسؤول البيانات</h2>
+        <p>توضح سياسة الخصوصية هذه كيف يقوم استوديو <strong>Revolution Games</strong> بجمع واستخدام وحماية بياناتك عند تشغيل لعبة <strong>DISORDER</strong> على الويب (<a href="https://disorder-game.vercel.app">disorder-game.vercel.app</a>) أو PWA أو Android.</p>
+        <p>البريد الرسمي للخصوصية والدعم: <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>.</p>
+      </article>
+
+      <article class="card">
+        <h2>2. البيانات التي نجمعها ونعالجها</h2>
+        <ul>
+          <li><strong>الحفظ المحلي على جهازك:</strong> وضع الضيف وحفظ الجولات (<code>localStorage</code> / <code>.blsave</code>) واللغة والثيم تبقى على جهازك فقط ما لم تختر تفعيل المزامنة السحابية.</li>
+          <li><strong>الحساب السحابي الاختياري (Supabase):</strong> عند التسجيل عبر Google أو Discord أو <code>@Username</code> وكلمة مرور، نخزّن معرّف الحساب، اسم الشخصية، المعرّف الفريد <code>@Username</code>، بريد الاسترداد أو بريد OAuth (اختياري)، الخبرة، الإنجازات، الإكسسوارات المفعّلة، وقاعة المشاهير.</li>
+          <li><strong>الأونلاين (Render + Neon PostgreSQL):</strong> تعالج الغرف النشطة مؤقتًا اسم العرض وحالة الجولة ورسائل الدردشة ورموز الجلسة المشفّرة (SHA-256) لإعادة الاتصال ومنع الغش.</li>
+          <li><strong>الإعلانات وبيانات الجهاز (Google AdMob):</strong> قد تعرض النسخة المجانية إعلانات بانر أو بينية أو إعلانات اختيارية بمكافآت. قد تجمع الشبكات الإعلانية المعتمدة معرّف الإعلانات (AdID)، المنطقة التقريبية عبر IP، بيانات الجهاز، وتفاعل الإعلان لمنع الاحتيال وضبط التكرار.</li>
+          <li><strong>المشتريات داخل التطبيق (Google Play Billing):</strong> تُعالج جميع مشتريات المظاهر التجميلية والمزايا عبر Google Play أو مزودي الدفع المعتمدين فقط. نحن لا نجمع ولا نخزّن أرقام البطاقات البنكية أبدًا، ونحتفظ فقط برموز التحقق لتفعيل مشترياتك.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>3. موافقة الإعلانات وإلغاء التخصيص</h2>
+        <p>في المناطق الخاضعة لقوانين GDPR أو CCPA، يُتاح لك الاختيار بين الإعلانات المخصصة وغير المخصصة. كما يمكنك إعادة تعيين معرّف الإعلانات أو إيقاف التخصيص في أي وقت من إعدادات Android (<em>الإعدادات ← Google ← الإعلانات</em>). نحن لا نبيع بياناتك الشخصية مطلقًا.</p>
+      </article>
+
+      <article class="card">
+        <h2>4. مزودو الخدمة الموثوقون</h2>
+        <ul>
+          <li><strong>Vercel:</strong> استضافة الواجهة وPWA عبر HTTPS وCSP صارم.</li>
+          <li><strong>Supabase:</strong> المصادقة وتخزين البروفايل السحابي بحماية Row-Level Security.</li>
+          <li><strong>Render وNeon PostgreSQL:</strong> تشغيل غرف الأونلاين مع حذف تلقائي بعد 24 ساعة.</li>
+          <li><strong>Google Play Services وGoogle AdMob:</strong> معالجة الفوترة وتقديم الإعلانات على Android.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>5. الاحتفاظ بالبيانات وحذف الحساب نهائيًا</h2>
+        <p>تُحذف غرف الأونلاين غير النشطة تلقائيًا بعد 24 ساعة، وتستمر بيانات الحساب السحابي فقط ما دام الحساب نشطًا. يمكنك حذف حسابك وبياناتك نهائيًا في أي وقت عبر:</p>
+        <ul>
+          <li><strong>من داخل اللعبة فورًا:</strong> ملف الزعيم ← تبويب الحساب ← «حذف الحساب والبيانات نهائيًا».</li>
+          <li><strong>صفحة دليل الحذف:</strong> <a href="/delete-account.html">disorder-game.vercel.app/delete-account.html</a>.</li>
+          <li><strong>البريد الإلكتروني:</strong> أرسل طلبك إلى <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a> وسيتم الحذف خلال 7 أيام عمل بحد أقصى.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>6. خصوصية القُصّر (+18) وأمن المعلومات</h2>
+        <p>اللعبة مخصصة للبالغين (+18) فقط، ولا نجمع بيانات القُصّر عن علم. للتبليغ أو الحذف الفوري راسل <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a>. جميع الاتصالات مشفّرة عبر HTTPS/TLS.</p>
+      </article>
+    </div>
+
+    <footer>
+      <span>© 2026 Revolution Games — DISORDER. All rights reserved.</span>
+      <span>Support &amp; Privacy: <a href="mailto:disorder.admin@gmail.com">disorder.admin@gmail.com</a></span>
+    </footer>
+  </div>
+</body>
 </html>

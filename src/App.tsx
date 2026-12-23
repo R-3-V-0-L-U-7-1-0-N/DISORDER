@@ -16,6 +16,7 @@ import { ACHIEVEMENT_MAP, ProfileAchievementDef } from './data/profileCatalog';
 import { MainMenu } from './components/MainMenu';
 import { MarketTab } from './components/MarketTab';
 import { ProfileModalTab } from './components/ProfileModal';
+import { LegalTabId } from './data/legal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
@@ -136,6 +137,9 @@ const CodexModal = lazy(() =>
 const UpdatesModal = lazy(() =>
   import('./components/UpdatesModal').then((m) => ({ default: m.UpdatesModal }))
 );
+const LegalModal = lazy(() =>
+  import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
 const SandboxPanel = lazy(() =>
   import('./components/SandboxPanel').then((m) => ({ default: m.SandboxPanel }))
 );
@@ -196,6 +200,8 @@ export default function App() {
   } | null>(null);
   const [codexOpen, setCodexOpen] = useState(false);
   const [updatesModalOpen, setUpdatesModalOpen] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTabId>('about');
   const [repModalOpen, setRepModalOpen] = useState(false);
   const [savesModalOpen, setSavesModalOpen] = useState(false);
   const [cargoModalOpen, setCargoModalOpen] = useState(false);
@@ -418,6 +424,11 @@ export default function App() {
   // Stable modal close callbacks
   const closeCodexModal = useCallback(() => setCodexOpen(false), []);
   const closeUpdatesModal = useCallback(() => setUpdatesModalOpen(false), []);
+  const closeLegalModal = useCallback(() => setLegalModalOpen(false), []);
+  const handleOpenLegal = useCallback((tab: LegalTabId = 'about') => {
+    setLegalModalTab(tab);
+    setLegalModalOpen(true);
+  }, []);
   const closeRepModal = useCallback(() => setRepModalOpen(false), []);
   const closeSavesModal = useCallback(() => setSavesModalOpen(false), []);
   const closeCargoModal = useCallback(() => setCargoModalOpen(false), []);
@@ -1365,6 +1376,7 @@ export default function App() {
           onOpenProfile={handleOpenProfile}
           onOpenCodex={() => setCodexOpen(true)}
           onOpenUpdates={() => setUpdatesModalOpen(true)}
+          onOpenLegal={handleOpenLegal}
           onToggleTheme={handleToggleTheme}
           onToggleLang={() =>
             setLang((l) => {
@@ -1427,6 +1439,7 @@ export default function App() {
         onOpenTutorial={() => setTutorialHubOpen(true)}
         onOpenCodex={() => setCodexOpen(true)}
         onOpenUpdates={() => setUpdatesModalOpen(true)}
+        onOpenLegal={handleOpenLegal}
         onOpenReputation={() => setRepModalOpen(true)}
         onOpenSaves={() => setSavesModalOpen(true)}
         onOpenCargo={() => setCargoModalOpen(true)}
@@ -1966,6 +1979,18 @@ export default function App() {
       {updatesModalOpen && (
         <Suspense fallback={null}>
           <UpdatesModal open={updatesModalOpen} lang={lang} onClose={closeUpdatesModal} />
+        </Suspense>
+      )}
+
+      {legalModalOpen && (
+        <Suspense fallback={null}>
+          <LegalModal
+            key={`${legalModalTab}-${legalModalOpen}`}
+            open={legalModalOpen}
+            lang={lang}
+            initialTab={legalModalTab}
+            onClose={closeLegalModal}
+          />
         </Suspense>
       )}
 

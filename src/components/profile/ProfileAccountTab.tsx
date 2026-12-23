@@ -17,6 +17,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { LEGAL_META } from '../../data/legal';
 import { Lang } from '../../engine/types';
 import type { CloudProfileController } from '../../hooks/useCloudProfile';
 import {
@@ -1298,6 +1299,53 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
             {isAr ? 'حذف الحساب والبيانات' : 'Delete Account & Data'}
           </button>
         </div>
+      </div>
+
+      {/* Legal, Privacy, Terms & Support Strip (Google Play & OAuth Compliant) */}
+      <div
+        data-account-legal-strip="true"
+        className="rounded-2xl border border-zinc-800/90 bg-zinc-950/75 p-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+      >
+        <div className="flex flex-wrap items-center gap-2 font-semibold">
+          <a
+            href="/privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-amber-300 transition"
+          >
+            {isAr ? 'سياسة الخصوصية' : 'Privacy Policy'}
+          </a>
+          <a
+            href="/terms.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-amber-300 transition"
+          >
+            {isAr ? 'الشروط والأحكام' : 'Terms & Conditions'}
+          </a>
+          <a
+            href="/about.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-amber-300 transition"
+          >
+            {isAr ? 'عن اللعبة' : 'About'}
+          </a>
+          <a
+            href="/delete-account.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2.5 py-1 rounded-lg bg-rose-950/35 hover:bg-rose-900/45 border border-rose-500/30 text-rose-200 transition"
+          >
+            {isAr ? 'دليل حذف الحساب' : 'Account Deletion'}
+          </a>
+        </div>
+        <a
+          href={`mailto:${LEGAL_META.contactEmail}`}
+          className="font-mono text-[10.5px] text-amber-300/90 hover:text-amber-200 transition"
+        >
+          {LEGAL_META.contactEmail}
+        </a>
       </div>
 
       {accountNotice && (
