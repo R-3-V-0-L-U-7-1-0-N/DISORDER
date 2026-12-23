@@ -35,6 +35,7 @@ import {
   hasSandboxLabAccess,
 } from '../../utils/walletManager';
 import { MainMenu } from '../MainMenu';
+import { TopBar } from '../TopBar';
 import { StoreModal } from '../StoreModal';
 
 const noop = () => {};
@@ -197,6 +198,34 @@ describe('Coins & Diamonds Economy + Google Play Store Hub (Remove Ads $4.99, Sa
         onToggleAutoResume={noop}
       />
     );
-    expect(menuHtml).toContain('data-menu-store-btn="true"');
+    expect(menuHtml).not.toContain('data-menu-store-btn="true"');
+
+    const topHtml = renderToStaticMarkup(
+      <TopBar
+        state={base}
+        lang="en"
+        characterName="Revolution"
+        walletCoins={1200}
+        walletDiamonds={250}
+        onOpenProfile={noop}
+        onOpenStore={noop}
+        onToggleLang={noop}
+        onOpenCodex={noop}
+        onOpenReputation={noop}
+        onOpenSaves={noop}
+        onOpenCargo={noop}
+        onOpenLedger={noop}
+        onOpenHeat={noop}
+        onNewGame={noop}
+        onPayDebt={noop}
+        onSurrender={noop}
+      />
+    );
+    expect(topHtml).toContain('data-hud-wallet-diamonds="mobile"');
+    expect(topHtml).toContain('data-hud-wallet-coins="mobile"');
+    expect(topHtml).toContain('data-hud-wallet-diamonds="desktop"');
+    expect(topHtml).toContain('data-hud-wallet-coins="desktop"');
+    expect(topHtml).toContain('250');
+    expect(topHtml).toContain('1,200');
   });
 });

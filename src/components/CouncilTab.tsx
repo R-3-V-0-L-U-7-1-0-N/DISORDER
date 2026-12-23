@@ -709,8 +709,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           )}
         </div>
 
-        {/* Segmented Mafia Section Switcher (5 Clean Panels) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 border-t border-white/[0.07] bg-zinc-900/60">
+        {/* Segmented Mafia Section Switcher (5 Clean Panels — Odd Last Tab Spans Full Width on Mobile) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 border-t border-white/[0.07] bg-zinc-900/60">
           {(
             [
               { id: 'overview', icon: Crown, ar: 'نظرة شاملة', en: 'Overview', badge: 0 },
@@ -731,19 +731,20 @@ export const CouncilTab: React.FC<Props> = React.memo(({
               },
               { id: 'council', icon: Gavel, ar: 'مجلس العرّاب', en: 'Council', badge: 0 },
             ] as const
-          ).map((tabOpt) => {
+          ).map((tabOpt, idx, arr) => {
             const Icon = tabOpt.icon;
             const active = view === tabOpt.id;
+            const isFullWidthLast = arr.length % 2 === 1 && idx === arr.length - 1;
             return (
               <button
                 key={tabOpt.id}
                 type="button"
                 data-tour={`council-subtab-${tabOpt.id}`}
                 onClick={() => setView(tabOpt.id)}
-                className={`min-h-[42px] flex items-center justify-center gap-1.5 px-2 py-2.5 font-bold text-[11px] cursor-pointer transition border-b-2 ${
+                className={`${isFullWidthLast ? 'col-span-2 sm:col-span-1 ' : ''}min-h-[42px] flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg font-bold text-[11px] cursor-pointer transition border ${
                   active
-                    ? 'bg-zinc-900 text-amber-300 border-amber-400'
-                    : 'text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-zinc-900/40'
+                    ? 'bg-zinc-900 text-amber-300 border-amber-400/70 shadow-sm'
+                    : 'bg-zinc-950/45 text-zinc-300 border-white/[0.08] hover:text-zinc-100 hover:bg-zinc-900/60 hover:border-white/[0.15]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />

@@ -498,35 +498,57 @@ export const TopBar: React.FC<Props> = React.memo(({
           {/* Top Block: Clickable Boss Portrait Square (Avatar + Name) beside 3 Balanced Rows */}
           <div className="flex items-stretch gap-2">
             {onOpenProfile && (
-              <button
-                type="button"
-                data-hud-profile-card="mobile"
-                data-hud-banner={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
-                onClick={onOpenProfile}
-                title={
-                  isAr
-                    ? `ملف الزعيم: ${characterName || 'الزعيم'}`
-                    : `Boss Profile: ${characterName || 'The Boss'}`
-                }
-                className={`w-[66px] shrink-0 flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/75 cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
-              >
-                <ProfileAvatar
-                  avatarId={profileAvatarId}
-                  frameId={profileFrameId}
-                  size="sm"
-                  className="!w-10 !h-10"
-                />
-                <StyledCharacterName
-                  name={resolvedHudCharName}
-                  styleId={profileNameStyleId}
-                  compact={true}
-                  autoFit={true}
-                  maxFontPx={mobileUnifiedNamePx}
-                  minFontPx={5.5}
-                  autoFitWidthPx={54}
-                  className="font-bold leading-tight"
-                />
-              </button>
+              <div data-hud-wallet-stack="mobile" className="w-[70px] shrink-0 flex flex-col gap-1">
+                <button
+                  type="button"
+                  data-hud-profile-card="mobile"
+                  data-hud-banner={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
+                  onClick={onOpenProfile}
+                  title={
+                    isAr
+                      ? `ملف الزعيم: ${characterName || 'الزعيم'}`
+                      : `Boss Profile: ${characterName || 'The Boss'}`
+                  }
+                  className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl active:scale-95 border hover:border-amber-400/75 cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
+                >
+                  <ProfileAvatar
+                    avatarId={profileAvatarId}
+                    frameId={profileFrameId}
+                    size="sm"
+                    className="!w-8 !h-8"
+                  />
+                  <StyledCharacterName
+                    name={resolvedHudCharName}
+                    styleId={profileNameStyleId}
+                    compact={true}
+                    autoFit={true}
+                    maxFontPx={Math.min(mobileUnifiedNamePx, 8)}
+                    minFontPx={5.5}
+                    autoFitWidthPx={58}
+                    className="font-bold leading-none"
+                  />
+                </button>
+                <button
+                  type="button"
+                  data-hud-wallet-diamonds="mobile"
+                  onClick={() => onOpenStore?.('vip')}
+                  title={isAr ? 'الألماس — فتح المتجر' : 'Diamonds — Open Store'}
+                  className="h-[22px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                >
+                  <Gem className="w-3 h-3 text-cyan-300 shrink-0" />
+                  <span className="truncate">{(walletDiamonds ?? 0).toLocaleString('en-US')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-hud-wallet-coins="mobile"
+                  onClick={() => onOpenStore?.('daily')}
+                  title={isAr ? 'العملات — فتح المتجر والمكافآت' : 'Coins — Open Store & Daily'}
+                  className="h-[22px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                >
+                  <Coins className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span className="truncate">{(walletCoins ?? 0).toLocaleString('en-US')}</span>
+                </button>
+              </div>
             )}
 
             <div className="flex-1 min-w-0 space-y-1.5">
@@ -960,30 +982,52 @@ export const TopBar: React.FC<Props> = React.memo(({
         <div className="hidden lg:block">
           <div className="max-w-7xl mx-auto px-3 xl:px-4 flex items-stretch gap-2.5">
             {onOpenProfile && (
-              <button
-                type="button"
-                data-hud-profile-card="desktop"
-                data-hud-banner={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
-                onClick={onOpenProfile}
-                title={
-                  isAr
-                    ? `ملف الزعيم: ${characterName || 'الزعيم'} — اضغط للتخصيص والإنجازات`
-                    : `Boss Profile: ${characterName || 'The Boss'} — Click to customize & view career`
-                }
-                className={`my-1.5 w-[84px] shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-sm cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
-              >
-                <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" />
-                <StyledCharacterName
-                  name={resolvedHudCharName}
-                  styleId={profileNameStyleId}
-                  compact={true}
-                  autoFit={true}
-                  maxFontPx={desktopUnifiedNamePx}
-                  minFontPx={6}
-                  autoFitWidthPx={68}
-                  className="font-bold leading-none"
-                />
-              </button>
+              <div data-hud-wallet-stack="desktop" className="my-1.5 w-[90px] shrink-0 flex flex-col gap-1">
+                <button
+                  type="button"
+                  data-hud-profile-card="desktop"
+                  data-hud-banner={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
+                  onClick={onOpenProfile}
+                  title={
+                    isAr
+                      ? `ملف الزعيم: ${characterName || 'الزعيم'} — اضغط للتخصيص والإنجازات`
+                      : `Boss Profile: ${characterName || 'The Boss'} — Click to customize & view career`
+                  }
+                  className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-sm cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
+                >
+                  <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" className="!w-8 !h-8" />
+                  <StyledCharacterName
+                    name={resolvedHudCharName}
+                    styleId={profileNameStyleId}
+                    compact={true}
+                    autoFit={true}
+                    maxFontPx={Math.min(desktopUnifiedNamePx, 9)}
+                    minFontPx={6}
+                    autoFitWidthPx={74}
+                    className="font-bold leading-none"
+                  />
+                </button>
+                <button
+                  type="button"
+                  data-hud-wallet-diamonds="desktop"
+                  onClick={() => onOpenStore?.('vip')}
+                  title={isAr ? 'الألماس — فتح المتجر' : 'Diamonds — Open Store'}
+                  className="h-[21px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                >
+                  <Gem className="w-3 h-3 text-cyan-300 shrink-0" />
+                  <span className="truncate">{(walletDiamonds ?? 0).toLocaleString('en-US')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-hud-wallet-coins="desktop"
+                  onClick={() => onOpenStore?.('daily')}
+                  title={isAr ? 'العملات — فتح المتجر والمكافآت' : 'Coins — Open Store & Daily'}
+                  className="h-[21px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                >
+                  <Coins className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span className="truncate">{(walletCoins ?? 0).toLocaleString('en-US')}</span>
+                </button>
+              </div>
             )}
             <div className="flex-1 min-w-0">
           {/* Tier 1: Single-Row Luxury Noir Bar — Full Labels Restored & Zero Dead Gap */}

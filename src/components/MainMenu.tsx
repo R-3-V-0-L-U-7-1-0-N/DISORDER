@@ -3,9 +3,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
-  Coins,
   Eye,
-  Gem,
   FolderOpen,
   Globe,
   GraduationCap,
@@ -40,7 +38,6 @@ import {
   getDisplayHandle,
 } from '../utils/profileManager';
 import { UiTheme } from '../utils/themeManager';
-import { canClaimDailyStreak, normalizeWalletState } from '../utils/walletManager';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
 import { StyledCharacterName } from './StyledCharacterName';
@@ -97,7 +94,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenCodex,
   onOpenUpdates,
   onOpenLegal,
-  onOpenStore,
   onToggleTheme,
   onToggleLang,
   onToggleAutoResume,
@@ -116,8 +112,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const diffCfg = DIFFICULTY_CONFIGS[localState.difficulty || 'medium'];
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const unlockedCount = Object.keys(profile.unlockedAchievements).length;
-  const wallet = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet);
-  const dailyStreakReady = canClaimDailyStreak(wallet);
   const activeMenuBanner = BANNER_MAP[profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
   const totalAch = PROFILE_ACHIEVEMENTS.length;
   const academyRecommended = tutorialCompletedCount < 5;
@@ -156,27 +150,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {onOpenStore && (
-            <button
-              type="button"
-              data-menu-store-btn="true"
-              onClick={() => onOpenStore(dailyStreakReady ? 'daily' : 'vip')}
-              className="relative min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border bg-gradient-to-r from-amber-950/60 to-cyan-950/50 hover:border-amber-400/75 border-amber-500/40 text-xs font-mono font-bold cursor-pointer transition"
-            >
-              <span className="inline-flex items-center gap-1 text-amber-200">
-                <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>{wallet.coins.toLocaleString('en-US')}</span>
-              </span>
-              <span className="text-zinc-600">|</span>
-              <span className="inline-flex items-center gap-1 text-cyan-200">
-                <Gem className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
-                <span>{wallet.diamonds.toLocaleString('en-US')}</span>
-              </span>
-              {dailyStreakReady && (
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              )}
-            </button>
-          )}
           <button
             type="button"
             data-menu-theme-toggle="true"
