@@ -5,6 +5,7 @@ import { GameState, Lang } from '../engine/types';
 import { useDraggable } from '../hooks/useDraggable';
 import { formatMoney } from '../utils/format';
 import {
+  BANNER_MAP,
   PROFILE_NAME_STYLES,
   TITLE_MAP,
   computeUnifiedNameFontPx,
@@ -98,8 +99,13 @@ export function GameOverModal({
           <p className="text-sm text-zinc-300">
             {isAr ? state.endReasonAr : state.endReasonEn}
           </p>
-          {profile && (
-            <div className="flex items-center justify-center gap-3 rounded-xl bg-zinc-900/80 border border-amber-500/25 px-3 py-2.5">
+          {profile && (() => {
+            const goBanner = BANNER_MAP[profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
+            return (
+            <div
+              data-gameover-banner={goBanner.id}
+              className={`flex items-center justify-center gap-3 rounded-xl border px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${goBanner.bgClass} ${goBanner.borderClass}`}
+            >
               <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="md" />
               <div className="text-start min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -131,9 +137,18 @@ export function GameOverModal({
                     </span>
                   )}
                 </div>
+                {profile.motto && (
+                  <div
+                    data-gameover-motto="true"
+                    className="text-[10.5px] italic text-zinc-300/90 truncate"
+                  >
+                    “{profile.motto}”
+                  </div>
+                )}
               </div>
             </div>
-          )}
+            );
+          })()}
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-1">
             <div className="font-mono text-lg text-sky-300 font-bold">
               {isAr ? 'صافي الثروة النهائي:' : 'Final Net Worth:'}{' '}

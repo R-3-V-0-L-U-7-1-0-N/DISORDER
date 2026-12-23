@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
+import { FLEET_MODE_SPECS, getLoyaltyCombatMultiplier } from '../data/upgrades';
 import { normalizeLedgerState } from '../engine/ledger';
 import {
   analyzeEmpireStrategy,
@@ -1312,6 +1313,59 @@ export const LedgerModal: React.FC<Props> = ({
 
               {/* Automated CFO Diagnostics: "هل أشتغل صح ولا عندي خلل؟" */}
               <div className="space-y-2.5">
+                {/* v6.5.0 Cross-Pillar Operational Readiness Telemetry Strip */}
+                {(() => {
+                  const creditScore = state.bank?.creditScore ?? 620;
+                  const fleetSpec = FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced;
+                  const moraleMult = getLoyaltyCombatMultiplier(state.gang?.loyalty ?? 80);
+                  const ac = state.wanted?.agencyCases;
+                  const maxCase = Math.round(
+                    Math.max(ac?.local_pd ?? 0, ac?.customs_dea ?? 0, ac?.fbi ?? 0, ac?.interpol ?? 0)
+                  );
+                  const wiretapActive = Boolean(
+                    state.wanted?.activeWiretaps?.fbi?.detected || state.wanted?.activeWiretaps?.customs_dea?.detected
+                  );
+                  return (
+                    <div
+                      data-ledger-ops-strip="true"
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[10.5px]"
+                    >
+                      <div className="rounded-xl bg-zinc-950/85 border border-white/[0.08] px-3 py-2">
+                        <div className="text-[9.5px] font-sans text-zinc-400">
+                          {isAr ? 'التقييم الائتماني' : 'Credit Score'}
+                        </div>
+                        <div className={`font-black text-xs mt-0.5 ${creditScore >= 800 ? 'text-emerald-400' : creditScore < 520 ? 'text-rose-400' : 'text-amber-300'}`}>
+                          {creditScore} {creditScore >= 800 ? '(AAA)' : creditScore >= 700 ? '(A)' : creditScore >= 580 ? '(B)' : '(D)'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-zinc-950/85 border border-white/[0.08] px-3 py-2">
+                        <div className="text-[9.5px] font-sans text-zinc-400">
+                          {isAr ? 'عقيدة الأسطول' : 'Fleet Posture'}
+                        </div>
+                        <div className="font-black text-xs text-sky-300 mt-0.5 truncate">
+                          {isAr ? fleetSpec.nameAr : fleetSpec.nameEn}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-zinc-950/85 border border-white/[0.08] px-3 py-2">
+                        <div className="text-[9.5px] font-sans text-zinc-400">
+                          {isAr ? 'معنويات القتال' : 'Combat Morale'}
+                        </div>
+                        <div className={`font-black text-xs mt-0.5 ${moraleMult > 1 ? 'text-emerald-400' : moraleMult < 1 ? 'text-rose-400' : 'text-zinc-200'}`}>
+                          {Math.round(state.gang?.loyalty ?? 80)}% ({moraleMult > 1 ? '+10% FP' : moraleMult < 1 ? `-${Math.round((1 - moraleMult) * 100)}% FP` : '1.0x'})
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-zinc-950/85 border border-white/[0.08] px-3 py-2">
+                        <div className="text-[9.5px] font-sans text-zinc-400">
+                          {isAr ? 'أعلى ملف تحقيق' : 'Peak Agency Case'}
+                        </div>
+                        <div className={`font-black text-xs mt-0.5 ${wiretapActive || maxCase >= 70 ? 'text-rose-400' : maxCase >= 40 ? 'text-amber-300' : 'text-emerald-400'}`}>
+                          {maxCase}%{wiretapActive ? (isAr ? ' • تنصّت!' : ' • TAPPED!') : ''}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-black text-zinc-100 flex items-center gap-2 text-sm">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />

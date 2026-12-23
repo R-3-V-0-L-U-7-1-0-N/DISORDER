@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.4.0',
+    version: 'v6.5.0',
     date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'صقل الواجهة الشاملة، الدفتر المالي 4.0، وتكامل الثيمين — v6.5.0',
+    titleEn: 'v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-Theme Polish',
+    summaryAr:
+      'دمج هوية الزعيم الجديدة وصقل تجربة العرض والدفتر المالي عبر كامل واجهات DISORDER وثيماتها: إظهار خلفيات بطاقة الزعيم (16 Banner) والشعار الشخصي (Motto) مباشرةً في القائمة الرئيسية (MainMenu) وشريط اللعب (TopBar موبايل وديسكتوب) وشاشة نهاية الجولة (GameOverModal)، ترقية الدفتر المالي (Audit Ledger 4.0) بشريط الجاهزية التشغيلية (التقييم الائتماني، عقيدة الأسطول، معنويات القتال، وأعلى ملف تحقيق) مع 6 إنذارات ذكية جديدة لرادار الـ CFO (انشقاق الولاء، خطر مداهمة المخزن، فخ التصفية الاضطرارية، التنصّت الفيدرالي، تصنيف AAA، والمتخصصين)، تصحيح حساب مصاريف الأسطول في وضع Overload داخل معدل الحرق اليومي، وصقل تباين ثيمَي Velvet Eclipse وNeon Synthwave لجميع مكونات v6.1–v6.5.',
+    summaryEn:
+      'Propagates your full Boss Prestige identity across every game surface and upgrades the CFO Audit Ledger to v4.0: displays your equipped Boss Banner & Syndicate Motto live in MainMenu, Mobile/Desktop TopBar HUD cards, and GameOver/Victory plaques; upgrades Audit Ledger 4.0 with an Operational Readiness Strip (Credit Score, Fleet Posture, Combat Morale & Peak Agency Case/Wiretap) plus 6 new CFO Diagnostic Radar signals (Morale Desertion, Stash Bust Exposure, Hot Facility Fire-Sale Trap, Federal Wiretaps/Indictments, AAA Credit Strength & Specialist ROI); syncs Overload Fleet upkeep into daily Burn Rate math; and polishes Velvet Eclipse & Neon Synthwave CSS across every v6.1–v6.5 surface.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'ظهور خلفيات البطاقة والشعار في كل الشاشات: خلفية الزعيم المختارة (16 Banner) وشعاره (Motto) يظهران الآن تلقائيًا في القائمة الرئيسية (MainMenu)، بطاقة الزعيم في الـ TopBar (موبايل وديسكتوب)، ولوحة الفوز/نهاية الجولة (GameOverModal).',
+        en: 'Universal Boss Banner & Motto Integration: Your equipped Boss Banner & Syndicate Motto now render live across MainMenu, Mobile & Desktop TopBar HUD identity cards, and Victory / Game Over summary plaques.',
+      },
+      {
+        kind: 'feature',
+        ar: 'رادار الدفتر المالي 4.0 (CFO Advisor): إضافة شريط الجاهزية التشغيلية الحي + 6 تشخيصات ذكية جديدة (انهيار الولاء والانشقاق، خطر مداهمة المخزن السري، فخ التصفية الاضطرارية، التنصّت الفيدرالي وملفات القضايا، تصنيف AAA، وفرص Armorer/Medic).',
+        en: 'Audit Ledger 4.0 CFO Radar: Added a live Operational Readiness Telemetry Strip plus 6 cross-pillar CFO diagnostic findings (Morale Collapse, Stash Bust Risk, Hot Fire-Sale Warning, Active Wiretap/Case Escalation, AAA Credit Strength & Armorer/Medic ROI).',
+      },
+      {
+        kind: 'fix',
+        ar: 'دقة معدل الحرق اليومي وصقل الثيمين (Velvet Eclipse & Neon Synthwave): مطابقة حساب مصاريف الشحن داخل ledgerAnalytics.ts مع عقيدة الأسطول (Overload +15%)، وإضافة قواعد تباين وإضاءة نظيفة لثيمَي Velvet Eclipse وNeon Synthwave على جميع لوحات التحديثات الأخيرة.',
+        en: 'Exact Burn-Rate Parity & Dual-Theme Polish: Synced Cargo Fleet Overload (+15%) upkeep into ledgerAnalytics.ts burn math and added dedicated Velvet Eclipse & Neon Synthwave glass/border rules for all v6.1–v6.5 panels.',
+      },
+    ],
+  },
+  {
+    version: 'v6.4.0',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ريماستر الهوية، الإنجازات (140)، وخطوط الاسم الموحّدة (48) — v6.4.0',
     titleEn: 'v6.4.0 — Account, 140 Achievements, Wardrobe Studio & 48 Uniform Name Styles Remaster',
     summaryAr:

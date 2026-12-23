@@ -1,5 +1,5 @@
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
-import { CARGO_UPGRADES, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
+import { CARGO_UPGRADES, FLEET_MODE_SPECS, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
 import { getAssetDailyOpEx } from './assets';
 import { getFrontModeModifiers } from './bankingOverhaul';
 import { getGoDarkDailyUpkeep, isLayingLow } from './heatOps';
@@ -458,7 +458,8 @@ export function computeEmpireAnalytics(
   const cargo = CARGO_UPGRADES[state.cargoLevel] || CARGO_UPGRADES[0];
   const gangWages = getGangDailyWages(state.gang);
   const scaledFrontUpkeep = Math.round(front.dailyUpkeep * diff.upkeepMult);
-  const scaledCargoUpkeep = Math.round(cargo.dailyUpkeep * diff.upkeepMult);
+  const fleetUpkeepMult = (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult;
+  const scaledCargoUpkeep = Math.round(cargo.dailyUpkeep * fleetUpkeepMult * diff.upkeepMult);
   const scaledGangWages = Math.round(gangWages * diff.upkeepMult);
   const stashUpkeep = Object.values(state.stashHouses || {}).reduce(
     (sum, sh) => sum + Math.round((sh?.dailyUpkeep || 0) * diff.upkeepMult),

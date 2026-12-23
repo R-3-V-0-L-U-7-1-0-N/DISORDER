@@ -3,6 +3,8 @@ import { COMMODITY_MAP } from '../data/commodities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { formatMoney, formatSignedMoney } from '../utils/format';
 import { getTotalAssetEquity } from './assets';
+import { getStashUsedWeight } from './economyCore';
+import { isPrecinctPayrollActive } from './wanted';
 import { getTotalBankCreditOwed } from './bankingOverhaul';
 import { normalizeLedgerState } from './ledger';
 import {
@@ -956,6 +958,126 @@ export function analyzeEmpireStrategy(
       summaryEn: `This hub logged ${dangerCity.crisesCount} crisis event(s) and drained ${formatMoney(dangerCity.finesAndBribes)} in fines & bribes (net flow ${formatSignedMoney(dangerCity.netCashFlow)}).`,
       actionAr: 'خفّض حجم الشحنات فيها أو استخدم جواسيس القانون/التقطير الهادئ بدل التفريغ الصاخب.',
       actionEn: 'Reduce loud street dumps here or deploy Compromised Moles / quiet Stash Drip instead.',
+    });
+  }
+
+  // v6.5.0 Audit Ledger 4.0 — Cross-Pillar CFO Signals (Morale, Stash Bust, Fire-Sale, Wiretaps, Specialists, AAA Credit)
+  const gangTotalMembers = (state.gang?.enforcers || 0) + (state.gang?.runners || 0);
+  if (gangTotalMembers > 0 && (state.gang?.loyalty ?? 80) < 25) {
+    findings.push({
+      id: 'morale_desertion_risk',
+      severity: 'critical',
+      titleAr: `انهيار ولاء العصابة (${Math.round(state.gang.loyalty)}%): خصم -25% قوة نارية وخطر انشقاق!`,
+      titleEn: `Morale Collapse (${Math.round(state.gang.loyalty)}%): -25% Firepower & Desertion Risk!`,
+      summaryAr:
+        'هبوط الولاء تحت 25% يخصم ربع قوتك النارية ويطلق انشقاق مقاتلين يوميًا (وتسريب بلاغات للشرطة تحت 15%).',
+      summaryEn:
+        'Loyalty below 25% slashes active Firepower by -25% and triggers daily crew desertions (plus PD leaks under 15%).',
+      actionAr: 'وزّع مكافأة ولاء (Pay Bonus) من قسم العصابة أو أمّن رواتب اليوم فورًا لوقف النزيف.',
+      actionEn: 'Distribute a Loyalty Bonus in the Gang tab and secure daily payroll liquidity immediately.',
+    });
+  }
+
+  const exposedStashEntry =
+    state.heat >= 70
+      ? Object.entries(state.stashHouses || {}).find(([cid, house]) => {
+          if (!house || Object.keys(house.items || {}).length === 0) return false;
+          const fill = getStashUsedWeight(house) / Math.max(1, house.capacity || 120);
+          return fill >= 0.6 && !isPrecinctPayrollActive(state, cid);
+        })
+      : undefined;
+  if (exposedStashEntry) {
+    const [expCid] = exposedStashEntry;
+    const expCity = CITY_MAP[expCid];
+    findings.push({
+      id: 'stash_bust_exposure',
+      severity: 'critical',
+      titleAr: `خطر مداهمة مخزن سري في ${expCity?.nameAr || expCid}!`,
+      titleEn: `Stash House Bust Risk in ${expCity?.nameEn || expCid}!`,
+      summaryAr:
+        'المخزن ممتلئ بأكثر من 60% تحت حرارة ≥70% دون غطاء «رواتب قسم الشرطة»، ما يعرّض 35% من مخزونك للمصادرة (+65 WP).',
+      summaryEn:
+        'Your stash is ≥60% packed under ≥70% Heat with no local Precinct Payroll cover, risking a 35% stock bust (+65 WP).',
+      actionAr: 'خفّف المخزون عبر التقطير/السحب، أو فعّل Precinct Payroll في نفس المدينة، أو برّد حرارتك.',
+      actionEn: 'Trim stash stock via Drip/Withdraw, activate local Precinct Payroll, or cool your Heat.',
+    });
+  }
+
+  const hotFacility = (state.assets || []).find((a) => !a.mothballed && a.sealedDaysLeft <= 0 && a.assetHeat >= 65);
+  if (hotFacility) {
+    const hCity = CITY_MAP[hotFacility.cityId];
+    findings.push({
+      id: 'hot_site_firesale',
+      severity: 'warning',
+      titleAr: `مصنع ساخن (${Math.round(hotFacility.assetHeat)}%) في ${hCity?.nameAr || hotFacility.cityId} — خطر تفكيك أو Fire-Sale!`,
+      titleEn: `Hot Facility (${Math.round(hotFacility.assetHeat)}%) in ${hCity?.nameEn || hotFacility.cityId} — Raid / Fire-Sale Zone!`,
+      summaryAr:
+        'تجاوز حرارة الموقع 65% يعرّضه لمداهمة وتفكيك، وتصفيته الآن تفرض «تصفية اضطرارية» بعائد 35% فقط و+6% Heat شخصي.',
+      summaryEn:
+        'Asset Heat ≥65% risks site dismantlement, and liquidating now incurs a 35% Fire-Sale penalty (+6% personal Heat).',
+      actionAr: 'استخدم «تطهير الموقع (Scrub Site -25%)» أو جمّده بـ Mothball قبل التفكير في التصفية.',
+      actionEn: 'Use Scrub Site (-25% Heat) or Mothball the facility to cool below 65% before liquidating.',
+    });
+  }
+
+  const activeWiretaps = state.wanted?.activeWiretaps;
+  const hasAnyWiretap = Boolean(activeWiretaps?.fbi?.detected || activeWiretaps?.customs_dea?.detected);
+  const agencyCases = state.wanted?.agencyCases;
+  const maxAgencyCase = Math.max(
+    agencyCases?.local_pd ?? 0,
+    agencyCases?.customs_dea ?? 0,
+    agencyCases?.fbi ?? 0,
+    agencyCases?.interpol ?? 0
+  );
+  if (hasAnyWiretap || maxAgencyCase >= 70) {
+    findings.push({
+      id: 'law_wiretap_or_case_critical',
+      severity: maxAgencyCase >= 90 || hasAnyWiretap ? 'critical' : 'warning',
+      titleAr: hasAnyWiretap
+        ? 'إنذار استخباراتي: أجهزة تنصّت فيدرالية نشطة على خطوطك!'
+        : `تحقيق قانوني متقدّم (${Math.round(maxAgencyCase)}%) يقترب من لائحة الاتهام!`,
+      titleEn: hasAnyWiretap
+        ? 'Counter-Intel Alert: Active Federal Wiretap Detected!'
+        : `Escalating Agency Case (${Math.round(maxAgencyCase)}%) Near Indictment!`,
+      summaryAr:
+        'التنصّت يضاعف نمو ملفات التحقيق وقوة أدلة المحكمة، وعند بلوغ 95% تصدر لائحة اتهام بمداهمة حتمية أو حظر إنتربول.',
+      summaryEn:
+        'Wiretaps accelerate Case Files & Trial strength; hitting 95% triggers mandatory Warrant Raids or Interpol No-Fly.',
+      actionAr: 'افتح تبويب القانون ونفّذ «تمشيط مضاد للتنصت (Counter-Sweep)» أو شطب أدلة بـ Kompromat.',
+      actionEn: 'Open the Law tab to run a Counter-Surveillance Sweep or burn Kompromat to shred evidence.',
+    });
+  }
+
+  if ((state.bank?.creditScore ?? 620) >= 800) {
+    findings.push({
+      id: 'aaa_credit_strength',
+      severity: 'strength',
+      titleAr: `نقطة قوة مصرفية: تصنيف ائتماني AAA (${state.bank?.creditScore})`,
+      titleEn: `Banking Strength: AAA Credit Rating (${state.bank?.creditScore})`,
+      summaryAr:
+        'تقييمك الائتماني الممتاز يمنحك أقل فوائد وأعلى سقوف تمويل بنكي بجانب قروض Swiss Lombard بـ 0% شك مالي.',
+      summaryEn:
+        'Prime AAA credit unlocks peak bank credit limits and lowest interest rates alongside 0%-Suspicion Swiss Lombard lines.',
+      actionAr: 'استفد من التمويل منخفض التكلفة لتمويل صفقات إقراض أو ترقية مصانع Tier 4 بعائد أعلى.',
+      actionEn: 'Leverage low-cost AAA capital to fund Deal Board loans or Tier 4 industrial upgrades.',
+    });
+  } else if (
+    findings.length < 6 &&
+    netWorth >= 150_000 &&
+    (state.gang?.enforcers ?? 0) >= 4 &&
+    (!state.gang?.hasArmorer || !state.gang?.hasMedic)
+  ) {
+    findings.push({
+      id: 'specialist_gap_tip',
+      severity: 'tip',
+      titleAr: 'فرصة توفير قتالي: عيّن خبير الترسانة وطبيب الشارع',
+      titleEn: 'Combat Efficiency Tip: Retain Cartel Armorer & Trauma Surgeon',
+      summaryAr:
+        'مع نمو جيشك، يخفض Armorer تكلفة الصيانة والذخيرة -25% والتآكل -30%، وينقذ Medic نسبة 35% من قتلى الاشتباكات.',
+      summaryEn:
+        'At your crew size, Armorer cuts ammo/repair -25% & wear -30%, while Trauma Surgeon prevents 35% of combat KIA.',
+      actionAr: 'افتح تبويب العصابة ← المتخصصون لتعيينهما وتقليص خسائر المعارك.',
+      actionEn: 'Open Gang → Specialists to hire both and protect your elite ranks & arsenal.',
     });
   }
 

@@ -17,6 +17,7 @@ import {
 import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { PROFILE_ACHIEVEMENTS } from '../data/profileCatalog';
+import { BANNER_MAP } from '../data/profileCatalog';
 import { LATEST_GAME_UPDATE } from '../data/updates';
 import { DURATION_CONFIGS } from '../data/upgrades';
 import { getNetWorth } from '../engine/market';
@@ -106,6 +107,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const diffCfg = DIFFICULTY_CONFIGS[localState.difficulty || 'medium'];
   const careerLvl = computeCareerLevel(profile.career.careerXp);
   const unlockedCount = Object.keys(profile.unlockedAchievements).length;
+  const activeMenuBanner = BANNER_MAP[profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
   const totalAch = PROFILE_ACHIEVEMENTS.length;
   const academyRecommended = tutorialCompletedCount < 5;
 
@@ -549,12 +551,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </button>
           </div>
 
-          {/* Dedicated Profile Button (clean menu entry — opens Boss Profile Modal!) */}
+          {/* Dedicated Profile Button (clean menu entry with equipped Boss Banner & Motto!) */}
           <button
             type="button"
             data-menu-open-profile="true"
+            data-menu-profile-banner={activeMenuBanner.id}
             onClick={() => onOpenProfile('identity')}
-            className="w-full min-h-[54px] flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border border-amber-500/30 bl-card-elev hover:border-amber-400/65 text-start cursor-pointer transition"
+            className={`w-full min-h-[54px] flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border hover:border-amber-400/75 text-start cursor-pointer transition shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${activeMenuBanner.bgClass} ${activeMenuBanner.borderClass}`}
           >
             <div className="flex items-center gap-3 min-w-0">
               <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="sm" />
@@ -580,6 +583,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     {isAr ? 'إنجاز' : 'achievements'}
                   </span>
                 </div>
+                {profile.motto && (
+                  <div
+                    data-menu-profile-motto="true"
+                    className="text-[10px] italic text-zinc-300/85 truncate pt-0.5"
+                  >
+                    “{profile.motto}”
+                  </div>
+                )}
               </div>
             </div>
             <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">

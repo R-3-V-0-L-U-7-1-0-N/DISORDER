@@ -577,3 +577,25 @@
     0 0 14px rgba(230, 57, 70, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
+
+
+/* ================= 12. v6.5.0 WARDROBE, AUDIT LEDGER & ATLAS DUAL-THEME POLISH ================= */
+[data-theme="neon"] [data-wardrobe-studio-bar="true"],
+[data-theme="neon"] [data-ledger-ops-strip="true"] > div,
+[data-theme="neon"] [data-account-premium-perks="true"],
+[data-theme="neon"] [data-career-collection-mastery="true"] {
+  background-color: rgba(15, 16, 24, 0.9) !important;
+  border-color: rgba(41, 182, 246, 0.28) !important;
+  box-shadow: 0 0 14px rgba(41, 182, 246, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="neon"] [data-boss-card-banner],
+[data-theme="neon"] [data-menu-profile-banner],
+[data-theme="neon"] [data-gameover-banner] {
+  box-shadow: 0 0 18px rgba(230, 57, 70, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="neon"] [data-fleet-mode-bar="true"] button,
+[data-theme="neon"] [data-travel-sort-bar="true"] button {
+  border-color: rgba(148, 163, 184, 0.22);
+}
