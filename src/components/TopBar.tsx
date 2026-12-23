@@ -70,6 +70,19 @@ import { useDraggable } from '../hooks/useDraggable';
 import { subscribeNestedBack } from '../utils/nativeBridge';
 import { UiTheme } from '../utils/themeManager';
 
+function formatHudWalletAmount(value: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+  if (safe >= 1_000_000) {
+    const m = safe / 1_000_000;
+    return `${m >= 10 ? Math.floor(m) : Number(m.toFixed(1))}M`;
+  }
+  if (safe >= 10_000) {
+    const k = safe / 1_000;
+    return `${k >= 100 ? Math.floor(k) : Number(k.toFixed(1))}K`;
+  }
+  return safe.toLocaleString('en-US');
+}
+
 interface Props {
   state: GameState;
   lang: Lang;
@@ -496,9 +509,9 @@ export const TopBar: React.FC<Props> = React.memo(({
         {/* ================= PHONE SLIM HUD (< 1024px) ================= */}
         <div className="lg:hidden px-2.5 pt-2.5 pb-2 space-y-1.5">
           {/* Top Block: Clickable Boss Portrait Square (Avatar + Name) beside 3 Balanced Rows */}
-          <div className="flex items-stretch gap-2">
+          <div className="flex items-stretch gap-1.5">
             {onOpenProfile && (
-              <div data-hud-wallet-stack="mobile" className="w-[70px] shrink-0 flex flex-col gap-1">
+              <div data-hud-wallet-stack="mobile" className="w-[74px] min-[390px]:w-[78px] shrink-0 flex flex-col gap-1">
                 <button
                   type="button"
                   data-hud-profile-card="mobile"
@@ -515,39 +528,49 @@ export const TopBar: React.FC<Props> = React.memo(({
                     avatarId={profileAvatarId}
                     frameId={profileFrameId}
                     size="sm"
-                    className="!w-8 !h-8"
+                    className="!w-9 !h-9"
                   />
                   <StyledCharacterName
                     name={resolvedHudCharName}
                     styleId={profileNameStyleId}
                     compact={true}
                     autoFit={true}
-                    maxFontPx={Math.min(mobileUnifiedNamePx, 8)}
+                    maxFontPx={mobileUnifiedNamePx}
                     minFontPx={5.5}
-                    autoFitWidthPx={58}
+                    autoFitWidthPx={62}
                     className="font-bold leading-none"
                   />
                 </button>
-                <button
-                  type="button"
-                  data-hud-wallet-diamonds="mobile"
-                  onClick={() => onOpenStore?.('vip')}
-                  title={isAr ? 'الألماس — فتح المتجر' : 'Diamonds — Open Store'}
-                  className="h-[22px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
-                >
-                  <Gem className="w-3 h-3 text-cyan-300 shrink-0" />
-                  <span className="truncate">{(walletDiamonds ?? 0).toLocaleString('en-US')}</span>
-                </button>
-                <button
-                  type="button"
-                  data-hud-wallet-coins="mobile"
-                  onClick={() => onOpenStore?.('daily')}
-                  title={isAr ? 'العملات — فتح المتجر والمكافآت' : 'Coins — Open Store & Daily'}
-                  className="h-[22px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
-                >
-                  <Coins className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="truncate">{(walletCoins ?? 0).toLocaleString('en-US')}</span>
-                </button>
+                <div data-hud-wallet-row="mobile" className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    data-hud-wallet-diamonds="mobile"
+                    onClick={() => onOpenStore?.('vip')}
+                    title={
+                      isAr
+                        ? `الألماس: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — فتح المتجر`
+                        : `Diamonds: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — Open Store`
+                    }
+                    className="h-[28px] w-full flex flex-col items-center justify-center gap-0.5 px-0.5 py-0.5 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold leading-none cursor-pointer active:scale-95 transition"
+                  >
+                    <Gem className="w-2.5 h-2.5 text-cyan-300 shrink-0" />
+                    <span className="truncate max-w-full">{formatHudWalletAmount(walletDiamonds ?? 0)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-hud-wallet-coins="mobile"
+                    onClick={() => onOpenStore?.('daily')}
+                    title={
+                      isAr
+                        ? `العملات: ${(walletCoins ?? 0).toLocaleString('en-US')} — فتح المتجر والمكافآت`
+                        : `Coins: ${(walletCoins ?? 0).toLocaleString('en-US')} — Open Store & Daily`
+                    }
+                    className="h-[28px] w-full flex flex-col items-center justify-center gap-0.5 px-0.5 py-0.5 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold leading-none cursor-pointer active:scale-95 transition"
+                  >
+                    <Coins className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                    <span className="truncate max-w-full">{formatHudWalletAmount(walletCoins ?? 0)}</span>
+                  </button>
+                </div>
               </div>
             )}
 
@@ -982,7 +1005,7 @@ export const TopBar: React.FC<Props> = React.memo(({
         <div className="hidden lg:block">
           <div className="max-w-7xl mx-auto px-3 xl:px-4 flex items-stretch gap-2.5">
             {onOpenProfile && (
-              <div data-hud-wallet-stack="desktop" className="my-1.5 w-[90px] shrink-0 flex flex-col gap-1">
+              <div data-hud-wallet-stack="desktop" className="my-1.5 w-[108px] shrink-0 flex flex-col gap-1">
                 <button
                   type="button"
                   data-hud-profile-card="desktop"
@@ -995,38 +1018,48 @@ export const TopBar: React.FC<Props> = React.memo(({
                   }
                   className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-sm cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
                 >
-                  <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" className="!w-8 !h-8" />
+                  <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" className="!w-9 !h-9" />
                   <StyledCharacterName
                     name={resolvedHudCharName}
                     styleId={profileNameStyleId}
                     compact={true}
                     autoFit={true}
-                    maxFontPx={Math.min(desktopUnifiedNamePx, 9)}
+                    maxFontPx={desktopUnifiedNamePx}
                     minFontPx={6}
-                    autoFitWidthPx={74}
+                    autoFitWidthPx={92}
                     className="font-bold leading-none"
                   />
                 </button>
-                <button
-                  type="button"
-                  data-hud-wallet-diamonds="desktop"
-                  onClick={() => onOpenStore?.('vip')}
-                  title={isAr ? 'الألماس — فتح المتجر' : 'Diamonds — Open Store'}
-                  className="h-[21px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
-                >
-                  <Gem className="w-3 h-3 text-cyan-300 shrink-0" />
-                  <span className="truncate">{(walletDiamonds ?? 0).toLocaleString('en-US')}</span>
-                </button>
-                <button
-                  type="button"
-                  data-hud-wallet-coins="desktop"
-                  onClick={() => onOpenStore?.('daily')}
-                  title={isAr ? 'العملات — فتح المتجر والمكافآت' : 'Coins — Open Store & Daily'}
-                  className="h-[21px] w-full inline-flex items-center justify-center gap-1 px-1.5 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[10px] font-mono font-bold cursor-pointer active:scale-95 transition"
-                >
-                  <Coins className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="truncate">{(walletCoins ?? 0).toLocaleString('en-US')}</span>
-                </button>
+                <div data-hud-wallet-row="desktop" className="grid grid-cols-2 gap-1">
+                  <button
+                    type="button"
+                    data-hud-wallet-diamonds="desktop"
+                    onClick={() => onOpenStore?.('vip')}
+                    title={
+                      isAr
+                        ? `الألماس: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — فتح المتجر`
+                        : `Diamonds: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — Open Store`
+                    }
+                    className="h-[22px] w-full inline-flex items-center justify-center gap-0.5 px-1 rounded-lg border bg-cyan-950/70 hover:bg-cyan-900/70 border-cyan-500/45 hover:border-cyan-400/80 text-cyan-200 text-[9.5px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                  >
+                    <Gem className="w-2.5 h-2.5 text-cyan-300 shrink-0" />
+                    <span className="truncate">{formatHudWalletAmount(walletDiamonds ?? 0)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-hud-wallet-coins="desktop"
+                    onClick={() => onOpenStore?.('daily')}
+                    title={
+                      isAr
+                        ? `العملات: ${(walletCoins ?? 0).toLocaleString('en-US')} — فتح المتجر والمكافآت`
+                        : `Coins: ${(walletCoins ?? 0).toLocaleString('en-US')} — Open Store & Daily`
+                    }
+                    className="h-[22px] w-full inline-flex items-center justify-center gap-0.5 px-1 rounded-lg border bg-amber-950/70 hover:bg-amber-900/70 border-amber-500/45 hover:border-amber-400/80 text-amber-200 text-[9.5px] font-mono font-bold cursor-pointer active:scale-95 transition"
+                  >
+                    <Coins className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                    <span className="truncate">{formatHudWalletAmount(walletCoins ?? 0)}</span>
+                  </button>
+                </div>
               </div>
             )}
             <div className="flex-1 min-w-0">

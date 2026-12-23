@@ -221,6 +221,8 @@ describe('Coins & Diamonds Economy + Google Play Store Hub (Remove Ads $4.99, Sa
         onSurrender={noop}
       />
     );
+    expect(topHtml).toContain('data-hud-wallet-row="mobile"');
+    expect(topHtml).toContain('data-hud-wallet-row="desktop"');
     expect(topHtml).toContain('data-hud-wallet-diamonds="mobile"');
     expect(topHtml).toContain('data-hud-wallet-coins="mobile"');
     expect(topHtml).toContain('data-hud-wallet-diamonds="desktop"');
