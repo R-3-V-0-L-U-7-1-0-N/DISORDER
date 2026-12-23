@@ -808,7 +808,7 @@ function maybeIssueHostileAiEmbargo(params: {
   }
 
   const gfActor = state.syndicateWorld?.dons?.[gfRival.id];
-  const playerFp = computeTotalSyndicateFirepower(state);
+  const playerFp = estimatePerceivedPlayerFirepower(state, gfRival.id, computeTotalSyndicateFirepower(state));
   const playerUwScore = normalizeUnderworldRepState(state.underworldRep).score;
   const isDomination = state.gameMode === 'domination';
   const isAtWarWithGf = (state.warfare?.activeWars || []).some(

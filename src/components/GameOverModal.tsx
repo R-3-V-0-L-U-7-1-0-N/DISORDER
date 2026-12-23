@@ -137,14 +137,7 @@ export function GameOverModal({
                     </span>
                   )}
                 </div>
-                {profile.motto && (
-                  <div
-                    data-gameover-motto="true"
-                    className="text-[10.5px] italic text-zinc-300/90 truncate"
-                  >
-                    “{profile.motto}”
-                  </div>
-                )}
+
               </div>
             </div>
             );

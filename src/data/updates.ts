@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.5.0',
+    version: 'v6.6.0',
     date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم الفحص العميق (13 ثغرة وخللًا) وريماستر الحساب والإكسسوارات (264 إكسسوارًا) — v6.6.0',
+    titleEn: 'v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final Account Remaster (264 Accessories)',
+    summaryAr:
+      'إصدار فحص شامل عميق أُغلقت فيه 13 ثغرة وتناقضًا عبر المحرك والحفظ والواجهة، متوّجًا بريماستر نهائي لقسم الحساب والهوية: إغلاق ثغرة Save-Scum داخل المحكمة (حفظ witnessIntimidated وfallGuyDeployed في saveManager)، منع احتساب ضمان Swiss Lombard المقفل كرصيد نجاة فيدرالي في المحكمة، إغلاق ثغرة مضاعفة الكمية (Cut Batch) للدفعات الصغيرة (<4 وحدات) وفخ تدمير النقاء عند نقص السعة، تفعيل خبير الترسانة Armorer (-30% تآكل وعتبة تجمّد 4%) وطبيب الشارع Medic (-35% قتلى) في كل حروب الكارتيل والكمائن، توحيد معنويات الولاء ومصاريف Overload (+15%) في alerts وisBankrupt وMath X-Ray وGangTab، تصحيح 10 أسماء أحداث دفتر للإنجازات + قيد stash_bust، إغلاق آخر تسريب قوة لقرارات العرّاب الـ AI، مسح Go Dark فوريًا عند احتراق المخبأ، إضافة 3 تنبيهات P1 حية — مع إلغاء خانة Motto نهائيًا وتوسعة كل الإكسسوارات الـ 6 إلى 264 إكسسوارًا.',
+    summaryEn:
+      'Deep forensic audit sealing 13 real bugs, exploits & cross-pillar desyncs plus a final Account & Wardrobe Remaster: fixed Trial save-scumming by persisting witnessIntimidated & fallGuyDeployed in saveManager; blocked pledged Swiss Lombard collateral from double-counting as free Federal Conviction survival cash; sealed the Cut Batch micro-duplication exploit (<4 units) & partial-space purity trap; wired Cartel Armorer (-30% wear & <=4% anti-jam) and Trauma Surgeon (-35% KIA) across ALL Cartel Warfare & Mafia Ambushes; unified Loyalty Morale & Fleet Overload (+15%) upkeep across localForce, underworld, alerts, bankruptcy & Math X-Ray; fixed 10 achievement ledger kinds + emitted real stash_bust ledger entries; sealed AI Godfather decree Fog of War; cleared Go Dark immediately on burned Safe House; added 3 live P1 alerts; completely removed Motto; and expanded ALL 6 accessory categories to 264 collectibles.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إغلاق 3 ثغرات استغلال وحفظ حرجة: حفظ أعلام ترهيب الشهود وكبش الفداء داخل المحكمة في saveManager.ts لمنع Save-Scum، قصر شبكة نجاة الأوفشور الفيدرالية على الرصيد غير المرهون (getUnpledgedOffshore)، وإغلاق ثغرة تقطيع الدفعات الصغيرة (<4) أو تدمير النقاء عند نقص سعة الشحن.',
+        en: '3 Critical Security & Exploit Seals: Persisted Trial witnessIntimidated & fallGuyDeployed flags in saveManager (anti-save-scum), enforced getUnpledgedOffshore on Federal Conviction rescue, and sealed Cut Batch micro-duplication (<4u) & partial-space purity traps.',
+      },
+      {
+        kind: 'fix',
+        ar: 'توحيد Armorer وMedic والولاء والأسطول عبر المحرك بالكامل: تفعيل Armorer (-30% تآكل وعتبة 4%) وMedic (-35% قتلى) في حروب الكارتيل والكمائن، توحيد معامل معنويات الولاء ومضاد التجمّد ومصاريف Overload في alerts/turnCore/sandbox/GangTab، تصحيح 10 قيود إنجازات، وإغلاق آخر تسريب قوة للعرّاب الـ AI.',
+        en: 'Universal Specialist, Morale & Upkeep Parity: Wired Armorer (-30% wear, <=4% jam) & Medic (-35% KIA) into all Cartel Warfare & Mafia Ambushes, synced Loyalty Morale & Overload (+15%) upkeep across alerts/bankruptcy/X-Ray/GangTab, fixed 10 achievement ledger kinds, and sealed AI Godfather Fog of War.',
+      },
+      {
+        kind: 'feature',
+        ar: 'ريماستر الحساب وإلغاء Motto وتوسعة كل الإكسسوارات (264 إكسسوارًا): إزالة الـ Motto بالكامل من كل الشاشات، إضافة بطاقة ملخص الحساب والإكسسوارات في تبويب Account، وتوسعة كل الفئات: 24 خلفية، 48 بورتريه وشعار فيكتور، 36 إطارًا، 48 لقبًا، 60 خط اسم بحجم موحّد (scaleEm = 1.0)، و48 شارة.',
+        en: 'Final Account Remaster & 264 Total Accessories (Zero Motto): Removed Motto across every screen, added an Account & Collection Overview banner, and expanded all 6 accessory categories: 24 Banners, 48 Portraits & Vector Crests, 36 Frames, 48 Titles, 60 Uniform Name Styles (scaleEm = 1.0) & 48 Badges.',
+      },
+      {
+        kind: 'feature',
+        ar: 'تحديث الموسوعة (Codex)، الأكاديمية (Academy)، المساعدة (Hold-to-Inspect) وREADME.md إلى v6.6.0: مزامنة جميع الفصول الـ 16 وخطوات الأكاديمية الـ 40 مع الدفتر المالي 4.0، الـ 140 إنجازًا والـ 264 إكسسوارًا، وقواعد Armorer/Medic وCut Batch وUnpledged Offshore.',
+        en: 'Full Codex, Command Academy, Help Catalog & README Sync (v6.6.0): Updated all 16 Codex chapters, 40 Command Academy steps, Hold-to-Inspect help & README.md to match Audit Ledger 4.0, 140 Achievements / 264 Accessories, Armorer/Medic warfare parity, ≥4u Cut Batch & Unpledged Offshore rescue.',
+      },
+    ],
+  },
+  {
+    version: 'v6.5.0',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'صقل الواجهة الشاملة، الدفتر المالي 4.0، وتكامل الثيمين — v6.5.0',
     titleEn: 'v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-Theme Polish',
     summaryAr:

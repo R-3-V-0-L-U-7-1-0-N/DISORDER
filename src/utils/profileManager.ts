@@ -73,7 +73,6 @@ export interface ProfilePreferences {
   equippedBadges?: string[];
   nameStyleId?: string;
   bannerId?: string;
-  motto?: string;
 }
 
 export interface PlayerProfileState {
@@ -94,8 +93,6 @@ export interface PlayerProfileState {
   nameStyleId: string;
   /** v6.4.0 Boss Card atmospheric backdrop banner. */
   bannerId?: string;
-  /** v6.4.0 Personal Syndicate Motto (0-48 chars, displayed on Boss Card). */
-  motto?: string;
   /** Equipped profile badges (up to 3 Free, or up to 6 with Premium Badge Slots Upgrade / ADMIN). */
   badgeIds: string[];
   /** Server-authoritative IAP / Admin SKUs cached locally for offline play. */
@@ -165,7 +162,6 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
     frameId: 'obsidian_matte',
     nameStyleId: 'classic_noir',
     bannerId: 'velvet_obsidian',
-    motto: '',
     badgeIds: [],
     entitlements: [],
     unlockedAchievements: {},
@@ -205,20 +201,6 @@ export function sanitizeCharacterName(raw: string): string {
     .trim()
     .slice(0, 24);
   return cleaned.length >= 2 ? cleaned : 'The Boss';
-}
-
-export function sanitizeBossMotto(raw: string): string {
-  const printable = Array.from(raw || '')
-    .filter((ch) => {
-      const code = ch.charCodeAt(0);
-      return code >= 32 && code !== 127;
-    })
-    .join('');
-  return printable
-    .replace(/[<>"'`\\/]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 48);
 }
 
 export function validateUsername(raw: string, opts?: { allowReserved?: boolean }): UsernameValidationResult {
@@ -355,13 +337,6 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
   const bannerId = isCosmeticUnlocked(bannerCand, unlockedAchievements, entitlements)
     ? bannerCand.id
     : 'velvet_obsidian';
-  const rawMotto =
-    typeof src.motto === 'string'
-      ? src.motto
-      : typeof src.preferences?.motto === 'string'
-      ? src.preferences.motto
-      : '';
-  const motto = sanitizeBossMotto(rawMotto);
 
   const hasExplicitBadges =
     Array.isArray(src.badgeIds) || Array.isArray(src.preferences?.equippedBadges);
@@ -420,7 +395,6 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     frameId,
     nameStyleId,
     bannerId,
-    motto,
     badgeIds,
     entitlements,
     unlockedAchievements,
@@ -448,7 +422,6 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       equippedBadges: badgeIds,
       nameStyleId,
       bannerId,
-      motto,
     },
     createdAt: typeof src.createdAt === 'number' && Number.isFinite(src.createdAt) ? src.createdAt : base.createdAt,
     updatedAt: typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) ? src.updatedAt : base.updatedAt,

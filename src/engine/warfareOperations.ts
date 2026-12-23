@@ -12,7 +12,7 @@ import { adjustCityThirst, getStashUsedWeight } from './economy';
 import { getSafeItemWeight } from './economyCore';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
-import { LOCAL_FORCE_CONSTANTS } from './localForce';
+import { applyMedicCasualtyReduction, getEffectiveJamCutoff } from './localForce';
 import { getCargoCapacity, getCargoUsed } from './market';
 import {
   clamp,
@@ -317,7 +317,7 @@ export function raidRivalFacility(
   const basePlayerFp = deployment.totalFirepower;
   const rpgStock = g.arsenal.rpg_7;
   const rpgReadyCount =
-    deployment.canUseHeavy && safeNonNeg(rpgStock?.condition) > LOCAL_FORCE_CONSTANTS.jammedConditionMax
+    deployment.canUseHeavy && safeNonNeg(rpgStock?.condition) > getEffectiveJamCutoff(g)
       ? Math.min(safeNonNegInt(rpgStock?.qty), Math.floor(safeNonNeg(rpgStock?.ammo) / c.rpgAmmoPerShot))
       : 0;
   const hasRpg = rpgReadyCount > 0;
@@ -452,7 +452,7 @@ export function raidRivalFacility(
       Math.round(nextDonCash * (mode === 'loot_burn' ? c.donCashMultBurn : c.donCashMultSmash))
     );
   } else {
-    playerCasualties = Math.min(freeEnforcers, Math.max(1, Math.ceil(freeEnforcers * c.raidLossCasualtyRatio)));
+    playerCasualties = applyMedicCasualtyReduction(Math.min(freeEnforcers, Math.max(1, Math.ceil(freeEnforcers * c.raidLossCasualtyRatio))), g.hasMedic);
     nextGang = deductCombatUnits(nextGang, playerCasualties);
   }
 
@@ -888,7 +888,7 @@ export function executeStrongholdElimination(
   const nextRaidCd = state.day + WARFARE_CONFIG.raidCooldownDays;
   if (roll.value >= winOdds) {
     const lossCap = preview ? preview.failLossMax : c.strongholdFailLossMax;
-    const loss = Math.min(freeEnforcers, lossCap);
+    const loss = applyMedicCasualtyReduction(Math.min(freeEnforcers, lossCap), state.gang?.hasMedic);
     const gangAfterLoss = deductCombatUnits(normalizeGangState(gangAfterAmmo), loss);
     const prevHeat = safeNonNeg(state.heat);
     const nextHeat = clamp(roundTo(prevHeat + c.strongholdFailHeatGain, 1), 0, 100);
@@ -2227,7 +2227,7 @@ export function executeFieldAssassination(
     );
   }
 
-  const loss = Math.min(freeEnf, Math.max(2, Math.ceil(freeEnf * 0.25)));
+  const loss = applyMedicCasualtyReduction(Math.min(freeEnf, Math.max(2, Math.ceil(freeEnf * 0.25))), state.gang?.hasMedic);
   const nextGang = deductCombatUnits(normalizeGangState(gangAfterAmmo), loss);
   const nextWars = [...wf.activeWars];
   const nextGrievances = [...wf.grievances];

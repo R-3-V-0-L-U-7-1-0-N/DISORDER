@@ -85,7 +85,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
       ...createDefaultProfile(),
       characterName: 'Don Aurelio',
       bannerId: 'tokyo_cyber_rain',
-      motto: 'Fortune Favors The Ruthless',
       nameStyleId: 'sovereign_aurora_mythic',
       entitlements: [ADMIN_PASS_SKU],
     });
@@ -113,8 +112,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
       />
     );
     expect(menuHtml).toContain('data-menu-profile-banner="tokyo_cyber_rain"');
-    expect(menuHtml).toContain('data-menu-profile-motto="true"');
-    expect(menuHtml).toContain('Fortune Favors The Ruthless');
 
     const topHtml = renderToStaticMarkup(
       <TopBar
@@ -125,7 +122,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
         profileFrameId={bossProfile.frameId}
         profileNameStyleId={bossProfile.nameStyleId}
         profileBannerId={bossProfile.bannerId}
-        profileMotto={bossProfile.motto}
         onOpenProfile={noop}
         onToggleLang={noop}
         onOpenCodex={noop}
@@ -140,7 +136,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
       />
     );
     expect(topHtml).toContain('data-hud-banner="tokyo_cyber_rain"');
-    expect(topHtml).toContain('Fortune Favors The Ruthless');
 
     const goHtml = renderToStaticMarkup(
       <GameOverModal
@@ -156,8 +151,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
       />
     );
     expect(goHtml).toContain('data-gameover-banner="tokyo_cyber_rain"');
-    expect(goHtml).toContain('data-gameover-motto="true"');
-    expect(goHtml).toContain('Fortune Favors The Ruthless');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.5.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
   });
 });

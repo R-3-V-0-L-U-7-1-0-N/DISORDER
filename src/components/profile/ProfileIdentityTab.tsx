@@ -32,7 +32,6 @@ import {
   computeCareerLevel,
   formatBossCardText,
   getDisplayHandle,
-  sanitizeBossMotto,
   sanitizeCharacterName,
 } from '../../utils/profileManager';
 import { BossTitleBadge } from '../BossTitleBadge';
@@ -64,8 +63,6 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewBadgeId, setPreviewBadgeId] = useState<string | null>(null);
   const [previewNameStyleId, setPreviewNameStyleId] = useState<string | null>(null);
   const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
-  const [mottoInput, setMottoInput] = useState(profile.motto || '');
-  const [mottoSavedBanner, setMottoSavedBanner] = useState(false);
   const [wardrobeTab, setWardrobeTab] = useState<
     'all' | 'banners' | 'avatars' | 'frames' | 'titles' | 'names' | 'badges'
   >('all');
@@ -89,7 +86,6 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
   const displayedBanner =
     BANNER_MAP[previewBannerId || profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
-  const displayedMotto = sanitizeBossMotto(mottoInput);
   const equippedBadgeIds = profile.badgeIds || [];
   const displayedBadgeIds = previewBadgeId
     ? Array.from(new Set([previewBadgeId, ...equippedBadgeIds])).slice(0, maxBadgeSlots)
@@ -163,21 +159,6 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     10,
     190
   );
-
-  const handleSaveMotto = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const clean = sanitizeBossMotto(mottoInput);
-    setMottoInput(clean);
-    onUpdateProfile((prev) => ({
-      ...prev,
-      motto: clean,
-      preferences: { ...prev.preferences, motto: clean },
-      updatedAt: Date.now(),
-      syncVersion: prev.syncVersion + 1,
-    }));
-    setMottoSavedBanner(true);
-    window.setTimeout(() => setMottoSavedBanner(false), 2000);
-  };
 
   const handleShuffleOwnedLook = () => {
     clearAllPreviews();
@@ -257,7 +238,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
   return (
     <div data-profile-panel="identity" className="space-y-5">
-      {/* Live Boss Card Preview + Active Banner + Motto + Career XP Bar */}
+      {/* Live Boss Card Preview + Active Banner + Career XP Bar */}
       <div
         data-boss-card-banner={displayedBanner.id}
         className={`relative overflow-hidden rounded-2xl border p-4 space-y-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all ${displayedBanner.bgClass} ${displayedBanner.borderClass}`}
@@ -293,11 +274,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                   {getDisplayHandle(profile)}
                 </span>
               </div>
-              {displayedMotto && (
-                <div data-boss-card-motto="true" className="text-[11px] italic text-zinc-300/90 pt-0.5 truncate">
-                  “{displayedMotto}”
-                </div>
-              )}
+
               {displayedBadgeIds.length > 0 && (
                 <ProfileBadgesRow badgeIds={displayedBadgeIds} lang={lang} size="sm" className="pt-0.5" />
               )}
@@ -349,24 +326,10 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 {nameSavedBanner ? <Check className="w-4 h-4" /> : isAr ? 'حفظ' : 'Save'}
               </button>
             </div>
-            <div className="flex gap-1.5 pt-1">
-              <input
-                type="text"
-                data-profile-motto-input="true"
-                maxLength={48}
-                value={mottoInput}
-                onChange={(e) => setMottoInput(e.target.value)}
-                placeholder={isAr ? 'شعار الزعيم (اختياري، 48 حرفًا)...' : 'Syndicate Motto (optional, 48 chars)...'}
-                className="flex-1 min-w-0 min-h-[34px] rounded-xl bg-zinc-950/90 border border-zinc-700/80 px-2.5 py-1 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500 outline-none"
-              />
-              <button
-                type="button"
-                data-profile-save-motto="true"
-                onClick={() => handleSaveMotto()}
-                className="min-h-[34px] px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0"
-              >
-                {mottoSavedBanner ? <Check className="w-3.5 h-3.5" /> : isAr ? 'شعار' : 'Motto'}
-              </button>
+            <div className="text-[10px] text-zinc-400">
+              {isAr
+                ? 'اضغط Enter للحفظ — يظهر في القائمة، شريط اللعب، ونهاية الجولة.'
+                : 'Press Enter to save — shown in Main Menu, HUD & Run Summary.'}
             </div>
           </form>
         </div>
@@ -571,7 +534,9 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-            {isAr ? 'معرض صور الزعيم (30 مجانية • 2 إنجاز • 4 Premium)' : 'Boss Portraits Gallery (30 Free • 2 Earned • 4 Premium)'}
+            {isAr
+              ? `معرض صور وشعارات الزعيم (${PROFILE_AVATARS.length} تصميم)`
+              : `Boss Portraits & Crests Gallery (${PROFILE_AVATARS.length})`}
           </h3>
           <span className="text-[10px] font-mono text-zinc-400">
             {filteredAvatars.length} / {PROFILE_AVATARS.length} {isAr ? 'صورة' : 'portraits'}

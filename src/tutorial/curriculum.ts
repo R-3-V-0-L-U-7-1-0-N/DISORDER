@@ -174,7 +174,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         chapterId: 'beginner',
         mode: 'action',
         target: 'topbar-ledger',
-        titleAr: '8. افتح الدفتر المالي (Audit Ledger v3)',
+        titleAr: '8. افتح الدفتر المالي 4.0 (Audit Ledger 4.0)',
         titleEn: '8. Audit Your Day in the Syndicate Ledger',
         bodyAr:
           'آخر خطوة للمبتدئ: افتح «السجل (Ledger)» من الشريط العلوي على الكمبيوتر (أو من القائمة ☰ ← الدفتر المالي على الهاتف). هنا ترى «التقرير اليومي» وجسر الرصيد (البداية ← النهاية) وأسباب تغيّر كل دولار وكل درجة Heat!',
@@ -669,7 +669,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         mode: 'action',
         target: 'topbar-ledger',
         titleAr: '7. افتح الدفتر المالي وراجع تحليلات الإمبراطورية',
-        titleEn: '7. Inspect Empire Analytics in Audit Ledger v3',
+        titleEn: '7. Inspect Empire Analytics in Audit Ledger 4.0',
         bodyAr:
           'اللاعب المحترف يراقب أرقامه قبل أن يتوسع: افتح «السجل (Ledger)» وانتقل لتبويب «تحليلات الإمبراطورية (Analytics)» لترى رادار النزيف اليومي (Burn Rate)، كفاية السيولة (Runway)، وأربح السلع والمدن.',
         bodyEn:
@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت منظومة DISORDER v6.3.0 الأوفلاين المتكافئة بالكامل (السوق 4.0 بمداهمات المخازن وتقطيع الشحنات، المصانع 4.0، البنك 2.1، المافيا 4.1، القانون 4.0، والعصابة 4.0): البنك 2.1 (الإقراض السفّاح حتى 250% وSwiss Lombard)، المافيا 4.1 (ضباب الاستخبارات المتماثل، الخاوة النسبية غير المضمونة، والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي، رشاوى المدن، كمين IA Sting، وتكتيكات المحكمة)، والعصابة 4.0 (الولاء والانشقاق، خبير الترسانة والطبيب، أوضاع الأسطول، والوثائق القابلة للحرق)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت منظومة DISORDER v6.6.0 الأوفلاين المتكافئة بالكامل عبر المحاور السبعة: السوق 4.0 (النقاء الكيميائي 70%–99%، تقطيع الدفعات ≥4، ومداهمات المخازن)، المصانع 4.0 (تطهير المواقع والأتمتة السحابية)، أطلس السفر 4.0، البنك 2.1 (التقييم الائتماني AAA–D وSwiss Lombard وعتبة النجاة الحرة في الأوفشور)، المافيا 4.1 (ضباب الاستخبارات المتماثل والمعاهدات والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي والتنصّت وتكتيكات المحكمة)، والعصابة 4.0 (معنويات الولاء وArmorer وMedic عبر كل الحروب والكمائن وأوضاع الأسطول) — مع الدفتر المالي 4.0 وملف الزعيم الدائم (140 إنجازًا و264 إكسسوارًا)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete DISORDER v6.3.0 Grand Symmetry Offline simulation (Market 4.0 Stash Busts & Cut Batch, Assets 4.0 real 70%–99% Purity & Premium Auto-Logistics)—Elastic Contextual Economics, Bank 2.1 (250% Loan Shark Desk & Swiss Lombard), Mafia 4.1 (Symmetric Fog of War, Non-Guaranteed Extortion & Plots), Law 4.0 (4-Stage Agency Cases, City Bribes, IA Stings & Courtroom Tactics), and Gang 4.0 (Morale/Desertion, Armorer/Medic, Fleet Postures & Burnable Gear)! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.6.0 Grand Symmetry Offline simulation — Elastic Contextual Economics across all 7 pillars: Market 4.0 (70%–99% Purity, ≥4u Cut Batch & Stash Bust Risk), Assets 4.0 (Scrub Site, Fire-Sale & Cloud Auto-Logistics), Travel Atlas 4.0, Bank 2.1 (AAA–D Credit Score, Swiss Lombard & Unpledged Offshore rescue), Mafia 4.1 (Symmetric Fog of War, Treaties & Plots), Law 4.0 (4-Stage Agency Cases, Wiretaps & Courtroom Tactics), and Gang 4.0 (Morale, Armorer/Medic parity across all wars & ambushes, Fleet Postures & Burnable Gear) — backed by Audit Ledger 4.0 CFO Radar and Boss Profile Prestige (140 Achievements & 264 Accessories)! Exit Academy to return straight to your real save.',
       },
     ],
   },

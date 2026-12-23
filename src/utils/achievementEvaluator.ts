@@ -424,6 +424,8 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
     hasSwissLombard:
       (bank?.creditLoans || []).some((l) => l.kind === 'swiss_lombard' || (l.pledgedOffshore ?? 0) > 0) ||
       (bank?.offshorePledged ?? 0) > 0 ||
+      ledgerKinds.has('swiss_lombard_borrow') ||
+      ledgerKinds.has('swiss_lombard') ||
       ledgerKinds.has('bank_lombard_draw'),
     maxLoanRatePct: (bank?.lendingContracts || []).reduce(
       (mx, l) => Math.max(mx, Math.round(((l.interestRate || 0) <= 5 ? (l.interestRate || 0) * 100 : (l.interestRate || 0)))),
@@ -458,10 +460,14 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
       ),
     hasActivePlot:
       (state.warfare?.activePlots || []).some((p) => p.initiatorId === actorId) ||
+      ledgerKinds.has('war_secret_plot_init') ||
+      ledgerKinds.has('war_red_wedding') ||
+      ledgerKinds.has('buy_capo') ||
       ledgerKinds.has('plot_initiated') ||
       ledgerKinds.has('plot_executed'),
     hasRedWedding:
       (state.warfare?.activePlots || []).some((p) => p.initiatorId === actorId && p.kind === 'red_wedding') ||
+      ledgerKinds.has('war_red_wedding') ||
       ledgerKinds.has('plot_red_wedding'),
     vassalCount: [
       ...Object.values(state.syndicateWorld?.dons || {}),
@@ -481,7 +487,7 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
 }
 
 /**
- * Evaluates all 100 achievements in a single O(N) pass and invokes `grant` for every satisfied achievement.
+ * Evaluates all 140 achievements in a single O(N) pass and invokes `grant` for every satisfied achievement.
  */
 export function evaluateAllAchievements(
   state: GameState,
@@ -649,9 +655,9 @@ export function evaluateAllAchievements(
   // Economy (Bank 2.1)
   if (t.hasSwissLombard) grant('swiss_lombard_lord', d);
   if (t.maxLoanRatePct >= 200) grant('predatory_shark_200', d);
-  if (t.ledgerKinds.has('loan_debt_enlist')) grant('debt_enlist_recruiter', d);
+  if (t.ledgerKinds.has('player_loan_enlist') || t.ledgerKinds.has('loan_debt_enlist')) grant('debt_enlist_recruiter', d);
   if (t.creditScore >= 800) grant('aaa_credit_king', d);
-  if (t.ledgerKinds.has('lending_deal_funded') || t.activeLendingCount >= 1) grant('deal_board_closer', d);
+  if (t.ledgerKinds.has('player_loan_issue') || t.ledgerKinds.has('lending_deal_funded') || t.activeLendingCount >= 1) grant('deal_board_closer', d);
 
   // Market (Market 4.0)
   if (t.ledgerKinds.has('cut_product')) grant('street_cutter', d);
@@ -676,11 +682,11 @@ export function evaluateAllAchievements(
 
   // Mafia (Mafia 4.1)
   if (t.hasRedWedding) grant('red_wedding_host', d);
-  if (t.vassalCount >= 2 || t.ledgerKinds.has('plot_subvert_vassal')) grant('vassal_poacher_plot', d);
+  if (t.vassalCount >= 2 || t.ledgerKinds.has('buy_capo') || t.ledgerKinds.has('plot_subvert_vassal')) grant('vassal_poacher_plot', d);
   if (t.hasActivePlot) grant('shadow_plot_architect', d);
   if (t.hasBloodPact) grant('blood_pact_bloc', d);
-  if (t.ledgerKinds.has('warfare_penance_paid')) grant('oathbreaker_penance', d);
-  if (t.ledgerKinds.has('council_extort')) grant('humiliate_extortion', d);
+  if (t.ledgerKinds.has('war_blood_penance') || t.ledgerKinds.has('warfare_penance_paid')) grant('oathbreaker_penance', d);
+  if (t.ledgerKinds.has('mafia_family_extort') || t.ledgerKinds.has('council_extort')) grant('humiliate_extortion', d);
 
   // Law (Law 4.0)
   if (t.ledgerKinds.has('law_counter_sweep')) grant('wiretap_sweeper', d);

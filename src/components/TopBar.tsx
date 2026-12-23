@@ -97,7 +97,6 @@ interface Props {
   profileFrameId?: string;
   profileNameStyleId?: string;
   profileBannerId?: string;
-  profileMotto?: string;
   onOpenReputation: () => void;
   onOpenSaves: () => void;
   onOpenCargo: () => void;
@@ -159,7 +158,6 @@ export const TopBar: React.FC<Props> = React.memo(({
   profileFrameId = 'obsidian_matte',
   profileNameStyleId = 'classic_noir',
   profileBannerId = 'velvet_obsidian',
-  profileMotto = '',
   onOpenReputation,
   onOpenSaves,
   onOpenCargo,
@@ -491,8 +489,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                 onClick={onOpenProfile}
                 title={
                   isAr
-                    ? `ملف الزعيم: ${characterName || 'الزعيم'}${profileMotto ? ` — “${profileMotto}”` : ''}`
-                    : `Boss Profile: ${characterName || 'The Boss'}${profileMotto ? ` — “${profileMotto}”` : ''}`
+                    ? `ملف الزعيم: ${characterName || 'الزعيم'}`
+                    : `Boss Profile: ${characterName || 'The Boss'}`
                 }
                 className={`w-[66px] shrink-0 flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/75 cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
               >
@@ -953,8 +951,8 @@ export const TopBar: React.FC<Props> = React.memo(({
                 onClick={onOpenProfile}
                 title={
                   isAr
-                    ? `ملف الزعيم: ${characterName || 'الزعيم'}${profileMotto ? ` — “${profileMotto}”` : ''} — اضغط للتخصيص والإنجازات`
-                    : `Boss Profile: ${characterName || 'The Boss'}${profileMotto ? ` — “${profileMotto}”` : ''} — Click to customize & view career`
+                    ? `ملف الزعيم: ${characterName || 'الزعيم'} — اضغط للتخصيص والإنجازات`
+                    : `Boss Profile: ${characterName || 'The Boss'} — Click to customize & view career`
                 }
                 className={`my-1.5 w-[84px] shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-sm cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
               >

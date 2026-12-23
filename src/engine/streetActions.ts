@@ -324,8 +324,8 @@ export function sellCommodity(
     nextState = awardReputation(
       nextState,
       sc.pureSaleMilestoneRp,
-      'إنجاز: أول صفقة بضاعة فائقة النقاء (1.2x+)',
-      'Milestone: First high-purity (1.2x+) sale',
+      'إنجاز: أول صفقة بضاعة فائقة النقاء (85%+)',
+      'Milestone: First high-purity (85%+ Pure) sale',
       { milestoneKey: 'pure_sale', actorId }
     );
   }
@@ -393,15 +393,15 @@ export function cutProductBatch(
   const owned = state.inventory && Object.hasOwn(state.inventory, commodityId) ? state.inventory[commodityId] : undefined;
   const ownedQty = safeNonNegInt(owned?.qty);
   const curPurity = safeNonNeg(owned?.purity, 1) || 1;
-  if (!item || !owned || ownedQty <= 0 || curPurity <= 1.07) return state;
+  if (!item || !owned || ownedQty < 4 || curPurity <= 1.07) return state;
 
   const cap = getCargoCapacity(state);
   const used = getCargoUsed(state.inventory);
   const freeWeight = Math.max(0, cap - used);
   const maxAddByWeight = Math.floor((freeWeight + 1e-9) / Math.max(0.05, item.weight));
-  const targetAdd = Math.max(1, Math.floor(ownedQty * 0.3));
-  const addedQty = Math.min(targetAdd, maxAddByWeight);
-  if (addedQty <= 0) return state;
+  const targetAdd = Math.floor(ownedQty * 0.3);
+  if (targetAdd <= 0 || maxAddByWeight < targetAdd) return state;
+  const addedQty = targetAdd;
 
   const nextQty = ownedQty + addedQty;
   const totalBookCost = ownedQty * safeNonNeg(owned.avgCost);

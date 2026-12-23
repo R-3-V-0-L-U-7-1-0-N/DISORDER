@@ -123,12 +123,12 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
   });
 
   it('3. Provides 36 unique illustrated WebP portraits (30 Free, 2 Earned, 4 Premium) with distinct imageSrc URLs', () => {
-    expect(PROFILE_AVATARS.length).toBe(36);
-    expect(PROFILE_AVATARS.filter((a) => a.tier === 'free').length).toBe(30);
-    expect(PROFILE_AVATARS.filter((a) => a.tier === 'earned').length).toBe(2);
-    expect(PROFILE_AVATARS.filter((a) => a.tier === 'premium').length).toBe(4);
+    expect(PROFILE_AVATARS.length).toBe(48);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'free').length).toBe(34);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'earned').length).toBe(6);
+    expect(PROFILE_AVATARS.filter((a) => a.tier === 'premium').length).toBe(8);
 
-    const uniqueSrcs = new Set(PROFILE_AVATARS.map((a) => a.imageSrc));
+    const uniqueSrcs = new Set(PROFILE_AVATARS.filter((a) => Boolean(a.imageSrc)).map((a) => a.imageSrc));
     expect(uniqueSrcs.size).toBe(36);
     expect(AVATAR_MAP.velvet_don.imageSrc).toBe('/avatars/velvet_don.webp');
     expect(AVATAR_MAP.syndicate_raven.imageSrc).toBe('/avatars/syndicate_raven.webp');
@@ -168,10 +168,10 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(idHtml).toContain('data-frame-tier-filters="true"');
 
     // v3.5.0: Verify 24 Sculpted Frames (10 Free, 6 Earned, 8 Premium) & 24 Flanked Titles (10 Free, 8 Earned, 6 Premium)
-    expect(PROFILE_FRAMES.length).toBe(30);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'free').length).toBe(11);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(10);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(9);
+    expect(PROFILE_FRAMES.length).toBe(36);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'free').length).toBe(13);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(12);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(11);
 
     // v3.6.0: Verify all 24 frames have distinct 3D WebP overlays on md/lg and compact SVG fallback on xs
     const rasterFrames = PROFILE_FRAMES.filter((f) => Boolean(f.imageSrc));
@@ -195,10 +195,10 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(xsFrameHtml).toContain('data-profile-frame-mode="compact"');
     expect(xsFrameHtml).toContain('data-frame-art="godfather_gold"');
 
-    expect(PROFILE_TITLES.length).toBe(36);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(14);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'earned').length).toBe(14);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'premium').length).toBe(8);
+    expect(PROFILE_TITLES.length).toBe(48);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(18);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'earned').length).toBe(18);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'premium').length).toBe(12);
 
     const titleHtml = renderToStaticMarkup(
       <BossTitleBadge title={PROFILE_TITLES.find((t) => t.id === 'godfather_elect')!} lang="en" size="md" />
@@ -262,7 +262,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.5.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

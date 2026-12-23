@@ -4,6 +4,7 @@ import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { SPONSORSHIP_CONFIG } from '../data/syndicates';
 import {
   CARGO_UPGRADES,
+  FLEET_MODE_SPECS,
   FRONT_UPGRADES,
   WEAPON_CATALOG,
   getGangDailyWages,
@@ -14,12 +15,14 @@ import { PLAYER_LENDING_CONFIG, getFrontModeModifiers } from './bankingOverhaul'
 import { getInciteCoupCost } from './council';
 import { getCouncilLegitimacy } from './councilDecrees';
 import { getAssetPhysicsKind, getPrecursorsPerBatch } from './economy';
+import { getStashUsedWeight } from './economyCore';
 import { getGoDarkDailyUpkeep, isLayingLow } from './heatOps';
+import { getEffectiveJamCutoff } from './localForce';
 import { normalizeLoanSharkState } from './loanShark';
 import { getCargoCapacity, getCargoUsed } from './market';
 import { DifficultyLevel, GameState } from './types';
 import { evaluateVictoryGoalStatus } from './victory';
-import { MOLE_NETWORK_CONFIG, isWantedNoFlyActive, normalizeWantedState } from './wanted';
+import { MOLE_NETWORK_CONFIG, getDetectedWiretaps, isPrecinctPayrollActive, isWantedNoFlyActive, normalizeWantedState } from './wanted';
 import { getActiveCityEvent } from './worldEvents';
 
 export type AlertSeverity = 'danger' | 'warn' | 'info';
@@ -382,7 +385,7 @@ export function computeOperationalAlerts(
   );
   const dailyFixedUpkeep =
     Math.round(front.dailyUpkeep * diff.upkeepMult) +
-    Math.round(cargo.dailyUpkeep * diff.upkeepMult) +
+    Math.round(cargo.dailyUpkeep * (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult * diff.upkeepMult) +
     Math.round(getGangDailyWages(state.gang) * diff.upkeepMult) +
     stashUpkeep +
     assetOpEx +
@@ -691,12 +694,13 @@ export function computeOperationalAlerts(
     });
   }
 
+  const jamCutoff = getEffectiveJamCutoff(normGang);
   let jammedCount = 0;
   let unloadedCount = 0;
   for (const w of WEAPON_CATALOG) {
     const st = normGang.arsenal?.[w.id];
     if (!st || st.qty <= 0) continue;
-    if ((st.condition ?? 100) <= 10) {
+    if ((st.condition ?? 100) <= jamCutoff) {
       jammedCount += st.qty;
     } else if (w.ammoPerFight > 0) {
       const loadedGuns = Math.floor((st.ammo ?? 0) / w.ammoPerFight);
@@ -714,8 +718,8 @@ export function computeOperationalAlerts(
       subView: 'arsenal',
       titleAr: `أسلحة معطّلة خارج الخدمة (${jammedCount} قطعة)`,
       titleEn: `Jammed Weapons Out of Action (${jammedCount} guns)`,
-      detailAr: 'الأسلحة بحالة ≤10% لا تدخل القوة النارية أو الغارات — أجرِ صيانة للترسانة فورًا!',
-      detailEn: 'Weapons at ≤10% condition contribute 0 Firepower in raids & wars — maintain your Armory!',
+      detailAr: `الأسلحة بحالة ≤${jamCutoff}% لا تدخل القوة النارية أو الغارات — أجرِ صيانة للترسانة فورًا!`,
+      detailEn: `Weapons at ≤${jamCutoff}% condition contribute 0 Firepower in raids & wars — maintain your Armory!`,
       actionAr: 'صيانة الترسانة',
       actionEn: 'Maintain Armory',
       notifyToast: true,
@@ -1131,6 +1135,79 @@ export function computeOperationalAlerts(
       toneHint: 'orange',
       notifyToast: false,
     });
+  }
+
+  // v6.6.0 Deep Audit Seal: Live P1 Alerts for Detected Wiretaps, Escalating Agency Cases (>=70%) & Packed Stash Bust Risk
+  const detectedTaps = getDetectedWiretaps(state);
+  if (detectedTaps.length > 0) {
+    alerts.push({
+      id: 'law_wiretap_detected',
+      severity: 'danger',
+      priority: 'high',
+      category: 'security',
+      route: 'law',
+      titleAr: `جهاز تنصّت فيدرالي مكتشف (${detectedTaps.map((w) => w.toUpperCase()).join('، ')})!`,
+      titleEn: `Active Federal Wiretap Detected (${detectedTaps.map((w) => w.toUpperCase()).join(', ')})!`,
+      detailAr: 'التنصّت يسرّع ملف التحقيق +2%/يوم ويرفع خطر المداهمة +15% — نفّذ Counter-Sweep فورًا!',
+      detailEn: 'Wiretaps accelerate Case Files +2%/d and boost raid risk +15% — run a Counter-Sweep now!',
+      actionAr: 'مسح التنصّت',
+      actionEn: 'Sweep Wiretap',
+      channel: 'popup',
+      toneHint: 'red',
+      notifyToast: true,
+    });
+  }
+
+  const lawCases = state.wanted?.agencyCases;
+  const peakCaseVal = Math.round(
+    Math.max(lawCases?.local_pd ?? 0, lawCases?.customs_dea ?? 0, lawCases?.fbi ?? 0, lawCases?.interpol ?? 0)
+  );
+  if (peakCaseVal >= 70) {
+    alerts.push({
+      id: 'law_agency_case_high',
+      severity: 'danger',
+      priority: peakCaseVal >= 90 ? 'critical' : 'high',
+      category: 'security',
+      route: 'law',
+      titleAr: `ملف تحقيق قانوني حرج (${peakCaseVal}%) — خطر لائحة اتهام!`,
+      titleEn: `Critical Agency Case File (${peakCaseVal}%) — Indictment Risk!`,
+      detailAr: 'عند بلوغ 95% تصدر لائحة اتهام بمداهمة حتمية أو حظر إنتربول — استخدم Kompromat أو شطب أدلة الآن.',
+      detailEn: 'At 95% an Indictment forces warrant raids or Interpol No-Fly — shred evidence with Kompromat now.',
+      actionAr: 'فتح القانون',
+      actionEn: 'Open Law',
+      channel: 'popup',
+      toneHint: 'red',
+      notifyToast: peakCaseVal >= 90,
+    });
+  }
+
+  if (!layingLow && state.heat >= 70) {
+    const bustRiskStash = Object.entries(state.stashHouses || {}).find(([cid, h]) => {
+      if (!h || Object.keys(h.items || {}).length === 0) return false;
+      const fill = getStashUsedWeight(h) / Math.max(1, h.capacity || 120);
+      return fill >= 0.6 && !isPrecinctPayrollActive(state, cid);
+    });
+    if (bustRiskStash) {
+      const bCity = CITY_MAP[bustRiskStash[0]];
+      alerts.push({
+        id: 'stash_bust_danger',
+        severity: 'danger',
+        priority: 'high',
+        category: 'market',
+        route: 'market',
+        subView: 'stash',
+        focusEntityId: 'market-stash-panel',
+        titleAr: `خطر مداهمة مخزن سري في ${bCity?.nameAr || bustRiskStash[0]}!`,
+        titleEn: `Stash House Bust Risk in ${bCity?.nameEn || bustRiskStash[0]}!`,
+        detailAr: 'مخزنك ممتلئ ≥60% تحت حرارة ≥70% بلا رشوة قسم شرطة محلية — قد تُصادر 35% من البضاعة!',
+        detailEn: 'Stash is ≥60% full under ≥70% Heat without local PD Payroll — 35% stock seizure risk!',
+        actionAr: 'إدارة المخزن',
+        actionEn: 'Manage Stash',
+        channel: 'popup',
+        toneHint: 'orange',
+        notifyToast: true,
+      });
+    }
   }
 
   // Expiring legacy wholesale listings (if any remain in older saves)

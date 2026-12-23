@@ -19,7 +19,6 @@ import {
   createDefaultProfile,
   evaluateLiveProfileProgress,
   hydrateProfile,
-  sanitizeBossMotto,
 } from '../../utils/profileManager';
 import { ProfileAccountTab } from '../profile/ProfileAccountTab';
 import { ProfileAchievementsTab } from '../profile/ProfileAchievementsTab';
@@ -36,16 +35,16 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
     expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.id)).size).toBe(140);
     expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.platformKey)).size).toBe(140);
 
-    expect(PROFILE_BANNERS.length).toBe(16);
-    expect(new Set(PROFILE_BANNERS.map((b) => b.id)).size).toBe(16);
+    expect(PROFILE_BANNERS.length).toBe(24);
+    expect(new Set(PROFILE_BANNERS.map((b) => b.id)).size).toBe(24);
     expect(BANNER_MAP.zurich_gold_vault.requiredAchievementId).toBe('swiss_lombard_lord');
 
-    expect(PROFILE_TITLES.length).toBe(36);
-    expect(PROFILE_BADGES.length).toBe(36);
-    expect(PROFILE_FRAMES.length).toBe(30);
+    expect(PROFILE_TITLES.length).toBe(48);
+    expect(PROFILE_BADGES.length).toBe(48);
+    expect(PROFILE_FRAMES.length).toBe(36);
 
-    expect(PROFILE_NAME_STYLES.length).toBe(48);
-    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(48);
+    expect(PROFILE_NAME_STYLES.length).toBe(60);
+    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(60);
     for (const ns of PROFILE_NAME_STYLES) {
       expect(ns.scaleEm).toBe(1.0);
     }
@@ -117,23 +116,18 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
     expect(evaluated.unlockedAchievements.wiretap_sweeper).toBeDefined();
     expect(evaluated.unlockedAchievements.courtroom_blackmailer).toBeDefined();
 
-    expect(sanitizeBossMotto('  <script>Rule The Night</script>  ')).toBe('scriptRule The Nightscript');
     const saved = hydrateProfile({
       ...evaluated,
       bannerId: 'zurich_gold_vault',
-      motto: 'No Mercy In Zurich',
     });
     expect(saved.bannerId).toBe('zurich_gold_vault');
-    expect(saved.motto).toBe('No Mercy In Zurich');
     expect(saved.preferences.bannerId).toBe('zurich_gold_vault');
-    expect(saved.preferences.motto).toBe('No Mercy In Zurich');
   });
 
   it('3. Uniform Character Name rendering, Vector SVG Frames & Remastered Wardrobe/Career/Account/Achievements UI', () => {
     const adminProfile = hydrateProfile({
       ...createDefaultProfile(),
       characterName: 'Don Vittorio',
-      motto: 'Silence Is Gold',
       bannerId: 'tokyo_cyber_rain',
       nameStyleId: 'sovereign_aurora_mythic',
       frameId: 'sovereign_aurora_crown',
@@ -166,8 +160,6 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
       />
     );
     expect(idHtml).toContain('data-boss-card-banner="tokyo_cyber_rain"');
-    expect(idHtml).toContain('data-boss-card-motto="true"');
-    expect(idHtml).toContain('Silence Is Gold');
     expect(idHtml).toContain('data-wardrobe-studio-bar="true"');
     expect(idHtml).toContain('data-shuffle-look-btn="true"');
     expect(idHtml).toContain('data-banners-gallery="true"');
@@ -198,6 +190,6 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
     );
     expect(accHtml).toContain('data-account-premium-perks="true"');
     expect(accHtml).toContain('Auto-Stash');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.5.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
   });
 });

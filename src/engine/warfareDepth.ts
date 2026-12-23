@@ -4,6 +4,7 @@ import { getModeConfig } from '../data/modes';
 import { deductCombatUnits, normalizeGangState } from '../data/upgrades';
 import { clampAssetGarrisons, getAvailableEnforcers } from './assets';
 import { computeCombatDeployment, getActiveFirepower } from './combat';
+import { applyMedicCasualtyReduction } from './localForce';
 import { isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { adjustCityThirst, getStashUsedWeight } from './economy';
 import { getSafeItemWeight } from './economyCore';
@@ -1250,13 +1251,14 @@ export function executePlannedStrike(
   const victory = r.value < prev.winOddsPct / 100;
   const nextCd = state.day + WARFARE_CONFIG.raidCooldownDays;
   const freeEnf = getAvailableEnforcers(state);
-  const playerKia = victory
+  const rawPlayerKia = victory
     ? payload.roe === 'abort_first_kia' || payload.approach === 'surgical'
       ? 0
       : r.value > (prev.winOddsPct / 100) * 0.65
       ? Math.min(prev.maxPlayerKia, 1)
       : 0
     : Math.min(freeEnf, prev.maxPlayerKia);
+  const playerKia = applyMedicCasualtyReduction(rawPlayerKia, state.gang?.hasMedic);
   const nextGang = playerKia > 0 ? deductCombatUnits(normalizeGangState(gangAfterAmmo), playerKia) : gangAfterAmmo;
 
   // Handle False Flag resolution

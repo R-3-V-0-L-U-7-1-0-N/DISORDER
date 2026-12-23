@@ -4,6 +4,7 @@ import {
   BANK_CONSTANTS,
   CARGO_UPGRADES,
   DURATION_CONFIGS,
+  FLEET_MODE_SPECS,
   FRONT_UPGRADES,
   WEAPON_CATALOG,
   createDefaultGangState,
@@ -370,7 +371,7 @@ export function isBankrupt(state: GameState, actorId: string = 'player'): boolea
   );
   const totalUpkeep =
     Math.round(front.dailyUpkeep * diff.upkeepMult) +
-    Math.round(cargo.dailyUpkeep * diff.upkeepMult) +
+    Math.round(cargo.dailyUpkeep * (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult * diff.upkeepMult) +
     Math.round(getGangDailyWages(state.gang) * diff.upkeepMult) +
     stashUpkeep;
 

@@ -685,6 +685,17 @@ function applyLivingEconomyStage(
       actorId,
       agency: 'local_pd',
     });
+    current = recordLedger(current, {
+      category: 'trade',
+      kind: 'stash_bust',
+      cityId: current.cityId,
+      heatDelta: 6,
+      titleAr: 'مداهمة مخزن سري ومصادرة مخزون',
+      titleEn: 'Stash House Bust & Seizure',
+      detailAr: `مصادرة 35% من مخزون مخزن ممتلئ • +6% Heat • +${ecoRes.stashBustWpDelta} WP`,
+      detailEn: `35% packed stash stock seized • +6% Heat • +${ecoRes.stashBustWpDelta} WP`,
+      severity: 'danger',
+    });
   }
   for (const l of ecoRes.logs) {
     current = appendLog(current, l.type, l.ar, l.en);
@@ -1509,7 +1520,12 @@ function resolveNightlyRaidStage(
     actorId
   );
   current = appendLog(
-    { ...current, gang: gangAfterRaid, activeRaid },
+    {
+      ...current,
+      gang: gangAfterRaid,
+      ...(burnedSafeHouse ? { heatOps: { ...normalizeHeatOpsState(current.heatOps), layingLowDaysLeft: 0, goDarkImmediateDropped: 0 } } : {}),
+      activeRaid,
+    },
     'danger',
     burnedSafeHouse
       ? 'احترق المخبأ السري! تم كشف موقع اختبائك وفقدت الـ Safe House!'

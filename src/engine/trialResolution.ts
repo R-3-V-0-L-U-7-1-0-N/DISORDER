@@ -8,6 +8,7 @@ import {
   spendCashOrChecking,
   splitCashOrDebt,
 } from './combatCore';
+import { getUnpledgedOffshore } from './bankFinance2';
 import { getPlayerHeatFloor } from './heatOps';
 import { recordLedger } from './ledger';
 import { clamp, formatUsd, getDifficultyConfig, roundTo, safeNonNeg, safeNonNegInt } from './mathGuards';
@@ -483,7 +484,7 @@ function applyFederalConviction(
   deferTimeAdvance: boolean
 ): TrialResolutionResult {
   const tr = COMBAT_CONSTANTS.trial;
-  const offshoreBal = safeNonNeg(state.bank?.offshore);
+  const offshoreBal = getUnpledgedOffshore(state);
 
   if (offshoreBal >= tr.offshoreSafetyNetMin) {
     const frozenDomestic =

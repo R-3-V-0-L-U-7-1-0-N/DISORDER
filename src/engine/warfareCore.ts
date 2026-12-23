@@ -1076,6 +1076,8 @@ export function applyKineticAmmoWear(
     spentArsenal[w.id] = { ...g.arsenal[w.id] };
   }
 
+  const armorerWearMult = g.hasArmorer ? 0.7 : 1.0;
+  const effectiveWear = Math.max(1, Math.round(opts.conditionWear * armorerWearMult));
   let rpgSpentInCombat = false;
   for (const asgn of deployment.assignments) {
     const st = spentArsenal[asgn.weaponId];
@@ -1085,15 +1087,16 @@ export function applyKineticAmmoWear(
         Math.max(1, Math.ceil(asgn.count * asgn.ammoPerFight * opts.ammoFraction))
       );
       st.ammo = Math.max(0, safeNonNeg(st.ammo) - usedAmmo);
-      st.condition = clamp(safeNonNeg(st.condition) - opts.conditionWear, 0, 100);
+      st.condition = clamp(safeNonNeg(st.condition) - effectiveWear, 0, 100);
       if (asgn.weaponId === 'rpg_7' && usedAmmo > 0) rpgSpentInCombat = true;
     }
   }
 
   if (opts.extraRpgShot && !rpgSpentInCombat && safeNonNeg(spentArsenal.rpg_7.ammo) > 0) {
     spentArsenal.rpg_7.ammo = Math.max(0, safeNonNeg(spentArsenal.rpg_7.ammo) - 1);
+    const effRpgWear = Math.max(1, Math.round((opts.extraRpgWear ?? WARFARE_CONSTANTS.rpgExtraWear) * armorerWearMult));
     spentArsenal.rpg_7.condition = clamp(
-      safeNonNeg(spentArsenal.rpg_7.condition) - (opts.extraRpgWear ?? WARFARE_CONSTANTS.rpgExtraWear),
+      safeNonNeg(spentArsenal.rpg_7.condition) - effRpgWear,
       0,
       100
     );

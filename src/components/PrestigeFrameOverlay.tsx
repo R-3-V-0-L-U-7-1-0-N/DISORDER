@@ -556,6 +556,76 @@ export const PrestigeFrameOverlay: React.FC<PrestigeFrameOverlayProps> = ({
           </>
         );
 
+      case 'harbor_iron_ring':
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.2" />
+            <circle cx="50" cy="50" r="41" stroke={s} strokeWidth="1.5" strokeDasharray="6 4" />
+            <circle cx="50" cy="4" r="3" fill={p} />
+            <circle cx="50" cy="96" r="3" fill={p} />
+            <circle cx="4" cy="50" r="3" fill={p} />
+            <circle cx="96" cy="50" r="3" fill={p} />
+          </>
+        );
+
+      case 'velvet_satin_bezel':
+        return (
+          <>
+            <rect x="4" y="4" width="92" height="92" rx="10" stroke={`url(#${gMain})`} strokeWidth="5" />
+            <rect x="9" y="9" width="82" height="82" rx="7" stroke={s} strokeWidth="1.3" opacity="0.85" />
+            <polygon points="50,1 55,6 50,11 45,6" fill="#f2b8e6" />
+            <polygon points="50,89 55,94 50,99 45,94" fill="#f43f5e" />
+          </>
+        );
+
+      case 'courtroom_scales_frame':
+        return (
+          <>
+            <polygon points="15,4 85,4 96,15 96,85 85,96 15,96 4,85 4,15" stroke={`url(#${gMain})`} strokeWidth="5.2" />
+            <polygon points="19,9 81,9 91,19 91,81 81,91 19,91 9,81 9,19" stroke={s} strokeWidth="1.3" />
+            <polygon points="50,0 56,7 50,13 44,7" fill="#fbbf24" stroke="#ffffff" strokeWidth="0.9" />
+            <circle cx="12" cy="12" r="2.5" fill="#c084fc" />
+            <circle cx="88" cy="12" r="2.5" fill="#c084fc" />
+            <circle cx="12" cy="88" r="2.5" fill="#fbbf24" />
+            <circle cx="88" cy="88" r="2.5" fill="#fbbf24" />
+          </>
+        );
+
+      case 'blood_pact_ring':
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.5" />
+            <circle cx="50" cy="50" r="40.5" stroke="#fde047" strokeWidth="1.2" opacity="0.85" />
+            <polygon points="50,0 56,9 50,16 44,9" fill="#e11d48" stroke="#fde047" strokeWidth="1.2" />
+            <polygon points="50,84 55,91 50,99 45,91" fill="#e11d48" stroke="#fde047" strokeWidth="1" />
+          </>
+        );
+
+      case 'neon_shogun_hex':
+        return (
+          <>
+            <polygon points="50,3 93,26 93,74 50,97 7,74 7,26" stroke={`url(#${gMain})`} strokeWidth="5.5" strokeLinejoin="round" />
+            <polygon points="50,9 87,29 87,71 50,91 13,71 13,29" stroke="#f43f5e" strokeWidth="1.4" strokeDasharray="7 3" />
+            <polygon points="50,0 56,7 50,14 44,7" fill="#22d3ee" stroke="#ffffff" strokeWidth="1" />
+            <circle cx="93" cy="26" r="2.8" fill="#f43f5e" />
+            <circle cx="7" cy="26" r="2.8" fill="#f43f5e" />
+            <circle cx="93" cy="74" r="2.8" fill="#22d3ee" />
+            <circle cx="7" cy="74" r="2.8" fill="#22d3ee" />
+          </>
+        );
+
+      case 'disorder_mythic_halo':
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.8" />
+            <circle cx="50" cy="50" r="41" stroke="#67e8f9" strokeWidth="1.5" strokeDasharray="5 3" />
+            <path d="M35 10 L42 2 L50 8 L58 2 L65 10 Z" fill="#fde047" stroke="#ffffff" strokeWidth="1" />
+            <polygon points="50,86 56,93 50,100 44,93" fill="#e879f9" stroke="#fde047" strokeWidth="1" />
+            <circle cx="4" cy="50" r="3" fill="#67e8f9" />
+            <circle cx="96" cy="50" r="3" fill="#67e8f9" />
+          </>
+        );
+
       default:
         /* 24 (eclipse_diamond — Premium Mythic): Black Diamond solar eclipse corona ring */
         return (

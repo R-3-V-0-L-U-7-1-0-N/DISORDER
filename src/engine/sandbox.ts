@@ -8,6 +8,7 @@ import {
   ARMORY_UPGRADES,
   CARGO_UPGRADES,
   COMBAT_RANK_MAP,
+  FLEET_MODE_SPECS,
   FRONT_UPGRADES,
   RUNNER_RANK_MAP,
   WEAPON_CATALOG,
@@ -258,7 +259,7 @@ export function computeMathXRay(state: GameState, actorId: string = 'player'): M
   const hideoutUpkeep = layingLow ? getGoDarkDailyUpkeep(state, actorId) : 0;
 
   const dailyUpkeepTotal =
-    Math.round((front.dailyUpkeep + cargo.dailyUpkeep + gangWages) * diff.upkeepMult) +
+    Math.round((front.dailyUpkeep + Math.round(cargo.dailyUpkeep * (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult) + gangWages) * diff.upkeepMult) +
     hideoutUpkeep +
     assetOpEx +
     stashUpkeep;

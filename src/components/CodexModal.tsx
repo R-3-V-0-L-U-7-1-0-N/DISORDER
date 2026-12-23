@@ -40,6 +40,7 @@ import {
   ASSET_TIERS,
   INPUT_CONTRACTS,
   PRODUCTION_METHODS,
+  formatPurityLabel,
   getMaxAssets,
 } from '../data/assets';
 import { REPUTATION_RANKS } from '../data/reputation';
@@ -687,7 +688,7 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
                 <td className="p-2 font-mono text-sky-300">{t.outputMult}×</td>
                 <td className="p-2 font-mono">{t.storageMult}×</td>
                 <td className="p-2 font-mono text-rose-300">{t.heatMult}×</td>
-                <td className="p-2 font-mono font-bold text-amber-300">{t.purity.toFixed(2)}×</td>
+                <td className="p-2 font-mono font-bold text-amber-300">{formatPurityLabel(t.purity, isAr ? 'ar' : 'en')}</td>
               </tr>
             ))}
           </tbody>

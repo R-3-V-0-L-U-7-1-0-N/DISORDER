@@ -1,10 +1,10 @@
-import { COMBAT_RANKS, ENFORCER_TIERS, WEAPON_CATALOG, normalizeGangState } from '../data/upgrades';
+import { COMBAT_RANKS, ENFORCER_TIERS, WEAPON_CATALOG, getLoyaltyCombatMultiplier, normalizeGangState } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
 import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
-import { LOCAL_FORCE_CONSTANTS, canDeployHeavyWeapons } from './localForce';
+import { canDeployHeavyWeapons, getEffectiveJamCutoff } from './localForce';
 import {
   clamp,
   formatUsd,
@@ -782,14 +782,14 @@ function estimateFreeIntimidationFp(state: GameState, freeFighters: number): num
     if (wSlots <= 0) break;
     if (!w.portable && !canUseHeavy) continue;
     const st = g.arsenal[w.id];
-    if (!st || st.qty <= 0 || st.condition <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) continue;
+    if (!st || st.qty <= 0 || st.condition <= getEffectiveJamCutoff(g)) continue;
     const ammoSupported = Math.floor(safeNonNeg(st.ammo) / Math.max(1, w.ammoPerFight));
     const used = Math.min(wSlots, safeNonNegInt(st.qty), ammoSupported);
     if (used <= 0) continue;
     weaponFp += used * w.firepower * (st.condition / 100);
     wSlots -= used;
   }
-  return Math.round((baseFp + weaponFp * UNDERWORLD_CONSTANTS.intimidationWeaponWeight) * tierMult);
+  return Math.round((baseFp + weaponFp * UNDERWORLD_CONSTANTS.intimidationWeaponWeight) * tierMult * getLoyaltyCombatMultiplier(g.loyalty));
 }
 
 /**

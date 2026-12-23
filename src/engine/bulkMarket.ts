@@ -1,4 +1,5 @@
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
+import { getPurityPercentage } from '../data/assets';
 import { CITY_MAP } from '../data/cities';
 import { COMMODITY_MAP, getCommodityCityPriceMult } from '../data/commodities';
 import {
@@ -1754,10 +1755,10 @@ export function settleGlobalBulkSaleForSeller(
     intercepted ? 'warn' : 'success',
     intercepted
       ? `تم بيع حاويتك العالمية (${listing.qty} ${item.nameAr}) مع اعتراض جزئي! استلمت $${formatUsd(finalPayout)} (+${heatGain}% Heat).`
-      : `تم شراء حاويتك العالمية! شُحنت ${listing.qty} ${item.nameAr} (نقاء ${listing.purity.toFixed(2)}×) وعادت بـ $${formatUsd(finalPayout)}.`,
+      : `تم شراء حاويتك العالمية! شُحنت ${listing.qty} ${item.nameAr} (نقاء ${getPurityPercentage(listing.purity)}%) وعادت بـ $${formatUsd(finalPayout)}.`,
     intercepted
       ? `Global Container Sold with Partial Ambush! Collected $${formatUsd(finalPayout)} for ${listing.qty}x ${item.nameEn} (+${heatGain}% Heat).`
-      : `Global Container Sold! Shipped ${listing.qty}x ${item.nameEn} (${listing.purity.toFixed(2)}×) for $${formatUsd(finalPayout)}.`
+      : `Global Container Sold! Shipped ${listing.qty}x ${item.nameEn} (${getPurityPercentage(listing.purity)}% Pure) for $${formatUsd(finalPayout)}.`
   );
   next = recordLedger(
     next,
@@ -1773,8 +1774,8 @@ export function settleGlobalBulkSaleForSeller(
       heatDelta: heatGain,
       titleAr: `بيع حاوية عالمية: ${listing.qty} ${item.nameAr}`,
       titleEn: `Global Bulk Sale: ${listing.qty}x ${item.nameEn}`,
-      detailAr: `عائد $${formatUsd(finalPayout)} • نقاء ${listing.purity.toFixed(2)}× • ${intercepted ? 'كمين جزئي' : 'تسليم نظيف'}`,
-      detailEn: `Payout $${formatUsd(finalPayout)} • ${listing.purity.toFixed(2)}× • ${intercepted ? 'Partial ambush' : 'Clean delivery'}`,
+      detailAr: `عائد $${formatUsd(finalPayout)} • نقاء ${getPurityPercentage(listing.purity)}% • ${intercepted ? 'كمين جزئي' : 'تسليم نظيف'}`,
+      detailEn: `Payout $${formatUsd(finalPayout)} • ${getPurityPercentage(listing.purity)}% Pure • ${intercepted ? 'Partial ambush' : 'Clean delivery'}`,
       severity: intercepted ? 'warn' : 'positive',
     },
     { totalTradeRevenue: finalPayout, totalRealizedProfit: realizedProfit }
@@ -2200,8 +2201,8 @@ export function buyGlobalBulkListing(
     cashDelta: -totalPaid,
     titleAr: `شراء حاوية من ${listing.sellerNameAr}: ${listing.qty} ${item.nameAr}`,
     titleEn: `Bought Bulk Order from ${listing.sellerNameEn}: ${listing.qty}x ${item.nameEn}`,
-    detailAr: `سعر $${formatUsd(listing.unitPrice)}/وحدة • نقاء ${listing.purity.toFixed(2)}×`,
-    detailEn: `$${formatUsd(listing.unitPrice)}/u • ${listing.purity.toFixed(2)}× purity`,
+    detailAr: `سعر $${formatUsd(listing.unitPrice)}/وحدة • نقاء ${getPurityPercentage(listing.purity)}%`,
+    detailEn: `$${formatUsd(listing.unitPrice)}/u • ${getPurityPercentage(listing.purity)}% Pure`,
     severity: 'neutral',
   });
   next = pushBulkLog(

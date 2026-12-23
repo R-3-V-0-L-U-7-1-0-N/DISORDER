@@ -1090,11 +1090,11 @@ export const MarketTab: React.FC<Props> = React.memo(({
                         >
                           {isAr ? `بيع الكل (${maxSell})` : `Sell All (${maxSell})`}
                         </button>
-                        {onCutProduct && purity > 1.07 && (
+                        {onCutProduct && ownedQty >= 4 && purity > 1.07 && (
                           <button
                             type="button"
                             data-market-cut-btn={c.id}
-                            disabled={freeCargo < c.weight}
+                            disabled={freeCargo < Math.floor(ownedQty * 0.3) * c.weight}
                             onClick={() => onCutProduct(c.id)}
                             className="col-span-2 min-h-[34px] px-2 py-1 rounded-xl bg-fuchsia-500/15 active:bg-fuchsia-500/30 disabled:opacity-30 text-fuchsia-200 border border-fuchsia-500/35 font-bold text-[11px] cursor-pointer"
                           >
@@ -1428,11 +1428,11 @@ export const MarketTab: React.FC<Props> = React.memo(({
                           >
                             {isAr ? 'الكل' : 'All'}
                           </button>
-                          {onCutProduct && ownedQty > 0 && purity > 1.07 && (
+                          {onCutProduct && ownedQty >= 4 && purity > 1.07 && (
                             <button
                               type="button"
                               data-market-cut-desktop={c.id}
-                              disabled={freeCargo < c.weight}
+                              disabled={freeCargo < Math.floor(ownedQty * 0.3) * c.weight}
                               title={
                                 isAr
                                   ? 'تقطيع وتخفيف الشحنة (+30% كمية ← نقاء 70% قياسي • -35 شرف و+2% Heat)'

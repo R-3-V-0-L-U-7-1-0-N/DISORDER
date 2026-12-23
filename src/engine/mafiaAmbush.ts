@@ -13,6 +13,7 @@ import { getDonAiProfile } from './donStrategyAI';
 import { recordLedger } from './ledger';
 import {
   computeLocalCombatUnits,
+  applyMedicCasualtyReduction,
   deductCombatUnitsByRank,
   deductGarrisonCasualties,
   resolveAssetGarrisonUnits,
@@ -767,7 +768,7 @@ export function resolveMafiaAmbushChoice(
 
     const cashLost = Math.round(safeNonNeg(state.dirtyCash) * mc.defeatCashLootRate);
     const cargoRes = lootPlayerCargoFraction(state.inventory, mc.defeatCargoLootRate);
-    const lossFighters = Math.min(norm.enforcers, Math.max(1, Math.ceil(norm.enforcers * 0.2)));
+    const lossFighters = applyMedicCasualtyReduction(Math.min(norm.enforcers, Math.max(1, Math.ceil(norm.enforcers * 0.2))), norm.hasMedic);
     const nextGang =
       lossFighters > 0 ? deductCombatUnits(norm, lossFighters) : norm;
     let nextAssets = clampAssetGarrisons(state.assets, nextGang.enforcers, nextGang.combatUnits);
@@ -918,13 +919,14 @@ export function resolveMafiaAmbushChoice(
   const ratio = (deployment.totalFirepower + garrisonSupportFp) / Math.max(1, ambush.enemyFirepower);
 
   if (won) {
-    const winKia =
+    const rawWinKia =
       ratio >= 1.75
         ? 0
         : Math.min(
             Math.max(0, deployment.totalFighters - 1),
             Math.max(1, Math.round((ambush.severity * 0.2) / Math.max(0.7, ratio)))
           );
+    const winKia = applyMedicCasualtyReduction(rawWinKia, state.gang?.hasMedic);
     const gangAfterKia =
       winKia > 0
         ? deductCombatUnits(normalizeGangState(gangAfterAmmo), winKia)
@@ -1003,9 +1005,12 @@ export function resolveMafiaAmbushChoice(
 
   // ==================== SHOOTOUT DEFEAT ====================
   const normAfterAmmo = normalizeGangState(gangAfterAmmo);
-  const defeatKia = Math.min(
-    normAfterAmmo.enforcers,
-    Math.max(1, Math.ceil(normAfterAmmo.enforcers * (ambush.isLethal ? 0.45 : 0.3)))
+  const defeatKia = applyMedicCasualtyReduction(
+    Math.min(
+      normAfterAmmo.enforcers,
+      Math.max(1, Math.ceil(normAfterAmmo.enforcers * (ambush.isLethal ? 0.45 : 0.3)))
+    ),
+    normAfterAmmo.hasMedic
   );
 
   // SYMMETRIC LETHALITY: Losing a lethal Assassination Hit / Hostile-Turf execution kills the Boss!

@@ -79,7 +79,6 @@ export interface CloudProfileRow {
     equippedBadges?: string[];
     nameStyleId?: string;
     bannerId?: string;
-    motto?: string;
   } | null;
   sync_version?: number | null;
   updated_at?: string | null;
@@ -306,10 +305,6 @@ export function mergeCloudWithLocalProfile(
         preferCloudCosmetics && typeof cloudRow.preferences?.bannerId === 'string'
           ? cloudRow.preferences.bannerId
           : local.bannerId || 'velvet_obsidian',
-      motto:
-        preferCloudCosmetics && typeof cloudRow.preferences?.motto === 'string'
-          ? cloudRow.preferences.motto
-          : local.motto || '',
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),
     updatedAt: Date.now(),

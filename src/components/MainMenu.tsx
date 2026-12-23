@@ -551,7 +551,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </button>
           </div>
 
-          {/* Dedicated Profile Button (clean menu entry with equipped Boss Banner & Motto!) */}
+          {/* Dedicated Profile Button (clean menu entry with equipped Boss Banner!) */}
           <button
             type="button"
             data-menu-open-profile="true"
@@ -583,14 +583,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                     {isAr ? 'إنجاز' : 'achievements'}
                   </span>
                 </div>
-                {profile.motto && (
-                  <div
-                    data-menu-profile-motto="true"
-                    className="text-[10px] italic text-zinc-300/85 truncate pt-0.5"
-                  >
-                    “{profile.motto}”
-                  </div>
-                )}
+
               </div>
             </div>
             <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">

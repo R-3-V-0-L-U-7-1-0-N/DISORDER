@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ DISORDER (`v6.5.0`)
+# ♠️ DISORDER (`v6.6.0`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 
@@ -50,8 +50,11 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 * **Production Empire & Logistics 4.0:** Real chemical Purity display (`70%` street-grade → `99%` Lab-Pure, `+38%` price premium) with improvised no-precursor purity penalties (`-0.10×`), **Direct-to-Stash** same-city transfers + **Cloud Premium `Auto-Stash` & `Auto-Collect to Cargo`** automation, **Scrub Site** inspector bribery (`-25%` Asset Heat with IA Sting risk), hot **Fire-Sale Liquidation (`35%` + `+6%` Heat at ≥65% Asset Heat)**, Gang 4.0 morale/Armorer/Medic garrison integration, and symmetric AI Don facility OpEx, Site Raids & Mutinies — built on 6 facility blueprints with flexible **Duplicate Scaling + Drag** (no rigid hard cap), non-stacking **Industrial Synergies** (`Pharma Diversion` launder/precursor boost & `Cannabis Estate` loyalty/mutiny protection), 4 purity tiers (`1.38×`), automatic **Standby 30% OpEx**, and **Weighted Quality Garrisons**.
 * **Mafia, Symmetric Fog of War & Cartel Warfare 4.1:** Symmetric `intelMatrix` Fog of War hiding exact wealth & Offshore vaults from both Player and AI until Recon/Mole, non-guaranteed relative Extortion tiers (`5%`/`12%`/`20%`), per-actor `Oathbreaker` parity, Real `SyndicateActor` Dons with owned sites & firepower, **4-Tier Diplomatic Treaty Ladder** (`NAP` → `Trade & Smuggling Pact` → auto-joining `Defensive Pact` → `Blood Pact / Syndicate Bloc`) active in **both Tycoon and Cartel War**, **Shadow Conspiracies** (`The Red Wedding` even against Blood Allies, `Buy Capo / Subvert Vassal`, `Secret Proxy Funding`, `Night of the Long Knives` Coup), **Cartel Mole Exposure** & **0-Infamy Law Mole Weaponization**, interactive **Vassal Mutiny** crises, real **Oathbreaker** penalties cleared via **Blood-Price Penance**, `Capture Intact` facility takeovers, **Forced Tributary Vassalage**, and **Pax Mafiosa** war-freeze.
 * **Gang, Morale & Logistics 4.0:** Loyalty combat morale (`+10%` to `-25%` FP) with crew desertion & police leaks (`<25%`), **Cartel Armorer** & **Trauma Surgeon** specialists, **Cargo Fleet Postures** (`Stealth` / `Balanced` / `Overload`), realistic high-security arms Heat, burnable **Fake Passport** & **Safe House** when compromised, and symmetric AI Don gang wages & desertion.
+* **Travel Atlas 4.0 (`Map` Tab):** Interactive 24-city / 6-tier global network with live route heat, sorting (`Recommended`, `Cheapest`, `Safest`, `Fastest`, `Highest Profit`), customs risk & bribe telemetry, local Precinct Payroll / Port Greenlane indicators, and instant 1d escape routing.
 * **Bank & Finance 2.1 (4-Panel Command Hub):** Predatory Loan Shark rates up to `250%` with 8 default actions (`Double Debt ×2`, `Debt Enlist`, `Roll Over +50%`), Pawn/AAA exploit seals, Live **Credit Rating (`300–850` / `AAA–D`)**, Formal Bank Credit (with Refinancing & Street Debt Consolidation), **Swiss Lombard Offshore Credit (`70%` LTV, `0%` Suspicion)**, **Cargo Pawn Bridge Loans**, **Allied Don Syndicate Credit**, a live **World-Linked Lending Deal Board** (`Weekly Vig`, Collateral Clauses, `Recall` / `Factor` / `Reroute`, 5-way default resolution), and tiered Offshore interest capped at `$500K/month`.
-* **Hardened Online Multiplayer, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence (plus 24h TTL file fallback), rotating SHA-256 `authToken` security, per-player warfare/relation isolation & server-enforced Fog-of-War redaction, fail-closed CORS, strict Vercel CSP + Service Worker v2 (SWR), 5-Chapter Interactive Command Academy, and a searchable **16-Chapter Interactive Codex** with live engine tables.
+* **Audit Ledger 4.0 & Multi-Theme Luxury UI:** 4-tab Forensic CFO Dossier featuring an S–F strategic grade, **Operational Readiness Telemetry Strip** (Credit Score, Fleet Posture, Combat Morale & Peak Agency Case/Wiretap), **6 cross-pillar CFO leak signals**, reconciled Opening→Closing Daily Journal bridges, Fleet-accurate Burn Rate & Runway, and CSV/JSON export — styled across **3 switchable themes** (`Classic Noir`, `Velvet Eclipse`, and `Neon Synthwave`).
+* **Boss Profile, Wardrobe Studio & Prestige (`v6.6.0`):** Persistent career profile with **140 Achievements** across 7 categories, **264 customizable accessories** (`24` Boss Banners displayed across Main Menu, Mobile/Desktop HUD & Run Summary, `48` Portraits & Bespoke Vector Crests, `36` Prestige Frames, `48` Boss Titles, `60` uniform-scale `scaleEm=1.0` Name Styles, and `48` Profile Badges), Top-10 Hall of Fame, Pure Ironman certification, and optional Supabase Cloud Sync.
+* **Hardened Online Multiplayer, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence (plus 24h TTL file fallback), rotating SHA-256 `authToken` security, per-player warfare/relation isolation & server-enforced Fog-of-War redaction, fail-closed CORS, strict Vercel CSP + Service Worker v2 (SWR), 5-Chapter Interactive Command Academy (`40` live steps), and a searchable **16-Chapter Interactive Codex** with live engine tables.
 
 ---
 
@@ -64,7 +67,7 @@ disorder/
 │   └── store.ts          # Debounced Neon PostgreSQL room persistence + local file fallback
 ├── src/
 │   ├── engine/           # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
-│   │   └── __tests__/    # 109 Vitest automated engine, UI, security, localization, achievements & regression suites (474 tests)
+│   │   └── __tests__/    # 121 Vitest automated engine, UI, security, localization, achievements & regression suites (515 tests)
 │   ├── data/             # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex)
 │   ├── hooks/            # useMultiplayer.ts (Socket lifecycle, authToken storage, reconnects)
 │   ├── components/       # Unified Luxury Noir UI (7 main tabs, modals, TopBar, Pager & Live Toast)
@@ -87,10 +90,12 @@ npm install
 npm run dev
 npm run server
 
-# 3. Verify TypeScript, full Vitest suite & Production Build
+# 3. Verify TypeScript, Oxlint, full Vitest suite, Production Build & Daily QA
 npx tsc -b
+npm run lint
 npm test
 npm run build
+npm run qa:daily
 ```
 
 ---

@@ -19,7 +19,20 @@ import {
 } from 'lucide-react';
 import { Lang } from '../../engine/types';
 import type { CloudProfileController } from '../../hooks/useCloudProfile';
-import { hasAdminAccess } from '../../data/profileCatalog';
+import {
+  BANNER_MAP,
+  PROFILE_ACHIEVEMENTS,
+  PROFILE_AVATARS,
+  PROFILE_BADGES,
+  PROFILE_BANNERS,
+  PROFILE_FRAMES,
+  PROFILE_NAME_STYLES,
+  PROFILE_TITLES,
+  hasAdminAccess,
+  isBadgeUnlocked,
+  isCosmeticUnlocked,
+  isNameStyleUnlocked,
+} from '../../data/profileCatalog';
 import { CloudUsernameCheckResult, hasPremiumAutomation } from '../../utils/cloudProfileService';
 import {
   PlayerProfileState,
@@ -482,6 +495,53 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
 
   return (
     <div data-profile-panel="account" className="space-y-4">
+      {/* v6.6.0 Refined Account Identity & Prestige Overview Banner */}
+      {(() => {
+        const accBanner = BANNER_MAP[profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
+        const ownedTotal =
+          PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
+          PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
+          PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
+          PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
+          PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
+          PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length;
+        const totalAccessories =
+          PROFILE_BANNERS.length +
+          PROFILE_AVATARS.length +
+          PROFILE_FRAMES.length +
+          PROFILE_TITLES.length +
+          PROFILE_NAME_STYLES.length +
+          PROFILE_BADGES.length;
+        const achCount = Object.keys(profile.unlockedAchievements).length;
+        return (
+          <div
+            data-account-overview-card="true"
+            className={`rounded-2xl border p-4 space-y-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${accBanner.bgClass} ${accBanner.borderClass}`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400">
+                  {isAr ? 'بطاقة الحساب والهوية السحابية' : 'ACCOUNT & PRESTIGE OVERVIEW'}
+                </div>
+                <div className="font-black text-sm text-zinc-100 truncate mt-0.5">
+                  {profile.characterName}{' '}
+                  <span className="font-mono text-xs text-amber-300 font-bold">
+                    ({getDisplayHandle(profile)})
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                <span className="px-2 py-0.5 rounded-md bg-zinc-950/80 border border-white/[0.1] text-zinc-200 font-bold">
+                  {isAr ? `الإنجازات: ${achCount}/${PROFILE_ACHIEVEMENTS.length}` : `Achievements: ${achCount}/${PROFILE_ACHIEVEMENTS.length}`}
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold">
+                  {isAr ? `الإكسسوارات: ${ownedTotal}/${totalAccessories}` : `Accessories: ${ownedTotal}/${totalAccessories}`}
+                </span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {/* v6.4.0 Cloud Premium Perks Status Card */}
       <div
         data-account-premium-perks="true"

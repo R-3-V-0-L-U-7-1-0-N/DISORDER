@@ -1390,7 +1390,6 @@ export default function App() {
         profileFrameId={effectiveProfile.frameId}
         profileNameStyleId={effectiveProfile.nameStyleId}
         profileBannerId={effectiveProfile.bannerId}
-        profileMotto={effectiveProfile.motto}
         onOpenProfile={() => handleOpenProfile('identity')}
         onOpenMainMenu={() => setInMainMenu(true)}
         sandboxEnabled={sandboxEnabled}

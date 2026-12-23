@@ -137,20 +137,20 @@ export const CODEX_PAGES: CodexPage[] = [
         },
       },
       {
-        headingAr: '4. أكاديمية التدريب التفاعلي، السجل الأسود v3، والاختصارات',
-        headingEn: '4. Interactive Command Academy, Audit Ledger v3 & Controls',
+        headingAr: '4. أكاديمية التدريب التفاعلي، الدفتر المالي 4.0، والاختصارات',
+        headingEn: '4. Interactive Command Academy, Audit Ledger 4.0 & Controls',
         bodyAr:
           'تضم اللعبة ثلاث أدوات مساعدة احترافية تجعل التعلم وإدارة الإمبراطورية سلسين من اليوم الأول حتى مستوى Master:',
         bodyEn:
           'Three built-in command tools make learning and auditing your empire effortless from Day 1 to Endgame Mastery:',
         bulletsAr: [
           'أكاديمية التدريب التفاعلي (Academy / تدريب): منهج عملي من 5 فصول (Beginner ← Operator ← Syndicate ← Master ← Sovereign 2.0) بـ 40 مهمة تفاعلية مضيئة (Spotlight + Coachmarks) ومهام حيّة. تعمل في وضع فردي معزول 100% لا يمس جولتك أو حفظك التلقائي، وتُستعاد جولتك الحقيقية فور الضغط على «خروج».',
-          'السجل الأسود v3 (Audit Ledger v3): مستشار مالي واستخباراتي من 4 تبويبات — التشخيص والاستراتيجية (تقييم S–F + 5 ركائز + رادار الخلل والقوة + توزيع رأس المال)، اليوميات السردية (جسر البداية ← النهاية مع مطابقة 100% وقصة كل يوم)، سجل التاريخ المالي (بحث وفلاتر تدفق وزمن + تفسير قصصي لكل عملية)، وتحليل البيانات (Burn Rate & Runway + شلال التدفقات النقدية + تصدير CSV/JSON).',
+          'الدفتر المالي 4.0 (Audit Ledger 4.0): مستشار CFO واستخبارات مالية من 4 تبويبات — التشخيص والاستراتيجية (تقييم S–F + 5 ركائز + شريط الجاهزية التشغيلية للـ Credit Score وعقيدة الأسطول والمعنويات وملفات التحقيق + رادار الخلل والقوة الذكي)، اليوميات السردية (جسر البداية ← النهاية بمطابقة 100%)، سجل التاريخ المالي (بحث وفلاتر تدفق وزمن وتفسير قصصي)، وتحليل البيانات (Burn Rate & Runway متطابق مع عقيدة Overload + شلال التدفقات + تصدير CSV/JSON).',
           'اختصارات الديسكتوب والشريط العائم: اضغط مفاتيح الأرقام 1–7 للتنقل الفوري بين التبويبات السبعة (السوق، السفر، الأصول، البنك، العصابة، المافيا، القانون)، وعند التمرير للأسفل يظهر الشريط العائم الذكي (Floating Smart Dock) للتنقل والعودة للأعلى بضغطة.',
         ],
         bulletsEn: [
           'Interactive Command Academy (Academy / Tutorial Mode): A 5-chapter hands-on curriculum (Beginner → Operator → Syndicate → Master → Sovereign 2.0) with 40 live spotlight & popup missions. Runs in a 100% isolated Solo sandbox that never overwrites your real Auto-Save, restoring your campaign immediately on Exit.',
-          'Audit Ledger v3 Forensic CFO Dossier: 4-tab financial intelligence suite — CFO & Strategy (S–F grade, 5 quantitative pillars, automated leak radar & capital allocation), Daily Journal (100% reconciled Opening → Closing narrative bridges), Full History (searchable, flow/time filtered entries with full plain-language narratives), and Data Analytics (Burn Rate/Runway, Cash Flow Waterfall, Commodity/City P&L & CSV/JSON export).',
+          'Audit Ledger 4.0 Forensic CFO Dossier: 4-tab financial intelligence suite — CFO & Strategy (S–F grade, 5 quantitative pillars, live Operational Readiness Strip for Credit Score/Fleet Posture/Combat Morale/Peak Agency Case & 6 cross-pillar CFO leak signals), Daily Journal (100% reconciled Opening → Closing narrative bridges), Full History (searchable, flow/time filtered entries with full plain-language narratives), and Data Analytics (Fleet-accurate Burn Rate/Runway, Cash Flow Waterfall, Commodity/City P&L & CSV/JSON export).',
           'Desktop Shortcuts & Smart Dock: Press keys 1–7 to jump instantly across all 7 tabs (Market, Map, Assets, Bank, Gang, Mafia, Law), and use the Floating Smart Dock that appears on scroll for quick tab switches and scroll-to-top.',
         ],
       },
@@ -164,12 +164,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bulletsAr: [
           'القائمة الرئيسية (Main Menu): تمنحك عودة فورية لجولتك بضغطة واحدة (Continue Run أو زر Enter)، معالج «إمبراطورية جديدة» لضبط النمط والصعوبة والمدة، خزنة الحفظ، نقابة الأونلاين (قريبًا — قيد التجهيز)، وأكاديمية التدريب.',
           'اسم الشخصية الحر مقابل @Username الفريد: يمكنك تخصيص «اسم شخصيتك (Dealer / Drug Lord)» بالعربية أو الإنجليزية بحرية في أي وقت ليظهر في القائمة والأونلاين وبطاقة نهاية الجولة، بينما يُحجز المعرّف الفريد (@Username) للحسابات المربوطة سحابيًا بـ Google أو Email (مع بقاء وضع الضيف Guest متاحًا بالكامل).',
-          'الإنجازات، قاعة المشاهير، وختم Pure Ironman: جولات Sandbox معزولة تمامًا ولا تفتح إنجازات؛ بينما تمنحك الجولات النظيفة بدون Sandbox وبدون Rewind ختم «أيرون مان صافي (Pure Ironman Certified)» مع 12 وسام إنجاز وصور وألقاب وإطارات قابلة للتصدير (.blprofile.json).',
+          'الإنجازات الـ 140، استوديو الإكسسوارات (264 إكسسوارًا)، وختم Pure Ironman: جولات Sandbox معزولة تمامًا؛ بينما تمنحك الجولات النظيفة ختم Pure Ironman وتفتح 140 إنجازًا عبر 7 فئات (تُغطي الاقتصاد والسوق والمصانع والعصابة والمافيا والقانون والإتقان) بجانب استوديو المظهر بـ 264 إكسسوارًا: 24 خلفية بطاقة (تظهر في القائمة وشريط اللعب ونهاية الجولة)، 48 صورة وشعار فيكتور، 36 إطارًا، 48 لقبًا، 60 خط اسم بحجم موحّد (scaleEm = 1.0)، و48 شارة + تصدير .blprofile.json.',
         ],
         bulletsEn: [
           'Main Menu Hub: One-tap Continue Run (or Enter on PC), inline New Empire setup wizard (Mode, Difficulty, Duration & Character Name), Save Vault, Online Syndicate (Coming Soon — temporarily locked while being finalized), and Command Academy with optional Auto-Resume.',
           'Free Character Name vs. Unique @Username: Customize your Dealer / Drug Lord display name anytime (Arabic or English) across Menu, Multiplayer, and Run Summary, while globally unique @Username handles are reserved for linked Google/Email accounts alongside instant zero-wall Guest play.',
-          'Achievements, Hall of Fame & Pure Ironman: Sandbox runs are strictly isolated; clean campaigns unlock 12 platform-ready Achievements, Career XP levels, Top-10 Hall of Fame records, and Pure Ironman Certification (zero Sandbox & zero Rewind), plus portable .blprofile backups.',
+          '140 Achievements, Wardrobe Studio (264 Accessories) & Pure Ironman: Sandbox runs are strictly isolated; clean campaigns unlock 140 Achievements across 7 pillars, Career XP levels, Top-10 Hall of Fame records, Pure Ironman Certification, and 264 customizable accessories (24 Boss Banners rendered across Main Menu/HUD/GameOver, 48 Portraits & Vector Crests, 36 Frames, 48 Titles, 60 uniform-scale Name Styles & 48 Badges), plus portable .blprofile backups.',
         ],
       },
     ],
@@ -301,9 +301,9 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '4. علاوة النقاء (Purity Multiplier)',
         headingEn: '4. Product Purity Premium',
         bodyAr:
-          'البضاعة المشتراة من الشارع نقاؤها القياسي 70% (سعر السوق 1.00×)، أما البضاعة المنتَجة من مصانعك المطوّرة فتصل حتى 99% نقاء معملي (Tier 4 بعلاوة +38% فوق السعر!). ويمكنك في Market 4.0 استخدام «تقطيع الشحنة (Cut Batch)» لأي بضاعة نقاؤها >75% لزيادة الكمية +30% وتخفيفها لنقاء 70% القياسي (مفيد لكسر الأسواق أو بناء الحصة السوقية بسرعة مقابل −35 شرف و+2% Heat). كما يظهر تفصيل ضريبة الوسطاء حيًا في شريط السوق.',
+          'البضاعة المشتراة من الشارع نقاؤها القياسي 70% (سعر السوق 1.00×)، أما البضاعة المنتَجة من مصانعك المطوّرة فتصل حتى 99% نقاء معملي (Tier 4 بعلاوة +38% فوق السعر!). ويمكنك في Market 4.0 استخدام «تقطيع الشحنة (Cut Batch)» لأي دفعة (≥4 وحدات) نقاؤها >75% مع توفر سعة الشحن المطلوبة لزيادة الكمية +30% وتخفيفها لنقاء 70% القياسي (مفيد لكسر الأسواق أو بناء الحصة السوقية بسرعة مقابل −35 شرف و+2% Heat). كما يظهر تفصيل ضريبة الوسطاء حيًا في شريط السوق.',
         bodyEn:
-          'Street-bought stock averages 70% Purity (1.00× market baseline), while upgraded Tier 4 facilities refine up to 99% Lab-Pure (+38% price premium!). In Market 4.0 you can also Cut high-purity batches (>75% pure) to expand quantity +30% at 70% street grade—ideal for rapid Market Share control at the cost of −35 Honor & +2% Heat—with a live Broker Tax breakdown pill in the Market header.',
+          'Street-bought stock averages 70% Purity (1.00× market baseline), while upgraded Tier 4 facilities refine up to 99% Lab-Pure (+38% price premium!). In Market 4.0 you can also Cut high-purity batches (≥4 units, >75% pure, with full free cargo room) to expand quantity +30% at 70% street grade—ideal for rapid Market Share control at the cost of −35 Honor & +2% Heat—with a live Broker Tax breakdown pill in the Market header.',
       },
       {
         headingAr: '5. غرفة التمويه وتقليل الـ Heat الفوري (Counter-Surveillance)',
@@ -566,9 +566,9 @@ export const CODEX_PAGES: CodexPage[] = [
           titleAr: 'عتبة الـ $10,000 للنجاة من الـ FBI',
           titleEn: 'The $10,000 Offshore Survival Threshold',
           textAr:
-            'إذا خسرت محاكمة فيدرالية وجُمّدت أموالك المحلية بالكامل، وجود $10,000 على الأقل داخل الأوفشور يمنع Game Over ويسمح لك بالخروج بعد 10 أيام سجن وإعادة بناء إمبراطوريتك!',
+            'إذا خسرت محاكمة فيدرالية وجُمّدت أموالك المحلية بالكامل، وجود $10,000 على الأقل كرصيد حُرّ غير مرهون (Unpledged Offshore — خارج ضمان قروض Swiss Lombard) داخل الأوفشور يمنع Game Over ويسمح لك بالخروج بعد 10 أيام سجن وإعادة بناء إمبراطوريتك!',
           textEn:
-            'If convicted in a Federal Trial with all domestic funds frozen, holding at least $10,000 in Offshore prevents Game Over—letting you emerge after 10 days to rebuild!',
+            'If convicted in a Federal Trial with all domestic funds frozen, holding at least $10,000 in unpledged Offshore (excluding locked Swiss Lombard collateral) prevents Game Over—letting you emerge after 10 days to rebuild!',
         },
       },
     ],
@@ -1021,12 +1021,12 @@ export const CODEX_PAGES: CodexPage[] = [
         bulletsAr: [
           'المرحلة الأولى (أيام 1–10 — التأسيس): اشترِ من البرونكس وبِع في مانهاتن والميناء المحلي، سدد الدين مبكرًا، ولا تسافر دوليًا إلا ومعك تذكرة الذهاب + رأس مال بضاعة + هامش طوارئ. استغل الشفشاون (Hashish/Weed) ثم ميديلين (Cocaine) وميامي.',
           'المرحلة الثانية (أيام 10–30 — التوسّع والحماية): رقِّ Cargo إلى Lv.2–3 وFront إلى Lv.2–3، وظّف سائق الهروب والمحامي الفاسد أولاً، وافتح أول مصنع (Cannabis Estate في الشفشاون أو Pharma في مانهاتن) لتبدأ جني هوامش الإنتاج.',
-          'المرحلة الثالثة (أيام 30+ — الإمبراطورية): افتح الأوفشور ($50K) وأودع فيه $15K+ فورًا كشبكة أمان ضد المحكمة الفيدرالية، ثم استهدف Front Lv.4 (لتخفيض الجمارك 25% وتفعيل تغطية المصانع) وCargo Lv.4+ (لحمل الأسلحة الثقيلة دوليًا)، وادخل خطوط طوكيو وهونج كونج بمصانع Tier 3–4 بنقاء 1.25×–1.38×!',
+          'المرحلة الثالثة (أيام 30+ — الإمبراطورية): افتح الأوفشور ($50K) وأودع فيه $15K+ فورًا كشبكة أمان ضد المحكمة الفيدرالية، ثم استهدف Front Lv.4 (لتخفيض الجمارك 25% وتفعيل تغطية المصانع) وCargo Lv.4+ (لحمل الأسلحة الثقيلة دوليًا)، وادخل خطوط طوكيو وهونج كونج بمصانع Tier 3–4 بنقاء 89%–99%!',
         ],
         bulletsEn: [
           'Phase 1 (Days 1–10 — Foundation): Arbitrage Bronx → Manhattan/Local Docks, clear Debt fast, and only fly abroad when you can afford ticket + stock + buffer. Exploit Chefchaouen (Hashish/Weed), then Medellin (Cocaine) → Miami.',
           'Phase 2 (Days 10–30 — Scaling & Defense): Upgrade Cargo & Front to Lv.2–3, hire Getaway Driver + Corrupt Lawyer early, and launch your first production site (Cannabis Estate in Chefchaouen or Pharma in Manhattan).',
-          'Phase 3 (Days 30+ — Syndicate Endgame): Unlock Offshore ($50K) and park $15K+ immediately as your Federal Trial shield. Hit Front Lv.4 (−25% customs + Shell Corp Cover) and Cargo Lv.4+ (international Heavy Weapons), then dominate Tokyo & Hong Kong with Tier 3–4 pure batches (1.25×–1.38×)!',
+          'Phase 3 (Days 30+ — Syndicate Endgame): Unlock Offshore ($50K) and park $15K+ immediately as your Federal Trial shield. Hit Front Lv.4 (−25% customs + Shell Corp Cover) and Cargo Lv.4+ (international Heavy Weapons), then dominate Tokyo & Hong Kong with Tier 3–4 pure batches (89%–99%)!',
         ],
         callout: {
           kind: 'tip',
@@ -1135,14 +1135,14 @@ export const CODEX_PAGES: CodexPage[] = [
           'A resilient empire combines five synergistic revenue streams rather than relying on manual flips alone:',
         bulletsAr: [
           'أرباح المراجحة والتداول (Street Arbitrage): الشراء من مدن المنبع عند Surplus أو السعر المنخفض والبيع في الأسواق الفاخرة عند Shortage أو Thirst 50%+.',
-          'علاوة النقاء الإنتاجية (Asset Purity): تصنيع السلع بتكلفة منخفضة وبيعها بنقاء 1.25×–1.38× (+38% فوق سعر السوق).',
+          'علاوة النقاء الإنتاجية (Asset Purity): تصنيع السلع بتكلفة منخفضة وبيعها بنقاء 89%–99% (+38% فوق سعر السوق).',
           'التقطير الذكي وبورصة الجملة (Auto-Drip & Wholesale): مبيعات يومية تلقائية من مخازنك السرية وعروضك (ترتفع فرصة تصريفها +2% لكل Rank!).',
           'الدخل النظيف والعوائد المصرفية: صافي دخل الواجهات الشرعية (Lv.3–6) + عوائد مكتب الإقراض السري المتوازن + فوائد الأوفشور المتدرجة (حتى $500K/شهر).',
           'إتاوة العرّاب (Godfather Market Tax): دخل يومي يصل إلى $25,000/يوم لمدة 5 أيام مجانًا من ثروات المنافسين.',
         ],
         bulletsEn: [
           'Street Arbitrage: Buy low in Source hubs (or Surplus events) and sell high in Luxury hubs (Shortage or 50%+ Drought Thirst).',
-          'Manufacturing Purity Premium: Produce at low unit cost and sell at 1.25×–1.38× purity (+38% above market price).',
+          'Manufacturing Purity Premium: Produce at low unit cost and sell at 89%–99% Lab-Pure (+38% above market price).',
           'Controlled Drip & Wholesale Board: Passive daily sales from Stash Houses and Wholesale lots (buyer match chance grows +2% per Rank!).',
           'Clean Passive & Finance Yield: Net-positive Legal Front income (Lv.3–6) + balanced Loan Shark Desk contracts + tiered Offshore interest (capped at $500K/month).',
           'Godfather Market Tax: Up to $25,000/day tribute for 5 days collected directly from rival syndicates.',
@@ -1173,8 +1173,8 @@ export const CODEX_PAGES: CodexPage[] = [
         ],
         callout: {
           kind: 'tip',
-          titleAr: 'رادار النزيف (Burn Rate) والمستشار المالي في Ledger v3',
-          titleEn: 'Audit Ledger v3 CFO Radar & Save Hygiene',
+          titleAr: 'رادار النزيف (Burn Rate) والمستشار المالي في Audit Ledger 4.0',
+          titleEn: 'Audit Ledger 4.0 CFO Radar & Save Hygiene',
           textAr:
             'افتح «السجل / Ledger ← تحليلات الإمبراطورية (Analytics)» أسبوعيًا لفحص رادار النزيف اليومي وكفاية السيولة (Pocket & Total Runway)، ورسم مسار الثروة والـ Heat، وجدول أربح وأخسر السلع والمدن — واستخدم التقرير اليومي (Daily Dossier) لمطابقة رصيد بداية ونهاية كل يوم، وزر «الأزمات فقط» لمراجعة الغرامات والمداهمات. ولا تنسَ 5 خانات الحفظ اليدوية وتصدير .blsave!',
           textEn:
@@ -1202,7 +1202,7 @@ export const CODEX_PAGES: CodexPage[] = [
         bulletsAr: [
           'س: لماذا يُخصم مني $100 كل يوم منذ اليوم الأول حتى بدون شراء أي شيء؟ — ج: لأنك تبدأ اللعبة بواجهة غسيل الأموال الابتدائية «الكافيه الليلي (Night Cafe)» ومصروف تشغيلها اليومي $100. افتح «السجل / Ledger → التقرير اليومي (Daily Dossier)» أو «تحليلات الإمبراطورية (Analytics)» لرؤية تفصيل كل دولار ومؤشر النزيف اليومي.',
           'س: كيف أتعلّم كل أنظمة اللعبة خطوة بخطوة بدون ما أخرب حفظي الحقيقي؟ — ج: اضغط زر «تدريب / Academy» في الشريط العلوي (أو قائمة ☰ على الهاتف) لفتح أكاديمية DISORDER (5 فصول من مبتدئ حتى Sovereign 2.0 بـ 40 مهمة تفاعلية). تعمل في وضع فردي معزول 100% وتحفظ جولتك الحقيقية وتعيدها فور الضغط على «خروج».',
-          'س: كيف أستفيد من السجل الأسود v3 (Audit Ledger v3)؟ — ج: يضم 4 تبويبات احترافية: (1) التشخيص والاستراتيجية بتقييم S–F ورادار الخلل المالي، (2) اليوميات السردية بمطابقة 100% وقصة كل يوم، (3) سجل التاريخ المالي بفلاتر الداخل/الخارج والزمن وتفسير كامل لكل عملية، (4) تحليل البيانات بشلال التدفقات النقدية وتصدير CSV/JSON.',
+          'س: كيف أستفيد من الدفتر المالي 4.0 (Audit Ledger 4.0)؟ — ج: يضم 4 تبويبات احترافية: (1) التشخيص والاستراتيجية بتقييم S–F وشريط الجاهزية التشغيلية ورادار الخلل الذكي (الولاء، المخازن، المصانع الساخنة، التنصّت، وتقييم AAA)، (2) اليوميات السردية بمطابقة 100% وقصة كل يوم، (3) سجل التاريخ المالي بفلاتر الداخل/الخارج والزمن وتفسير كامل لكل عملية، (4) تحليل البيانات بشلال التدفقات النقدية وتصدير CSV/JSON.',
           'س: كيف أخفّض الـ Heat إذا وصل 90%–100% قبل مداهمة الـ FBI؟ — ج: اضغط على شارة الـ Heat في الشريط العلوي لفتح «غرفة التمويه (Heat Ops)» واختر بين: الاختفاء في المخبأ السري يومًا بيوم (Go Dark: −14% فوري و−10%/يوم و−65% خطر مداهمة مع إمكانية الخروج المبكر)، أو طمس الملفات (Burn Dossier: −20% بالكاش النظيف)، أو كبش الفداء الاستباقي (−32%).',
           'س: هل رمي البضاعة (Dump) من نافذة Cargo يخفض الـ Heat؟ — ج: لا، رمي البضاعة لا يخفض الـ Heat العام (لمنع الاستغلال)، لكنه يخفض فورًا وزن الشحنة وخطر التفتيش الجمركي وتكلفة الرشوة وحجم المضبوطات لو قُبض عليك.',
           'س: لماذا انتهت جولتي فجأة بإعلان «إفلاس تام» في Legendary؟ — ج: لأن مستوى Legendary لا يحتوي على Loan Shark ولا Street Hustle؛ فعندما تصل سيولتك إلى $0 (أو مبلغ أقل من أرخص سلعة ومصاريف اليوم) بدون أي بضاعة أو مخزن سري أو عروض جملة أو ودائع/سندات أو مصانع، تنهي اللعبة الجولة تلقائيًا بدل حبسك في Softlock.',
@@ -1211,9 +1211,9 @@ export const CODEX_PAGES: CodexPage[] = [
           'س: كيف أستفيد من المخزن السري (Stash House) والعطش (Thirst) ولماذا يضخ المنافسون بضاعة فجأة؟ — ج: افتح مخزنًا سريًا واستخدم «تخزين / Hoard» لشفط السوق ورفع العطش حتى 2.6× ثم اختر سياسة الكارتيل (Undercut / Balanced / Squeeze) وفعّل التقطير أو تفريغ الذروة. عند وصول العطش إلى 55+ يتفعّل «مغناطيس المهربين (Arbitrage Magnet)» فيضخ المنافسون النشطون شحنة (−24 عطش) لكسر احتكارك — ويمكنك تعطيلهم مسبقًا عبر «تخريب القوافل» في مجلس العرّاب!',
         ],
         bulletsEn: [
-          'Q: Why is $100 deducted every turn starting on Day 1 even if I buy nothing? — A: You start with the Lv.1 Legal Front (Night Cafe), which carries $100/day operating upkeep. Open Audit Ledger v2 (Ledger → Daily Dossier or Analytics) anytime to inspect every daily deduction, Heat driver, and your Burn Rate.',
+          'Q: Why is $100 deducted every turn starting on Day 1 even if I buy nothing? — A: You start with the Lv.1 Legal Front (Night Cafe), which carries $100/day operating upkeep. Open Audit Ledger 4.0 (Ledger → Daily Dossier or Analytics) anytime to inspect every daily deduction, Heat driver, and your Burn Rate.',
           'Q: How can I learn all game systems interactively without risking my real save? — A: Click Academy / تدريب in the Top Bar (or ☰ Menu on phones) to launch the 5-chapter Interactive Command Academy (Beginner → Sovereign 2.0, 40 live guided objectives). It runs in a 100% isolated Solo sandbox and restores your real campaign the instant you click Exit.',
-          'Q: What is inside Audit Ledger v3? — A: Four views: (1) CFO & Strategy Advisor with an S–F grade and live diagnostic radar, (2) Daily Journal with 100% reconciled Opening → Closing narrative bridges, (3) Full History with flow/time filters and plain-language explanations, and (4) Data Analytics with Cash Flow Waterfall, Burn Rate/Runway, P&L tables, and CSV/JSON export.',
+          'Q: What is inside Audit Ledger 4.0? — A: Four views: (1) CFO & Strategy Advisor with an S–F grade, live Operational Readiness Strip (Credit Score, Fleet Posture, Morale & Peak Case), and cross-pillar diagnostic radar, (2) Daily Journal with 100% reconciled Opening → Closing narrative bridges, (3) Full History with flow/time filters and plain-language explanations, and (4) Data Analytics with Cash Flow Waterfall, Burn Rate/Runway, P&L tables, and CSV/JSON export.',
           'Q: How do I survive 90%–100% Heat before repeated FBI raids wipe me out? — A: Click the Heat pill in the Top Bar to open Counter-Surveillance (Heat Ops): Go Dark in your Safe House day-by-day (−14% instant, −10%/day, −65% raid chance, with Break Cover Early), Burn the Federal Dossier (−20% using Clean Cash/Checking), or execute a Preemptive Scapegoat (−32%).',
           'Q: Does dumping cargo from the Cargo Manifest reduce global Heat? — A: No — dumping does not reduce global Heat (anti-exploit), but it immediately lowers carried weight, cross-border customs risk, border bribe cost, and arrest seizure value.',
           'Q: Why did my Legendary run end with Automatic Bankruptcy? — A: Legendary disables Loan Shark and Street Hustle. If your liquid cash hits $0 (or hopeless dust cash below the cheapest commodity & upkeep) with zero recoverable cargo, stash, bulk orders, active lending contracts, or facilities, the engine ends the run cleanly instead of softlocking you.',
@@ -1228,20 +1228,20 @@ export const CODEX_PAGES: CodexPage[] = [
         bodyAr: 'توضيحات سريعة حول المصانع والأسلحة والمداهمات:',
         bodyEn: 'Quick clarifications on production facilities, weapons, and combat:',
         bulletsAr: [
-          'س: لماذا لا تظهر أسلحتي الثقيلة أو لا تدخل في القوة النارية أثناء السفر؟ — ج: لثلاثة أسباب محتملة: (1) أنت في مدينة دولية ولم ترقِّ الشحن إلى Cargo Lv.4+ (فالأسلحة غير المحمولة تبقى في HQ)، أو (2) نفدت ذخيرة السلاح، أو (3) حالة السلاح وصلت ≤ 10% (معطّل ويحتاج صيانة).',
+          'س: لماذا لا تظهر أسلحتي الثقيلة أو لا تدخل في القوة النارية أثناء السفر؟ — ج: لثلاثة أسباب محتملة: (1) أنت في مدينة دولية ولم ترقِّ الشحن إلى Cargo Lv.4+ (فالأسلحة غير المحمولة تبقى في HQ)، أو (2) نفدت ذخيرة السلاح، أو (3) حالة السلاح وصلت ≤ 10% (أو ≤ 4% مع خبير الترسانة Armorer — معطّل ويحتاج صيانة؛ كما يقلّل Armorer التآكل −30% ويقلّل Trauma Surgeon القتلى −35% في المداهمات وحروب الكارتيل والكمائن).',
           'س: هل أحتاج لتخصيص كل سلاح لكل جندي يدويًا؟ — ج: لا! المحرك يسلّح تلقائيًا من الأعلى للأسفل (Top-Down): أقوى سلاح جاهز بالذخيرة يُعطى أولاً لـ SpecOps ثم Militia ثم Sicarios ثم Soldiers لتحقيق أعلى قوة نارية ممكنة.',
           'س: لماذا لا أستطيع استخدام كبش فداء (Fall Guy) من الرتبة الأولى ضد مداهمة FBI؟ — ج: نظام كبش الفداء متناسب مع خطورة الجهة: الشرطة المحلية تقبل موزع شارع أو جنديًا بسيطًا، أما مداهمات الـ FBI الفيدرالية فتتطلب التضحية برتبة قيادية أعلى (Sicarios/Couriers فأعلى) مع تسوية مالية مناسبة.',
           'س: ما فائدة السلائف الكيميائية (Precursors)؟ — ج: تُشترى من الموانئ والمحاور الصناعية (أرخصها مومباي $310، ثم تيجوانا، روتردام، أنتويرب، إسطنبول، الميناء المحلي، سخيبول، هونج كونج، براغ، مرسيليا، وخواريز) وتُخفض تكلفة تشغيل دفعات المصانع الكيميائية (Meth/LSD/Fentanyl) بنسبة 25% وتمنع غرامة النقص (+35% تكلفة و+6 حرارة).',
-          'س: كيف أحمي نفسي من الخسارة الفورية (Game Over) في محكمة الـ FBI؟ — ج: طريقتان مضمونتان: (1) أودِع $10,000 على الأقل في حساب الأوفشور (يحول خسارة المحاكمة إلى 10 أيام سجن بدل Game Over)، أو (2) اختر صفقة الإقرار بالذنب (Plea Deal) أو الوشاية (Flip) داخل المحكمة.',
+          'س: كيف أحمي نفسي من الخسارة الفورية (Game Over) في محكمة الـ FBI؟ — ج: طريقتان مضمونتان: (1) احتفظ بـ $10,000 على الأقل كرصيد أوفشور حُرّ غير مرهون بقروض Lombard (يحول خسارة المحاكمة إلى 10 أيام سجن بدل Game Over)، أو (2) اختر صفقة الإقرار بالذنب (Plea Deal) أو الوشاية (Flip) داخل المحكمة.',
           'س: لماذا تظهر قوة بعض الدونز برقم تقريبي «~130–250 FP? FOG» وكيف أكشفها؟ — ج: هذا هو ضباب الحرب المنطقي: الدونز الذين تربطك بهم علاقة جيدة (≥ +15) أو التابعون لك مكشوفون تمامًا تلقائيًا، أما عند تدهور العلاقة (≤ −20) أو اندلاع حرب فيُحجب رقمهم حتى ترسل «استطلاعًا ميدانيًا ($6K)» أو «تزرع مخبر كارتيل ($18K)» الذي يكشف القوة والحرارة ونقاط الضعف ويخفض دفاعه −18%.',
           'س: كيف أعزل عرّابًا AI قبل موعد الانتخابات، وكيف أُجبر دونًا على دفع تعويضات حرب لي؟ — ج: استخدم زر «تحريض على انقلاب ($15K)» في رأس مجلس العرّاب لخفض شرعيته حتى ≤20% وإجباره على انتخابات طارئة فورية؛ وفي الحرب ارفع زخمك في War Theater 2.0 ثم افتح «مفاوضات سلام (Sit-Down)» لفرض تعويضات نقدية وجزية يومية وحصة سوقية ومعاهدة عدم اعتداء!',
         ],
         bulletsEn: [
-          'Q: Why are my heavy weapons not counting toward Active Firepower? — A: Three possible reasons: (1) You are abroad without Cargo Lv.4+ (non-portable guns stay at domestic HQ), (2) the weapon lacks enough ammo for a firefight, or (3) its Condition dropped to ≤10% (jammed — needs Maintain).',
+          'Q: Why are my heavy weapons not counting toward Active Firepower? — A: Three possible reasons: (1) You are abroad without Cargo Lv.4+ (non-portable guns stay at domestic HQ), (2) the weapon lacks enough ammo for a firefight, or (3) its Condition dropped to ≤10% (or ≤4% with Cartel Armorer — jammed & needs Maintain; Armorer also cuts weapon wear −30% and Trauma Surgeon cuts KIA −35% across raids, cartel wars & ambushes).',
           'Q: Do I manually assign guns to each soldier? — A: No. The engine runs automatic Top-Down Assignment: your strongest loaded, non-jammed weapons go to SpecOps first, then Militia, Sicarios, and Street Soldiers to maximize weapon synergy.',
           'Q: Why is Fall Guy locked during an FBI raid even though I have Street Mules? — A: Fall Guy is proportional to agency severity: local Police accept low-tier crew, whereas FBI federal raids require higher syndicate ranks (Sicarios/Couriers or higher) plus a scaled settlement.',
           'Q: Where do I buy Precursor Drums and why do they matter? — A: Buy Precursors in port/industrial hubs (cheapest in Mumbai $310, plus Tijuana, Rotterdam, Antwerp, Istanbul, Local Docks, Schiphol, Hong Kong, Prague, Marseille, and Juarez). Chemical labs consume them per batch for a −25% batch input cost discount and avoid the +35% cost / +6 Heat shortage penalty.',
-          'Q: How do I prevent instant Game Over in an FBI Federal Trial? — A: Keep at least $10,000 inside your Offshore Account (converts a Legal Defense loss into 10 days prison instead of Game Over), or take a Plea Deal / Flip on a rival for guaranteed survival.',
+          'Q: How do I prevent instant Game Over in an FBI Federal Trial? — A: Keep at least $10,000 in unpledged Offshore funds (outside locked Lombard collateral — converts a Legal Defense loss into 10 days prison instead of Game Over), or take a Plea Deal / Flip on a rival for guaranteed survival.',
           'Q: Why does a hostile Don show "~130–250 FP? FOG" instead of exact firepower? — A: Relation-Driven Fog of War: Friendly Dons (relation ≥ +15) and Vassals are transparent automatically (Lv.3), while hostile or warring Dons go dark until you run Field Recon ($6K, Lv.2, −8% enemy defense) or plant a Cartel Mole ($18K, Lv.3, −18% defense + live Heat/WP & vulnerabilities).',
           'Q: How do I oust an AI Godfather early or force War Reparations from a rival? — A: Use "Incite Coup ($15K)" in the Godfather Council header to push an AI Godfather’s legitimacy to ≤20% and trigger an Emergency Snap Election; during war, build Momentum & Enemy Exhaustion in War Theater 2.0, then open "Sit-Down Treaty" to impose cash reparations, daily War Indemnities, turf concessions, and Non-Aggression Pacts!',
         ],

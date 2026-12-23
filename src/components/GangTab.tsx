@@ -1454,7 +1454,7 @@ export const GangTab: React.FC<Props> = React.memo(({
           <div className="grid grid-cols-3 gap-2 font-mono text-[10.5px]">
             <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-zinc-400 font-sans text-[10px]">{isAr ? 'المصاريف اليومية' : 'Daily Upkeep'}</div>
-              <div className="font-bold text-amber-300 mt-0.5">${cargo.dailyUpkeep.toLocaleString('en-US')}/d</div>
+              <div className="font-bold text-amber-300 mt-0.5">${Math.round(cargo.dailyUpkeep * (FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced).upkeepMult).toLocaleString('en-US')}/d</div>
             </div>
             <div className="bg-zinc-900/80 border border-white/[0.06] rounded-xl p-2.5">
               <div className="text-zinc-400 font-sans text-[10px]">

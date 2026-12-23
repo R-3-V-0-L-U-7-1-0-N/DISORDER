@@ -1,3 +1,4 @@
+import { getPurityPercentage } from '../data/assets';
 import { CITY_MAP } from '../data/cities';
 import { computeElasticProgressiveValue } from './elasticEconomics';
 import {
@@ -723,8 +724,8 @@ export function peakDumpStash(
       ...(dumpHeatDelta > 0 ? { heatDelta: dumpHeatDelta } : {}),
       titleAr: `تفريغ ذروة: ${sellQty} ${item.nameAr}`,
       titleEn: `Peak Dump: ${sellQty}x ${item.nameEn}`,
-      detailAr: `$${formatUsd(unitPrice)}/وحدة (نقاء ${purity.toFixed(2)}x) • صافي الربح: ${profit === 0 ? '$0' : profit > 0 ? `+$${formatUsd(profit)}` : `-$${formatUsd(Math.abs(profit))}`}`,
-      detailEn: `$${formatUsd(unitPrice)}/u (${purity.toFixed(2)}x) • Realized P&L: ${profit === 0 ? '$0' : profit > 0 ? `+$${formatUsd(profit)}` : `-$${formatUsd(Math.abs(profit))}`}`,
+      detailAr: `$${formatUsd(unitPrice)}/وحدة (نقاء ${getPurityPercentage(purity)}%) • صافي الربح: ${profit === 0 ? '$0' : profit > 0 ? `+$${formatUsd(profit)}` : `-$${formatUsd(Math.abs(profit))}`}`,
+      detailEn: `$${formatUsd(unitPrice)}/u (${getPurityPercentage(purity)}% Pure) • Realized P&L: ${profit === 0 ? '$0' : profit > 0 ? `+$${formatUsd(profit)}` : `-$${formatUsd(Math.abs(profit))}`}`,
       severity: profit >= 0 ? 'positive' : 'warn',
     },
     { totalTradeRevenue: revenue, totalRealizedProfit: profit }
@@ -904,8 +905,8 @@ export function postWholesaleListing(
       ),
     },
     'info',
-    `طرحت شحنة جملة: ${actualQty} ${item.nameAr} (${purity.toFixed(2)}x) بسعر $${formatUsd(unitPrice)}/وحدة.`,
-    `Posted Wholesale Lot: ${actualQty}x ${item.nameEn} (${purity.toFixed(2)}x) at $${formatUsd(unitPrice)}/u.`
+    `طرحت شحنة جملة: ${actualQty} ${item.nameAr} (${getPurityPercentage(purity)}% Pure) بسعر $${formatUsd(unitPrice)}/وحدة.`,
+    `Posted Wholesale Lot: ${actualQty}x ${item.nameEn} (${getPurityPercentage(purity)}% Pure) at $${formatUsd(unitPrice)}/u.`
   );
 }
 
@@ -995,8 +996,8 @@ export function buyWholesaleListing(
       },
     },
     'success',
-    `اشتريت ${buyQty} ${item.nameAr} (${purity.toFixed(2)}x) من عرض ${listing.sellerNameAr} مقابل $${formatUsd(cost)}${actualWlHeatDelta > 0 ? ` (+${actualWlHeatDelta}% Heat)` : ''}.`,
-    `Bought ${buyQty}x ${item.nameEn} (${purity.toFixed(2)}x) from ${listing.sellerNameEn} for $${formatUsd(cost)}${actualWlHeatDelta > 0 ? ` (+${actualWlHeatDelta}% Heat)` : ''}.`
+    `اشتريت ${buyQty} ${item.nameAr} (${getPurityPercentage(purity)}% Pure) من عرض ${listing.sellerNameAr} مقابل $${formatUsd(cost)}${actualWlHeatDelta > 0 ? ` (+${actualWlHeatDelta}% Heat)` : ''}.`,
+    `Bought ${buyQty}x ${item.nameEn} (${getPurityPercentage(purity)}% Pure) from ${listing.sellerNameEn} for $${formatUsd(cost)}${actualWlHeatDelta > 0 ? ` (+${actualWlHeatDelta}% Heat)` : ''}.`
   );
   return recordLedger(
     nextState,
@@ -1011,8 +1012,8 @@ export function buyWholesaleListing(
       ...(actualWlHeatDelta > 0 ? { heatDelta: actualWlHeatDelta } : {}),
       titleAr: `شراء جملة: ${buyQty} ${item.nameAr}`,
       titleEn: `Wholesale Buy: ${buyQty}x ${item.nameEn}`,
-      detailAr: `من ${listing.sellerNameAr} • $${formatUsd(effectiveUnitCost)}/وحدة (نقاء ${purity.toFixed(2)}x)`,
-      detailEn: `From ${listing.sellerNameEn} • $${formatUsd(effectiveUnitCost)}/u (${purity.toFixed(2)}x)`,
+      detailAr: `من ${listing.sellerNameAr} • $${formatUsd(effectiveUnitCost)}/وحدة (نقاء ${getPurityPercentage(purity)}%)`,
+      detailEn: `From ${listing.sellerNameEn} • $${formatUsd(effectiveUnitCost)}/u (${getPurityPercentage(purity)}% Pure)`,
       severity: 'neutral',
     },
     { totalTradeCost: cost }

@@ -5,6 +5,7 @@ import {
   ENFORCER_TIERS,
   WEAPON_CATALOG,
   WEAPON_MAP,
+  getLoyaltyCombatMultiplier,
   normalizeGangState,
 } from '../data/upgrades';
 import { clamp, safeNonNeg, safeNonNegInt } from './mathGuards';
@@ -22,6 +23,18 @@ export const LOCAL_FORCE_CONSTANTS = {
   unarmedFighterPowerScale: 0.72,
   threatWeaponBonusScale: 0.45,
 } as const;
+
+/** Single Source of Truth for weapon jam threshold (Cartel Armorer reduces jam threshold from <=10% to <=4%). */
+export function getEffectiveJamCutoff(gang?: Partial<GangState> | null): number {
+  return gang?.hasArmorer ? 4 : LOCAL_FORCE_CONSTANTS.jammedConditionMax;
+}
+
+/** Single Source of Truth for Trauma Surgeon (Medic) casualty reduction (-35% KIA across all combat/warfare/ambushes). */
+export function applyMedicCasualtyReduction(rawKia: number, hasMedic?: boolean): number {
+  const clean = safeNonNegInt(rawKia);
+  if (!hasMedic || clean <= 1) return clean;
+  return Math.max(1, Math.floor(clean * 0.65));
+}
 
 export const COMBAT_RANK_ORDER: readonly CombatRankId[] = [
   'soldiers',
@@ -224,6 +237,7 @@ export function computeActiveLocalFirepower(state: GameState): number {
   const canUseHeavy = canDeployHeavyWeapons(state);
   const divisionMult = ENFORCER_TIERS[norm.enforcerTier - 1]?.multiplier ?? 1.0;
 
+  const jamCutoff = getEffectiveJamCutoff(norm);
   const readyPools: { id: WeaponId; remaining: number; condMult: number }[] = [];
   for (const w of [...WEAPON_CATALOG].sort((a, b) => b.firepower - a.firepower)) {
     const st = norm.arsenal[w.id];
@@ -231,7 +245,7 @@ export function computeActiveLocalFirepower(state: GameState): number {
       !st ||
       st.qty <= 0 ||
       (!w.portable && !canUseHeavy) ||
-      st.condition <= LOCAL_FORCE_CONSTANTS.jammedConditionMax
+      st.condition <= jamCutoff
     ) {
       continue;
     }
@@ -273,7 +287,7 @@ export function computeActiveLocalFirepower(state: GameState): number {
         divisionMult;
     }
   }
-  return Math.round(rawFp);
+  return Math.round(rawFp * getLoyaltyCombatMultiplier(norm.loyalty));
 }
 
 /**
@@ -284,10 +298,11 @@ export function computeTotalSyndicateFirepower(state: GameState): number {
   const norm = normalizeGangState(state.gang);
   const divisionMult = ENFORCER_TIERS[norm.enforcerTier - 1]?.multiplier ?? 1.0;
 
+  const jamCutoff = getEffectiveJamCutoff(norm);
   const readyPools: { id: WeaponId; remaining: number; condMult: number }[] = [];
   for (const w of [...WEAPON_CATALOG].sort((a, b) => b.firepower - a.firepower)) {
     const st = norm.arsenal[w.id];
-    if (!st || st.qty <= 0 || st.condition <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) continue;
+    if (!st || st.qty <= 0 || st.condition <= jamCutoff) continue;
     const readyCount = Math.min(
       safeNonNegInt(st.qty),
       Math.floor(safeNonNeg(st.ammo) / Math.max(1, w.ammoPerFight))
@@ -325,7 +340,7 @@ export function computeTotalSyndicateFirepower(state: GameState): number {
         divisionMult;
     }
   }
-  return Math.round(rawFp);
+  return Math.round(rawFp * getLoyaltyCombatMultiplier(norm.loyalty));
 }
 
 /**
@@ -352,7 +367,7 @@ export function computeSyndicateThreatPower(state: GameState): number {
     if (!w.portable && !canUseHeavy) continue;
     const stock = norm.arsenal?.[w.id];
     const cond = stock?.condition ?? 100;
-    if (!stock || stock.qty <= 0 || cond <= LOCAL_FORCE_CONSTANTS.jammedConditionMax) continue;
+    if (!stock || stock.qty <= 0 || cond <= getEffectiveJamCutoff(norm)) continue;
     const ammoSupported = Math.floor(safeNonNeg(stock.ammo) / Math.max(1, w.ammoPerFight));
     const readyCount = Math.min(safeNonNegInt(stock.qty), ammoSupported, slotsLeft);
     if (readyCount <= 0) continue;
@@ -363,7 +378,7 @@ export function computeSyndicateThreatPower(state: GameState): number {
       LOCAL_FORCE_CONSTANTS.threatWeaponBonusScale;
     slotsLeft -= readyCount;
   }
-  return Math.round(fighterPower + weaponBonus);
+  return Math.round((fighterPower + weaponBonus) * getLoyaltyCombatMultiplier(norm.loyalty));
 }
 
 /**

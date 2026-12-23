@@ -706,6 +706,61 @@
   animation: bl-tx-siren-glide 3.6s ease-in-out infinite;
 }
 
+
+/* ==================== v6.6.0 EXPANDED CHARACTER NAME TEXTURES (+12 -> 60 TOTAL) ==================== */
+.bl-tx-platinum-noir {
+  background-image: linear-gradient(180deg, #ffffff 0%, #e2e8f0 45%, #64748b 100%);
+}
+.bl-tx-bronze-cartel {
+  background-image: linear-gradient(135deg, #fde68a 0%, #b45309 50%, #451a03 100%);
+}
+.bl-tx-cobalt-steel {
+  background-image: linear-gradient(180deg, #bae6fd 0%, #0284c7 52%, #0f172a 100%);
+}
+.bl-tx-amber-noir {
+  background-image: linear-gradient(135deg, #fef3c7 0%, #f59e0b 48%, #78350f 100%);
+}
+.bl-tx-syndicate-gold-foil {
+  background-image: linear-gradient(115deg, #fef08a 0%, #f59e0b 32%, #ffffff 50%, #d97706 72%, #fde047 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.2s ease-in-out infinite;
+}
+.bl-tx-blood-vendetta-ink {
+  background-image: linear-gradient(125deg, #ffe4e6 0%, #e11d48 45%, #4c0519 100%);
+  background-size: 200% 100%;
+  animation: bl-tx-sheen-glide 4.5s ease-in-out infinite;
+}
+.bl-tx-zurich-emerald-bill {
+  background-image: linear-gradient(120deg, #d1fae5 0%, #10b981 36%, #fef08a 64%, #065f46 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.6s ease-in-out infinite;
+}
+.bl-tx-interpol-cyan-pulse {
+  background-image: linear-gradient(95deg, #cffafe 0%, #06b6d4 40%, #ffffff 52%, #2563eb 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-siren-glide 3.9s ease-in-out infinite;
+}
+.bl-tx-celestial-amethyst {
+  background-image: linear-gradient(115deg, #fae8ff 0%, #c084fc 32%, #ffffff 50%, #7e22ce 74%, #e879f9 100%);
+  background-size: 230% 100%;
+  animation: bl-tx-sheen-glide 4.0s ease-in-out infinite;
+}
+.bl-tx-molten-titanium {
+  background-image: linear-gradient(110deg, #f8fafc 0%, #94a3b8 28%, #fb923c 55%, #ef4444 82%, #f8fafc 100%);
+  background-size: 240% 100%;
+  animation: bl-tx-siren-glide 3.8s ease-in-out infinite;
+}
+.bl-tx-velvet-eclipse-royal {
+  background-image: linear-gradient(110deg, #f2b8e6 0%, #c084fc 36%, #f41f4e 70%, #f5c469 100%);
+  background-size: 240% 100%;
+  animation: bl-tx-siren-glide 4.1s ease-in-out infinite;
+}
+.bl-tx-diamond-crown-prism {
+  background-image: linear-gradient(95deg, #ffffff 0%, #67e8f9 25%, #fde047 50%, #f472b6 75%, #ffffff 100%);
+  background-size: 260% 100%;
+  animation: bl-tx-siren-glide 3.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bl-frame-shimmer,
   .bl-frame-ember,
@@ -732,6 +787,14 @@
   .bl-tx-arctic-diamond,
   .bl-tx-obsidian-amber,
   .bl-tx-sovereign-aurora,
+  .bl-tx-syndicate-gold-foil,
+  .bl-tx-blood-vendetta-ink,
+  .bl-tx-zurich-emerald-bill,
+  .bl-tx-interpol-cyan-pulse,
+  .bl-tx-celestial-amethyst,
+  .bl-tx-molten-titanium,
+  .bl-tx-velvet-eclipse-royal,
+  .bl-tx-diamond-crown-prism,
   .bl-title-glow,
   .bl-title-sheen::after {
     animation: none;

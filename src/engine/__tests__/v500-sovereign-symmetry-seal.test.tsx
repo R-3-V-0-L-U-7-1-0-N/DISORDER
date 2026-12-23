@@ -148,6 +148,6 @@ describe('v5.0.0 — Sovereign Symmetry Milestone: AI Ambush Tactics, Cartel Mol
 
     const ch12 = CODEX_PAGES.find((p) => p.id === 'council')!;
     expect(ch12.sections[4].bulletsEn?.some((b) => b.includes('Counter-Ambush'))).toBe(true);
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.5.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
   });
 });

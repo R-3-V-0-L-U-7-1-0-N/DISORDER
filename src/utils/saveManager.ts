@@ -226,6 +226,8 @@ function sanitizeLegalCase(raw: unknown): LegalCase | null {
     reasonAr: typeof raw.reasonAr === 'string' ? raw.reasonAr.slice(0, 200) : 'قضية قانونية',
     reasonEn: typeof raw.reasonEn === 'string' ? raw.reasonEn.slice(0, 200) : 'Legal case',
     ...(raw.kompromatUsed ? { kompromatUsed: true } : {}),
+    ...(raw.witnessIntimidated ? { witnessIntimidated: true } : {}),
+    ...(raw.fallGuyDeployed ? { fallGuyDeployed: true } : {}),
   };
 }
 
