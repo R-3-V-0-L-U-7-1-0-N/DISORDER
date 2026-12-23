@@ -4,7 +4,9 @@ import {
   Bell,
   BookOpen,
   ChevronDown,
+  Coins,
   DollarSign,
+  Gem,
   Eye,
   EyeOff,
   Flag,
@@ -45,6 +47,7 @@ import { getCargoCapacity, getCargoUsed, getNetWorth } from '../engine/market';
 import { isBankrupt } from '../engine/turnProcessor';
 import { AlertCategory, AlertTargetRoute, AlertVisualTier, computeOperationalAlerts, getAlertVisualTier, getHeatAlertTier, isHeatApex } from '../engine/alerts';
 import { LegalTabId } from '../data/legal';
+import { StoreTabId } from '../data/storeCatalog';
 import { LATEST_GAME_UPDATE } from '../data/updates';
 import { getReputationEffects } from '../engine/reputation';
 import { getPlayerWantedStars, normalizeWantedState } from '../engine/wanted';
@@ -92,6 +95,11 @@ interface Props {
   onOpenCodex: () => void;
   onOpenUpdates?: () => void;
   onOpenLegal?: (tab?: LegalTabId) => void;
+  onOpenStore?: (tab?: StoreTabId) => void;
+  walletCoins?: number;
+  walletDiamonds?: number;
+  rewindTickets?: number;
+  hasSandboxAccess?: boolean;
   onOpenProfile?: () => void;
   onOpenMainMenu?: () => void;
   characterName?: string;
@@ -154,6 +162,11 @@ export const TopBar: React.FC<Props> = React.memo(({
   onOpenCodex,
   onOpenUpdates,
   onOpenLegal,
+  onOpenStore,
+  walletCoins,
+  walletDiamonds,
+  rewindTickets,
+  hasSandboxAccess = true,
   onOpenProfile,
   onOpenMainMenu,
   characterName,
@@ -1520,7 +1533,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                             : 'Enable Sandbox Lab Mode'}
                         </span>
                         <span className="text-[10px] font-mono opacity-80">
-                          {sandboxEnabled ? 'ON' : 'OFF'}
+                          {sandboxEnabled ? 'ON' : hasSandboxAccess ? 'OFF' : '$9.99'}
                         </span>
                       </button>
                     )}
@@ -1546,6 +1559,27 @@ export const TopBar: React.FC<Props> = React.memo(({
                     </span>
                     <span className="text-[10px] font-mono opacity-85">
                       {holdInspectEnabled ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenStore && (
+                  <button
+                    type="button"
+                    data-topbar-store="desktop"
+                    onClick={() => {
+                      setDesktopMenuOpen(false);
+                      onOpenStore('daily');
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl border bg-gradient-to-r from-amber-950/45 to-cyan-950/35 hover:border-amber-400/65 text-amber-100 border-amber-500/40 text-xs font-bold cursor-pointer transition"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Gem className="w-3.5 h-3.5 text-cyan-300" />
+                      <span>{isAr ? 'المتجر والعملات (Store)' : 'Vault & Store'}</span>
+                    </span>
+                    <span className="text-[10px] font-mono inline-flex items-center gap-1.5">
+                      <span className="text-amber-200">{(walletCoins ?? 0).toLocaleString('en-US')}🪙</span>
+                      <span className="text-cyan-200">{(walletDiamonds ?? 0).toLocaleString('en-US')}💎</span>
                     </span>
                   </button>
                 )}
@@ -2380,6 +2414,28 @@ export const TopBar: React.FC<Props> = React.memo(({
                         : isAr
                         ? 'تراجع يوم'
                         : 'Rewind -1d'}
+                      {typeof rewindTickets === 'number' ? ` (×${rewindTickets})` : ''}
+                    </span>
+                  </button>
+                )}
+
+                {onOpenStore && (
+                  <button
+                    type="button"
+                    data-topbar-store="mobile"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenStore('daily');
+                    }}
+                    className="col-span-2 min-h-[44px] flex items-center justify-between px-3.5 rounded-xl bg-gradient-to-r from-amber-500/15 to-cyan-500/15 border border-amber-400/50 text-amber-100 font-bold cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span>{isAr ? 'المتجر والمكافآت اليومية' : 'Store & Daily Vault'}</span>
+                    </span>
+                    <span className="font-mono text-[11px] inline-flex items-center gap-2">
+                      <span className="text-amber-200">{(walletCoins ?? 0).toLocaleString('en-US')}🪙</span>
+                      <span className="text-cyan-200">{(walletDiamonds ?? 0).toLocaleString('en-US')}💎</span>
                     </span>
                   </button>
                 )}

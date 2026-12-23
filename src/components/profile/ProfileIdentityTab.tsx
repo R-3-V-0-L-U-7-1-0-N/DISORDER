@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, Crown, Lock, Search, ShieldCheck, Shuffle, Sparkles, X } from 'lucide-react';
+import { Check, Coins, Copy, Crown, Gem, Lock, Play, Search, ShieldCheck, Shuffle, Sparkles, X } from 'lucide-react';
 import {
   ACHIEVEMENT_MAP,
   AVATAR_CATEGORIES,
@@ -26,7 +26,15 @@ import {
   isCosmeticUnlocked,
   isNameStyleUnlocked,
 } from '../../data/profileCatalog';
+import { getCosmeticStorePrice } from '../../data/storeCatalog';
 import { Lang } from '../../engine/types';
+import { showRewardedAdPlacement } from '../../utils/monetizationBridge';
+import {
+  activateCosmeticTrial24h,
+  buyCosmeticWithWallet,
+  getEffectiveCosmeticSkus,
+  normalizeWalletState,
+} from '../../utils/walletManager';
 import {
   PlayerProfileState,
   computeCareerLevel,
@@ -76,6 +84,9 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [badgeFilter, setBadgeFilter] = useState<'all' | BadgeTier>('all');
 
   const isAdmin = hasAdminAccess(profile.entitlements);
+  const wallet = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet);
+  const effectiveSkus = getEffectiveCosmeticSkus(profile.entitlements, wallet);
+  const [wardrobeBuyMsg, setWardrobeBuyMsg] = useState<string | null>(null);
   const has6BadgeSlots = hasExpandedBadgeSlots(profile.entitlements);
   const maxBadgeSlots = getMaxEquippedBadges(profile.entitlements);
   const careerLvl = computeCareerLevel(profile.career.careerXp);
@@ -114,32 +125,32 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
   const filteredBanners = PROFILE_BANNERS.filter((b) => {
     if (bannerFilter !== 'all' && b.tier !== bannerFilter) return false;
-    if (ownedOnly && !isCosmeticUnlocked(b, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isCosmeticUnlocked(b, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(b.nameAr, b.nameEn);
   });
   const filteredAvatars = PROFILE_AVATARS.filter((av) => {
     if (avatarCategory !== 'all' && av.category !== avatarCategory) return false;
-    if (ownedOnly && !isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(av.nameAr, av.nameEn);
   });
   const filteredTitles = PROFILE_TITLES.filter((t) => {
     if (titleFilter !== 'all' && t.tier !== titleFilter) return false;
-    if (ownedOnly && !isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(t.labelAr, t.labelEn);
   });
   const filteredFrames = PROFILE_FRAMES.filter((f) => {
     if (frameFilter !== 'all' && f.tier !== frameFilter) return false;
-    if (ownedOnly && !isCosmeticUnlocked(f, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isCosmeticUnlocked(f, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(f.nameAr, f.nameEn);
   });
   const filteredNameStyles = PROFILE_NAME_STYLES.filter((s) => {
     if (nameStyleFilter !== 'all' && s.tier !== nameStyleFilter) return false;
-    if (ownedOnly && !isNameStyleUnlocked(s, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isNameStyleUnlocked(s, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(s.nameAr, s.nameEn);
   });
   const filteredBadges = PROFILE_BADGES.filter((b) => {
     if (badgeFilter !== 'all' && b.tier !== badgeFilter) return false;
-    if (ownedOnly && !isBadgeUnlocked(b, profile.unlockedAchievements, profile.entitlements)) return false;
+    if (ownedOnly && !isBadgeUnlocked(b, profile.unlockedAchievements, profile.entitlements, effectiveSkus)) return false;
     return matchQ(b.labelAr, b.labelEn);
   });
 
@@ -164,11 +175,11 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     clearAllPreviews();
     const pick = <T,>(arr: readonly T[], fb: T): T =>
       arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : fb;
-    const ownedAvatars = PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
-    const ownedFrames = PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
-    const ownedTitles = PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
-    const ownedStyles = PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements));
-    const ownedBanners = PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const ownedAvatars = PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus));
+    const ownedFrames = PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus));
+    const ownedTitles = PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus));
+    const ownedStyles = PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus));
+    const ownedBanners = PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus));
     const nextAvatar = pick(ownedAvatars, PROFILE_AVATARS[0]).id;
     const nextFrame = pick(ownedFrames, PROFILE_FRAMES[0]).id;
     const nextTitle = pick(ownedTitles, PROFILE_TITLES[0]).id;
@@ -278,22 +289,108 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
               {displayedBadgeIds.length > 0 && (
                 <ProfileBadgesRow badgeIds={displayedBadgeIds} lang={lang} size="sm" className="pt-0.5" />
               )}
-              {isPreviewingAny && (
-                <div className="flex items-center gap-2 text-[10px] font-mono text-amber-300 pt-0.5">
-                  <span>
-                    {isAr
-                      ? 'وضع المعاينة الحية لعنصر مقفل'
-                      : 'Live Previewing Locked Cosmetic'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={clearAllPreviews}
-                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-950/80 border border-amber-400/50 text-amber-200 hover:bg-zinc-900 cursor-pointer"
-                  >
-                    <X className="w-2.5 h-2.5" />
-                    {isAr ? 'مسح' : 'Clear'}
-                  </button>
-                </div>
+              {isPreviewingAny && (() => {
+                const previewItem =
+                  (previewBannerId && BANNER_MAP[previewBannerId]) ||
+                  (previewAvatarId && PROFILE_AVATARS.find((a) => a.id === previewAvatarId)) ||
+                  (previewFrameId && PROFILE_FRAMES.find((f) => f.id === previewFrameId)) ||
+                  (previewTitleId && TITLE_MAP[previewTitleId]) ||
+                  (previewNameStyleId && PROFILE_NAME_STYLES.find((s) => s.id === previewNameStyleId)) ||
+                  (previewBadgeId && PROFILE_BADGES.find((b) => b.id === previewBadgeId)) ||
+                  null;
+                const priceSpec = previewItem ? getCosmeticStorePrice(previewItem) : null;
+                const previewSku = previewItem && 'skuId' in previewItem ? previewItem.skuId : undefined;
+                return (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-amber-300 pt-1">
+                    <span>
+                      {isAr ? 'معاينة عنصر مقفل:' : 'Previewing Locked:'}
+                    </span>
+                    {priceSpec && previewSku && (
+                      <>
+                        {priceSpec.coinsCost && (
+                          <button
+                            type="button"
+                            data-preview-buy-coins="true"
+                            onClick={() => {
+                              const res = buyCosmeticWithWallet(wallet, previewSku, priceSpec, 'coins');
+                              setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
+                              if (res.ok) {
+                                onUpdateProfile((prev) => ({
+                                  ...prev,
+                                  wallet: res.wallet,
+                                  preferences: { ...prev.preferences, wallet: res.wallet },
+                                  updatedAt: Date.now(),
+                                  syncVersion: prev.syncVersion + 1,
+                                }));
+                                clearAllPreviews();
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 font-bold cursor-pointer"
+                          >
+                            <Coins className="w-2.5 h-2.5" />
+                            <span>{priceSpec.coinsCost.toLocaleString('en-US')}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          data-preview-buy-diamonds="true"
+                          onClick={() => {
+                            const res = buyCosmeticWithWallet(wallet, previewSku, priceSpec, 'diamonds');
+                            setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
+                            if (res.ok) {
+                              onUpdateProfile((prev) => ({
+                                ...prev,
+                                wallet: res.wallet,
+                                preferences: { ...prev.preferences, wallet: res.wallet },
+                                updatedAt: Date.now(),
+                                syncVersion: prev.syncVersion + 1,
+                              }));
+                              clearAllPreviews();
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/60 text-cyan-200 font-bold cursor-pointer"
+                        >
+                          <Gem className="w-2.5 h-2.5" />
+                          <span>{priceSpec.diamondsCost}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-preview-trial-ad="true"
+                          onClick={() => {
+                            void showRewardedAdPlacement('cosmetic_trial_24h').then((ad) => {
+                              if (!ad.ok || !ad.rewarded) return;
+                              const res = activateCosmeticTrial24h(wallet, previewSku);
+                              setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
+                              onUpdateProfile((prev) => ({
+                                ...prev,
+                                wallet: res.wallet,
+                                preferences: { ...prev.preferences, wallet: res.wallet },
+                                updatedAt: Date.now(),
+                                syncVersion: prev.syncVersion + 1,
+                              }));
+                              clearAllPreviews();
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold cursor-pointer"
+                        >
+                          <Play className="w-2.5 h-2.5" />
+                          <span>{isAr ? 'تجربة 24س' : '24h Ad'}</span>
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={clearAllPreviews}
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-950/80 border border-amber-400/50 text-amber-200 hover:bg-zinc-900 cursor-pointer"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                      {isAr ? 'مسح' : 'Clear'}
+                    </button>
+                  </div>
+                );
+              })()}
+              {wardrobeBuyMsg && (
+                <div className="text-[10.5px] font-bold text-emerald-300 pt-0.5">{wardrobeBuyMsg}</div>
               )}
             </div>
           </div>
@@ -391,6 +488,21 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         data-wardrobe-studio-bar="true"
         className="rounded-2xl border border-white/[0.08] bg-zinc-950/85 p-3 space-y-2.5"
       >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-white/[0.06] text-[11px] font-mono">
+          <span className="text-zinc-400">
+            {isAr ? 'رصيدك في استوديو المظهر:' : 'Wardrobe Balance:'}
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-950/50 border border-amber-400/40 text-amber-200 font-bold">
+              <Coins className="w-3 h-3 text-amber-400" />
+              {wallet.coins.toLocaleString('en-US')}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-950/50 border border-cyan-400/40 text-cyan-200 font-bold">
+              <Gem className="w-3 h-3 text-cyan-300" />
+              {wallet.diamonds.toLocaleString('en-US')}
+            </span>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
@@ -476,7 +588,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {filteredBanners.map((bn) => {
-              const unlocked = isCosmeticUnlocked(bn, profile.unlockedAchievements, profile.entitlements);
+              const unlocked = isCosmeticUnlocked(bn, profile.unlockedAchievements, profile.entitlements, effectiveSkus);
               const selected = (profile.bannerId || 'velvet_obsidian') === bn.id;
               const isPreviewing = previewBannerId === bn.id;
               const reqAch = bn.requiredAchievementId ? ACHIEVEMENT_MAP[bn.requiredAchievementId] : null;
@@ -563,7 +675,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
         <div className="max-h-[360px] sm:max-h-[420px] overflow-y-auto overscroll-contain pe-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
           {filteredAvatars.map((av) => {
-            const unlocked = isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements);
+            const unlocked = isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements, effectiveSkus);
             const selected = profile.avatarId === av.id;
             const isPreviewing = previewAvatarId === av.id;
             const reqAch = av.requiredAchievementId ? ACHIEVEMENT_MAP[av.requiredAchievementId] : null;
@@ -666,7 +778,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
           <div className="max-h-[360px] overflow-y-auto overscroll-contain pe-1 space-y-1.5">
             {filteredTitles.map((t) => {
-              const unlocked = isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements);
+              const unlocked = isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements, effectiveSkus);
               const selected = profile.titleId === t.id;
               const isPreviewing = previewTitleId === t.id;
               const reqAch = t.requiredAchievementId ? ACHIEVEMENT_MAP[t.requiredAchievementId] : null;
@@ -752,7 +864,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
           <div className="max-h-[360px] overflow-y-auto overscroll-contain pe-1 grid grid-cols-2 sm:grid-cols-3 gap-2">
             {filteredFrames.map((fr) => {
-              const unlocked = isCosmeticUnlocked(fr, profile.unlockedAchievements, profile.entitlements);
+              const unlocked = isCosmeticUnlocked(fr, profile.unlockedAchievements, profile.entitlements, effectiveSkus);
               const selected = profile.frameId === fr.id;
               const isPreviewing = previewFrameId === fr.id;
               const reqAch = fr.requiredAchievementId ? ACHIEVEMENT_MAP[fr.requiredAchievementId] : null;
@@ -848,7 +960,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             const unlocked = isNameStyleUnlocked(
               st,
               profile.unlockedAchievements,
-              profile.entitlements
+              profile.entitlements,
+              effectiveSkus
             );
             const selected = (profile.nameStyleId || 'classic_noir') === st.id;
             const isPreviewing = previewNameStyleId === st.id;
@@ -1014,7 +1127,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {filteredBadges.map((badge) => {
-            const unlocked = isBadgeUnlocked(badge, profile.unlockedAchievements, profile.entitlements);
+            const unlocked = isBadgeUnlocked(badge, profile.unlockedAchievements, profile.entitlements, effectiveSkus);
             const equipped = equippedBadgeIds.includes(badge.id);
             const isPreviewing = previewBadgeId === badge.id;
             const reqAch = badge.requiredAchievementId ? ACHIEVEMENT_MAP[badge.requiredAchievementId] : null;

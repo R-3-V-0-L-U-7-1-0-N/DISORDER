@@ -25,6 +25,13 @@ import {
   evaluateAllAchievements,
 } from './achievementEvaluator';
 import { formatMoney } from './format';
+import {
+  ProfileWalletState,
+  computeEndOfRunCoins,
+  createDefaultWallet,
+  getEffectiveCosmeticSkus,
+  normalizeWalletState,
+} from './walletManager';
 
 export type { AchievementProgressInfo };
 
@@ -73,6 +80,7 @@ export interface ProfilePreferences {
   equippedBadges?: string[];
   nameStyleId?: string;
   bannerId?: string;
+  wallet?: ProfileWalletState;
 }
 
 export interface PlayerProfileState {
@@ -97,6 +105,8 @@ export interface PlayerProfileState {
   badgeIds: string[];
   /** Server-authoritative IAP / Admin SKUs cached locally for offline play. */
   entitlements: string[];
+  /** Coins, Diamonds, consumable tickets, 24h ad-trials & daily streaks (synced inside preferences JSONB). */
+  wallet?: ProfileWalletState;
   unlockedAchievements: Record<string, AchievementUnlockRecord>;
   career: LifetimeCareerStats;
   hallOfFame: HallOfFameEntry[];
@@ -148,6 +158,7 @@ function generateRandomCode(len: number): string {
 
 export function createDefaultProfile(now: number = Date.now()): PlayerProfileState {
   const suffix = String(Math.floor(10000 + Math.random() * 89999));
+  const initialWallet = createDefaultWallet(now);
   return {
     schemaVersion: PROFILE_SCHEMA_VERSION,
     profileId: `BL-${generateRandomCode(4)}-${generateRandomCode(1)}`,
@@ -164,6 +175,7 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
     bannerId: 'velvet_obsidian',
     badgeIds: [],
     entitlements: [],
+    wallet: initialWallet,
     unlockedAchievements: {},
     career: {
       runsPlayed: 0,
@@ -181,6 +193,7 @@ export function createDefaultProfile(now: number = Date.now()): PlayerProfileSta
     recordedRunSignatures: [],
     preferences: {
       autoResumeLastRun: false,
+      wallet: initialWallet,
     },
     createdAt: now,
     updatedAt: now,
@@ -308,13 +321,16 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     }
   }
 
+  const wallet = normalizeWalletState(src.wallet ?? src.preferences?.wallet);
+  const effectiveSkus = getEffectiveCosmeticSkus(entitlements, wallet);
+
   const avatarCand = typeof src.avatarId === 'string' && AVATAR_MAP[src.avatarId] ? AVATAR_MAP[src.avatarId] : AVATAR_MAP.noir_fedora;
   const titleCand = typeof src.titleId === 'string' && TITLE_MAP[src.titleId] ? TITLE_MAP[src.titleId] : TITLE_MAP.street_dealer;
   const frameCand = typeof src.frameId === 'string' && FRAME_MAP[src.frameId] ? FRAME_MAP[src.frameId] : FRAME_MAP.obsidian_matte;
 
-  const avatarId = isCosmeticUnlocked(avatarCand, unlockedAchievements, entitlements) ? avatarCand.id : 'noir_fedora';
-  const titleId = isCosmeticUnlocked(titleCand, unlockedAchievements, entitlements) ? titleCand.id : 'street_dealer';
-  const frameId = isCosmeticUnlocked(frameCand, unlockedAchievements, entitlements) ? frameCand.id : 'obsidian_matte';
+  const avatarId = isCosmeticUnlocked(avatarCand, unlockedAchievements, entitlements, effectiveSkus) ? avatarCand.id : 'noir_fedora';
+  const titleId = isCosmeticUnlocked(titleCand, unlockedAchievements, entitlements, effectiveSkus) ? titleCand.id : 'street_dealer';
+  const frameId = isCosmeticUnlocked(frameCand, unlockedAchievements, entitlements, effectiveSkus) ? frameCand.id : 'obsidian_matte';
   const rawNameStyleId =
     typeof src.nameStyleId === 'string'
       ? src.nameStyleId
@@ -323,7 +339,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       : 'classic_noir';
   const normalizedStyleId = LEGACY_NAME_STYLE_ALIASES[rawNameStyleId] || rawNameStyleId;
   const nameStyleCand = NAME_STYLE_MAP[normalizedStyleId] || NAME_STYLE_MAP.classic_noir;
-  const nameStyleId = isNameStyleUnlocked(nameStyleCand, unlockedAchievements, entitlements)
+  const nameStyleId = isNameStyleUnlocked(nameStyleCand, unlockedAchievements, entitlements, effectiveSkus)
     ? nameStyleCand.id
     : 'classic_noir';
 
@@ -334,7 +350,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       ? src.preferences.bannerId
       : 'velvet_obsidian';
   const bannerCand = BANNER_MAP[rawBannerId] || BANNER_MAP.velvet_obsidian;
-  const bannerId = isCosmeticUnlocked(bannerCand, unlockedAchievements, entitlements)
+  const bannerId = isCosmeticUnlocked(bannerCand, unlockedAchievements, entitlements, effectiveSkus)
     ? bannerCand.id
     : 'velvet_obsidian';
 
@@ -350,7 +366,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       rawBadgeCandidates.filter((id): id is string => {
         if (typeof id !== 'string') return false;
         const def = BADGE_MAP[id];
-        return Boolean(def && isBadgeUnlocked(def, unlockedAchievements, entitlements));
+        return Boolean(def && isBadgeUnlocked(def, unlockedAchievements, entitlements, effectiveSkus));
       })
     )
   ).slice(0, getMaxEquippedBadges(entitlements));
@@ -397,6 +413,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
     bannerId,
     badgeIds,
     entitlements,
+    wallet,
     unlockedAchievements,
     career: {
       runsPlayed: safeNum(rawCareer.runsPlayed),
@@ -422,6 +439,7 @@ export function hydrateProfile(raw: unknown): PlayerProfileState {
       equippedBadges: badgeIds,
       nameStyleId,
       bannerId,
+      wallet,
     },
     createdAt: typeof src.createdAt === 'number' && Number.isFinite(src.createdAt) ? src.createdAt : base.createdAt,
     updatedAt: typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt) ? src.updatedAt : base.updatedAt,
@@ -564,6 +582,7 @@ export function evaluateLiveProfileProgress(
   let career = { ...base.career };
   let hallOfFame = base.hallOfFame;
   let recordedRunSignatures = base.recordedRunSignatures;
+  let wallet = normalizeWalletState(base.wallet ?? base.preferences?.wallet);
 
   const grantAchievement = (achId: string, runDay: number) => {
     if (unlocked[achId]) return;
@@ -571,6 +590,9 @@ export function evaluateLiveProfileProgress(
     if (!def) return;
     unlocked[achId] = { unlockedAt: base.updatedAt, runDay };
     career = { ...career, careerXp: career.careerXp + def.xpReward };
+    const achCoins =
+      def.rarity === 'mythic' ? 80 : def.rarity === 'gold' ? 50 : def.rarity === 'silver' ? 30 : 15;
+    wallet = { ...wallet, coins: wallet.coins + achCoins };
     changed = true;
   };
 
@@ -652,6 +674,13 @@ export function evaluateLiveProfileProgress(
         hallOfFame = [...hallOfFame, entry]
           .sort((a, b) => Number(b.victory) - Number(a.victory) || b.netWorth - a.netWorth || b.day - a.day)
           .slice(0, 10);
+        const runCoins = computeEndOfRunCoins({
+          day: state.day,
+          victory: Boolean(state.victory),
+          difficulty: state.difficulty || 'medium',
+          pureIronman: isPureIronman,
+        });
+        wallet = { ...wallet, coins: wallet.coins + runCoins };
         recordedRunSignatures = [...recordedRunSignatures, sig].slice(-40);
         changed = true;
       }
@@ -674,10 +703,15 @@ export function evaluateLiveProfileProgress(
   if (!changed) return base;
   return {
     ...base,
+    wallet,
     unlockedAchievements: unlocked,
     career,
     hallOfFame,
     recordedRunSignatures,
+    preferences: {
+      ...base.preferences,
+      wallet,
+    },
     syncVersion: base.syncVersion + 1,
   };
 }

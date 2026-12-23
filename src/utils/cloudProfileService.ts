@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { ADMIN_PASS_SKU, hasAdminAccess } from '../data/profileCatalog';
+import { ProfileWalletState, mergeWalletStates } from './walletManager';
 import {
   AchievementUnlockRecord,
   HallOfFameEntry,
@@ -79,6 +80,7 @@ export interface CloudProfileRow {
     equippedBadges?: string[];
     nameStyleId?: string;
     bannerId?: string;
+    wallet?: ProfileWalletState;
   } | null;
   sync_version?: number | null;
   updated_at?: string | null;
@@ -305,6 +307,11 @@ export function mergeCloudWithLocalProfile(
         preferCloudCosmetics && typeof cloudRow.preferences?.bannerId === 'string'
           ? cloudRow.preferences.bannerId
           : local.bannerId || 'velvet_obsidian',
+      wallet: mergeWalletStates(
+        local.wallet ?? local.preferences?.wallet,
+        cloudRow.preferences?.wallet,
+        preferCloudCosmetics
+      ),
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),
     updatedAt: Date.now(),

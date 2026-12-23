@@ -17,6 +17,14 @@ import { MainMenu } from './components/MainMenu';
 import { MarketTab } from './components/MarketTab';
 import { ProfileModalTab } from './components/ProfileModal';
 import { LegalTabId } from './data/legal';
+import { StoreTabId } from './data/storeCatalog';
+import {
+  consumeRewindTicket,
+  hasActiveRunAutoLogistics,
+  hasSandboxLabAccess,
+  isAdminEntitlement,
+  normalizeWalletState,
+} from './utils/walletManager';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
@@ -140,6 +148,9 @@ const UpdatesModal = lazy(() =>
 const LegalModal = lazy(() =>
   import('./components/LegalModal').then((m) => ({ default: m.LegalModal }))
 );
+const StoreModal = lazy(() =>
+  import('./components/StoreModal').then((m) => ({ default: m.StoreModal }))
+);
 const SandboxPanel = lazy(() =>
   import('./components/SandboxPanel').then((m) => ({ default: m.SandboxPanel }))
 );
@@ -202,6 +213,8 @@ export default function App() {
   const [updatesModalOpen, setUpdatesModalOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState<LegalTabId>('about');
+  const [storeModalOpen, setStoreModalOpen] = useState(false);
+  const [storeModalTab, setStoreModalTab] = useState<StoreTabId>('daily');
   const [repModalOpen, setRepModalOpen] = useState(false);
   const [savesModalOpen, setSavesModalOpen] = useState(false);
   const [cargoModalOpen, setCargoModalOpen] = useState(false);
@@ -428,6 +441,11 @@ export default function App() {
   const handleOpenLegal = useCallback((tab: LegalTabId = 'about') => {
     setLegalModalTab(tab);
     setLegalModalOpen(true);
+  }, []);
+  const closeStoreModal = useCallback(() => setStoreModalOpen(false), []);
+  const handleOpenStore = useCallback((tab: StoreTabId = 'daily') => {
+    setStoreModalTab(tab);
+    setStoreModalOpen(true);
   }, []);
   const closeRepModal = useCallback(() => setRepModalOpen(false), []);
   const closeSavesModal = useCallback(() => setSavesModalOpen(false), []);
@@ -707,6 +725,25 @@ export default function App() {
     if (showMainMenu || isOnline || tutorialChapterId !== null || localState.spectatorMode) return;
     const targetDay = getPreviousRewindDay(rewindHistory, localState.day);
     if (targetDay === null) return;
+    const isAdminUser = isAdminEntitlement(effectiveProfile.entitlements);
+    const curWallet = normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet);
+    if (!isAdminUser && curWallet.rewindTickets <= 0) {
+      handleOpenStore('consumables');
+      return;
+    }
+    if (!isAdminUser) {
+      handleUpdateProfile((prev) => {
+        const spent = consumeRewindTicket(normalizeWalletState(prev.wallet ?? prev.preferences?.wallet), false);
+        if (!spent.ok) return prev;
+        return {
+          ...prev,
+          wallet: spent.wallet,
+          preferences: { ...prev.preferences, wallet: spent.wallet },
+          updatedAt: Date.now(),
+          syncVersion: prev.syncVersion + 1,
+        };
+      });
+    }
     stopAutoEndDay();
     SFX.pager();
     setLocalRun((prev) => {
@@ -727,7 +764,7 @@ export default function App() {
         setRewindToastDay(null);
       }, 2600);
     }
-  }, [isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
+  }, [effectiveProfile.entitlements, effectiveProfile.preferences?.wallet, effectiveProfile.wallet, handleOpenStore, handleUpdateProfile, isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
 
   const handleSelectTab = useCallback((nextTab: TabId, scrollTop: boolean = false) => {
     setTab(nextTab);
@@ -1377,6 +1414,7 @@ export default function App() {
           onOpenCodex={() => setCodexOpen(true)}
           onOpenUpdates={() => setUpdatesModalOpen(true)}
           onOpenLegal={handleOpenLegal}
+          onOpenStore={handleOpenStore}
           onToggleTheme={handleToggleTheme}
           onToggleLang={() =>
             setLang((l) => {
@@ -1410,6 +1448,10 @@ export default function App() {
         roomCode={mpRoom?.code}
         onToggleSandbox={() => {
           const next = !localSandbox;
+          if (next && !hasSandboxLabAccess(effectiveProfile.entitlements)) {
+            handleOpenStore('vip');
+            return;
+          }
           setLocalSandbox(next);
           if (!next) setSandboxPanelOpen(false);
           else setSandboxEverUsed(true);
@@ -1440,6 +1482,11 @@ export default function App() {
         onOpenCodex={() => setCodexOpen(true)}
         onOpenUpdates={() => setUpdatesModalOpen(true)}
         onOpenLegal={handleOpenLegal}
+        onOpenStore={handleOpenStore}
+        walletCoins={normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet).coins}
+        walletDiamonds={normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet).diamonds}
+        rewindTickets={normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet).rewindTickets}
+        hasSandboxAccess={hasSandboxLabAccess(effectiveProfile.entitlements)}
         onOpenReputation={() => setRepModalOpen(true)}
         onOpenSaves={() => setSavesModalOpen(true)}
         onOpenCargo={() => setCargoModalOpen(true)}
@@ -1665,7 +1712,7 @@ export default function App() {
                 state={state}
                 lang={lang}
                 myActorId={myActorId}
-                hasPremiumAutomation={hasPremiumAutomation(effectiveProfile.entitlements)}
+                hasPremiumAutomation={hasPremiumAutomation(effectiveProfile.entitlements) || hasActiveRunAutoLogistics(effectiveProfile.entitlements, effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet, state.seed, state.day)}
                 {...assetActions}
                 onOpenHeat={openHeatModal}
               />
@@ -1990,6 +2037,22 @@ export default function App() {
             lang={lang}
             initialTab={legalModalTab}
             onClose={closeLegalModal}
+          />
+        </Suspense>
+      )}
+
+      {storeModalOpen && (
+        <Suspense fallback={null}>
+          <StoreModal
+            key={`${storeModalTab}-${storeModalOpen}`}
+            open={storeModalOpen}
+            lang={lang}
+            profile={effectiveProfile}
+            initialTab={storeModalTab}
+            activeRunSeed={localState.seed}
+            activeRunDay={localState.day}
+            onClose={closeStoreModal}
+            onUpdateProfile={handleUpdateProfile}
           />
         </Suspense>
       )}

@@ -109,11 +109,13 @@ describe('Legal & About Hub (Privacy Policy, Terms, About, 18+ Disclaimer & Goog
     expect(topHtml).toContain('DISORDER');
   });
 
-  it('3. Public standalone legal URLs & paths match Google Play / OAuth requirements and are linked in LegalModal', () => {
-    expect(LEGAL_META.privacyUrl).toBe('https://disorder-game.vercel.app/privacy.html');
-    expect(LEGAL_META.termsUrl).toBe('https://disorder-game.vercel.app/terms.html');
-    expect(LEGAL_META.aboutUrl).toBe('https://disorder-game.vercel.app/about.html');
-    expect(LEGAL_META.deleteAccountUrl).toBe('https://disorder-game.vercel.app/delete-account.html');
+  it('3. Public standalone legal paths match Google Play / OAuth requirements with zero Web-play URL leak', () => {
+    expect(LEGAL_META.privacyPath).toBe('/privacy.html');
+    expect(LEGAL_META.termsPath).toBe('/terms.html');
+    expect(LEGAL_META.aboutPath).toBe('/about.html');
+    expect(LEGAL_META.deleteAccountPath).toBe('/delete-account.html');
+    expect(JSON.stringify(LEGAL_META)).not.toContain('vercel.app');
+    expect(JSON.stringify(LEGAL_DOCUMENTS)).not.toContain('vercel.app');
 
     for (const doc of LEGAL_DOCUMENTS) {
       expect(doc.publicPath.startsWith('/')).toBe(true);

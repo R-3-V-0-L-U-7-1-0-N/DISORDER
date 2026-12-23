@@ -4167,14 +4167,18 @@ export const NAME_STYLE_MAP: Record<string, ProfileNameStyleItem> = Object.fromE
 export function isNameStyleUnlocked(
   style: ProfileNameStyleItem,
   unlockedAchievementIds: Record<string, unknown>,
-  entitlements: readonly string[]
+  entitlements: readonly string[],
+  extraUnlockedSkus?: readonly string[]
 ): boolean {
   if (style.tier === 'free') return true;
   if (hasAdminAccess(entitlements)) return true;
   if (style.tier === 'earned') {
     return Boolean(style.requiredAchievementId && unlockedAchievementIds[style.requiredAchievementId]);
   }
-  return Boolean(style.skuId && entitlements.includes(style.skuId));
+  return Boolean(
+    style.skuId &&
+      (entitlements.includes(style.skuId) || Boolean(extraUnlockedSkus?.includes(style.skuId)))
+  );
 }
 
 export function computeAutoFitFontPx(
@@ -4305,24 +4309,32 @@ export function getAchievementCosmeticRewards(
 export function isBadgeUnlocked(
   badge: ProfileBadgeItem,
   unlockedAchievementIds: Record<string, unknown>,
-  entitlements: readonly string[]
+  entitlements: readonly string[],
+  extraUnlockedSkus?: readonly string[]
 ): boolean {
   if (hasAdminAccess(entitlements)) return true;
   if (badge.tier === 'earned') {
     return Boolean(badge.requiredAchievementId && unlockedAchievementIds[badge.requiredAchievementId]);
   }
-  return Boolean(badge.skuId && entitlements.includes(badge.skuId));
+  return Boolean(
+    badge.skuId &&
+      (entitlements.includes(badge.skuId) || Boolean(extraUnlockedSkus?.includes(badge.skuId)))
+  );
 }
 
 export function isCosmeticUnlocked(
   item: { tier: CosmeticTier; requiredAchievementId?: string; skuId?: string },
   unlockedAchievementIds: Record<string, unknown>,
-  entitlements: readonly string[]
+  entitlements: readonly string[],
+  extraUnlockedSkus?: readonly string[]
 ): boolean {
   if (item.tier === 'free') return true;
   if (hasAdminAccess(entitlements)) return true;
   if (item.tier === 'earned') {
     return Boolean(item.requiredAchievementId && unlockedAchievementIds[item.requiredAchievementId]);
   }
-  return Boolean(item.skuId && entitlements.includes(item.skuId));
+  return Boolean(
+    item.skuId &&
+      (entitlements.includes(item.skuId) || Boolean(extraUnlockedSkus?.includes(item.skuId)))
+  );
 }

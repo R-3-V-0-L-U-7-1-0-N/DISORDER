@@ -28,11 +28,10 @@ export const LEGAL_META = {
   appFullTitleEn: 'DISORDER — Underworld Economy & Syndicate Strategy Simulator',
   studioName: 'Revolution Games',
   contactEmail: 'disorder.admin@gmail.com',
-  websiteUrl: 'https://disorder-game.vercel.app',
-  privacyUrl: 'https://disorder-game.vercel.app/privacy.html',
-  termsUrl: 'https://disorder-game.vercel.app/terms.html',
-  aboutUrl: 'https://disorder-game.vercel.app/about.html',
-  deleteAccountUrl: 'https://disorder-game.vercel.app/delete-account.html',
+  privacyPath: '/privacy.html',
+  termsPath: '/terms.html',
+  aboutPath: '/about.html',
+  deleteAccountPath: '/delete-account.html',
   effectiveDate: '2026-12-23',
   copyrightYear: '2026',
   governingLawAr: 'جمهورية مصر العربية',
@@ -47,8 +46,8 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     tabLabelEn: 'About',
     titleAr: 'عن DISORDER واستوديو Revolution Games',
     titleEn: 'About DISORDER & Revolution Games',
-    subtitleAr: 'محاكاة استراتيجية مستقلة بتكافؤ شامل بين اللاعب والذكاء الاصطناعي — على الويب وAndroid',
-    subtitleEn: 'Independent Grand-Symmetry strategy simulation built for Web, PWA & Android',
+    subtitleAr: 'محاكاة استراتيجية مستقلة بتكافؤ شامل بين اللاعب والذكاء الاصطناعي — لأجهزة Android',
+    subtitleEn: 'Independent Grand-Symmetry strategy simulation built for Android (Google Play)',
     publicPath: '/about.html',
     sections: [
       {
@@ -100,14 +99,12 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         bulletsAr: [
           `المطوّر / الاستوديو: ${LEGAL_META.studioName}`,
           `البريد الرسمي للدعم والخصوصية: ${LEGAL_META.contactEmail}`,
-          `الموقع الرسمي: ${LEGAL_META.websiteUrl}`,
-          'المنصات: Web / PWA (متاح الآن) • Android عبر Google Play (قريبًا)',
+          'المنصة الرسمية: Android عبر Google Play',
         ],
         bulletsEn: [
           `Developer / Studio: ${LEGAL_META.studioName}`,
           `Official Support & Privacy Email: ${LEGAL_META.contactEmail}`,
-          `Official Website: ${LEGAL_META.websiteUrl}`,
-          'Platforms: Web / PWA (Live) • Android on Google Play (Coming Soon)',
+          'Official Platform: Android via Google Play',
         ],
       },
     ],
@@ -118,8 +115,8 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
     tabLabelEn: 'Privacy',
     titleAr: 'سياسة الخصوصية وحماية البيانات (Privacy Policy)',
     titleEn: 'Privacy Policy & Data Safety',
-    subtitleAr: `سارية اعتبارًا من ${LEGAL_META.effectiveDate} • متوافقة مع متطلبات الويب وGoogle Play وOAuth والإعلانات`,
-    subtitleEn: `Effective ${LEGAL_META.effectiveDate} • Aligned with Web, Google Play Data Safety, OAuth & Ad Networks`,
+    subtitleAr: `سارية اعتبارًا من ${LEGAL_META.effectiveDate} • متوافقة مع متطلبات Google Play Data Safety وOAuth والإعلانات`,
+    subtitleEn: `Effective ${LEGAL_META.effectiveDate} • Aligned with Google Play Data Safety, OAuth & Ad Networks`,
     publicPath: '/privacy.html',
     sections: [
       {
@@ -127,10 +124,10 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         headingAr: '1. مقدمة ونطاق السياسة',
         headingEn: '1. Introduction & Scope',
         paragraphsAr: [
-          `تحترم Revolution Games خصوصيتك وتلتزم بحماية بياناتك الشخصية عند استخدامك لعبة DISORDER عبر الويب (${LEGAL_META.websiteUrl}) أو تطبيق PWA أو نسخة Android. توضح هذه السياسة بدقة البيانات التي نجمعها، وكيف نستخدمها، والأطراف الثالثة الموثوقة المشاركة في التشغيل، وحقوقك الكاملة في التحكم ببياناتك وحذفها.`,
+          `تحترم Revolution Games خصوصيتك وتلتزم بحماية بياناتك الشخصية عند استخدامك تطبيق لعبة DISORDER على أجهزة Android. توضح هذه السياسة بدقة البيانات التي نجمعها، وكيف نستخدمها، والأطراف الثالثة الموثوقة المشاركة في التشغيل، وحقوقك الكاملة في التحكم ببياناتك وحذفها.`,
         ],
         paragraphsEn: [
-          `Revolution Games respects your privacy and is committed to protecting your personal data when you play DISORDER on the Web (${LEGAL_META.websiteUrl}), PWA, or Android. This Privacy Policy explains exactly what data is processed, why it is used, which trusted third-party services operate behind the scenes, and how you can access or permanently delete your data.`,
+          `Revolution Games respects your privacy and is committed to protecting your personal data when you play DISORDER on Android. This Privacy Policy explains exactly what data is processed, why it is used, which trusted third-party services operate behind the scenes, and how you can access or permanently delete your data.`,
         ],
       },
       {
@@ -144,14 +141,14 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'We collect only the minimum data required to run the game, sync optional cloud profiles, serve advertisements, and verify optional purchases:',
         ],
         bulletsAr: [
-          'بيانات الحفظ المحلي (على جهازك فقط): الجولات المحفوظة، الإعدادات، اللغة، الثيم، وملف الضيف تُحفظ محليًا في متصفحك/جهازك (localStorage) أو عبر ملفات التصدير (.blsave / .blprofile.json) ولا تُرسل لخوادمنا ما لم تختر المزامنة السحابية.',
+          'بيانات الحفظ المحلي (على جهازك فقط): الجولات المحفوظة، الإعدادات، اللغة، الثيم، وملف الضيف تُحفظ محليًا على جهازك فقط أو عبر ملفات التصدير (.blsave / .blprofile.json) ولا تُرسل لخوادمنا ما لم تختر المزامنة السحابية.',
           'بيانات الحساب السحابي الاختياري (Supabase): عند اختيار ربط حسابك عبر Google أو Discord أو (@Username وكلمة مرور)، نخزّن معرّف الحساب الداخلي، اسم الشخصية، المعرّف الفريد (@Username)، بريد الاسترداد الإلكتروني (اختياري أو عبر مزود OAuth)، الإنجازات، إحصائيات المسيرة، الإكسسوارات المفعّلة، وقاعة المشاهير.',
           'بيانات اللعب الجماعي (Online Multiplayer): عند الانضمام لغرفة أونلاين، يعالج خادم اللعبة (Render + Neon PostgreSQL) اسم العرض، حالة الجولة داخل الغرفة، رسائل الدردشة داخل الغرفة، ورمز جلسة مشفّر (SHA-256 authToken) لإعادة الاتصال ومنع الغش.',
           'بيانات الإعلانات والأجهزة: عند تفعيل الإعلانات (مثل Google AdMob أو شبكات الإعلان المعتمدة)، قد تجمع الشبكة الإعلانية معرّف الإعلان للجهاز (Advertising ID / AdID)، عنوان IP التقريبي لتحديد المنطقة، نوع الجهاز ونظام التشغيل، وبيانات التفاعل مع الإعلان لمنع الاحتيال وتحديد وتيرة العرض.',
           'بيانات المشتريات داخل التطبيق (IAP): تتم معالجة المدفوعات بالكامل عبر Google Play Billing أو مزودي الدفع المعتمدين. نحن لا نجمع ولا نطّلع ولا نخزّن أرقام بطاقات الائتمان أو بياناتك البنكية أبدًا؛ بل نستلم فقط إيصال التحقق من الصلاحية لفتح العناصر المشتراة على حسابك.',
         ],
         bulletsEn: [
-          'Local Save Data (On-Device Only): Campaign saves, settings, language, theme, and Guest profile data remain stored locally on your device (localStorage) or exported .blsave / .blprofile.json files unless you opt into Cloud Sync.',
+          'Local Save Data (On-Device Only): Campaign saves, settings, language, theme, and Guest profile data remain stored locally on your device or exported .blsave / .blprofile.json files unless you opt into Cloud Sync.',
           'Optional Cloud Account Data (Supabase): If you link an account via Google OAuth, Discord OAuth, or @Username & Password, we store your internal user ID, display character name, unique @Username, optional recovery/OAuth email, career stats, unlocked achievements, equipped cosmetics, and Hall of Fame records.',
           'Online Multiplayer Data: When joining an online room, our multiplayer server (Render + Neon PostgreSQL) temporarily processes your display name, room gameplay state, in-room chat messages, and a rotating SHA-256 session authToken for reconnection and anti-cheat validation.',
           'Advertising & Device Identifiers: Where ads are active (such as Google AdMob or certified ad networks), ad partners may collect your device Advertising ID (AdID), coarse IP-based region, device/OS diagnostics, and ad interaction events for frequency capping, attribution, and ad-fraud prevention.',
@@ -170,12 +167,12 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         ],
         bulletsAr: [
           'في المناطق التي تتطلب موافقة مسبقة (مثل المنطقة الاقتصادية الأوروبية والمملكة المتحدة)، يُعرض لك خيار الموافقة لاختيار الإعلانات المخصصة أو غير المخصصة.',
-          'يمكنك دائمًا إعادة تعيين معرّف الإعلانات أو إيقاف تخصيص الإعلانات من إعدادات جهاز Android (Settings → Google → Ads) أو من إعدادات المتصفح.',
+          'يمكنك دائمًا إعادة تعيين معرّف الإعلانات أو إيقاف تخصيص الإعلانات من إعدادات جهاز Android (Settings → Google → Ads) من إعدادات جهازك.',
           'نحن لا نبيع بياناتك الشخصية لأطراف ثالثة بأي شكل تجاري مباشر.',
         ],
         bulletsEn: [
           'Where required by law (e.g., EEA/UK), you are presented with a consent choice between personalized and non-personalized ads.',
-          'You can reset or opt out of personalized advertising anytime via your Android device settings (Settings → Google → Ads) or browser privacy settings.',
+          'You can reset or opt out of personalized advertising anytime via your Android device settings (Settings → Google → Ads) in your device settings.',
           'Revolution Games does not sell your personal information to data brokers.',
         ],
       },
@@ -190,13 +187,11 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'DISORDER relies on encrypted, industry-standard infrastructure providers to operate reliably:',
         ],
         bulletsAr: [
-          'Vercel: استضافة واجهة الويب وملفات PWA مع سياسة أمان صارمة (HTTPS & CSP).',
           'Supabase: مصادقة الحسابات (Google / Discord / @Username) وتخزين الملف الشخصي السحابي بقواعد أمان Row-Level Security.',
           'Render وNeon PostgreSQL: استضافة خادم الأونلاين وحفظ الغرف النشطة مؤقتًا بمهلة حذف تلقائية (24h TTL).',
           'Google Play Services / Google AdMob (على Android): معالجة مشتريات المظاهر التجميلية وعرض الإعلانات ومكافحة الاحتيال.',
         ],
         bulletsEn: [
-          'Vercel: Web & PWA frontend hosting with enforced HTTPS and strict Content Security Policy (CSP).',
           'Supabase: Optional account authentication (Google / Discord / @Username) and cloud profile storage protected by PostgreSQL Row-Level Security (RLS).',
           'Render & Neon PostgreSQL: Authoritative online multiplayer rooms with automatic 24-hour TTL expiration.',
           'Google Play Services / Google AdMob (on Android): Cosmetic in-app billing, entitlement verification, and ad delivery.',
@@ -214,12 +209,12 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         ],
         bulletsAr: [
           'الحذف الفوري داخل اللعبة: افتح «ملف الزعيم (Profile) ← تبويب الحساب (Account) ← حذف الحساب والبيانات نهائيًا» وأكّد الحذف لمسح ملفك المحلي والسحابي وتحرير @Username فورًا.',
-          `صفحة طلب الحذف عبر الويب (لـ Google Play): ${LEGAL_META.deleteAccountUrl}`,
+          'صفحة دليل حذف الحساب (متوافقة مع Google Play): متاحة عبر رابط Account Deletion المرفق في صفحة التطبيق على Google Play أو من داخل التطبيق.',
           `الحذف عبر البريد الإلكتروني: أرسل طلبًا من بريدك المرتبط أو بمعرّف ملفك إلى ${LEGAL_META.contactEmail} وسننفّذ الحذف الكامل خلال 7 أيام عمل بحد أقصى (مع الاحتفاظ فقط بسجلات الفوترة القانونية إن وجدت بموجب القانون).`,
         ],
         bulletsEn: [
           'Instant In-App Deletion: Open Boss Profile → Account Tab → "Permanently Delete Account" to immediately erase your local & cloud profile and release your @Username.',
-          `Web Deletion Guide (Google Play Compliant): ${LEGAL_META.deleteAccountUrl}`,
+          'Online Deletion Guide (Google Play Compliant): Accessible via the Account Deletion link on our Google Play listing or inside the app.',
           `Email Deletion Request: Email ${LEGAL_META.contactEmail} with your @Username or Profile ID and we will complete permanent erasure within 7 business days (retaining only mandatory financial transaction logs where required by tax/store law).`,
         ],
       },
@@ -321,10 +316,10 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         headingAr: '5. توفر الخدمة، التحديثات، وحدود المسؤولية',
         headingEn: '5. Availability, Updates & Limitation of Liability',
         paragraphsAr: [
-          'تُقدَّم DISORDER «كما هي» و«حسب التوافر». قد نقوم بتحديث موازنات اللعبة أو تعديل المزايا أو إجراء صيانة لخوادم الأونلاين في أي وقت لتحسين التجربة. وإلى أقصى حد يسمح به القانون، لا تتحمل Revolution Games مسؤولية أي أضرار غير مباشرة أو فقدان للحفظ المحلي ناتج عن مسح بيانات المتصفح أو تلف الجهاز.',
+          'تُقدَّم DISORDER «كما هي» و«حسب التوافر». قد نقوم بتحديث موازنات اللعبة أو تعديل المزايا أو إجراء صيانة لخوادم الأونلاين في أي وقت لتحسين التجربة. وإلى أقصى حد يسمح به القانون، لا تتحمل Revolution Games مسؤولية أي أضرار غير مباشرة أو فقدان للحفظ المحلي ناتج عن مسح بيانات التطبيق أو تلف الجهاز.',
         ],
         paragraphsEn: [
-          'DISORDER is provided "AS IS" and "AS AVAILABLE." We may rebalance game mechanics, update features, or perform server maintenance at any time. To the fullest extent permitted by applicable law, Revolution Games shall not be liable for indirect, incidental, or consequential damages, or for loss of local saves caused by clearing browser data or device failure.',
+          'DISORDER is provided "AS IS" and "AS AVAILABLE." We may rebalance game mechanics, update features, or perform server maintenance at any time. To the fullest extent permitted by applicable law, Revolution Games shall not be liable for indirect, incidental, or consequential damages, or for loss of local saves caused by clearing app data or device failure.',
         ],
       },
       {
