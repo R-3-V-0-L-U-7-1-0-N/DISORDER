@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DISORDER</string>
+    <string name="title_activity_main">DISORDER</string>
+    <string name="package_name">com.revolutiongames.disorder</string>
+    <string name="custom_url_scheme">com.revolutiongames.disorder</string>
+</resources>

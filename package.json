@@ -17,6 +17,11 @@
     "qa:daily": "npm run lint && npm test && npm run qa:balance && npm run qa:hunter && npm run qa:mp"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3",
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.5",
     "cors": "^2.8.6",
@@ -31,6 +36,8 @@
     "tsx": "^4.23.15"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
