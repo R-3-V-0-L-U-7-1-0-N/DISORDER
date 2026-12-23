@@ -31,6 +31,7 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<'all' | AchievementRarity>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [rewardOnly, setRewardOnly] = useState(false);
 
   const unlockedMap = profile.unlockedAchievements;
   const totalCount = PROFILE_ACHIEVEMENTS.length;
@@ -75,6 +76,7 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
     if (rarityFilter !== 'all' && ach.rarity !== rarityFilter) return false;
     if (statusFilter === 'unlocked' && !isUnlocked) return false;
     if ((statusFilter === 'locked' || statusFilter === 'closest') && isUnlocked) return false;
+    if (rewardOnly && getAchievementCosmeticRewards(ach.id).length === 0) return false;
     if (q) {
       // Never leak locked secret achievement text via search!
       if (ach.secret && !isUnlocked) {
@@ -201,6 +203,19 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
               {isAr ? st.ar : st.en}
             </button>
           ))}
+          <button
+            type="button"
+            data-ach-reward-only="true"
+            onClick={() => setRewardOnly((p) => !p)}
+            className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition inline-flex items-center gap-1 ${
+              rewardOnly
+                ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <Sparkles className="w-2.5 h-2.5" />
+            <span>{isAr ? 'بمكافأة إكسسوار' : 'With Rewards'}</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5 rounded-xl bg-zinc-950 border border-zinc-800 px-2.5 sm:w-64">
@@ -210,7 +225,7 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
             data-achievement-search="true"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isAr ? 'ابحث في 100 إنجاز...' : 'Search 100 achievements...'}
+            placeholder={isAr ? `ابحث في ${totalCount} إنجاز...` : `Search ${totalCount} achievements...`}
             className="w-full min-h-[34px] bg-transparent text-xs text-zinc-100 outline-none placeholder:text-zinc-500"
           />
         </div>

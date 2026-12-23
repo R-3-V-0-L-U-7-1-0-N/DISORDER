@@ -488,6 +488,74 @@ export const PrestigeFrameOverlay: React.FC<PrestigeFrameOverlayProps> = ({
           </>
         );
 
+      case 'armorer_tungsten':
+        return (
+          <>
+            <polygon points="16,4 84,4 96,16 96,84 84,96 16,96 4,84 4,16" stroke={`url(#${gMain})`} strokeWidth="5.5" />
+            <polygon points="20,10 80,10 90,20 90,80 80,90 20,90 10,80 10,20" stroke={s} strokeWidth="1.2" strokeDasharray="6 4" />
+            <rect x="44" y="1" width="12" height="5" rx="1" fill={s} />
+            <rect x="44" y="94" width="12" height="5" rx="1" fill={s} />
+          </>
+        );
+
+      case 'lombard_vault_ring':
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.5" />
+            <circle cx="50" cy="50" r="40.5" stroke={s} strokeWidth="1.2" strokeDasharray="4 4" />
+            <polygon points="50,1 55,8 50,14 45,8" fill="#fbbf24" stroke="#fffbeb" strokeWidth="1" />
+            <circle cx="8" cy="50" r="3" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1" />
+            <circle cx="92" cy="50" r="3" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1" />
+            <rect x="45" y="92" width="10" height="6" rx="1.5" fill="#fbbf24" />
+          </>
+        );
+
+      case 'red_wedding_crest':
+        return (
+          <>
+            <path d="M50 3 L92 14 V56 C92 78 73 91 50 97 C27 91 8 78 8 56 V14 Z" stroke={`url(#${gMain})`} strokeWidth="5.5" strokeLinejoin="round" />
+            <path d="M50 9 L86 19 V55 C86 73 70 85 50 90 C30 85 14 73 14 55 V19 Z" stroke={s} strokeWidth="1.2" opacity="0.85" />
+            <polygon points="50,0 56,9 50,16 44,9" fill="#f43f5e" stroke="#fde68a" strokeWidth="1.2" />
+            <circle cx="14" cy="18" r="2.6" fill="#fde047" />
+            <circle cx="86" cy="18" r="2.6" fill="#fde047" />
+          </>
+        );
+
+      case 'lab_crystal_hex':
+        return (
+          <>
+            <polygon points="50,3 92,26 92,74 50,97 8,74 8,26" stroke={`url(#${gMain})`} strokeWidth="5.5" strokeLinejoin="round" />
+            <polygon points="50,9 86,29 86,71 50,91 14,71 14,29" stroke={s} strokeWidth="1.2" opacity="0.85" />
+            <circle cx="50" cy="4" r="3.2" fill="#67e8f9" stroke="#ecfeff" strokeWidth="1" />
+            <circle cx="92" cy="26" r="2.4" fill="#34d399" />
+            <circle cx="8" cy="26" r="2.4" fill="#34d399" />
+            <circle cx="50" cy="96" r="2.8" fill="#67e8f9" />
+          </>
+        );
+
+      case 'grand_symmetry_halo':
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.5" />
+            <circle cx="50" cy="50" r="41" stroke="#34d399" strokeWidth="1.4" strokeDasharray="8 4" />
+            <polygon points="50,0 56,8 50,15 44,8" fill="#fde047" stroke="#ffffff" strokeWidth="1" />
+            <polygon points="50,85 55,92 50,100 45,92" fill="#34d399" stroke="#fde047" strokeWidth="1" />
+            <polygon points="0,50 8,45 14,50 8,55" fill="#fde047" />
+            <polygon points="100,50 92,45 86,50 92,55" fill="#fde047" />
+          </>
+        );
+
+      case 'sovereign_aurora_crown':
+        return (
+          <>
+            <path d="M50 3 L93 15 V56 C93 79 74 92 50 98 C26 92 7 79 7 56 V15 Z" stroke={`url(#${gMain})`} strokeWidth="5.8" strokeLinejoin="round" />
+            <path d="M36 9 L43 2 L50 8 L57 2 L64 9 Z" fill="#fde047" stroke="#f5d0fe" strokeWidth="1" />
+            <circle cx="9" cy="36" r="2.6" fill="#67e8f9" />
+            <circle cx="91" cy="36" r="2.6" fill="#67e8f9" />
+            <polygon points="50,89 55,95 50,100 45,95" fill="#e879f9" stroke="#ffffff" strokeWidth="1" />
+          </>
+        );
+
       default:
         /* 24 (eclipse_diamond — Premium Mythic): Black Diamond solar eclipse corona ring */
         return (

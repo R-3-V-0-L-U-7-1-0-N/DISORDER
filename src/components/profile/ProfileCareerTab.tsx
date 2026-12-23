@@ -4,6 +4,17 @@ import { CITY_MAP } from '../../data/cities';
 import { DIFFICULTY_CONFIGS } from '../../data/difficulty';
 import { Lang } from '../../engine/types';
 import { formatMoney } from '../../utils/format';
+import {
+  PROFILE_AVATARS,
+  PROFILE_BADGES,
+  PROFILE_BANNERS,
+  PROFILE_FRAMES,
+  PROFILE_NAME_STYLES,
+  PROFILE_TITLES,
+  isBadgeUnlocked,
+  isCosmeticUnlocked,
+  isNameStyleUnlocked,
+} from '../../data/profileCatalog';
 import { PlayerProfileState, computeCareerLevel } from '../../utils/profileManager';
 
 interface ProfileCareerTabProps {
@@ -22,6 +33,44 @@ export const ProfileCareerTab: React.FC<ProfileCareerTabProps> = ({ lang, profil
       ? Math.round((profile.career.runsWon / profile.career.runsPlayed) * 100)
       : 0;
   const totalDays = profile.career.totalDaysPlayed ?? 0;
+  const collStats = [
+    {
+      ar: 'الخلفيات',
+      en: 'Banners',
+      owned: PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_BANNERS.length,
+    },
+    {
+      ar: 'الصور',
+      en: 'Portraits',
+      owned: PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_AVATARS.length,
+    },
+    {
+      ar: 'الإطارات',
+      en: 'Frames',
+      owned: PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_FRAMES.length,
+    },
+    {
+      ar: 'الألقاب',
+      en: 'Titles',
+      owned: PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_TITLES.length,
+    },
+    {
+      ar: 'خطوط الاسم',
+      en: 'Name Styles',
+      owned: PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_NAME_STYLES.length,
+    },
+    {
+      ar: 'الشارات',
+      en: 'Badges',
+      owned: PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      total: PROFILE_BADGES.length,
+    },
+  ];
 
   const filteredHof = profile.hallOfFame.filter((run) => {
     if (hofFilter === 'all') return true;
@@ -117,6 +166,29 @@ export const ProfileCareerTab: React.FC<ProfileCareerTabProps> = ({ lang, profil
           <div className="text-[10px] font-mono text-zinc-500 mt-1">
             {careerLvl.currentLevelXp} / {careerLvl.nextLevelXp} XP {isAr ? 'للمستوى التالي' : 'to next level'}
           </div>
+        </div>
+      </div>
+
+      {/* v6.4.0 Wardrobe Collection Mastery Summary */}
+      <div
+        data-career-collection-mastery="true"
+        className="rounded-2xl border border-amber-500/20 bg-zinc-900/65 p-3.5 space-y-2"
+      >
+        <div className="flex items-center justify-between text-[11px] font-bold text-amber-200">
+          <span>{isAr ? 'خزانة الإكسسوارات والهيبة (Wardrobe Mastery)' : 'Prestige Wardrobe Collection'}</span>
+          <span className="font-mono text-zinc-400">
+            {collStats.reduce((s, c) => s + c.owned, 0)} / {collStats.reduce((s, c) => s + c.total, 0)}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 font-mono text-[10px]">
+          {collStats.map((c) => (
+            <div key={c.en} className="rounded-lg bg-zinc-950/80 border border-white/[0.06] px-2 py-1.5 text-center">
+              <div className="text-zinc-400 font-sans text-[9.5px]">{isAr ? c.ar : c.en}</div>
+              <div className="font-bold text-zinc-100 mt-0.5">
+                {c.owned}/{c.total}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

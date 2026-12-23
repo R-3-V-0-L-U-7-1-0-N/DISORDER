@@ -123,6 +123,27 @@ interface SinglePassTelemetry {
   timesCollected: number;
   visitedCitiesCount: number;
   ledgerKinds: Set<string>;
+  // v6.4.0 v6.0-v6.3.1 telemetry
+  creditScore: number;
+  hasSwissLombard: boolean;
+  maxLoanRatePct: number;
+  hasFullSpecialists: boolean;
+  hasArmorer: boolean;
+  hasMedic: boolean;
+  enforcersCount: number;
+  fleetMode: string;
+  cargoLevel: number;
+  hasPharmaAndCannabis: boolean;
+  activeTreatiesCount: number;
+  hasTradePact: boolean;
+  hasBloodPact: boolean;
+  hasActivePlot: boolean;
+  hasRedWedding: boolean;
+  vassalCount: number;
+  cleanIdentityUses: number;
+  hasCityLawBribe: boolean;
+  hasActiveFbiMole: boolean;
+  hasNoCoverGear: boolean;
 }
 
 function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetry {
@@ -399,6 +420,63 @@ function collectTelemetry(state: GameState, actorId: string): SinglePassTelemetr
     timesCollected: state.loanShark?.timesCollected ?? 0,
     visitedCitiesCount: visitedCities.size,
     ledgerKinds,
+    creditScore: bank?.creditScore ?? 600,
+    hasSwissLombard:
+      (bank?.creditLoans || []).some((l) => l.kind === 'swiss_lombard' || (l.pledgedOffshore ?? 0) > 0) ||
+      (bank?.offshorePledged ?? 0) > 0 ||
+      ledgerKinds.has('bank_lombard_draw'),
+    maxLoanRatePct: (bank?.lendingContracts || []).reduce(
+      (mx, l) => Math.max(mx, Math.round(((l.interestRate || 0) <= 5 ? (l.interestRate || 0) * 100 : (l.interestRate || 0)))),
+      0
+    ),
+    hasFullSpecialists: Boolean(
+      gang?.hasDriver && gang?.hasLawyer && gang?.hasArmorer && gang?.hasMedic
+    ),
+    hasArmorer: Boolean(gang?.hasArmorer),
+    hasMedic: Boolean(gang?.hasMedic),
+    enforcersCount: gang?.enforcers ?? 0,
+    fleetMode: state.fleetMode || 'balanced',
+    cargoLevel: state.cargoLevel ?? 0,
+    hasPharmaAndCannabis:
+      assets.some((a) => a.typeId === 'pharma_diversion' && !a.mothballed && a.sealedDaysLeft <= 0) &&
+      assets.some((a) => a.typeId === 'cannabis_estate' && !a.mothballed && a.sealedDaysLeft <= 0),
+    activeTreatiesCount: (state.warfare?.treaties || []).filter(
+      (tr) => tr.expiresDay >= state.day && (tr.actorA === actorId || tr.actorB === actorId)
+    ).length,
+    hasTradePact: (state.warfare?.treaties || []).some(
+      (tr) =>
+        tr.expiresDay >= state.day &&
+        (tr.actorA === actorId || tr.actorB === actorId) &&
+        (tr.tier === 'trade' || tr.tier === 'defensive' || tr.tier === 'blood')
+    ),
+    hasBloodPact:
+      (state.warfare?.treaties || []).some(
+        (tr) => tr.expiresDay >= state.day && (tr.actorA === actorId || tr.actorB === actorId) && tr.tier === 'blood'
+      ) ||
+      (state.warfare?.bloodAlliances || []).some(
+        (ba) => ba.actorA === actorId || ba.actorB === actorId
+      ),
+    hasActivePlot:
+      (state.warfare?.activePlots || []).some((p) => p.initiatorId === actorId) ||
+      ledgerKinds.has('plot_initiated') ||
+      ledgerKinds.has('plot_executed'),
+    hasRedWedding:
+      (state.warfare?.activePlots || []).some((p) => p.initiatorId === actorId && p.kind === 'red_wedding') ||
+      ledgerKinds.has('plot_red_wedding'),
+    vassalCount: [
+      ...Object.values(state.syndicateWorld?.dons || {}),
+      ...Object.values(state.syndicateWorld?.risingCrews || {}),
+    ].filter((a) => a.sponsorId === actorId).length,
+    cleanIdentityUses: (wanted?.cleanIdentityUses ?? 0) + (wanted?.cleanIdentityCharges ?? 0),
+    hasCityLawBribe:
+      Object.values(wanted?.precinctPayrollByCity || {}).some((u) => u > state.day) ||
+      Object.values(wanted?.portGreenlaneByCity || {}).some((u) => u > state.day) ||
+      (wanted?.precinctPayrollUntilDay ?? 0) > state.day ||
+      (wanted?.portGreenlaneUntilDay ?? 0) > state.day ||
+      ledgerKinds.has('law_precinct_payroll') ||
+      ledgerKinds.has('law_port_greenlane'),
+    hasActiveFbiMole: activeMoles.some((m) => m.agency === 'fbi'),
+    hasNoCoverGear: Boolean(!gang?.hasSafeHouse && !gang?.hasFakePassport),
   };
 }
 
@@ -566,6 +644,66 @@ export function evaluateAllAchievements(
   if (t.nw >= 2_000_000 && t.totalGangMembers <= 5) grant('secret_lone_wolf', d);
   if (t.hasPeaceSettlement && (isWin || (!state.gameOver && d >= 90))) grant('secret_peacemaker', d);
   if (isWin && !t.identified && t.arrests === 0) grant('secret_ghost_victory', d);
+
+  // --- v6.4.0 Expansion Evaluation (+40 Achievements) ---
+  // Economy (Bank 2.1)
+  if (t.hasSwissLombard) grant('swiss_lombard_lord', d);
+  if (t.maxLoanRatePct >= 200) grant('predatory_shark_200', d);
+  if (t.ledgerKinds.has('loan_debt_enlist')) grant('debt_enlist_recruiter', d);
+  if (t.creditScore >= 800) grant('aaa_credit_king', d);
+  if (t.ledgerKinds.has('lending_deal_funded') || t.activeLendingCount >= 1) grant('deal_board_closer', d);
+
+  // Market (Market 4.0)
+  if (t.ledgerKinds.has('cut_product')) grant('street_cutter', d);
+  if (t.ledgerKinds.has('stash_bust') || (t.stashCount >= 1 && state.heat >= 75 && d >= 10)) grant('stash_bust_survivor', d);
+  if (t.hasTradePact) grant('trade_pact_profiteer', d);
+  if (t.fleetMode === 'stealth' && t.bulkCompleted >= 1) grant('stealth_convoy_ghost', d);
+  if (t.nw >= 5_000_000 && t.stashCount >= 3) grant('cut_and_flood', d);
+
+  // Industry (Assets 4.0)
+  if (t.maxAssetPurity >= 98) grant('lab_pure_99', d);
+  if (t.ledgerKinds.has('asset_scrub')) grant('site_scrubber', d);
+  if (t.ledgerKinds.has('asset_transfer_stash')) grant('direct_stash_pipeline', d);
+  if (t.ledgerKinds.has('asset_liquidate')) grant('fire_sale_escape', d);
+  if (t.hasPharmaAndCannabis) grant('dual_synergy_mogul', d);
+
+  // Gang (Gang 4.0)
+  if (t.hasFullSpecialists) grant('full_specialist_cabinet', d);
+  if (t.gangLoyalty >= 90 && t.enforcersCount >= 10) grant('iron_morale_surge', d);
+  if (t.cargoLevel >= 3 && (t.fleetMode === 'stealth' || t.fleetMode === 'overload')) grant('fleet_posture_master', d);
+  if (t.hasArmorer) grant('armorer_workshop', d);
+  if (t.hasMedic) grant('trauma_medic_corps', d);
+
+  // Mafia (Mafia 4.1)
+  if (t.hasRedWedding) grant('red_wedding_host', d);
+  if (t.vassalCount >= 2 || t.ledgerKinds.has('plot_subvert_vassal')) grant('vassal_poacher_plot', d);
+  if (t.hasActivePlot) grant('shadow_plot_architect', d);
+  if (t.hasBloodPact) grant('blood_pact_bloc', d);
+  if (t.ledgerKinds.has('warfare_penance_paid')) grant('oathbreaker_penance', d);
+  if (t.ledgerKinds.has('council_extort')) grant('humiliate_extortion', d);
+
+  // Law (Law 4.0)
+  if (t.ledgerKinds.has('law_counter_sweep')) grant('wiretap_sweeper', d);
+  if (t.ledgerKinds.has('trial_kompromat_blackmail')) grant('courtroom_blackmailer', d);
+  if (t.ledgerKinds.has('trial_witness_intimidation')) grant('witness_silencer', d);
+  if (t.ledgerKinds.has('trial_fall_guy')) grant('courtroom_fall_guy', d);
+  if (t.cleanIdentityUses >= 1 || t.ledgerKinds.has('law_clean_identity')) grant('red_notice_crosser', d);
+  if (t.hasCityLawBribe) grant('city_jurisdiction_patron', d);
+
+  // Mastery
+  if (t.nw >= 50_000_000 && t.maxAssetTier >= 4 && t.hasFullSpecialists && t.hasActiveFbiMole) {
+    grant('grand_symmetry_titan', d);
+  }
+  if (t.visitedCitiesCount >= 16) grant('atlas_cartographer', d);
+  if (opts.careerLevel >= 15) grant('career_dynasty_lv15', d);
+
+  // Secret (+4)
+  if (t.nw >= 1_000_000 && t.hasNoCoverGear && d >= 20) grant('secret_ashes_of_cover', d);
+  if ((t.ledgerKinds.has('law_ia_sting') || t.ledgerKinds.has('asset_scrub_sting')) && d >= 30 && !state.gameOver) {
+    grant('secret_ia_sting_survivor', d);
+  }
+  if (t.ledgerKinds.has('law_plant_rico')) grant('secret_rico_frame_master', d);
+  if (t.activeTreatiesCount >= 3) grant('secret_diplomat_master', d);
 }
 
 /**
@@ -760,6 +898,16 @@ export function computeAchievementProgress(
       return countBar(state.day, 180, 'يوم', 'days');
     case 'year_of_the_don':
       return countBar(state.day, 365, 'يوم', 'days');
+    case 'aaa_credit_king':
+      return countBar(t.creditScore, 800, 'نقطة ائتمان', 'Credit Score');
+    case 'atlas_cartographer':
+      return countBar(t.visitedCitiesCount, 16, 'مدينة', 'cities');
+    case 'iron_morale_surge':
+      return countBar(t.gangLoyalty >= 90 ? t.enforcersCount : 0, 10, 'مقاتل (ولاء 90%+)', 'fighters (90%+ Loy)');
+    case 'lab_pure_99':
+      return countBar(Math.round(t.maxAssetPurity), 99, '% نقاء', '% pure');
+    case 'vassal_poacher_plot':
+      return countBar(t.vassalCount, 2, 'تابعين', 'vassals');
     default:
       return null;
   }

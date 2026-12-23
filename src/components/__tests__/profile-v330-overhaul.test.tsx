@@ -67,7 +67,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
   });
 
   it('2. Evaluates all 6 new achievements (18 total), tracks Godfather wins even if unseated, counts totalDaysPlayed & provides live progress', () => {
-    expect(PROFILE_ACHIEVEMENTS.length).toBe(100);
+    expect(PROFILE_ACHIEVEMENTS.length).toBe(140);
     const base = createDefaultProfile(1_700_000_000_000);
     const init = createInitialState('90d', 33001, 'legendary', 'domination');
     const apexState: GameState = {
@@ -168,15 +168,15 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(idHtml).toContain('data-frame-tier-filters="true"');
 
     // v3.5.0: Verify 24 Sculpted Frames (10 Free, 6 Earned, 8 Premium) & 24 Flanked Titles (10 Free, 8 Earned, 6 Premium)
-    expect(PROFILE_FRAMES.length).toBe(24);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'free').length).toBe(10);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(6);
-    expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(8);
+    expect(PROFILE_FRAMES.length).toBe(30);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'free').length).toBe(11);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'earned').length).toBe(10);
+    expect(PROFILE_FRAMES.filter((f) => f.tier === 'premium').length).toBe(9);
 
     // v3.6.0: Verify all 24 frames have distinct 3D WebP overlays on md/lg and compact SVG fallback on xs
-    const frameSrcs = PROFILE_FRAMES.map((f) => f.imageSrc);
-    expect(new Set(frameSrcs).size).toBe(24);
-    for (const f of PROFILE_FRAMES) {
+    const rasterFrames = PROFILE_FRAMES.filter((f) => Boolean(f.imageSrc));
+    expect(new Set(rasterFrames.map((f) => f.imageSrc)).size).toBe(24);
+    for (const f of rasterFrames) {
       expect(f.imageSrc).toBe(`/frames/${f.id}.webp`);
       expect(f.portraitInsetPct).toBeGreaterThanOrEqual(10);
       expect(f.portraitInsetPct).toBeLessThanOrEqual(24);
@@ -195,10 +195,10 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     expect(xsFrameHtml).toContain('data-profile-frame-mode="compact"');
     expect(xsFrameHtml).toContain('data-frame-art="godfather_gold"');
 
-    expect(PROFILE_TITLES.length).toBe(24);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(10);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'earned').length).toBe(8);
-    expect(PROFILE_TITLES.filter((t) => t.tier === 'premium').length).toBe(6);
+    expect(PROFILE_TITLES.length).toBe(36);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'free').length).toBe(14);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'earned').length).toBe(14);
+    expect(PROFILE_TITLES.filter((t) => t.tier === 'premium').length).toBe(8);
 
     const titleHtml = renderToStaticMarkup(
       <BossTitleBadge title={PROFILE_TITLES.find((t) => t.id === 'godfather_elect')!} lang="en" size="md" />
@@ -262,7 +262,7 @@ describe('v3.3.0 — Boss Profile Security Seal, 18 Achievements, Unique Premium
     );
     expect(guestAccHtml).toContain('data-cloud-auth-box="true"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.4.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

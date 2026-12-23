@@ -20,7 +20,7 @@ import {
 import { Lang } from '../../engine/types';
 import type { CloudProfileController } from '../../hooks/useCloudProfile';
 import { hasAdminAccess } from '../../data/profileCatalog';
-import { CloudUsernameCheckResult } from '../../utils/cloudProfileService';
+import { CloudUsernameCheckResult, hasPremiumAutomation } from '../../utils/cloudProfileService';
 import {
   PlayerProfileState,
   USERNAME_CHANGE_COOLDOWN_MS,
@@ -90,6 +90,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
   const currentHandle = cloudAuth?.cloudUsername || profile.username || null;
   const hasExistingUsername = Boolean(currentHandle);
   const isAdmin = hasAdminAccess(profile.entitlements);
+  const hasAutoLogistics = hasPremiumAutomation(profile.entitlements);
   const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename || isAdmin);
   const emailInput = emailDraft ?? cloudAuth?.accountEmail ?? '';
 
@@ -481,6 +482,34 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
 
   return (
     <div data-profile-panel="account" className="space-y-4">
+      {/* v6.4.0 Cloud Premium Perks Status Card */}
+      <div
+        data-account-premium-perks="true"
+        className="rounded-2xl border border-amber-500/25 bg-zinc-900/70 p-3.5 space-y-2"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-xs text-amber-200">
+            {isAr ? 'مزايا باقة Cloud Premium السحابية' : 'Cloud Premium Entitlements'}
+          </span>
+          <span className="font-mono text-[10px] px-2 py-0.5 rounded-full border border-amber-400/40 bg-amber-500/15 text-amber-200 font-bold">
+            {isAdmin ? 'ADMIN FULL' : hasAutoLogistics ? 'ACTIVE ✓' : isAr ? 'حساب مجاني' : 'FREE TIER'}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10.5px] font-mono">
+          <div className={`rounded-lg border px-2.5 py-1.5 ${hasAutoLogistics ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-zinc-950/80 border-zinc-800 text-zinc-400'}`}>
+            {hasAutoLogistics ? '✓ ' : '🔒 '}
+            {isAr ? 'Auto-Stash & Auto-Cargo' : 'Auto-Stash & Auto-Cargo'}
+          </div>
+          <div className={`rounded-lg border px-2.5 py-1.5 ${hasPremiumRename ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-zinc-950/80 border-zinc-800 text-zinc-400'}`}>
+            {hasPremiumRename ? '✓ ' : '🔒 '}
+            {isAr ? 'تغيير @Username' : '@Username Rename'}
+          </div>
+          <div className={`rounded-lg border px-2.5 py-1.5 ${isAdmin || profile.entitlements.includes('bl_premium_pass') || profile.entitlements.includes('bl_badge_slots_6') ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200' : 'bg-zinc-950/80 border-zinc-800 text-zinc-400'}`}>
+            {isAdmin || profile.entitlements.includes('bl_premium_pass') || profile.entitlements.includes('bl_badge_slots_6') ? '✓ ' : '🔒 '}
+            {isAr ? '6 خانات شارات' : '6 Equipped Badge Slots'}
+          </div>
+        </div>
+      </div>
       {/* Cloud Status Header */}
       <div className="rounded-2xl border border-sky-500/35 bg-sky-950/20 p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

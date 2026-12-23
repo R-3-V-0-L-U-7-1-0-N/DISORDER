@@ -39,11 +39,12 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
   const ornament = compact ? 'none' : st.ornament || 'none';
   const isArabicText = /[\u0600-\u06FF]/.test(name || '');
 
-  const opticalScale = st.scaleEm ?? 1;
-  const baseMaxPx = maxFontPx ?? (compact ? 9.5 : 13);
-  const baseMinPx = minFontPx ?? (compact ? 6 : 9);
-  const resolvedMaxPx = Math.round(baseMaxPx * opticalScale * 10) / 10;
-  const resolvedMinPx = Math.round(baseMinPx * opticalScale * 10) / 10;
+  // v6.4.0 Uniform Character Name Scale: every single style renders at an identical base size!
+  const opticalScale = 1;
+  const baseMaxPx = maxFontPx ?? (compact ? 9.5 : 14);
+  const baseMinPx = minFontPx ?? (compact ? 6.5 : 9.5);
+  const resolvedMaxPx = Math.round(baseMaxPx * 10) / 10;
+  const resolvedMinPx = Math.round(baseMinPx * 10) / 10;
   const resolvedHintW = autoFitWidthPx ?? (compact ? 72 : 196);
 
   const initialFitPx = autoFit
@@ -125,7 +126,8 @@ export const StyledCharacterName: React.FC<StyledCharacterNameProps> = ({
       : opticalScale !== 1
       ? `${opticalScale}em`
       : undefined,
-    lineHeight: 1.18,
+    lineHeight: 1.22,
+    minHeight: '1.3em',
   };
 
   // Dual-Layer Glyph Render (ZERO rectangular box!):

@@ -602,6 +602,110 @@
     linear-gradient(135deg, #67e8f9 0%, #e2e8f0 45%, #fbbf24 100%);
 }
 
+
+/* ==================== v6.4.0 EXPANDED CHARACTER NAME TEXTURES (+24 -> 48 TOTAL) ==================== */
+.bl-tx-crimson-velvet {
+  background-image: linear-gradient(135deg, #fecdd3 0%, #f43f5e 45%, #881337 100%);
+}
+.bl-tx-ivory-serif {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f5f5f4 55%, #a8a29e 100%);
+}
+.bl-tx-slate-concrete {
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 2px, transparent 2px, transparent 7px),
+    linear-gradient(180deg, #e2e8f0 0%, #94a3b8 55%, #475569 100%);
+}
+.bl-tx-copper-mint {
+  background-image: linear-gradient(125deg, #fed7aa 0%, #fb923c 42%, #34d399 100%);
+}
+.bl-tx-midnight-cobalt {
+  background-image: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 48%, #1d4ed8 100%);
+}
+.bl-tx-desert-sand {
+  background-image: linear-gradient(180deg, #fef3c7 0%, #f59e0b 55%, #92400e 100%);
+}
+.bl-tx-red-wedding-foil {
+  background-image: linear-gradient(115deg, #ffe4e6 0%, #fb7185 24%, #be123c 50%, #fbbf24 76%, #ffe4e6 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.2s ease-in-out infinite;
+}
+.bl-tx-lombard-platinum {
+  background-image: linear-gradient(115deg, #f8fafc 0%, #94a3b8 30%, #ffffff 50%, #cbd5e1 75%, #38bdf8 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.8s ease-in-out infinite;
+}
+.bl-tx-lab-pure-crystal {
+  background-image: linear-gradient(120deg, #ecfeff 0%, #67e8f9 35%, #ffffff 55%, #06b6d4 100%);
+  background-size: 200% 100%;
+  animation: bl-tx-sheen-glide 3.9s ease-in-out infinite;
+}
+.bl-tx-armorer-tungsten {
+  background-image: repeating-linear-gradient(-45deg, rgba(251,191,36,0.28) 0px, rgba(251,191,36,0.28) 2px, transparent 2px, transparent 8px),
+    linear-gradient(180deg, #f4f4f5 0%, #a1a1aa 50%, #52525b 100%);
+}
+.bl-tx-courtroom-marble {
+  background-image: repeating-linear-gradient(140deg, rgba(251,191,36,0.45) 0px, rgba(251,191,36,0.45) 1.5px, transparent 1.5px, transparent 11px),
+    linear-gradient(180deg, #ffffff 0%, #e7e5e4 60%, #d6d3d1 100%);
+}
+.bl-tx-wiretap-emerald {
+  background-image: repeating-linear-gradient(0deg, rgba(16,185,129,0.45) 0px, rgba(16,185,129,0.45) 1.5px, transparent 1.5px, transparent 5px),
+    linear-gradient(180deg, #d1fae5 0%, #34d399 55%, #059669 100%);
+}
+.bl-tx-red-notice-laser {
+  background-image: linear-gradient(90deg, #fecdd3 0%, #ef4444 45%, #ffffff 52%, #dc2626 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-siren-glide 3.4s ease-in-out infinite;
+}
+.bl-tx-stealth-carbon {
+  background-image: repeating-linear-gradient(45deg, rgba(148,163,184,0.28) 0px, rgba(148,163,184,0.28) 2px, transparent 2px, transparent 6px),
+    linear-gradient(180deg, #cbd5e1 0%, #64748b 55%, #334155 100%);
+}
+.bl-tx-cartel-jade {
+  background-image: linear-gradient(135deg, #ecfdf5 0%, #34d399 42%, #047857 100%);
+}
+.bl-tx-atlas-compass {
+  background-image: linear-gradient(135deg, #fef9c3 0%, #38bdf8 50%, #fbbf24 100%);
+}
+.bl-tx-imperial-sapphire {
+  background-image: linear-gradient(115deg, #dbeafe 0%, #60a5fa 30%, #ffffff 50%, #2563eb 75%, #93c5fd 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.2s ease-in-out infinite;
+}
+.bl-tx-neon-sakura {
+  background-image: linear-gradient(110deg, #fdf2f8 0%, #f472b6 38%, #c084fc 70%, #67e8f9 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-siren-glide 4.5s ease-in-out infinite;
+}
+.bl-tx-solar-flare {
+  background-image: linear-gradient(110deg, #fef08a 0%, #fb923c 38%, #ef4444 72%, #fde047 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-siren-glide 3.8s ease-in-out infinite;
+}
+.bl-tx-phantom-violet {
+  background-image: linear-gradient(125deg, #f3e8ff 0%, #a855f7 48%, #581c87 100%);
+  background-size: 200% 100%;
+  animation: bl-tx-sheen-glide 4.6s ease-in-out infinite;
+}
+.bl-tx-rose-gold-foil {
+  background-image: linear-gradient(120deg, #fff1f2 0%, #fda4af 36%, #fde68a 65%, #fb7185 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.4s ease-in-out infinite;
+}
+.bl-tx-arctic-diamond {
+  background-image: linear-gradient(120deg, #ffffff 0%, #bae6fd 35%, #e0e7ff 65%, #38bdf8 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.0s ease-in-out infinite;
+}
+.bl-tx-obsidian-amber {
+  background-image: linear-gradient(125deg, #fde68a 0%, #f59e0b 40%, #78350f 75%, #fef3c7 100%);
+  background-size: 220% 100%;
+  animation: bl-tx-sheen-glide 4.5s ease-in-out infinite;
+}
+.bl-tx-sovereign-aurora {
+  background-image: linear-gradient(95deg, #fde047 0%, #34d399 28%, #38bdf8 54%, #e879f9 80%, #fde047 100%);
+  background-size: 260% 100%;
+  animation: bl-tx-siren-glide 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bl-frame-shimmer,
   .bl-frame-ember,
@@ -616,6 +720,18 @@
   .bl-tx-wet-neon,
   .bl-tx-liquid-chrome,
   .bl-tx-black-diamond,
+  .bl-tx-red-wedding-foil,
+  .bl-tx-lombard-platinum,
+  .bl-tx-lab-pure-crystal,
+  .bl-tx-red-notice-laser,
+  .bl-tx-imperial-sapphire,
+  .bl-tx-neon-sakura,
+  .bl-tx-solar-flare,
+  .bl-tx-phantom-violet,
+  .bl-tx-rose-gold-foil,
+  .bl-tx-arctic-diamond,
+  .bl-tx-obsidian-amber,
+  .bl-tx-sovereign-aurora,
   .bl-title-glow,
   .bl-title-sheen::after {
     animation: none;

@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { Check, Copy, Crown, Lock, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Crown, Lock, Search, ShieldCheck, Shuffle, Sparkles, X } from 'lucide-react';
 import {
   ACHIEVEMENT_MAP,
   AVATAR_CATEGORIES,
   AvatarCategory,
   BADGE_SLOTS_UPGRADE_PRICE,
   BADGE_TIER_FILTERS,
+  BANNER_MAP,
   BadgeTier,
   COSMETIC_TIER_FILTERS,
   CosmeticTier,
   MAX_EQUIPPED_BADGES_PREMIUM,
   PROFILE_AVATARS,
   PROFILE_BADGES,
+  PROFILE_BANNERS,
   PROFILE_FRAMES,
   PROFILE_NAME_STYLES,
   PROFILE_TITLES,
@@ -30,6 +32,7 @@ import {
   computeCareerLevel,
   formatBossCardText,
   getDisplayHandle,
+  sanitizeBossMotto,
   sanitizeCharacterName,
 } from '../../utils/profileManager';
 import { BossTitleBadge } from '../BossTitleBadge';
@@ -60,6 +63,15 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewTitleId, setPreviewTitleId] = useState<string | null>(null);
   const [previewBadgeId, setPreviewBadgeId] = useState<string | null>(null);
   const [previewNameStyleId, setPreviewNameStyleId] = useState<string | null>(null);
+  const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
+  const [mottoInput, setMottoInput] = useState(profile.motto || '');
+  const [mottoSavedBanner, setMottoSavedBanner] = useState(false);
+  const [wardrobeTab, setWardrobeTab] = useState<
+    'all' | 'banners' | 'avatars' | 'frames' | 'titles' | 'names' | 'badges'
+  >('all');
+  const [wardrobeSearch, setWardrobeSearch] = useState('');
+  const [ownedOnly, setOwnedOnly] = useState(false);
+  const [bannerFilter, setBannerFilter] = useState<'all' | CosmeticTier>('all');
   const [avatarCategory, setAvatarCategory] = useState<'all' | AvatarCategory>('all');
   const [titleFilter, setTitleFilter] = useState<'all' | CosmeticTier>('all');
   const [frameFilter, setFrameFilter] = useState<'all' | CosmeticTier>('all');
@@ -75,50 +87,124 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const displayedNameStyleId = previewNameStyleId || profile.nameStyleId || 'classic_noir';
   const displayedTitle =
     TITLE_MAP[previewTitleId || profile.titleId] || TITLE_MAP.street_dealer;
+  const displayedBanner =
+    BANNER_MAP[previewBannerId || profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
+  const displayedMotto = sanitizeBossMotto(mottoInput);
   const equippedBadgeIds = profile.badgeIds || [];
   const displayedBadgeIds = previewBadgeId
     ? Array.from(new Set([previewBadgeId, ...equippedBadgeIds])).slice(0, maxBadgeSlots)
     : equippedBadgeIds;
 
   const isPreviewingAny = Boolean(
-    previewAvatarId || previewFrameId || previewTitleId || previewBadgeId || previewNameStyleId
+    previewAvatarId ||
+      previewFrameId ||
+      previewTitleId ||
+      previewBadgeId ||
+      previewNameStyleId ||
+      previewBannerId
   );
-  const filteredAvatars =
-    avatarCategory === 'all'
-      ? PROFILE_AVATARS
-      : PROFILE_AVATARS.filter((av) => av.category === avatarCategory);
-  const filteredTitles =
-    titleFilter === 'all'
-      ? PROFILE_TITLES
-      : PROFILE_TITLES.filter((t) => t.tier === titleFilter);
-  const filteredFrames =
-    frameFilter === 'all'
-      ? PROFILE_FRAMES
-      : PROFILE_FRAMES.filter((f) => f.tier === frameFilter);
-  const filteredNameStyles =
-    nameStyleFilter === 'all'
-      ? PROFILE_NAME_STYLES
-      : PROFILE_NAME_STYLES.filter((s) => s.tier === nameStyleFilter);
+  const clearAllPreviews = () => {
+    setPreviewAvatarId(null);
+    setPreviewFrameId(null);
+    setPreviewTitleId(null);
+    setPreviewBadgeId(null);
+    setPreviewNameStyleId(null);
+    setPreviewBannerId(null);
+  };
+
+  const wq = wardrobeSearch.trim().toLowerCase();
+  const matchQ = (ar: string, en: string) =>
+    !wq || ar.toLowerCase().includes(wq) || en.toLowerCase().includes(wq);
+
+  const filteredBanners = PROFILE_BANNERS.filter((b) => {
+    if (bannerFilter !== 'all' && b.tier !== bannerFilter) return false;
+    if (ownedOnly && !isCosmeticUnlocked(b, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(b.nameAr, b.nameEn);
+  });
+  const filteredAvatars = PROFILE_AVATARS.filter((av) => {
+    if (avatarCategory !== 'all' && av.category !== avatarCategory) return false;
+    if (ownedOnly && !isCosmeticUnlocked(av, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(av.nameAr, av.nameEn);
+  });
+  const filteredTitles = PROFILE_TITLES.filter((t) => {
+    if (titleFilter !== 'all' && t.tier !== titleFilter) return false;
+    if (ownedOnly && !isCosmeticUnlocked(t, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(t.labelAr, t.labelEn);
+  });
+  const filteredFrames = PROFILE_FRAMES.filter((f) => {
+    if (frameFilter !== 'all' && f.tier !== frameFilter) return false;
+    if (ownedOnly && !isCosmeticUnlocked(f, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(f.nameAr, f.nameEn);
+  });
+  const filteredNameStyles = PROFILE_NAME_STYLES.filter((s) => {
+    if (nameStyleFilter !== 'all' && s.tier !== nameStyleFilter) return false;
+    if (ownedOnly && !isNameStyleUnlocked(s, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(s.nameAr, s.nameEn);
+  });
+  const filteredBadges = PROFILE_BADGES.filter((b) => {
+    if (badgeFilter !== 'all' && b.tier !== badgeFilter) return false;
+    if (ownedOnly && !isBadgeUnlocked(b, profile.unlockedAchievements, profile.entitlements)) return false;
+    return matchQ(b.labelAr, b.labelEn);
+  });
+
   const cleanPreviewName = sanitizeCharacterName(charNameInput);
-  // Lock ALL 24 character name styles to the smallest unified size so every design matches!
+  // v6.4.0 Strict Uniform Size across ALL 48 character name styles!
   const unifiedBossCardMaxPx = computeUnifiedNameFontPx(
     cleanPreviewName,
     PROFILE_NAME_STYLES,
-    13.5,
-    9,
-    210
+    14.5,
+    10,
+    220
   );
   const unifiedGalleryMaxPx = computeUnifiedNameFontPx(
     cleanPreviewName,
     PROFILE_NAME_STYLES,
-    12,
-    8.5,
-    176
+    13.5,
+    10,
+    190
   );
-  const filteredBadges =
-    badgeFilter === 'all'
-      ? PROFILE_BADGES
-      : PROFILE_BADGES.filter((b) => b.tier === badgeFilter);
+
+  const handleSaveMotto = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const clean = sanitizeBossMotto(mottoInput);
+    setMottoInput(clean);
+    onUpdateProfile((prev) => ({
+      ...prev,
+      motto: clean,
+      preferences: { ...prev.preferences, motto: clean },
+      updatedAt: Date.now(),
+      syncVersion: prev.syncVersion + 1,
+    }));
+    setMottoSavedBanner(true);
+    window.setTimeout(() => setMottoSavedBanner(false), 2000);
+  };
+
+  const handleShuffleOwnedLook = () => {
+    clearAllPreviews();
+    const pick = <T,>(arr: readonly T[], fb: T): T =>
+      arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : fb;
+    const ownedAvatars = PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const ownedFrames = PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const ownedTitles = PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const ownedStyles = PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const ownedBanners = PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements));
+    const nextAvatar = pick(ownedAvatars, PROFILE_AVATARS[0]).id;
+    const nextFrame = pick(ownedFrames, PROFILE_FRAMES[0]).id;
+    const nextTitle = pick(ownedTitles, PROFILE_TITLES[0]).id;
+    const nextStyle = pick(ownedStyles, PROFILE_NAME_STYLES[0]).id;
+    const nextBanner = pick(ownedBanners, PROFILE_BANNERS[0]).id;
+    onUpdateProfile((prev) => ({
+      ...prev,
+      avatarId: nextAvatar,
+      frameId: nextFrame,
+      titleId: nextTitle,
+      nameStyleId: nextStyle,
+      bannerId: nextBanner,
+      preferences: { ...prev.preferences, nameStyleId: nextStyle, bannerId: nextBanner },
+      updatedAt: Date.now(),
+      syncVersion: prev.syncVersion + 1,
+    }));
+  };
 
   const handleToggleBadge = (badgeId: string) => {
     setPreviewBadgeId(null);
@@ -171,8 +257,11 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
 
   return (
     <div data-profile-panel="identity" className="space-y-5">
-      {/* Live Boss Card Preview + Career XP Bar + Character Name Form */}
-      <div className="rounded-2xl border border-amber-500/30 bg-zinc-900/70 p-4 space-y-3.5">
+      {/* Live Boss Card Preview + Active Banner + Motto + Career XP Bar */}
+      <div
+        data-boss-card-banner={displayedBanner.id}
+        className={`relative overflow-hidden rounded-2xl border p-4 space-y-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all ${displayedBanner.bgClass} ${displayedBanner.borderClass}`}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
@@ -204,14 +293,29 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                   {getDisplayHandle(profile)}
                 </span>
               </div>
+              {displayedMotto && (
+                <div data-boss-card-motto="true" className="text-[11px] italic text-zinc-300/90 pt-0.5 truncate">
+                  “{displayedMotto}”
+                </div>
+              )}
               {displayedBadgeIds.length > 0 && (
                 <ProfileBadgesRow badgeIds={displayedBadgeIds} lang={lang} size="sm" className="pt-0.5" />
               )}
               {isPreviewingAny && (
-                <div className="text-[10px] font-mono text-amber-300">
-                  {isAr
-                    ? 'وضع المعاينة الحية لعنصر مقفل (اضغط مجددًا للإلغاء)'
-                    : 'Live Previewing Locked Cosmetic (tap again to clear)'}
+                <div className="flex items-center gap-2 text-[10px] font-mono text-amber-300 pt-0.5">
+                  <span>
+                    {isAr
+                      ? 'وضع المعاينة الحية لعنصر مقفل'
+                      : 'Live Previewing Locked Cosmetic'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearAllPreviews}
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-950/80 border border-amber-400/50 text-amber-200 hover:bg-zinc-900 cursor-pointer"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                    {isAr ? 'مسح' : 'Clear'}
+                  </button>
                 </div>
               )}
             </div>
@@ -245,10 +349,24 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 {nameSavedBanner ? <Check className="w-4 h-4" /> : isAr ? 'حفظ' : 'Save'}
               </button>
             </div>
-            <div className="text-[10px] text-zinc-400">
-              {isAr
-                ? 'اضغط Enter للحفظ — يظهر في القائمة، الأونلاين، ونهاية الجولة.'
-                : 'Press Enter to save — shown in Main Menu, Online & Run Summary.'}
+            <div className="flex gap-1.5 pt-1">
+              <input
+                type="text"
+                data-profile-motto-input="true"
+                maxLength={48}
+                value={mottoInput}
+                onChange={(e) => setMottoInput(e.target.value)}
+                placeholder={isAr ? 'شعار الزعيم (اختياري، 48 حرفًا)...' : 'Syndicate Motto (optional, 48 chars)...'}
+                className="flex-1 min-w-0 min-h-[34px] rounded-xl bg-zinc-950/90 border border-zinc-700/80 px-2.5 py-1 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:border-amber-500 outline-none"
+              />
+              <button
+                type="button"
+                data-profile-save-motto="true"
+                onClick={() => handleSaveMotto()}
+                className="min-h-[34px] px-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 font-bold text-[11px] cursor-pointer transition shrink-0"
+              >
+                {mottoSavedBanner ? <Check className="w-3.5 h-3.5" /> : isAr ? 'شعار' : 'Motto'}
+              </button>
             </div>
           </form>
         </div>
@@ -272,12 +390,23 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            data-copy-boss-card-btn="true"
-            onClick={() => void handleCopyBossCard()}
-            className="min-h-[34px] px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition"
-          >
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-shuffle-look-btn="true"
+              onClick={handleShuffleOwnedLook}
+              title={isAr ? 'تنسيق عشوائي من إكسسواراتك المملوكة' : 'Randomize from your owned accessories'}
+              className="min-h-[34px] px-2.5 rounded-xl bg-zinc-950/90 hover:bg-zinc-800 border border-white/[0.12] text-amber-200 font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Shuffle className="w-3.5 h-3.5 text-amber-400" />
+              <span>{isAr ? 'تنسيق عشوائي' : 'Shuffle'}</span>
+            </button>
+            <button
+              type="button"
+              data-copy-boss-card-btn="true"
+              onClick={() => void handleCopyBossCard()}
+              className="min-h-[34px] px-3 rounded-xl bg-zinc-950/90 hover:bg-zinc-800 border border-white/[0.12] text-zinc-200 font-bold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition"
+            >
             {cardCopiedBanner ? (
               <>
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -289,11 +418,156 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 <span>{isAr ? 'نسخ بطاقة الزعيم' : 'Copy Boss Card'}</span>
               </>
             )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ================= WARDROBE STUDIO CONTROLS (v6.4.0 REMASTER) ================= */}
+      <div
+        data-wardrobe-studio-bar="true"
+        className="rounded-2xl border border-white/[0.08] bg-zinc-950/85 p-3 space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', ar: 'الكل', en: 'All' },
+              { id: 'banners', ar: `الخلفيات (${PROFILE_BANNERS.length})`, en: `Banners (${PROFILE_BANNERS.length})` },
+              { id: 'avatars', ar: `الصور (${PROFILE_AVATARS.length})`, en: `Portraits (${PROFILE_AVATARS.length})` },
+              { id: 'frames', ar: `الإطارات (${PROFILE_FRAMES.length})`, en: `Frames (${PROFILE_FRAMES.length})` },
+              { id: 'titles', ar: `الألقاب (${PROFILE_TITLES.length})`, en: `Titles (${PROFILE_TITLES.length})` },
+              { id: 'names', ar: `خطوط الاسم (${PROFILE_NAME_STYLES.length})`, en: `Name Styles (${PROFILE_NAME_STYLES.length})` },
+              { id: 'badges', ar: `الشارات (${PROFILE_BADGES.length})`, en: `Badges (${PROFILE_BADGES.length})` },
+            ] as const
+          ).map((wt) => (
+            <button
+              key={wt.id}
+              type="button"
+              data-wardrobe-tab={wt.id}
+              onClick={() => setWardrobeTab(wt.id)}
+              className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${
+                wardrobeTab === wt.id
+                  ? 'bg-amber-500/20 border-amber-400/65 text-amber-200'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {isAr ? wt.ar : wt.en}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800 px-2.5 flex-1">
+            <Search className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+            <input
+              type="text"
+              data-wardrobe-search="true"
+              value={wardrobeSearch}
+              onChange={(e) => setWardrobeSearch(e.target.value)}
+              placeholder={isAr ? 'ابحث في كل الإكسسوارات (الخلفيات، الخطوط، الألقاب، الشارات)...' : 'Search all accessories (banners, styles, titles, badges)...'}
+              className="w-full min-h-[32px] bg-transparent text-xs text-zinc-100 outline-none placeholder:text-zinc-500"
+            />
+          </div>
+          <button
+            type="button"
+            data-wardrobe-owned-toggle="true"
+            onClick={() => setOwnedOnly((p) => !p)}
+            className={`min-h-[32px] px-3 rounded-xl border text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0 ${
+              ownedOnly
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{isAr ? 'المملوك فقط' : 'Owned Only'}</span>
           </button>
         </div>
       </div>
 
+      {/* ================= BOSS BANNERS GALLERY (16 NEW BACKDROPS) ================= */}
+      {(wardrobeTab === 'all' || wardrobeTab === 'banners') && (
+        <div data-banners-gallery="true" className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
+              {isAr
+                ? `خلفيات بطاقة الزعيم (${PROFILE_BANNERS.length} خلفية)`
+                : `Boss Card Banners (${PROFILE_BANNERS.length})`}
+            </h3>
+            <div className="flex flex-wrap gap-1" data-banner-tier-filters="true">
+              {COSMETIC_TIER_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setBannerFilter(f.id)}
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                    bannerFilter === f.id
+                      ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                      : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {isAr ? f.ar : f.en}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {filteredBanners.map((bn) => {
+              const unlocked = isCosmeticUnlocked(bn, profile.unlockedAchievements, profile.entitlements);
+              const selected = (profile.bannerId || 'velvet_obsidian') === bn.id;
+              const isPreviewing = previewBannerId === bn.id;
+              const reqAch = bn.requiredAchievementId ? ACHIEVEMENT_MAP[bn.requiredAchievementId] : null;
+              return (
+                <button
+                  key={bn.id}
+                  type="button"
+                  data-banner-option={bn.id}
+                  onClick={() => {
+                    if (unlocked) {
+                      setPreviewBannerId(null);
+                      onUpdateProfile((prev) => ({
+                        ...prev,
+                        bannerId: bn.id,
+                        preferences: { ...prev.preferences, bannerId: bn.id },
+                        updatedAt: Date.now(),
+                        syncVersion: prev.syncVersion + 1,
+                      }));
+                    } else {
+                      setPreviewBannerId((p) => (p === bn.id ? null : bn.id));
+                    }
+                  }}
+                  className={`rounded-xl border p-2.5 text-start space-y-1.5 cursor-pointer transition ${
+                    selected
+                      ? 'ring-2 ring-amber-400/70 border-amber-400/80'
+                      : isPreviewing
+                      ? 'ring-2 ring-sky-400/70 border-sky-400/75'
+                      : 'border-white/[0.08] hover:border-white/25'
+                  } ${bn.bgClass}`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold text-[11px] text-zinc-100 truncate">
+                      {isAr ? bn.nameAr : bn.nameEn}
+                    </span>
+                    {!unlocked && <Lock className="w-3 h-3 text-amber-300 shrink-0" />}
+                  </div>
+                  <div className="text-[9.5px] text-zinc-400 line-clamp-1">
+                    {unlocked
+                      ? isAr ? bn.descAr : bn.descEn
+                      : bn.tier === 'premium'
+                      ? `PREMIUM • ${bn.priceLabel}`
+                      : reqAch
+                      ? isAr ? `إنجاز: ${reqAch.titleAr}` : `Earn: ${reqAch.titleEn}`
+                      : 'Locked'}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Boss Portraits Gallery (36 Illustrated Portraits with Category Filters) */}
+      {(wardrobeTab === 'all' || wardrobeTab === 'avatars') && (
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
@@ -395,14 +669,17 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           })}
         </div>
       </div>
+      )}
 
-      {/* Sculpted Prestige Frames (24) & Flanked Boss Title Nameplates (24) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Titles Gallery (24 Flanked Nameplates) */}
+      {/* Sculpted Prestige Frames (30) & Flanked Boss Title Nameplates (36) */}
+      {(wardrobeTab === 'all' || wardrobeTab === 'titles' || wardrobeTab === 'frames') && (
+      <div className={`grid grid-cols-1 ${wardrobeTab === 'all' ? 'lg:grid-cols-2' : ''} gap-4`}>
+        {/* Titles Gallery (36 Flanked Nameplates) */}
+        {(wardrobeTab === 'all' || wardrobeTab === 'titles') && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-              {isAr ? 'ألقاب الزعيم المزينة (24 لقبًا)' : 'Flanked Boss Titles (24)'}
+              {isAr ? `ألقاب الزعيم المزينة (${PROFILE_TITLES.length} لقبًا)` : `Flanked Boss Titles (${PROFILE_TITLES.length})`}
             </h3>
             <div className="flex flex-wrap gap-1" data-title-tier-filters="true">
               {COSMETIC_TIER_FILTERS.map((f) => (
@@ -481,12 +758,14 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             })}
           </div>
         </div>
+        )}
 
-        {/* Sculpted Frames Gallery (24 Bespoke Vector Frames) */}
+        {/* Sculpted Frames Gallery (30 Bespoke 3D & Vector Frames) */}
+        {(wardrobeTab === 'all' || wardrobeTab === 'frames') && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300">
-              {isAr ? 'الإطارات المنحوتة (24 إطارًا)' : 'Sculpted Frames (24)'}
+              {isAr ? `الإطارات المنحوتة (${PROFILE_FRAMES.length} إطارًا)` : `Sculpted Frames (${PROFILE_FRAMES.length})`}
             </h3>
             <div className="flex flex-wrap gap-1" data-frame-tier-filters="true">
               {COSMETIC_TIER_FILTERS.map((f) => (
@@ -560,9 +839,12 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
             })}
           </div>
         </div>
+        )}
       </div>
+      )}
 
-      {/* Character Nameplates Showcase (24 AAA Designs — Free, Earned & Premium) */}
+      {/* Character Nameplates Showcase (48 Uniform AAA Designs — Free, Earned & Premium) */}
+      {(wardrobeTab === 'all' || wardrobeTab === 'names') && (
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -640,7 +922,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     : 'bg-zinc-950/80 border-white/[0.05] opacity-85 hover:opacity-100'
                 }`}
               >
-                <div className="w-full min-h-[44px] flex items-center justify-center px-2 py-2 overflow-visible">
+                <div data-uniform-name-stage="true" className="w-full h-[46px] flex items-center justify-center px-2 overflow-visible">
                   <StyledCharacterName
                     name={cleanPreviewName}
                     styleId={st.id}
@@ -692,8 +974,10 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           })}
         </div>
       </div>
+      )}
 
-      {/* Profile Badges Gallery (24 Lore-Accurate Official, Earned & Premium Badges — 3 Free / 6 Premium) */}
+      {/* Profile Badges Gallery (36 Lore-Accurate Official, Earned & Premium Badges — 3 Free / 6 Premium) */}
+      {(wardrobeTab === 'all' || wardrobeTab === 'badges') && (
       <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -827,6 +1111,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
           })}
         </div>
       </div>
+      )}
     </div>
   );
 };

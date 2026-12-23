@@ -45,14 +45,14 @@ const noop = () => {};
 
 describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot Badges & Full-Label Desktop TopBar', () => {
   it('1. Defines 24 unique AAA Nameplates (4 Free, 10 Earned, 10 Premium) & 24 Lore Badges with strict tier gating & ADMIN bypass', () => {
-    expect(PROFILE_BADGES.length).toBe(24);
-    expect(new Set(PROFILE_BADGES.map((b) => b.id)).size).toBe(24);
+    expect(PROFILE_BADGES.length).toBe(36);
+    expect(new Set(PROFILE_BADGES.map((b) => b.id)).size).toBe(36);
 
-    expect(PROFILE_NAME_STYLES.length).toBe(24);
-    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(24);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'free').length).toBe(4);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'earned').length).toBe(10);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'premium').length).toBe(10);
+    expect(PROFILE_NAME_STYLES.length).toBe(48);
+    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(48);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'free').length).toBe(10);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'earned').length).toBe(20);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'premium').length).toBe(18);
 
     // Every earned nameplate surfaces as a reward in getAchievementCosmeticRewards
     expect(
@@ -171,7 +171,7 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     }
     const unifiedGalleryPx = computeUnifiedNameFontPx('Revolution', PROFILE_NAME_STYLES, 13, 9, 192);
     expect(unifiedGalleryPx).toBeGreaterThanOrEqual(9);
-    expect(unifiedGalleryPx).toBeLessThanOrEqual(13);
+    expect(unifiedGalleryPx).toBeLessThanOrEqual(14);
     const unifiedLongPx = computeUnifiedNameFontPx(
       'RevolutionaryGodfather',
       PROFILE_NAME_STYLES,
@@ -334,7 +334,7 @@ describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot B
     expect(goHtml).not.toContain('data-character-nameplate=');
     expect(goHtml).toContain('data-profile-badge="legendary_don"');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.4.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

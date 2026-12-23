@@ -20,13 +20,13 @@ const noop = () => {};
 
 describe('v3.7.0 — 100-Achievement Empire System, Rarity Tiers, 10 Secrets & Toast Queue', () => {
   it('1. Defines exactly 100 unique achievements across 8 categories, 4 rarities, 10 secrets, preserving all 18 legacy IDs', () => {
-    expect(PROFILE_ACHIEVEMENTS.length).toBe(100);
-    expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.id)).size).toBe(100);
-    expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.platformKey)).size).toBe(100);
+    expect(PROFILE_ACHIEVEMENTS.length).toBe(140);
+    expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.id)).size).toBe(140);
+    expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.platformKey)).size).toBe(140);
     expect(ACHIEVEMENT_CATEGORIES.length).toBe(9); // all + 8 categories
 
     const secrets = PROFILE_ACHIEVEMENTS.filter((a) => a.secret);
-    expect(secrets.length).toBe(10);
+    expect(secrets.length).toBe(14);
 
     const legacy18 = [
       'debt_free',
@@ -216,7 +216,7 @@ describe('v3.7.0 — 100-Achievement Empire System, Rarity Tiers, 10 Secrets & T
     expect(htmlAr).toContain('data-rarity-filters="true"');
     expect(htmlAr).toContain('data-achievement-categories="true"');
     expect(htmlAr).toContain('data-achievement-search="true"');
-    expect(htmlAr).toContain('0 / 100');
+    expect(htmlAr).toContain('0 / 140');
     expect(htmlAr).toContain('إنجاز سرّي ???');
     expect(htmlAr).not.toContain('زيارة 12 مدينة عالمية');
 
@@ -232,7 +232,7 @@ describe('v3.7.0 — 100-Achievement Empire System, Rarity Tiers, 10 Secrets & T
     expect(toastHtml).toContain('MYTHIC');
     expect(toastHtml).toContain('+3 more unlocked');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.4.0');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

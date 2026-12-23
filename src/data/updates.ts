@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.3.1',
+    version: 'v6.4.0',
     date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ريماستر الهوية، الإنجازات (140)، وخطوط الاسم الموحّدة (48) — v6.4.0',
+    titleEn: 'v6.4.0 — Account, 140 Achievements, Wardrobe Studio & 48 Uniform Name Styles Remaster',
+    summaryAr:
+      'توسعة وريماستر شامل لملف الزعيم والحساب والإكسسوارات: رفع الإنجازات إلى 140 إنجازًا مربوطة فعليًا بكل أنظمة v6.0–v6.3.1 (البنك 2.1، السوق 4.0، المصانع 4.0، العصابة 4.0، المافيا 4.1، والقانون 4.0)، مضاعفة تصاميم خطوط الاسم من 24 إلى 48 تصميمًا مع توحيد حجم العرض (scaleEm = 1.0) لكل التصاميم بدون تفاوت، إضافة فئة خلفيات بطاقة الزعيم الجديدة (16 Boss Banners) والشعار الشخصي (Syndicate Motto)، ترقية الألقاب (36) والشارات (36) وإطارات البريستيج (30)، وإعادة تصميم تبويب الهوية كـ Wardrobe Studio بتبويبات نظيفة وبحث فوري وزر تنسيق عشوائي وفلتر المملوك فقط.',
+    summaryEn:
+      'A complete Boss Profile, Achievements & Accessories Remaster: expanded Achievements from 100 to 140 covering every v6.0–v6.3.1 system; doubled Character Name Styles from 24 to 48 with strict uniform sizing (scaleEm = 1.0) so every design renders at an identical visual scale; launched 16 Boss Card Banners + customizable Syndicate Motto with automatic Cloud JSONB sync; expanded Boss Titles (36), Profile Badges (36) & Prestige Frames (30 with 6 new animated SVG frames); and remastered ProfileIdentityTab into a clean Wardrobe Studio with category tabs, live search, Owned-Only filter, Shuffle Look, Collection Mastery telemetry & Cloud Premium Perks card.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'مضاعفة وتوحيد خطوط الاسم (48 تصميمًا بحجم موحّد): إضافة 24 خامة وتصميم خط جديد (إجمالي 48 تصميمًا: 10 مجانية، 20 بالإنجازات، 18 Premium) مع توحيد الحجم البصري بالكامل (scaleEm = 1.0) وإطار معاينة بارتفاع ثابت عبر كل البطاقات.',
+        en: '48 Uniform Character Name Styles (2× Expansion): Added 24 bespoke CSS material textures (48 total: 10 Free, 20 Earned, 18 Premium) and locked every style to strict uniform visual sizing (scaleEm = 1.0) across the Boss Card, Wardrobe Gallery, Main Menu & HUD.',
+      },
+      {
+        kind: 'feature',
+        ar: '140 إنجازًا حيًا (+40 إنجازًا جديدًا): تغطية شاملة لكل أنظمة التحديثات الأخيرة (Swiss Lombard، فائدة 200%، Debt Enlist، Cut Batch، النقاء 99%، Scrub Site، مجلس المتخصصين الأربعة، الزفاف الأحمر، ترهيب الشهود، ابتزاز المحكمة، وعابري النشرة الحمراء 5★) مع 4 إنجازات سرية جديدة وفلتر «بمكافأة إكسسوار».',
+        en: '140 Live Achievements (+40 New): Full evaluator & progress-bar coverage for Bank 2.1, Market 4.0, Assets 4.0, Gang 4.0, Mafia 4.1 & Law 4.0 plus 4 new Secret challenges and a "With Rewards" filter pill.',
+      },
+      {
+        kind: 'feature',
+        ar: 'خلفيات بطاقة الزعيم (16 Banner) + شعار الزعيم (Motto) + توسعة الإكسسوارات: فئة خلفيات جديدة بالكامل، شعار شخصي حتى 48 حرفًا بمزامنة سحابية تلقائية، 36 لقبًا، 36 شارة، و30 إطار بريستيج (+6 إطارات فيكتور متحركة عالية الدقة).',
+        en: '16 Boss Card Banners, Syndicate Motto & Expanded Accessories: Brand-new atmospheric Boss Card Banners, customizable 48-char Syndicate Motto with cloud sync, 36 Boss Titles, 36 Profile Badges & 30 Prestige Frames (+6 animated SVG frames).',
+      },
+      {
+        kind: 'improvement',
+        ar: 'ريماستر استوديو الهوية والمسيرة والحساب: تحويل تبويب الهوية إلى Wardrobe Studio بشريط تبويبات وبحث فوري وفلتر المملوك فقط وزر Shuffle Look، وإضافة لوحة نسبة جمع الإكسسوارات في Career وبطاقة مزايا Cloud Premium في Account.',
+        en: 'Wardrobe Studio, Career Mastery & Account Perks Remaster: Rebuilt Identity tab with category pills, instant search, Owned-Only toggle & 1-click Shuffle Look, added Wardrobe Collection Mastery to Career, and surfaced Cloud Premium Entitlements in Account.',
+      },
+    ],
+  },
+  {
+    version: 'v6.3.1',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم أطلس السفر العالمي والتكافؤ الأوفلاين الشامل (v6.3.1)',
     titleEn: 'v6.3.1 — Global Travel Atlas Seal & Complete Offline Grand Symmetry',
     summaryAr:
