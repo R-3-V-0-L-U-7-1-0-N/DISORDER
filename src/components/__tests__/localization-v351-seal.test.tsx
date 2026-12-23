@@ -65,7 +65,7 @@ describe('v3.5.1 — Full Language & Localization Audit Seal', () => {
     expect(TITLE_MAP.midnight_fixer.labelEn).toBe('Midnight Fixer');
     expect(TITLE_MAP.made_man.labelEn).toBe('Made Man');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

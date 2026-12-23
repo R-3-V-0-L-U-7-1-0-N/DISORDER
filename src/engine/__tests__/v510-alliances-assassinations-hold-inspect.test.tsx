@@ -334,6 +334,6 @@ describe('v5.1.0 — Ratio Economics, Symmetric Remote Assassinations, Blood All
     );
     expect(theaterHtml).toContain('data-cta-accept="true"');
     expect(theaterHtml).toContain('data-cta-decline="true"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
   });
 });

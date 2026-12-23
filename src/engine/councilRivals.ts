@@ -27,7 +27,7 @@ import {
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
 import { applyTradeSaturation, getNetWorth } from './market';
-import { estimatePlayerSurfaceWealth } from './treatyQueries';
+import { estimatePerceivedPlayerFirepower, estimatePlayerSurfaceWealth } from './treatyQueries';
 import {
   formatUsd,
   isActionCrisisLocked,
@@ -693,7 +693,7 @@ function tickSingleRival(params: {
 
   // v4.1.0 Asymmetric Dirty War: hostile outgunned Ghost/Snitch Dons leak intel to Police/FBI!
   const playerNwNow = estimatePlayerSurfaceWealth(state);
-  const playerFpNow = computeTotalSyndicateFirepower(state);
+  const playerFpNow = estimatePerceivedPlayerFirepower(state, rival.id, computeTotalSyndicateFirepower(state));
   const donFpNow = safeNonNeg(donActor?.firepower, 120);
   const isDirtyWarActor =
     (rival.archetype === 'snitch' || rival.archetype === 'ghost') &&

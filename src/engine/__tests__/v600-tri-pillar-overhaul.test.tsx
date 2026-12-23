@@ -595,6 +595,6 @@ describe('DISORDER v6.0.0 — Tri-Pillar Restructuring (Bank 2.0, Law 3.0 & Mafi
     expect(parsed.envelope?.state.wanted?.agencyCases?.fbi).toBe(44);
     expect(parsed.envelope?.state.wanted?.cleanIdentityCharges).toBe(2);
     expect(parsed.envelope?.state.warfare?.treaties?.length).toBe(1);
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
   });
 });

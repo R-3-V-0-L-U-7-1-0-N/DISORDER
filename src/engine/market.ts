@@ -210,7 +210,8 @@ export function doesCustomsBribeApply(state: GameState, targetCityId: string): b
   if (!isCrossBorderRoute(state.cityId, targetCityId)) return false;
   if (getCargoUsed(state.inventory) > 0) return true;
   const heatFx = getHeatEffects(state.heat);
-  return (heatFx.internationalBlocked || isWantedNoFlyActive(state)) && !state.gang.hasFakePassport;
+  // v6.3.1 Fix: isWantedNoFlyActive already honors Fake Passport at 3★-4★ while staying true at 5★ Red Notice / Interpol Indictment!
+  return isWantedNoFlyActive(state) || (heatFx.internationalBlocked && !state.gang.hasFakePassport);
 }
 
 export function getCargoUsed(inventory: GameState['inventory']): number {

@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.3.0',
+    version: 'v6.3.1',
     date: '2026-12-23',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'ختم أطلس السفر العالمي والتكافؤ الأوفلاين الشامل (v6.3.1)',
+    titleEn: 'v6.3.1 — Global Travel Atlas Seal & Complete Offline Grand Symmetry',
+    summaryAr:
+      'إغلاق آخر فجوات الواجهة والمحرك في قسم السفر والخريطة (Travel / Map) وإتمام التماثل التام للأوفلاين عبر كل الأقسام الـ 7: إصلاح عدم تطابق حظر النشرة الحمراء البيومترية 5★ ولائحة اتهام الإنتربول مع الجواز المزوّر في واجهة السفر وإتاحة رشوة الجمارك للهروب حتى بحمولة فارغة، استهلاك رصيد الهوية النظيفة عند لائحة الإنتربول، مطابقة توقع ربح الشحنة مع خصم معاهدات التجارة (-20%) وأرض العدو (+6%)، إغلاق آخر قراءة مباشرة لقوة اللاعب في councilRivals.ts، وإضافة شارات المصانع والمخازن ورشاوى المدن وفلتر «مناطقي ومخازني» والفرز الذكي لأعلى ربح وأقل جمارك في الخريطة.',
+    summaryEn:
+      'Seals the final Travel & Global Atlas edge cases and completes 100% Offline Grand Symmetry across all 7 tabs: fixes the 5★ Biometric Red Notice / Interpol Indictment UI desync with Fake Passport and enables Customs Bribe bypass on empty cargo; consumes Clean Identity charges on Interpol Indictments; upgrades destination Cargo Payout Previews to include Trade Pact (−20%) & Hostile Turf (+6%) broker tax; removes the last omniscient player firepower read in councilRivals.ts; and upgrades TravelTab with Fleet Mode upkeep parity, live city Stash/Site/Greenlane/Payroll/Trade Pact badges, a My Footprint filter, and Profit/Customs Atlas sorting.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إصلاح تطابق النشرة الحمراء 5★ والإنتربول في السفر: إظهار قفل النشرة الحمراء البيومترية بوضوح حتى مع وجود جواز مزور، وتفعيل رشوة الجمارك للعبور الطارئ حتى بحمولة فارغة، وخصم شحنة «هوية نظيفة» عند تجاوز لائحة الإنتربول ≥95%.',
+        en: '5★ Red Notice & Interpol Travel Parity Fix: TravelTab now accurately reflects Biometric Red Notice blocks even with a Fake Passport, enables emergency Customs Bribe bypass with empty cargo, and consumes Clean Identity charges on Interpol Indictments (≥95%).',
+      },
+      {
+        kind: 'feature',
+        ar: 'أطلس التهريب الذكي (Travel Atlas 4.0): إضافة فلتر «مناطقي ومخازني (My Footprint)» وفرز المدن حسب «أعلى ربح للشحنة» أو «أقل خطر جمارك»، مع شارات حية لكل مدينة تعرض مخازنك ومصانعك (والوحدات الجاهزة للاستلام) وPort Greenlane وPD Payroll وحلفاء التجارة.',
+        en: 'Smart Global Smuggling Atlas: Added My Footprint filter and Best Cargo Profit / Lowest Customs sorting, plus live per-city badges for your Stash Houses, Production Sites (with ready units), Port Greenlane, PD Payroll, Trade Pact hubs, Clean IDs, and Fleet Posture.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'دقة توقعات الربح والتكاليف وإغلاق آخر تسريب AI: ربط تقدير ربح الشحنة بالخريطة بخصم معاهدات التجارة (-20%) وعلاوة الأرض المعادية (+6%)، ومطابقة مصاريف السفر مع وضع الأسطول (Overload +15%)، واستبدال آخر قراءة مباشرة لقوة اللاعب في councilRivals.ts بالتقدير الضبابي المتماثل.',
+        en: 'Exact Payout/Upkeep Math & Final AI Symmetry Seal: Destination cargo payout previews now include Trade Pact (−20%) & Hostile Turf (+6%) broker taxes, trip upkeep reflects Overload Fleet (+15%), and councilRivals.ts now uses perceived firepower through Fog of War.',
+      },
+    ],
+  },
+  {
+    version: 'v6.3.0',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'السوق والبورصة 4.0 — اكتمال منظومة الأوفلاين المتكافئة (v6.3.0)',
     titleEn: 'v6.3.0 — Market & Economy 4.0 (Unified Purity %, Stash Busts, Cut Batch, Bulk Sync & AI Parity)',
     summaryAr:

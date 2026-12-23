@@ -387,6 +387,6 @@ describe('v4.6.0 — Symmetric Parity Phase 1: Full Player-vs-AI Warfare & Vassa
       />
     );
     expect(lowNwHtml).toContain('Needs $80K Net Worth');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
   });
 });

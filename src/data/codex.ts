@@ -450,9 +450,9 @@ export const CODEX_PAGES: CodexPage[] = [
         headingAr: '3. حرارة المسار (Route Heat) وحظر الطيران (Heat 80%+)',
         headingEn: '3. Route Heat & No-Fly Alert (Heat 80%+)',
         bodyAr:
-          'كل رحلة ببضاعة بين مدينتين ترفع حرارة ذلك المسار بمقدار +20 (حتى 100)، مما يزيد خطر التفتيش حتى +40% ويضاعف تكلفة الرشوة حتى 2.5×! تبرد حرارة المسار بمقدار −3 يوميًا، لذا نوّع مساراتك باستمرار. وإذا بلغت حرارتك 80%+ يُمنع السفر الدولي تمامًا ما لم تمتلك جواز سفر مزوّرًا أو تدفع رشوة الجمارك.',
+          'كل رحلة ببضاعة بين مدينتين ترفع حرارة ذلك المسار بمقدار +20 (حتى 100)، مما يزيد خطر التفتيش حتى +40% ويضاعف تكلفة الرشوة حتى 2.5×! تبرد حرارة المسار بمقدار −3 يوميًا، لذا نوّع مساراتك باستمرار. عند Heat 80%+ أو 3★–4★ يُمنع السفر الدولي بلا جواز مزوّر أو رشوة جمارك، أما عند النشرة الحمراء البيومترية (5★ أو لائحة إنتربول ≥95%) فالجواز المزور وحده لا يكفي وتحتاج «هوية نظيفة» أو جاسوس إنتربول أو رشوة جمارك. وتعرض بطاقات الخريطة الآن مخازنك ومصانعك ورشاوى المدينة (Port Greenlane / PD Payroll) وحلفاء التجارة وفرز أعلى ربح أو أقل جمارك!',
         bodyEn:
-          'Every cargo-bearing trip between two cities adds +20 Route Heat (cap 100), adding up to +40% customs risk and up to 2.5× bribe cost! Route Heat cools by −3/day, so rotate your corridors. At 80%+ Heat, cross-border flights are blocked unless you own a Fake Passport or pay the Customs Bribe.',
+          'Every cargo-bearing trip adds +20 Route Heat (cap 100), raising customs risk up to +40% and bribe cost up to 2.5× (cooling −3/day). At 80%+ Heat or 3★–4★, cross-border flights require a Fake Passport or Customs Bribe, while 5★ Biometric Red Notices & Interpol Indictments (≥95%) require a Clean Identity Pouch, Interpol Mole, or Customs Bribe. The Atlas now displays live city Stash/Site badges, Port Greenlane & PD Payroll coverage, Trade Pact hubs, and smart profit/customs sorting!',
         bulletsAr: [
           'بيان الشحنة والتخلص التكتيكي (Cargo Manifest & Dump): اضغط على شارة الشحن (Cargo) في الشريط العلوي لمعاينة حمولتك ومعامل كشف الجمارك لكل صنف، أو بيع/إيداع فوري، أو التخلص من كمية مخصّصة (Dump). رمي البضاعة لا يخفض الـ Heat العام، لكنه يخفض الوزن وخطر الجمارك والمضبوطات فورًا!',
         ],

@@ -19,6 +19,7 @@ import {
   getMonopolyPolicySellMultiplier,
   getSourceBottleneckCommodities,
 } from './monopoly';
+import { getTradePactModifiers } from './treatyQueries';
 import { getPlayerUnderworldAlignment } from './underworld';
 import {
   GameState,
@@ -447,8 +448,31 @@ export function estimateCargoPayoutInCity(
   }
 
   const heatTax = state.heat >= 80 ? 0.16 : state.heat >= 60 ? 0.1 : 0;
-  const uwDelta = getPlayerUnderworldAlignment(state).brokerTaxDelta;
-  const brokerTax = Math.max(0, Math.min(0.28, Number((heatTax + uwDelta).toFixed(3))));
+  const rawUwDelta = getPlayerUnderworldAlignment(state).brokerTaxDelta;
+  const uwDelta = heatTax === 0 && rawUwDelta > 0 ? rawUwDelta * 0.5 : rawUwDelta;
+  const activeWarEnemyIds = new Set(
+    (state.warfare?.activeWars || [])
+      .filter((w) => w.expiresDay >= state.day && (w.actorA === 'player' || w.actorB === 'player'))
+      .map((w) => (w.actorA === 'player' ? w.actorB : w.actorA))
+  );
+  let hostileTurfSurcharge = 0;
+  if (activeWarEnemyIds.size > 0 && state.syndicateWorld?.dons) {
+    for (const don of Object.values(state.syndicateWorld.dons)) {
+      if (!activeWarEnemyIds.has(don.id) || (don.disruptedDaysLeft ?? 0) > 0) continue;
+      if (
+        don.homeCityId === targetCityId ||
+        (don.assets || []).some((a) => a.cityId === targetCityId && (a.sealedDaysLeft ?? 0) <= 0)
+      ) {
+        hostileTurfSurcharge = 0.06;
+        break;
+      }
+    }
+  }
+  const tradePactMult = getTradePactModifiers(state, targetCityId, undefined, 'player').brokerTaxMult;
+  const brokerTax = Math.max(
+    0,
+    Math.min(0.28, Number(((heatTax + uwDelta + hostileTurfSurcharge) * tradePactMult).toFixed(3)))
+  );
   const runnerDemandMult = 1 + getDistributionDemandBoost(state.gang);
   const citySat = state.saturation?.[targetCityId] || {};
   const cityThirst = state.thirst?.[targetCityId] || {};

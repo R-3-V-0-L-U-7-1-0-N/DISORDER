@@ -227,28 +227,29 @@ function prepareTravelDeparture(
     (!current.gang.hasFakePassport || isWantedNoFlyActive(current)) &&
     !bribeApplicable
   ) {
-    const is5StarRed = getPlayerWantedStars(current) >= 5;
+    const isBiometricRed =
+      getPlayerWantedStars(current) >= 5 || (current.wanted?.agencyCases?.interpol ?? 0) >= 95;
     return {
       aborted: true,
       state: appendLog(
         current,
         'danger',
-        is5StarRed
-          ? 'نشرة الإنتربول الحمراء البيومترية (5★)! جواز السفر المزور وحده لا يكفي — تحتاج لعميل إنتربول أو هوية نظيفة أو رشوة جمارك.'
+        isBiometricRed
+          ? 'نشرة الإنتربول الحمراء البيومترية (5★ / لائحة اتهام)! الجواز المزور وحده لا يكفي — تحتاج لعميل إنتربول أو هوية نظيفة أو رشوة جمارك.'
           : 'أنت على قائمة الترقب الدولية! تحتاج لجواز سفر مزور أو رشوة الجمارك أو عميل إنتربول للسفر دوليًا.',
-        is5StarRed
-          ? 'Interpol 5★ Biometric Red Notice! Fake Passport alone cannot clear it — use an Interpol Mole, Clean Identity, or Customs Bribe.'
+        isBiometricRed
+          ? 'Interpol Biometric Red Notice (5★ / Indictment)! Fake Passport alone cannot clear it — use an Interpol Mole, Clean Identity, or Customs Bribe.'
           : 'International No-Fly Alert! You need a Fake Passport, Customs Bribe, or Interpol Mole to travel abroad.'
       ),
       pendingArrival: null,
       pendingCustomsIntercept: null,
     };
   }
-  // Consume 1 Clean Identity charge when bypassing 5★ Red Notice without an Interpol Mole
+  // Consume 1 Clean Identity charge when bypassing 5★ Red Notice or Interpol Indictment without an Interpol Mole
   if (
     !skipTravelCost &&
     crossBorder &&
-    getPlayerWantedStars(current) >= 5 &&
+    (getPlayerWantedStars(current) >= 5 || (current.wanted?.agencyCases?.interpol ?? 0) >= 95) &&
     !hasActiveMole(current, 'interpol')
   ) {
     const normW = normalizeWantedState(current.wanted);

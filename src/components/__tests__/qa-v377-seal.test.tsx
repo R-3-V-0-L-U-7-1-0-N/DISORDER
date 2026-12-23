@@ -175,7 +175,7 @@ describe('v3.7.7 — Exploratory QA Seal, Symmetric Mobile Grid HUD & Unified On
     expect(councilHtml).toContain('data-tour="council-petition"');
     expect(councilHtml).toContain('Approve Seat');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.3.1');
     expect(GAME_UPDATES.filter((u) => u.badgeEn === 'LATEST').length).toBe(1);
   });
 });

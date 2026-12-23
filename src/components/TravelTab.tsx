@@ -29,8 +29,16 @@ import { isLayingLow } from '../engine/heatOps';
 import { getCouncilCustomsModifiers } from '../engine/councilDecrees';
 import { getHostileWarDonsInCity } from '../engine/warfare';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
-import { CARGO_UPGRADES, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
-import { isMoleCustomsCorridorActive, isWantedNoFlyActive } from '../engine/wanted';
+import { CARGO_UPGRADES, FLEET_MODE_SPECS, FRONT_UPGRADES, getGangDailyWages } from '../data/upgrades';
+import { getTradePactModifiers } from '../engine/treatyQueries';
+import {
+  hasActiveMole,
+  isMoleCustomsCorridorActive,
+  isPortGreenlaneActive,
+  isPrecinctPayrollActive,
+  isWantedNoFlyActive,
+  normalizeWantedState,
+} from '../engine/wanted';
 import {
   estimateCargoPayoutInCity,
   getActiveCityEvent,
@@ -106,7 +114,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
 }) => {
   const isAr = lang === 'ar';
   const [withBribe, setWithBribe] = useState(false);
-  const [groupFilter, setGroupFilter] = useState<'all' | CityType>('all');
+  const [groupFilter, setGroupFilter] = useState<'all' | 'footprint' | CityType>('all');
+  const [sortMode, setSortMode] = useState<'region' | 'profit' | 'risk'>('region');
 
   const netWorth = getNetWorth(state, myActorId);
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
@@ -126,8 +135,15 @@ export const TravelTab: React.FC<Props> = React.memo(({
     (ev) => ev.expiresDay > state.day
   );
 
+  const wantedNorm = normalizeWantedState(state.wanted);
+  const wantedNoFly = isWantedNoFlyActive(state);
+  const heroNoFlyAlert = wantedNoFly || (heatFx.internationalBlocked && !state.gang.hasFakePassport);
+  const fleetSpec = FLEET_MODE_SPECS[state.fleetMode || 'balanced'] || FLEET_MODE_SPECS.balanced;
+
   const visibleGroups =
-    groupFilter === 'all' ? GROUPS : GROUPS.filter((g) => g.type === groupFilter);
+    groupFilter === 'all' || groupFilter === 'footprint'
+      ? GROUPS
+      : GROUPS.filter((g) => g.type === groupFilter);
 
   return (
     <div className="space-y-3.5 md:space-y-4 text-xs">
@@ -157,7 +173,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
       <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-zinc-950 shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
         <div
           className={`pointer-events-none absolute inset-0 ${
-            (heatFx.internationalBlocked || isWantedNoFlyActive(state)) && !state.gang.hasFakePassport
+            heroNoFlyAlert
               ? 'bg-[radial-gradient(ellipse_at_top_right,_rgba(225,29,72,0.16),_transparent_58%)]'
               : currentCity?.isInternational
               ? 'bg-[radial-gradient(ellipse_at_top_right,_rgba(14,165,233,0.14),_transparent_58%)]'
@@ -219,12 +235,45 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         : `DEA Mole Backdoor (-35% Customs • ${Math.max(1, (state.wanted?.moleCustomsCorridorUntilDay ?? state.day) - state.day)}d)`}
                     </span>
                   )}
-                  {(heatFx.internationalBlocked || isWantedNoFlyActive(state)) &&
-                    !state.gang.hasFakePassport && (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300">
-                        {isAr ? 'قائمة ترقّب دولية (No-Fly)' : 'NO-FLY WATCHLIST'}
-                      </span>
-                    )}
+                  {wantedNorm.cleanIdentityCharges > 0 && (
+                    <span
+                      data-travel-clean-id-badge="true"
+                      className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-200"
+                    >
+                      {isAr
+                        ? `هوية نظيفة ×${wantedNorm.cleanIdentityCharges}`
+                        : `CLEAN ID ×${wantedNorm.cleanIdentityCharges}`}
+                    </span>
+                  )}
+                  {hasActiveMole(state, 'interpol') && (
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-200">
+                      {isAr ? 'جاسوس إنتربول ✓' : 'INTERPOL MOLE ✓'}
+                    </span>
+                  )}
+                  {(state.fleetMode === 'stealth' || state.fleetMode === 'overload') && (
+                    <span
+                      data-travel-fleet-badge={state.fleetMode}
+                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
+                        state.fleetMode === 'stealth'
+                          ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                          : 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                      }`}
+                    >
+                      {state.fleetMode === 'stealth'
+                        ? isAr ? 'أسطول تخفّي (-20% جمارك)' : 'STEALTH FLEET (-20% Customs)'
+                        : isAr ? 'أسطول مضغوط (+18% جمارك)' : 'OVERLOAD FLEET (+18% Customs)'}
+                    </span>
+                  )}
+                  {heroNoFlyAlert && (
+                    <span
+                      data-travel-nofly-pill="true"
+                      className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-300"
+                    >
+                      {wantedNoFly && state.gang.hasFakePassport
+                        ? isAr ? 'نشرة حمراء بيومترية (الجواز وحده لا يكفي!)' : 'BIOMETRIC RED NOTICE (Passport Blocked!)'
+                        : isAr ? 'قائمة ترقّب دولية (No-Fly)' : 'NO-FLY WATCHLIST'}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
                   {isAr
@@ -279,6 +328,18 @@ export const TravelTab: React.FC<Props> = React.memo(({
         >
           {isAr ? `الكل (${CITIES.length})` : `All (${CITIES.length})`}
         </button>
+        <button
+          type="button"
+          data-travel-filter-footprint="true"
+          onClick={() => setGroupFilter('footprint')}
+          className={`shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${
+            groupFilter === 'footprint'
+              ? 'bg-amber-500 text-zinc-950'
+              : 'bg-zinc-900 border border-zinc-800 text-amber-200 hover:bg-zinc-800'
+          }`}
+        >
+          {isAr ? 'مناطقي ومخازني' : 'My Footprint'}
+        </button>
         {GROUPS.map((g) => (
           <button
             key={g.type}
@@ -295,9 +356,59 @@ export const TravelTab: React.FC<Props> = React.memo(({
         ))}
       </div>
 
+      {/* Atlas Sort Strip */}
+      <div data-travel-sort-bar="true" className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span className="text-zinc-500 font-semibold">
+          {isAr ? 'ترتيب المدن:' : 'Sort Atlas:'}
+        </span>
+        {(
+          [
+            { id: 'region', ar: 'حسب الفئة', en: 'By Region' },
+            ...(cargoUsed > 0 ? [{ id: 'profit', ar: 'أعلى ربح للشحنة', en: 'Best Cargo Profit' }] : []),
+            { id: 'risk', ar: 'أقل خطر جمارك', en: 'Lowest Customs' },
+          ] as { id: 'region' | 'profit' | 'risk'; ar: string; en: string }[]
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            data-travel-sort-btn={opt.id}
+            onClick={() => setSortMode(opt.id)}
+            className={`px-2.5 py-1 rounded-lg border font-bold cursor-pointer transition ${
+              sortMode === opt.id
+                ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                : 'bg-zinc-900 border-white/[0.08] text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            {isAr ? opt.ar : opt.en}
+          </button>
+        ))}
+      </div>
+
       {/* City Groups */}
       {visibleGroups.map((group) => {
-        const list = CITIES.filter((c) => c.type === group.type);
+        const rawList = CITIES.filter((c) => {
+          if (c.type !== group.type) return false;
+          if (groupFilter === 'footprint') {
+            const hasStashHere = Boolean(state.stashHouses?.[c.id]);
+            const hasAssetHere = (state.assets || []).some((a) => a.cityId === c.id);
+            const hasBribeHere = isPrecinctPayrollActive(state, c.id) || isPortGreenlaneActive(state, c.id);
+            return c.id === state.cityId || hasStashHere || hasAssetHere || hasBribeHere;
+          }
+          return true;
+        });
+        const list =
+          sortMode === 'region'
+            ? rawList
+            : [...rawList].sort((a, b) => {
+                if (sortMode === 'risk') {
+                  const ra = a.id === state.cityId ? -1 : calculateCustomsRisk(state, a.id, withBribe && doesCustomsBribeApply(state, a.id));
+                  const rb = b.id === state.cityId ? -1 : calculateCustomsRisk(state, b.id, withBribe && doesCustomsBribeApply(state, b.id));
+                  return ra - rb;
+                }
+                const pa = a.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, a.id, a.travelCost).estDay1NetProfit;
+                const pb = b.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, b.id, b.travelCost).estDay1NetProfit;
+                return pb - pa;
+              });
         if (list.length === 0) return null;
 
         return (
@@ -331,8 +442,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const noFlyBlocked =
                   !isHere &&
                   crossBorder &&
-                  (heatFx.internationalBlocked || isWantedNoFlyActive(state)) &&
-                  !state.gang.hasFakePassport &&
+                  (wantedNoFly || (heatFx.internationalBlocked && !state.gang.hasFakePassport)) &&
                   !bribeApplies;
 
                 const exceedsRunDeadline =
@@ -349,10 +459,16 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const diffCfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'];
                 const estDailyBurn = Math.round(
                   ((FRONT_UPGRADES[state.frontLevel]?.dailyUpkeep ?? 100) +
-                    (CARGO_UPGRADES[state.cargoLevel]?.dailyUpkeep ?? 0) +
+                    Math.round((CARGO_UPGRADES[state.cargoLevel]?.dailyUpkeep ?? 0) * fleetSpec.upkeepMult) +
                     getGangDailyWages(state.gang)) *
                     diffCfg.upkeepMult
                 );
+                const cityStash = state.stashHouses?.[city.id];
+                const cityAssets = (state.assets || []).filter((a) => a.cityId === city.id);
+                const cityAssetsReadyQty = cityAssets.reduce((sum, a) => sum + (a.storedQty || 0), 0);
+                const hasCityGreenlane = isPortGreenlaneActive(state, city.id);
+                const hasCityPayroll = isPrecinctPayrollActive(state, city.id);
+                const cityTradePact = getTradePactModifiers(state, city.id, undefined, myActorId).homePartnerIds.length > 0;
                 const estTripUpkeep = estDailyBurn * city.travelDays;
                 const corridorActive = getCouncilCustomsModifiers(state.council, state.cityId, city.id, state.day).corridorActive;
                 const cargoPreview =
@@ -406,7 +522,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                       </div>
 
                       {/* Trait Badge + Active Global Event Pill + Council Customs Corridor + Hostile Turf War Warning */}
-                      {(city.traits || cityEv || corridorActive || isHostileTurf || cityWarzonePct >= 40) && (
+                      {(city.traits || cityEv || corridorActive || isHostileTurf || cityWarzonePct >= 40 || cityStash || cityAssets.length > 0 || hasCityGreenlane || hasCityPayroll || cityTradePact) && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {cityWarzonePct >= 40 && (
                             <span
@@ -442,6 +558,48 @@ export const TravelTab: React.FC<Props> = React.memo(({
                             <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-teal-950/70 border border-teal-500/50 text-teal-200 px-2 py-0.5 rounded-md">
                               <ShieldCheck className="w-3 h-3 shrink-0" />
                               {isAr ? 'ممر العرّاب (-30% جمارك)' : 'Council Corridor (-30% Customs)'}
+                            </span>
+                          )}
+                          {cityStash && (
+                            <span
+                              data-travel-city-stash={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-purple-950/70 border border-purple-500/45 text-purple-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? `مخزن Lv.${cityStash.level}` : `Stash Lv.${cityStash.level}`}
+                            </span>
+                          )}
+                          {cityAssets.length > 0 && (
+                            <span
+                              data-travel-city-assets={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-emerald-950/70 border border-emerald-500/45 text-emerald-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr
+                                ? `${cityAssets.length} مصنع${cityAssetsReadyQty > 0 ? ` (${cityAssetsReadyQty} جاهز)` : ''}`
+                                : `${cityAssets.length} Site${cityAssets.length > 1 ? 's' : ''}${cityAssetsReadyQty > 0 ? ` (${cityAssetsReadyQty}u ready)` : ''}`}
+                            </span>
+                          )}
+                          {hasCityGreenlane && (
+                            <span
+                              data-travel-city-greenlane={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-emerald-500/15 border border-emerald-400/50 text-emerald-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? 'ممر ميناء (-30% جمارك)' : 'Port Greenlane (-30%)'}
+                            </span>
+                          )}
+                          {hasCityPayroll && (
+                            <span
+                              data-travel-city-payroll={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-sky-500/15 border border-sky-400/45 text-sky-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? 'رواتب شرطة (-25%)' : 'PD Payroll (-25%)'}
+                            </span>
+                          )}
+                          {cityTradePact && (
+                            <span
+                              data-travel-city-tradepact={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-amber-500/15 border border-amber-400/45 text-amber-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? 'حليف تجاري (-15% جمارك / -20% وساطة)' : 'Trade Pact (-15% Cust / -20% Tax)'}
                             </span>
                           )}
                           {city.traits && (
@@ -608,7 +766,9 @@ export const TravelTab: React.FC<Props> = React.memo(({
                       ) : noFlyBlocked ? (
                         <span className="inline-flex items-center gap-1 text-rose-400 font-bold text-[11px]">
                           <Lock className="w-3.5 h-3.5" />
-                          {isAr ? 'حظر سفر (Heat 80%+ / 3★+)' : 'No-Fly (Heat 80%+ / 3★+)'}
+                          {wantedNoFly && state.gang.hasFakePassport
+                            ? isAr ? 'نشرة حمراء 5★ (ادفع رشوة جمارك أو هوية نظيفة)' : '5★ Red Notice (Bribe / Clean ID / Interpol Mole)'
+                            : isAr ? 'حظر سفر (Heat 80%+ / 3★+)' : 'No-Fly (Heat 80%+ / 3★+)'}
                         </span>
                       ) : exceedsRunDeadline ? (
                         <span className="inline-flex items-center gap-1 text-amber-400 font-bold text-[11px]">
