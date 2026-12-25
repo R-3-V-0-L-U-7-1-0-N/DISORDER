@@ -197,6 +197,7 @@ export interface ProfileFrameItem {
 
 export interface ProfileBannerItem {
   id: string;
+  imageSrc: string;
   tier: CosmeticTier;
   nameAr: string;
   nameEn: string;
@@ -214,6 +215,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   // ---- 6 FREE BANNERS ----
   {
     id: 'velvet_obsidian',
+    imageSrc: '/banners/velvet_obsidian.webp',
     tier: 'free',
     nameAr: 'المخمل الأسود القياسي',
     nameEn: 'Velvet Obsidian',
@@ -225,6 +227,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'bronx_midnight',
+    imageSrc: '/banners/bronx_midnight.webp',
     tier: 'free',
     nameAr: 'أزقّة البرونكس الليلية',
     nameEn: 'Bronx Midnight Rain',
@@ -236,6 +239,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'harbor_fog',
+    imageSrc: '/banners/harbor_fog.webp',
     tier: 'free',
     nameAr: 'ضباب ميناء التهريب',
     nameEn: 'Smuggler Harbor Fog',
@@ -247,6 +251,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'crimson_dossier',
+    imageSrc: '/banners/crimson_dossier.webp',
     tier: 'free',
     nameAr: 'ملف المباحث القرمزي',
     nameEn: 'Crimson Case Dossier',
@@ -258,6 +263,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'mahogany_club',
+    imageSrc: '/banners/mahogany_club.webp',
     tier: 'free',
     nameAr: 'نادي الماهوجني العتيق',
     nameEn: 'Old Mahogany Lounge',
@@ -269,6 +275,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'steel_bunker',
+    imageSrc: '/banners/steel_bunker.webp',
     tier: 'free',
     nameAr: 'قبو الترسانة الفولاذي',
     nameEn: 'Armory Steel Bunker',
@@ -281,6 +288,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   // ---- 6 EARNED BANNERS (ACHIEVEMENT LINKED) ----
   {
     id: 'zurich_gold_vault',
+    imageSrc: '/banners/zurich_gold_vault.webp',
     tier: 'earned',
     nameAr: 'خزنة زيورخ الذهبية',
     nameEn: 'Zurich Gold Vault',
@@ -293,6 +301,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'red_wedding_velvet',
+    imageSrc: '/banners/red_wedding_velvet.webp',
     tier: 'earned',
     nameAr: 'مخمل الزفاف الأحمر',
     nameEn: 'Red Wedding Crimson',
@@ -305,6 +314,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'lab_crystal_cyan',
+    imageSrc: '/banners/lab_crystal_cyan.webp',
     tier: 'earned',
     nameAr: 'مختبر النقاء 99%',
     nameEn: '99% Crystal Synthesis',
@@ -317,6 +327,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'interpol_red_alert',
+    imageSrc: '/banners/interpol_red_alert.webp',
     tier: 'earned',
     nameAr: 'إنذار النشرة الحمراء',
     nameEn: 'Red Notice Lockdown',
@@ -329,6 +340,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'commission_senate',
+    imageSrc: '/banners/commission_senate.webp',
     tier: 'earned',
     nameAr: 'قاعة مجلس العرّاب',
     nameEn: 'Godfather Senate Hall',
@@ -341,6 +353,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'ironman_emerald_forge',
+    imageSrc: '/banners/ironman_emerald_forge.webp',
     tier: 'earned',
     nameAr: 'مسبك أيرون مان الزمردي',
     nameEn: 'Ironman Emerald Forge',
@@ -354,6 +367,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   // ---- 4 PREMIUM BANNERS ----
   {
     id: 'tokyo_cyber_rain',
+    imageSrc: '/banners/tokyo_cyber_rain.webp',
     tier: 'premium',
     nameAr: 'مطر طوكيو السيبراني',
     nameEn: 'Tokyo Cyber Rain',
@@ -367,6 +381,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'obsidian_gold_eclipse',
+    imageSrc: '/banners/obsidian_gold_eclipse.webp',
     tier: 'premium',
     nameAr: 'كسوف الذهب الأسود',
     nameEn: 'Black Gold Eclipse',
@@ -380,6 +395,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'imperial_ruby_throne',
+    imageSrc: '/banners/imperial_ruby_throne.webp',
     tier: 'premium',
     nameAr: 'عرش الياقوت الإمبراطوري',
     nameEn: 'Imperial Ruby Throne',
@@ -393,6 +409,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'eclipse_diamond_aurora',
+    imageSrc: '/banners/eclipse_diamond_aurora.webp',
     tier: 'premium',
     nameAr: 'شفق الألماس الأسود',
     nameEn: 'Eclipse Diamond Aurora',
@@ -407,6 +424,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   // ---- v6.6.0 EXPANDED BANNERS (+8 -> 24 TOTAL) ----
   {
     id: 'medellin_emerald_hills',
+    imageSrc: '/banners/medellin_emerald_hills.webp',
     tier: 'free',
     nameAr: 'تلال ميديلين الزمردية',
     nameEn: 'Medellin Emerald Mist',
@@ -418,6 +436,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'marseille_dusk_port',
+    imageSrc: '/banners/marseille_dusk_port.webp',
     tier: 'free',
     nameAr: 'غسق ميناء مرسيليا',
     nameEn: 'Marseille Dusk Harbor',
@@ -429,6 +448,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'grand_symmetry_gold',
+    imageSrc: '/banners/grand_symmetry_gold.webp',
     tier: 'earned',
     nameAr: 'قصر التكافؤ الذهبي',
     nameEn: 'Grand Symmetry Hall',
@@ -441,6 +461,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'courtroom_scales_marble',
+    imageSrc: '/banners/courtroom_scales_marble.webp',
     tier: 'earned',
     nameAr: 'قاعة المحكمة الفيدرالية',
     nameEn: 'Federal Courtroom Onyx',
@@ -453,6 +474,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'armorer_forge_glow',
+    imageSrc: '/banners/armorer_forge_glow.webp',
     tier: 'earned',
     nameAr: 'فرن الترسانة المصفّح',
     nameEn: 'Armorer Forge Glow',
@@ -465,6 +487,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'atlas_world_meridian',
+    imageSrc: '/banners/atlas_world_meridian.webp',
     tier: 'earned',
     nameAr: 'خطوط أطلس العالم',
     nameEn: 'Global Atlas Meridian',
@@ -477,6 +500,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'velvet_eclipse_royal',
+    imageSrc: '/banners/velvet_eclipse_royal.webp',
     tier: 'premium',
     nameAr: 'كسوف المخمل الملكي',
     nameEn: 'Velvet Eclipse Royal',
@@ -490,6 +514,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'syndicate_sovereign_obsidian',
+    imageSrc: '/banners/syndicate_sovereign_obsidian.webp',
     tier: 'premium',
     nameAr: 'عرش DISORDER الأسطوري',
     nameEn: 'DISORDER Sovereign Throne',
@@ -504,6 +529,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   // ---- v6.7.0 ARTISTIC REMASTER & EXPANSION BANNERS (+8 -> 32 TOTAL) ----
   {
     id: 'havana_cigar_lounge',
+    imageSrc: '/banners/havana_cigar_lounge.webp',
     tier: 'free',
     nameAr: 'صالة سيجار هافانا',
     nameEn: 'Havana Cigar Lounge',
@@ -515,6 +541,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'rotterdam_container_yard',
+    imageSrc: '/banners/rotterdam_container_yard.webp',
     tier: 'free',
     nameAr: 'أرصفة حاويات روتردام',
     nameEn: 'Rotterdam Container Yard',
@@ -526,6 +553,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'narco_sub_abyss',
+    imageSrc: '/banners/narco_sub_abyss.webp',
     tier: 'earned',
     nameAr: 'أعماق غواصات التهريب',
     nameEn: 'Narco-Sub Sonar Abyss',
@@ -538,6 +566,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'swiss_bullion_chamber',
+    imageSrc: '/banners/swiss_bullion_chamber.webp',
     tier: 'earned',
     nameAr: 'غرفة سبائك زيورخ',
     nameEn: 'Zurich Bullion Chamber',
@@ -550,6 +579,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'fbi_wiretap_matrix',
+    imageSrc: '/banners/fbi_wiretap_matrix.webp',
     tier: 'earned',
     nameAr: 'مصفوفة التنصّت الفيدرالي',
     nameEn: 'Counter-Wiretap Matrix',
@@ -562,6 +592,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'blood_pact_cathedral',
+    imageSrc: '/banners/blood_pact_cathedral.webp',
     tier: 'premium',
     nameAr: 'كاتدرائية ميثاق الدم',
     nameEn: 'Blood Pact Cathedral',
@@ -575,6 +606,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'cyber_tokyo_penthouse',
+    imageSrc: '/banners/cyber_tokyo_penthouse.webp',
     tier: 'premium',
     nameAr: 'بنتهاوس طوكيو النيون',
     nameEn: 'Cyber Tokyo Penthouse',
@@ -588,6 +620,7 @@ export const PROFILE_BANNERS: readonly ProfileBannerItem[] = [
   },
   {
     id: 'mythic_disorder_crown',
+    imageSrc: '/banners/mythic_disorder_crown.webp',
     tier: 'premium',
     nameAr: 'تاج DISORDER الأسطوري',
     nameEn: 'Mythic DISORDER Crown',

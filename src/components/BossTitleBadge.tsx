@@ -163,8 +163,8 @@ const TitleFlankOrnament: React.FC<{
             <path d="M4.5 6.5L11.5 6.8M6.5 9.5L12 9.8" stroke={color} strokeWidth="1.1" strokeLinecap="round" />
           </>
         );
+      case 'deco_dash':
       default:
-        /* deco_dash */
         return (
           <>
             <line x1="2" y1="8" x2="10" y2="8" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
@@ -182,7 +182,7 @@ const TitleFlankOrnament: React.FC<{
       fill="none"
       aria-hidden="true"
       className={`shrink-0 ${mirror ? '-scale-x-100' : ''}`}
-      style={{ filter: `drop-shadow(0 0 4px ${color}aa)` }}
+      style={{ filter: `drop-shadow(0 1px 2px rgba(0,0,0,0.75)) drop-shadow(0 0 3px ${color}66)` }}
     >
       {renderPath()}
     </svg>
@@ -220,7 +220,7 @@ export const BossTitleBadge: React.FC<BossTitleBadgeProps> = ({
       } ${isBeveled ? 'bl-chamfer-plate' : 'rounded-md'} ${title.colorClass} ${plateDecoration} ${className}`}
       style={{
         boxShadow: isLuminous
-          ? `0 0 14px ${title.emblemHex}40, inset 0 1px 0 ${title.emblemHex}66, inset 0 -1px 0 ${title.emblemHex}33`
+          ? `0 2px 10px rgba(0,0,0,0.5), 0 0 10px ${title.emblemHex}2a, inset 0 1px 0 ${title.emblemHex}55, inset 0 -1px 0 rgba(0,0,0,0.45)`
           : `inset 0 1px 0 ${title.emblemHex}30`,
       }}
     >
@@ -259,7 +259,7 @@ export const BossTitleBadge: React.FC<BossTitleBadgeProps> = ({
         className="leading-none truncate font-display"
         style={
           isLuminous
-            ? { textShadow: `0 0 10px ${title.emblemHex}66` }
+            ? { textShadow: `0 1px 2px rgba(0,0,0,0.85), 0 0 8px ${title.emblemHex}44` }
             : undefined
         }
       >

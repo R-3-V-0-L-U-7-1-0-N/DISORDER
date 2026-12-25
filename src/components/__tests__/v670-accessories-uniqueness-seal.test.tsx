@@ -14,34 +14,35 @@ import { ProfileAvatar } from '../ProfileAvatar';
 
 function normalizeSvgIds(markup: string): string {
   return markup
-    .replace(/blb[abc]-[a-zA-Z0-9_-]+/g, 'BLB_ID')
     .replace(/blf-[ma]-[a-zA-Z0-9_-]+/g, 'BLF_ID')
-    .replace(/crest-(?:g|bg)-[a-zA-Z0-9_-]+/g, 'CREST_ID')
-    .replace(/data-banner-(?:backdrop|art)="[^"]+"/g, 'data-banner="X"')
+    .replace(/crest-(?:g|bg|gl|rm)-[a-zA-Z0-9_-]+/g, 'CREST_ID')
     .replace(/data-frame-art="[^"]+"/g, 'data-frame="X"')
     .replace(/data-avatar-crest="[^"]+"/g, 'data-crest="X"')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-describe('v6.7.0 — 334 Accessories True-Art Uniqueness Seal (Zero Clones / Zero Duplicates)', () => {
-  it('1. All 32 Banners render 32 distinct CSS classes and 32 structurally unique SVG artworks', () => {
+describe('v6.7.0 — 334 Accessories Luxury Art & Uniqueness Seal (Zero Clones / Zero Duplicates)', () => {
+  it('1. All 32 Banners use 32 unique faded/blurred WebP artworks and unique CSS classes', () => {
     expect(PROFILE_BANNERS.length).toBe(32);
 
     const uniqueBgClasses = new Set(PROFILE_BANNERS.map((b) => b.bgClass));
+    const uniqueImageSrcs = new Set(PROFILE_BANNERS.map((b) => b.imageSrc));
     expect(uniqueBgClasses.size).toBe(32);
+    expect(uniqueImageSrcs.size).toBe(32);
 
-    const uniqueArtworks = new Set<string>();
     for (const banner of PROFILE_BANNERS) {
       expect(banner.bgClass).toBe(`bl-banner-bg-${banner.id}`);
+      expect(banner.imageSrc).toBe(`/banners/${banner.id}.webp`);
       const html = renderToStaticMarkup(<BannerBackdrop bannerId={banner.id} variant="card" />);
+      expect(html).toContain(`data-banner-backdrop="${banner.id}"`);
       expect(html).toContain(`data-banner-art="${banner.id}"`);
-      uniqueArtworks.add(normalizeSvgIds(html));
+      expect(html).toContain(`src="/banners/${banner.id}.webp"`);
+      expect(html).toContain('blur-[1px]');
     }
-    expect(uniqueArtworks.size).toBe(32);
   });
 
-  it('2. All 44 Frames have distinct bespoke SVG overlays (zero fallback clones)', () => {
+  it('2. All 44 Frames have distinct bespoke 3D-beveled SVG overlays (zero fallback clones)', () => {
     expect(PROFILE_FRAMES.length).toBe(44);
 
     const uniqueFrameGeometries = new Set<string>();

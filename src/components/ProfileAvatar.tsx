@@ -27,23 +27,44 @@ const COMPACT_RADIUS_MAP = {
 function renderVectorAvatarCrest(avatarId: string, c1: string, c2: string) {
   const gid = `crest-g-${avatarId}`;
   const bgId = `crest-bg-${avatarId}`;
+  const glossId = `crest-gl-${avatarId}`;
+  const rimId = `crest-rm-${avatarId}`;
   const wrap = (inner: React.ReactNode) => (
-    <svg viewBox="0 0 64 64" className="w-full h-full p-1" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
+    <svg viewBox="0 0 64 64" className="w-full h-full p-0.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
       <defs>
         <linearGradient id={gid} x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="32%" stopColor={c1} />
-          <stop offset="100%" stopColor={c2} />
+          <stop offset="0%" stopColor="#fffdf7" stopOpacity="0.96" />
+          <stop offset="28%" stopColor={c1} />
+          <stop offset="68%" stopColor={c2} />
+          <stop offset="100%" stopColor="#18181b" />
         </linearGradient>
-        <radialGradient id={bgId} cx="32" cy="24" r="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={c1} stopOpacity="0.28" />
-          <stop offset="55%" stopColor={c2} stopOpacity="0.82" />
-          <stop offset="100%" stopColor="#07070b" />
+        <linearGradient id={rimId} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+          <stop offset="38%" stopColor={c1} stopOpacity="0.9" />
+          <stop offset="75%" stopColor={c2} stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#09090b" />
+        </linearGradient>
+        <radialGradient id={bgId} cx="32" cy="22" r="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={c1} stopOpacity="0.22" />
+          <stop offset="48%" stopColor={c2} stopOpacity="0.62" />
+          <stop offset="100%" stopColor="#06060a" />
         </radialGradient>
+        <linearGradient id={glossId} x1="32" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
       </defs>
-      <circle cx="32" cy="32" r="27" fill={`url(#${bgId})`} stroke={`url(#${gid})`} strokeWidth="2.2" />
-      <circle cx="32" cy="32" r="23.5" stroke={c1} strokeOpacity="0.32" strokeWidth="0.9" strokeDasharray="2.5 2.5" />
-      {inner}
+      {/* Recessed obsidian enamel coin base + brushed double-bevel metallic rim */}
+      <circle cx="32" cy="32" r="28.5" fill="#06060a" stroke={`url(#${rimId})`} strokeWidth="2.4" />
+      <circle cx="32" cy="32" r="26" fill={`url(#${bgId})`} stroke="#000000" strokeOpacity="0.65" strokeWidth="1.2" />
+      <circle cx="32" cy="32" r="24" stroke={c1} strokeOpacity="0.28" strokeWidth="0.8" strokeDasharray="2 2.5" />
+      <circle cx="32" cy="32" r="21.5" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="0.6" />
+      {/* Central heraldic relief artwork */}
+      <g style={{ filter: 'drop-shadow(0 1.5px 2.5px rgba(0,0,0,0.85))' }}>
+        {inner}
+      </g>
+      {/* Subtle luxury enamel dome glass highlight */}
+      <path d="M11 26 A22 22 0 0 1 53 26 Q32 33 11 26 Z" fill={`url(#${glossId})`} />
     </svg>
   );
 
