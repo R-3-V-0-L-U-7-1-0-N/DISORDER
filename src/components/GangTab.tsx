@@ -178,7 +178,9 @@ export const GangTab: React.FC<Props> = React.memo(({
   const infraWages = Math.round((armory.dailyUpkeep + ammoDepot.dailyUpkeep) * diffUpkeepMult);
   const specialistWages = Math.round(
     ((norm.hasDriver ? GANG_PRICES.driverDailyWage : 0) +
-      (norm.hasLawyer ? GANG_PRICES.lawyerDailyWage : 0)) *
+      (norm.hasLawyer ? GANG_PRICES.lawyerDailyWage : 0) +
+      (norm.hasArmorer ? GANG_PRICES.armorerDailyWage : 0) +
+      (norm.hasMedic ? GANG_PRICES.medicDailyWage : 0)) *
       diffUpkeepMult
   );
   const unarmedFighters = Math.max(0, deployment.totalFighters - deployment.armedFighters);
@@ -747,7 +749,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                         const desiredN =
                           bulkQty === 'max'
                             ? Math.max(1, Math.min(slotsLeft, affordable))
-                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty));
+                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty, affordable || 1));
                         const batchCost = effHireCost * desiredN;
                         return (
                           <button
@@ -876,7 +878,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                         const desiredN =
                           bulkQty === 'max'
                             ? Math.max(1, Math.min(slotsLeft, affordable))
-                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty));
+                            : Math.max(1, Math.min(bulkQty, slotsLeft || bulkQty, affordable || 1));
                         const batchCost = rank.hireCost * desiredN;
                         return (
                           <button
@@ -1283,7 +1285,7 @@ export const GangTab: React.FC<Props> = React.memo(({
                           const buyWCount =
                             bulkQty === 'max'
                               ? Math.max(1, Math.min(weaponSlots, affordW))
-                              : Math.max(1, Math.min(bulkQty, weaponSlots || bulkQty));
+                              : Math.max(1, Math.min(bulkQty, weaponSlots || bulkQty, affordW || 1));
                           const batchWCost = weaponBuyCost * buyWCount;
                           return (
                             <button

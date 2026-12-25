@@ -66,7 +66,7 @@ function playTone(
 ): void {
   if (isSfxMuted()) return;
   const ctx = getCtx();
-  if (!ctx) return;
+  if (!ctx || ctx.state !== 'running') return;
   try {
     const start = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();

@@ -81,10 +81,11 @@ export const ElectionModal: React.FC<Props> = ({
       return;
     }
 
+    const savedDeadline = electionStatus?.deadlineTs || state.council?.electionDeadlineTs || 0;
     const deadline =
-      electionStatus?.deadlineTs ||
-      state.council?.electionDeadlineTs ||
-      Date.now() + ELECTION_WINDOW_SECONDS * 1000;
+      !isSharedMp && savedDeadline <= Date.now()
+        ? Date.now() + ELECTION_WINDOW_SECONDS * 1000
+        : savedDeadline || Date.now() + ELECTION_WINDOW_SECONDS * 1000;
 
     // Immediate auto-vote if player pre-selected Auto: Self or Auto: Random
     if (!myVoteSubmitted && !autoFiredRef.current && autoMode !== 'manual') {
@@ -128,6 +129,7 @@ export const ElectionModal: React.FC<Props> = ({
     };
   }, [
     isPending,
+    isSharedMp,
     myVoteSubmitted,
     autoMode,
     allCandidateIds,

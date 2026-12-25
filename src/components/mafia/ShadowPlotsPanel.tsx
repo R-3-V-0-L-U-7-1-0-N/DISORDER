@@ -13,6 +13,8 @@ interface Props {
   state: GameState;
   lang: Lang;
   myActorId?: string;
+  isBlocked?: boolean;
+  layingLow?: boolean;
   onInitiatePlot?: (payload: {
     kind: SecretPlotKind;
     targetDonId: string;
@@ -66,6 +68,8 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
   state,
   lang,
   myActorId = 'player',
+  isBlocked = false,
+  layingLow = false,
   onInitiatePlot,
   onExecutePlot,
   onCancelPlot,
@@ -104,7 +108,9 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
     (state.council.godfatherId !== myActorId &&
       friendlyCoupDons.length >= PLOTS4_CONFIG.councilCoupMinCoConspirators);
 
+  const opsLocked = isBlocked || layingLow;
   const canLaunchPlot =
+    !opsLocked &&
     Boolean(onInitiatePlot) &&
     Boolean(effectiveTargetId) &&
     activePlots.length < PLOTS4_CONFIG.maxActivePlots &&
@@ -203,7 +209,7 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                       <button
                         type="button"
                         data-execute-plot={plot.id}
-                        disabled={!isReady}
+                        disabled={!isReady || opsLocked}
                         onClick={() => {
                           if (meta.danger && confirmExecId !== plot.id) {
                             setConfirmExecId(plot.id);
@@ -230,8 +236,9 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                     {onCancelPlot && (
                       <button
                         type="button"
+                        disabled={isBlocked}
                         onClick={() => onCancelPlot(plot.id)}
-                        className="min-h-[34px] rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-bold text-[10.5px] cursor-pointer transition"
+                        className="min-h-[34px] rounded-lg bg-zinc-900 hover:bg-zinc-800 disabled:opacity-35 border border-zinc-700 text-zinc-300 font-bold text-[10.5px] cursor-pointer transition"
                       >
                         {isAr ? 'إلغاء (استرداد 40%)' : 'Abort (40% Refund)'}
                       </button>
@@ -393,7 +400,7 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
-                          disabled={exp === 0 || totalFunds < coverCost}
+                          disabled={opsLocked || exp === 0 || totalFunds < coverCost}
                           onClick={() => onManageCartelMole(rec.donId, 'cover_tracks')}
                           className="min-h-[32px] rounded-lg bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-35 border border-sky-400/40 text-sky-200 font-bold text-[10px] cursor-pointer"
                         >
@@ -403,8 +410,9 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                         </button>
                         <button
                           type="button"
+                          disabled={isBlocked}
                           onClick={() => onManageCartelMole(rec.donId, 'extract')}
-                          className="min-h-[32px] rounded-lg bg-zinc-900 hover:bg-rose-950/50 border border-zinc-700 text-zinc-300 font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                          className="min-h-[32px] rounded-lg bg-zinc-900 hover:bg-rose-950/50 disabled:opacity-35 border border-zinc-700 text-zinc-300 font-bold text-[10px] inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
                           <UserX className="w-3 h-3" />
                           {isAr ? 'سحب بأمان' : 'Extract'}
@@ -455,7 +463,7 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     data-weaponize-law-mole="fbi"
-                    disabled={proxyCdLeft > 0 || !effectiveLawTarget}
+                    disabled={opsLocked || proxyCdLeft > 0 || !effectiveLawTarget}
                     onClick={() => onWeaponizeLawMole(effectiveLawTarget, 'fbi')}
                     className="min-h-[36px] rounded-lg bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 border border-amber-400/45 text-amber-100 font-bold text-[10.5px] cursor-pointer"
                   >
@@ -466,7 +474,7 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     data-weaponize-law-mole="customs_dea"
-                    disabled={proxyCdLeft > 0 || !effectiveLawTarget}
+                    disabled={opsLocked || proxyCdLeft > 0 || !effectiveLawTarget}
                     onClick={() => onWeaponizeLawMole(effectiveLawTarget, 'customs_dea')}
                     className="min-h-[36px] rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-35 border border-emerald-400/45 text-emerald-100 font-bold text-[10.5px] cursor-pointer"
                   >

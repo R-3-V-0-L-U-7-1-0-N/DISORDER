@@ -28,6 +28,7 @@ import {
 } from '../../data/profileCatalog';
 import { getCosmeticStorePrice } from '../../data/storeCatalog';
 import { Lang } from '../../engine/types';
+import type { CloudProfileController } from '../../hooks/useCloudProfile';
 import { showRewardedAdPlacement } from '../../utils/monetizationBridge';
 import {
   activateCosmeticTrial24h,
@@ -50,6 +51,7 @@ import { StyledCharacterName } from '../StyledCharacterName';
 interface ProfileIdentityTabProps {
   lang: Lang;
   profile: PlayerProfileState;
+  cloudAuth?: CloudProfileController;
   charNameInput: string;
   onCharNameInputChange: (val: string) => void;
   onUpdateProfile: (updater: (prev: PlayerProfileState) => PlayerProfileState) => void;
@@ -58,6 +60,7 @@ interface ProfileIdentityTabProps {
 export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   lang,
   profile,
+  cloudAuth,
   charNameInput,
   onCharNameInputChange,
   onUpdateProfile,
@@ -71,6 +74,9 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
   const [previewBadgeId, setPreviewBadgeId] = useState<string | null>(null);
   const [previewNameStyleId, setPreviewNameStyleId] = useState<string | null>(null);
   const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
+  const [lastPreviewKind, setLastPreviewKind] = useState<
+    'banner' | 'avatar' | 'frame' | 'title' | 'nameStyle' | 'badge' | null
+  >(null);
   const [wardrobeTab, setWardrobeTab] = useState<
     'all' | 'banners' | 'avatars' | 'frames' | 'titles' | 'names' | 'badges'
   >('all');
@@ -117,6 +123,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
     setPreviewBadgeId(null);
     setPreviewNameStyleId(null);
     setPreviewBannerId(null);
+    setLastPreviewKind(null);
   };
 
   const wq = wardrobeSearch.trim().toLowerCase();
@@ -290,13 +297,22 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                 <ProfileBadgesRow badgeIds={displayedBadgeIds} lang={lang} size="sm" className="pt-0.5" />
               )}
               {isPreviewingAny && (() => {
+                const previewByKind = {
+                  banner: previewBannerId ? BANNER_MAP[previewBannerId] : null,
+                  avatar: previewAvatarId ? PROFILE_AVATARS.find((a) => a.id === previewAvatarId) ?? null : null,
+                  frame: previewFrameId ? PROFILE_FRAMES.find((f) => f.id === previewFrameId) ?? null : null,
+                  title: previewTitleId ? TITLE_MAP[previewTitleId] : null,
+                  nameStyle: previewNameStyleId ? PROFILE_NAME_STYLES.find((s) => s.id === previewNameStyleId) ?? null : null,
+                  badge: previewBadgeId ? PROFILE_BADGES.find((b) => b.id === previewBadgeId) ?? null : null,
+                };
                 const previewItem =
-                  (previewBannerId && BANNER_MAP[previewBannerId]) ||
-                  (previewAvatarId && PROFILE_AVATARS.find((a) => a.id === previewAvatarId)) ||
-                  (previewFrameId && PROFILE_FRAMES.find((f) => f.id === previewFrameId)) ||
-                  (previewTitleId && TITLE_MAP[previewTitleId]) ||
-                  (previewNameStyleId && PROFILE_NAME_STYLES.find((s) => s.id === previewNameStyleId)) ||
-                  (previewBadgeId && PROFILE_BADGES.find((b) => b.id === previewBadgeId)) ||
+                  (lastPreviewKind && previewByKind[lastPreviewKind]) ||
+                  previewByKind.banner ||
+                  previewByKind.avatar ||
+                  previewByKind.frame ||
+                  previewByKind.title ||
+                  previewByKind.nameStyle ||
+                  previewByKind.badge ||
                   null;
                 const priceSpec = previewItem ? getCosmeticStorePrice(previewItem) : null;
                 const previewSku = previewItem && 'skuId' in previewItem ? previewItem.skuId : undefined;
@@ -312,6 +328,13 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                             type="button"
                             data-preview-buy-coins="true"
                             onClick={() => {
+                              if (cloudAuth?.configured && cloudAuth.isLinked) {
+                                void cloudAuth.walletBuyCosmetic(previewSku, 'coins').then((res) => {
+                                  setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
+                                  if (res.ok) clearAllPreviews();
+                                });
+                                return;
+                              }
                               const res = buyCosmeticWithWallet(wallet, previewSku, priceSpec, 'coins');
                               setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
                               if (res.ok) {
@@ -335,6 +358,13 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                           type="button"
                           data-preview-buy-diamonds="true"
                           onClick={() => {
+                            if (cloudAuth?.configured && cloudAuth.isLinked) {
+                              void cloudAuth.walletBuyCosmetic(previewSku, 'diamonds').then((res) => {
+                                setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
+                                if (res.ok) clearAllPreviews();
+                              });
+                              return;
+                            }
                             const res = buyCosmeticWithWallet(wallet, previewSku, priceSpec, 'diamonds');
                             setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
                             if (res.ok) {
@@ -609,6 +639,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       }));
                     } else {
                       setPreviewBannerId((p) => (p === bn.id ? null : bn.id));
+                      setLastPreviewKind('banner');
                     }
                   }}
                   className={`rounded-xl border p-2.5 text-start space-y-1.5 cursor-pointer transition ${
@@ -695,6 +726,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     }));
                   } else {
                     setPreviewAvatarId((p) => (p === av.id ? null : av.id));
+                      setLastPreviewKind('avatar');
                   }
                 }}
                 className={`group rounded-xl border p-2 flex flex-col items-center text-center gap-1.5 cursor-pointer transition ${
@@ -798,6 +830,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       }));
                     } else {
                       setPreviewTitleId((p) => (p === t.id ? null : t.id));
+                      setLastPreviewKind('title');
                     }
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-start cursor-pointer transition ${
@@ -884,6 +917,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       }));
                     } else {
                       setPreviewFrameId((p) => (p === fr.id ? null : fr.id));
+                      setLastPreviewKind('frame');
                     }
                   }}
                   className={`rounded-xl border p-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition ${
@@ -988,6 +1022,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     }));
                   } else {
                     setPreviewNameStyleId((p) => (p === st.id ? null : st.id));
+                      setLastPreviewKind('nameStyle');
                   }
                 }}
                 className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
@@ -1141,6 +1176,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                     handleToggleBadge(badge.id);
                   } else {
                     setPreviewBadgeId((p) => (p === badge.id ? null : badge.id));
+                      setLastPreviewKind('badge');
                   }
                 }}
                 className={`rounded-xl border p-2.5 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${

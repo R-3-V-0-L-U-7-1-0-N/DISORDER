@@ -1,4 +1,4 @@
-import { Eye, GripHorizontal } from 'lucide-react';
+import { Eye, GripHorizontal, ShieldCheck } from 'lucide-react';
 import { getNetWorth } from '../engine/market';
 import { getReputationEffects } from '../engine/reputation';
 import { GameState, Lang } from '../engine/types';
@@ -25,6 +25,9 @@ interface GameOverModalProps {
   isOnline: boolean;
   profile?: PlayerProfileState;
   pureIronman?: boolean;
+  secondChanceTokens?: number;
+  secondChanceAvailable?: boolean;
+  onUseSecondChance?: () => void;
   onContinueEndless: () => void;
   onEnterSpectatorMode?: () => void;
   onRestartOrLeave: () => void;
@@ -38,6 +41,9 @@ export function GameOverModal({
   isOnline,
   profile,
   pureIronman = false,
+  secondChanceTokens = 0,
+  secondChanceAvailable = false,
+  onUseSecondChance,
   onContinueEndless,
   onEnterSpectatorMode,
   onRestartOrLeave,
@@ -165,6 +171,21 @@ export function GameOverModal({
               {isAr
                 ? 'مواصلة اللعب الحر (Continue Endless)'
                 : 'Continue Playing (Free Endless)'}
+            </button>
+          )}
+          {!isOnline && !state.victory && secondChanceAvailable && secondChanceTokens > 0 && onUseSecondChance && (
+            <button
+              type="button"
+              data-gameover-second-chance="true"
+              onClick={onUseSecondChance}
+              className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 border border-amber-400/70 py-2.5 rounded-xl font-black cursor-pointer transition shadow-[0_0_18px_rgba(245,158,11,0.28)]"
+            >
+              <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
+              <span>
+                {isAr
+                  ? `استخدام «فرصة ثانية» للإنقاذ (متبقي ${secondChanceTokens})`
+                  : `Use Second Chance Rescue (${secondChanceTokens} left)`}
+              </span>
             </button>
           )}
           {!isOnline && !state.victory && onEnterSpectatorMode && (

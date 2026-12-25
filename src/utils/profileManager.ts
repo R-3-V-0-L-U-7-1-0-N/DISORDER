@@ -28,6 +28,7 @@ import { formatMoney } from './format';
 import {
   ProfileWalletState,
   computeEndOfRunCoins,
+  consumeDoubleRunToken,
   createDefaultWallet,
   getEffectiveCosmeticSkus,
   normalizeWalletState,
@@ -501,10 +502,19 @@ export function importProfileJson(rawText: string): PlayerProfileState | null {
       rawProfile = parsed;
     }
     if (!rawProfile || typeof rawProfile !== 'object') return null;
-    // Security Seal (v3.3.0): Paid IAP entitlements are strictly server-authoritative and NEVER imported from unsigned JSON files.
+    // Security Seal: Paid IAP entitlements AND wallet balances/tickets/cosmetic purchases
+    // are strictly protected and NEVER imported from unsigned local JSON files.
+    const rawRec = rawProfile as Record<string, unknown>;
+    const rawPrefs =
+      rawRec.preferences && typeof rawRec.preferences === 'object' && !Array.isArray(rawRec.preferences)
+        ? { ...(rawRec.preferences as Record<string, unknown>) }
+        : {};
+    delete rawPrefs.wallet;
     const sanitized = {
-      ...(rawProfile as Record<string, unknown>),
+      ...rawRec,
       entitlements: [],
+      wallet: undefined,
+      preferences: rawPrefs,
     };
     return hydrateProfile(sanitized);
   } catch {
@@ -643,10 +653,26 @@ export function evaluateLiveProfileProgress(
     if (state.gameOver) {
       const sig = `run_${state.seed}_${state.victory ? 'W' : 'L'}`;
       if (!recordedRunSignatures.includes(sig)) {
-        const runXp =
+        const baseRunXp =
           Math.min(600, state.day * 2) +
           (state.victory ? 300 : 50) +
           (isPureIronman && state.victory ? 250 : 0);
+        const baseRunCoins = computeEndOfRunCoins({
+          day: state.day,
+          victory: Boolean(state.victory),
+          difficulty: state.difficulty || 'medium',
+          pureIronman: isPureIronman,
+        });
+        let rewardMult = 1;
+        if (wallet.doubleRunTokens > 0) {
+          const doubled = consumeDoubleRunToken(wallet, base.updatedAt);
+          if (doubled.ok) {
+            wallet = doubled.wallet;
+            rewardMult = 2;
+          }
+        }
+        const runXp = baseRunXp * rewardMult;
+        const runCoins = baseRunCoins * rewardMult;
         const alreadyCountedGf = recordedRunSignatures.includes(`gf_${state.seed}`);
         career = {
           ...career,
@@ -674,12 +700,6 @@ export function evaluateLiveProfileProgress(
         hallOfFame = [...hallOfFame, entry]
           .sort((a, b) => Number(b.victory) - Number(a.victory) || b.netWorth - a.netWorth || b.day - a.day)
           .slice(0, 10);
-        const runCoins = computeEndOfRunCoins({
-          day: state.day,
-          victory: Boolean(state.victory),
-          difficulty: state.difficulty || 'medium',
-          pureIronman: isPureIronman,
-        });
         wallet = { ...wallet, coins: wallet.coins + runCoins };
         recordedRunSignatures = [...recordedRunSignatures, sig].slice(-40);
         changed = true;
@@ -695,9 +715,10 @@ export function evaluateLiveProfileProgress(
       { isPureIronman, careerLevel },
       grantAchievement
     );
-    if (Object.keys(unlocked).length >= 75) {
-      grantAchievement('sovereign_collector_75', state.day);
-    }
+  }
+
+  if (!opts.sandboxUsed && Object.keys(unlocked).length >= 75) {
+    grantAchievement('sovereign_collector_75', state.day);
   }
 
   if (!changed) return base;

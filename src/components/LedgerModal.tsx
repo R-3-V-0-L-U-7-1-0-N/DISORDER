@@ -50,6 +50,8 @@ import {
   TrajectoryPoint,
 } from '../engine/ledgerAnalytics';
 import { getNetWorth } from '../engine/market';
+import { getDetectedWiretaps } from '../engine/wanted';
+import { exportSaveFileSmart } from '../utils/nativeBridge';
 import {
   GameState,
   Lang,
@@ -200,20 +202,8 @@ function diagnosticCardStyle(sev: DiagnosticSeverity): {
   };
 }
 
-function triggerFileDownload(content: string, filename: string, mime: string): void {
-  try {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch {
-    // Ignore restricted browser download context
-  }
+function triggerFileDownload(content: string, filename: string, shareTitle: string): void {
+  void exportSaveFileSmart(filename, content, shareTitle);
 }
 
 const TrajectorySparkline: React.FC<{
@@ -542,17 +532,25 @@ export const LedgerModal: React.FC<Props> = ({
 
   const handleExportCsv = () => {
     const csv = buildLedgerCsv(filteredEntries.length > 0 ? filteredEntries : ledger.entries, lang);
-    triggerFileDownload(csv, `DISORDER_D${state.day}_Statement.csv`, 'text/csv;charset=utf-8');
+    triggerFileDownload(
+      csv,
+      `DISORDER_D${state.day}_Statement.csv`,
+      isAr ? 'كشف حساب DISORDER (CSV)' : 'DISORDER Statement (CSV)'
+    );
     setExportNotice(
-      isAr ? 'تم تنزيل كشف الحساب بصيغة CSV (جاهز لـ Excel).' : 'Downloaded CSV financial statement (Excel-ready).'
+      isAr ? 'تم تجهيز كشف الحساب بصيغة CSV (جاهز لـ Excel).' : 'Exported CSV financial statement (Excel-ready).'
     );
   };
 
   const handleExportJson = () => {
     const json = buildLedgerJsonReport(state, analytics, strategyReport);
-    triggerFileDownload(json, `DISORDER_D${state.day}_CFO_Report.json`, 'application/json;charset=utf-8');
+    triggerFileDownload(
+      json,
+      `DISORDER_D${state.day}_CFO_Report.json`,
+      isAr ? 'التقرير المالي الاستراتيجي DISORDER (JSON)' : 'DISORDER CFO Strategy Report (JSON)'
+    );
     setExportNotice(
-      isAr ? 'تم تنزيل التقرير الاستراتيجي الكامل بصيغة JSON.' : 'Downloaded complete CFO Strategy Report (.json).'
+      isAr ? 'تم تجهيز التقرير الاستراتيجي الكامل بصيغة JSON.' : 'Exported complete CFO Strategy Report (.json).'
     );
   };
 
@@ -1322,9 +1320,7 @@ export const LedgerModal: React.FC<Props> = ({
                   const maxCase = Math.round(
                     Math.max(ac?.local_pd ?? 0, ac?.customs_dea ?? 0, ac?.fbi ?? 0, ac?.interpol ?? 0)
                   );
-                  const wiretapActive = Boolean(
-                    state.wanted?.activeWiretaps?.fbi?.detected || state.wanted?.activeWiretaps?.customs_dea?.detected
-                  );
+                  const wiretapActive = getDetectedWiretaps(state).length > 0;
                   return (
                     <div
                       data-ledger-ops-strip="true"

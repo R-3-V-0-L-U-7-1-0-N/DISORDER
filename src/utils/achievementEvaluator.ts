@@ -1,4 +1,5 @@
 import { ACHIEVEMENT_MAP } from '../data/achievementsCatalog';
+import { getPurityPercentage } from '../data/assets';
 import { MAX_RANK } from '../data/reputation';
 import { getNetWorth } from '../engine/market';
 import { getReputationEffects } from '../engine/reputation';
@@ -57,7 +58,7 @@ function toPurityPercent(rawPurity: number | undefined): number {
   const p = typeof rawPurity === 'number' && Number.isFinite(rawPurity) ? rawPurity : 0;
   if (p <= 0) return 0;
   if (p > 2.5) return Math.min(100, Math.round(p));
-  return Math.max(0, Math.min(100, Math.round(70 + (p - 1.0) * 75)));
+  return getPurityPercentage(p);
 }
 
 interface SinglePassTelemetry {
@@ -661,7 +662,7 @@ export function evaluateAllAchievements(
 
   // Market (Market 4.0)
   if (t.ledgerKinds.has('cut_product')) grant('street_cutter', d);
-  if (t.ledgerKinds.has('stash_bust') || (t.stashCount >= 1 && state.heat >= 75 && d >= 10)) grant('stash_bust_survivor', d);
+  if (t.ledgerKinds.has('stash_bust')) grant('stash_bust_survivor', d);
   if (t.hasTradePact) grant('trade_pact_profiteer', d);
   if (t.fleetMode === 'stealth' && t.bulkCompleted >= 1) grant('stealth_convoy_ghost', d);
   if (t.nw >= 5_000_000 && t.stashCount >= 3) grant('cut_and_flood', d);

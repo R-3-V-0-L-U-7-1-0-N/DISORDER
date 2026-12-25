@@ -608,7 +608,7 @@ export function useGameActions({
       onBuild: (typeId: AssetTypeId, cityId: string) => {
         SFX.cash();
         if (isOnline) emitMp('asset_build', { typeId, cityId });
-        else setLocalState((s) => buildAsset(s, typeId, cityId));
+        else applyLocalWithBankruptcy((s) => buildAsset(s, typeId, cityId));
       },
       onUpgrade: (assetId: string) => {
         SFX.cash();
@@ -650,20 +650,26 @@ export function useGameActions({
         if (isOnline) emitMp('asset_liquidate', { assetId });
         else setLocalState((s) => liquidateAsset(s, assetId));
       },
-      onTransferToStash: (assetId: string) => {
-        SFX.cash();
-        if (!isOnline) setLocalState((s) => transferAssetOutputToStash(s, assetId));
-      },
-      onSetAutoDispatch: (assetId: string, mode: AssetAutoDispatchMode, hasPremium: boolean) => {
-        SFX.pager();
-        if (!isOnline) setLocalState((s) => setAssetAutoDispatch(s, assetId, mode, hasPremium));
-      },
-      onScrubSite: (assetId: string) => {
-        SFX.pager();
-        if (!isOnline) setLocalState((s) => scrubAssetSiteHeat(s, assetId, 'player'));
-      },
+      onTransferToStash: isOnline
+        ? undefined
+        : (assetId: string) => {
+            SFX.cash();
+            setLocalState((s) => transferAssetOutputToStash(s, assetId));
+          },
+      onSetAutoDispatch: isOnline
+        ? undefined
+        : (assetId: string, mode: AssetAutoDispatchMode, hasPremium: boolean) => {
+            SFX.pager();
+            setLocalState((s) => setAssetAutoDispatch(s, assetId, mode, hasPremium));
+          },
+      onScrubSite: isOnline
+        ? undefined
+        : (assetId: string) => {
+            SFX.pager();
+            applyLocalWithBankruptcy((s) => scrubAssetSiteHeat(s, assetId, 'player'));
+          },
     }),
-    [emitMp, isOnline, setLocalState]
+    [applyLocalWithBankruptcy, emitMp, isOnline, setLocalState]
   );
 
   const bankActions = useMemo(
@@ -724,7 +730,7 @@ export function useGameActions({
       onRepayBankCredit: (id: string, amount: number) => {
         SFX.cash();
         if (isOnline) emitMp('bank_repay_credit', { id, amount });
-        else setLocalState((s) => repayBankCreditLoan(s, id, amount));
+        else applyLocalWithBankruptcy((s) => repayBankCreditLoan(s, id, amount));
       },
       onRepayBankLien: (amount: number) => {
         SFX.cash();
@@ -749,7 +755,7 @@ export function useGameActions({
       onPayDebt: (amount: number) => {
         SFX.cash();
         if (isOnline) emitMp('pay_debt', { amount });
-        else setLocalState((s) => payDebt(s, amount, 'player', true));
+        else applyLocalWithBankruptcy((s) => payDebt(s, amount, 'player', true));
       },
       onTakePawnLoan: (commodityId: string, qty: number, termDays: number = 10) => {
         SFX.cash();
@@ -769,7 +775,7 @@ export function useGameActions({
       onRepaySyndicateLoan: (loanId: string, amount?: number) => {
         SFX.cash();
         if (isOnline) emitMp('bank_repay_syndicate', { id: loanId, amount });
-        else setLocalState((s) => repaySyndicateLoan(s, loanId, amount));
+        else applyLocalWithBankruptcy((s) => repaySyndicateLoan(s, loanId, amount));
       },
       onIssuePlayerLoan: (
         tier: BorrowerTierId,

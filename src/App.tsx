@@ -20,6 +20,7 @@ import { LegalTabId } from './data/legal';
 import { StoreTabId } from './data/storeCatalog';
 import {
   consumeRewindTicket,
+  consumeSecondChanceToken,
   hasActiveRunAutoLogistics,
   hasSandboxLabAccess,
   isAdminEntitlement,
@@ -172,6 +173,7 @@ export default function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>('identity');
   const [rewindUsedInRun, setRewindUsedInRun] = useState<boolean>(() => Boolean(readAutoSave()?.state?.rewindEverUsed));
+  const [secondChanceUsedInRun, setSecondChanceUsedInRun] = useState<boolean>(false);
   const [uiTheme, setUiTheme] = useState<UiTheme>(() => readSavedTheme());
   const [holdInspectEnabled, setHoldInspectEnabled] = useState<boolean>(() => {
     try {
@@ -432,6 +434,7 @@ export default function App() {
       Boolean(state.activeRaid) ||
       Boolean(state.activeTrial) ||
       Boolean(state.activeMafiaAmbush) ||
+      Boolean(state.warfare?.pendingUltimatum) ||
       Boolean(state.council?.electionPending);
 
   // Stable modal close callbacks
@@ -470,7 +473,8 @@ export default function App() {
   const hasActiveCrisisModal =
     Boolean(state.activeRaid) ||
     Boolean(state.activeTrial) ||
-    Boolean(state.activeMafiaAmbush);
+    Boolean(state.activeMafiaAmbush) ||
+    Boolean(state.warfare?.pendingUltimatum);
   const showHeatModal = heatModalOpen && !hasActiveCrisisModal;
   const showCargoModal = cargoModalOpen && !hasActiveCrisisModal;
   const showRepModal = repModalOpen && !hasActiveCrisisModal;
@@ -593,8 +597,13 @@ export default function App() {
   const [achievementQueue, setAchievementQueue] = useState<ProfileAchievementDef[]>([]);
   const seenAchievementsRef = useRef<Set<string> | null>(null);
 
+  const lastSavedProfileSigRef = useRef<string>('');
   useEffect(() => {
-    writeSavedProfile(effectiveProfile);
+    const sig = `${effectiveProfile.profileId}:${effectiveProfile.syncVersion}:${effectiveProfile.updatedAt}`;
+    if (sig !== lastSavedProfileSigRef.current) {
+      lastSavedProfileSigRef.current = sig;
+      writeSavedProfile(effectiveProfile);
+    }
     if (effectiveProfile.syncVersion > profile.syncVersion && typeof window !== 'undefined') {
       const commitTimer = window.setTimeout(() => {
         setProfile((prev) =>
@@ -697,16 +706,49 @@ export default function App() {
     [commitEffectiveProfile, startTutorialChapter]
   );
 
-  // Persist Auto-Save & Day Rewind History for non-tutorial solo runs
+  // Persist Auto-Save (debounced 350ms to eliminate mobile UI jank, with instant flush on hide/close)
+  const latestAutoSaveRef = useRef({ localState, sandboxEverUsed, tutorialChapterId });
   useEffect(() => {
-    if (tutorialChapterId !== null) return;
-    writeAutoSave(localState, sandboxEverUsed);
+    latestAutoSaveRef.current = { localState, sandboxEverUsed, tutorialChapterId };
   }, [localState, sandboxEverUsed, tutorialChapterId]);
 
   useEffect(() => {
+    if (tutorialChapterId !== null) return;
+    if (typeof window === 'undefined') {
+      writeAutoSave(localState, sandboxEverUsed);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      writeAutoSave(localState, sandboxEverUsed);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [localState, sandboxEverUsed, tutorialChapterId]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const flushNow = () => {
+      const cur = latestAutoSaveRef.current;
+      if (cur.tutorialChapterId === null) {
+        writeAutoSave(cur.localState, cur.sandboxEverUsed);
+      }
+    };
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', onVisChange);
+      flushNow();
+    };
+  }, []);
+
+  // Persist Day Rewind History ONLY when rewindHistory or day/seed changes (never on intra-day clicks!)
+  useEffect(() => {
     if (isOnline || tutorialChapterId !== null) return;
-    writePersistedRewindHistory(rewindHistory, localState);
-  }, [isOnline, localState, rewindHistory, tutorialChapterId]);
+    writePersistedRewindHistory(rewindHistory, latestAutoSaveRef.current.localState);
+  }, [isOnline, localState.day, localState.seed, rewindHistory, tutorialChapterId]);
 
   useEffect(() => {
     return () => {
@@ -732,17 +774,21 @@ export default function App() {
       return;
     }
     if (!isAdminUser) {
-      handleUpdateProfile((prev) => {
-        const spent = consumeRewindTicket(normalizeWalletState(prev.wallet ?? prev.preferences?.wallet), false);
-        if (!spent.ok) return prev;
-        return {
-          ...prev,
-          wallet: spent.wallet,
-          preferences: { ...prev.preferences, wallet: spent.wallet },
-          updatedAt: Date.now(),
-          syncVersion: prev.syncVersion + 1,
-        };
-      });
+      if (cloudAuth.configured && cloudAuth.isLinked) {
+        void cloudAuth.walletConsumeToken('rewind');
+      } else {
+        handleUpdateProfile((prev) => {
+          const spent = consumeRewindTicket(normalizeWalletState(prev.wallet ?? prev.preferences?.wallet), false);
+          if (!spent.ok) return prev;
+          return {
+            ...prev,
+            wallet: spent.wallet,
+            preferences: { ...prev.preferences, wallet: spent.wallet },
+            updatedAt: Date.now(),
+            syncVersion: prev.syncVersion + 1,
+          };
+        });
+      }
     }
     stopAutoEndDay();
     SFX.pager();
@@ -764,7 +810,67 @@ export default function App() {
         setRewindToastDay(null);
       }, 2600);
     }
-  }, [effectiveProfile.entitlements, effectiveProfile.preferences?.wallet, effectiveProfile.wallet, handleOpenStore, handleUpdateProfile, isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
+  }, [cloudAuth, effectiveProfile.entitlements, effectiveProfile.preferences?.wallet, effectiveProfile.wallet, handleOpenStore, handleUpdateProfile, isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
+
+  const handleUseSecondChance = useCallback(() => {
+    if (isOnline || tutorialChapterId !== null || secondChanceUsedInRun || !localState.gameOver || localState.victory) {
+      return;
+    }
+    const curWallet = normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet);
+    if (curWallet.secondChanceTokens <= 0) return;
+
+    if (cloudAuth.configured && cloudAuth.isLinked) {
+      void cloudAuth.walletConsumeToken('second_chance');
+    } else {
+      handleUpdateProfile((prev) => {
+        const spent = consumeSecondChanceToken(
+          normalizeWalletState(prev.wallet ?? prev.preferences?.wallet)
+        );
+        if (!spent.ok) return prev;
+        return {
+          ...prev,
+          wallet: spent.wallet,
+          preferences: { ...prev.preferences, wallet: spent.wallet },
+          updatedAt: Date.now(),
+          syncVersion: prev.syncVersion + 1,
+        };
+      });
+    }
+
+    stopAutoEndDay();
+    SFX.cash();
+    setSecondChanceUsedInRun(true);
+    setRewindUsedInRun(true);
+    setLocalRun((prev) => {
+      const s = prev.current;
+      const rescued: GameState = {
+        ...s,
+        gameOver: false,
+        victory: false,
+        endReasonAr: '',
+        endReasonEn: '',
+        activeRaid: null,
+        activeTrial: null,
+        activeMafiaAmbush: null,
+        rewindEverUsed: true,
+        dirtyCash: Math.max(s.dirtyCash, 15_000),
+        heat: Math.min(s.heat, 45),
+        suspicion: Math.min(s.suspicion, 40),
+        raidImmunityUntilDay: Math.max(s.raidImmunityUntilDay ?? 0, s.day + 3),
+        pagerLog: [
+          {
+            id: `second-chance-${s.day}-${Date.now()}`,
+            day: s.day,
+            type: 'success' as const,
+            textAr: 'تم تفعيل تذكرة «الفرصة الثانية» — تم إنقاذك بـ $15,000 طوارئ وتأمين 3 أيام حصانة من المداهمات!',
+            textEn: 'Second Chance Token activated — rescued with $15,000 emergency funds & 3 days of raid immunity!',
+          },
+          ...s.pagerLog,
+        ].slice(0, 80),
+      };
+      return { current: rescued, rewindHistory: prev.rewindHistory };
+    });
+  }, [cloudAuth, effectiveProfile.preferences?.wallet, effectiveProfile.wallet, handleUpdateProfile, isOnline, localState.gameOver, localState.victory, secondChanceUsedInRun, stopAutoEndDay, tutorialChapterId]);
 
   const handleSelectTab = useCallback((nextTab: TabId, scrollTop: boolean = false) => {
     setTab(nextTab);
@@ -959,6 +1065,10 @@ export default function App() {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (
         codexOpen ||
+        updatesModalOpen ||
+        profileModalOpen ||
+        storeModalOpen ||
+        legalModalOpen ||
         tutorialHubOpen ||
         repModalOpen ||
         savesModalOpen ||
@@ -974,6 +1084,7 @@ export default function App() {
         Boolean(state.activeRaid) ||
         Boolean(state.activeTrial) ||
         Boolean(state.activeMafiaAmbush) ||
+        Boolean(state.warfare?.pendingUltimatum) ||
         Boolean(state.council?.electionPending)
       ) {
         return;
@@ -989,6 +1100,10 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     codexOpen,
+    updatesModalOpen,
+    profileModalOpen,
+    storeModalOpen,
+    legalModalOpen,
     tutorialHubOpen,
     repModalOpen,
     savesModalOpen,
@@ -1004,6 +1119,7 @@ export default function App() {
     state.activeRaid,
     state.activeTrial,
     state.activeMafiaAmbush,
+    state.warfare?.pendingUltimatum,
     state.council?.electionPending,
     visibleNavTabs,
     handleSelectTab,
@@ -1018,10 +1134,12 @@ export default function App() {
       ? mpRoom.chatMessages[mpRoom.chatMessages.length - 1].id
       : '';
 
+  const [initialLogId] = useState<string>(() => latestLogId);
+  const effectiveSeenLogId = seenLogId ?? initialLogId;
   const unreadPagerDot =
     !mobilePagerOpen &&
-    ((Boolean(latestLogId) && seenLogId !== null && latestLogId !== seenLogId) ||
-      (Boolean(latestChatId) && seenChatId !== null && latestChatId !== seenChatId));
+    ((Boolean(latestLogId) && latestLogId !== effectiveSeenLogId) ||
+      (Boolean(latestChatId) && latestChatId !== (seenChatId ?? '')));
 
   const openMobilePager = useCallback(() => {
     setSeenLogId(latestLogId);
@@ -1064,6 +1182,7 @@ export default function App() {
       });
       setRewindToastDay(null);
       setRewindUsedInRun(false);
+      setSecondChanceUsedInRun(false);
       setSandboxEverUsed(localSandbox);
       setPendingNewGame(null);
       setInMainMenu(false);
@@ -1098,6 +1217,7 @@ export default function App() {
       });
       setRewindToastDay(null);
       setRewindUsedInRun(false);
+      setSecondChanceUsedInRun(false);
       setPendingNewGame(null);
       setInMainMenu(false);
       stopAutoEndDay();
@@ -1199,6 +1319,7 @@ export default function App() {
       setLocalRun({ current: envelope.state, rewindHistory: [] });
       setRewindToastDay(null);
       setRewindUsedInRun(Boolean(envelope.state.rewindEverUsed));
+      setSecondChanceUsedInRun(false);
       setSandboxEverUsed(envelope.meta.integrity === 'sandbox');
       if (envelope.meta.integrity !== 'sandbox') {
         setLocalSandbox(false);
@@ -1215,6 +1336,14 @@ export default function App() {
     nativeBackHandlerRef.current = () => {
       if (dispatchNestedBackEvent()) return true;
 
+      if (storeModalOpen) {
+        setStoreModalOpen(false);
+        return true;
+      }
+      if (legalModalOpen) {
+        setLegalModalOpen(false);
+        return true;
+      }
       if (profileModalOpen) {
         setProfileModalOpen(false);
         return true;
@@ -1276,6 +1405,7 @@ export default function App() {
         state.activeRaid ||
         state.activeTrial ||
         state.activeMafiaAmbush ||
+        state.warfare?.pendingUltimatum ||
         state.council?.electionPending
       ) {
         return true;
@@ -1314,6 +1444,8 @@ export default function App() {
       return true;
     };
   }, [
+    storeModalOpen,
+    legalModalOpen,
     profileModalOpen,
     inMainMenu,
     isOnline,
@@ -1337,6 +1469,7 @@ export default function App() {
     state.activeRaid,
     state.activeTrial,
     state.activeMafiaAmbush,
+    state.warfare?.pendingUltimatum,
     state.council?.electionPending,
     tab,
   ]);
@@ -1677,6 +1810,8 @@ export default function App() {
               onSetStashItemRules={marketActions.onSetStashItemRules}
               onSetStashHeatBreaker={marketActions.onSetStashHeatBreaker}
               onPeakDump={marketActions.onPeakDump}
+              onSetCartelPolicy={marketActions.onSetCartelPolicy}
+              onSetCityCartelPolicy={marketActions.onSetCityCartelPolicy}
               onBuyPrecursors={marketActions.onBuyPrecursors}
               onSellPrecursors={marketActions.onSellPrecursors}
               onExecuteBulkTender={marketActions.onExecuteBulkTender}
@@ -1722,6 +1857,7 @@ export default function App() {
               <BankFrontTab
                 state={state}
                 lang={lang}
+                myActorId={myActorId}
                 navIntent={navIntent?.tab === 'bank' ? navIntent : undefined}
                 {...bankActions}
               />
@@ -1922,6 +2058,7 @@ export default function App() {
           <MafiaAmbushModal
             state={state}
             lang={lang}
+            myActorId={myActorId}
             onChoice={handleMafiaAmbushChoice}
             onRespondUltimatum={councilActions.onRespondUltimatum}
           />
@@ -1960,6 +2097,7 @@ export default function App() {
             open={showCargoModal}
             state={state}
             lang={lang}
+            myActorId={myActorId}
             onClose={closeCargoModal}
             onSell={marketActions.onSell}
             onDepositStash={marketActions.onDepositStash}
@@ -2048,9 +2186,11 @@ export default function App() {
             open={storeModalOpen}
             lang={lang}
             profile={effectiveProfile}
+            cloudAuth={cloudAuth}
             initialTab={storeModalTab}
             activeRunSeed={localState.seed}
             activeRunDay={localState.day}
+            isRealCampaign={!sandboxEverUsed && !localState.spectatorMode && tutorialChapterId === null}
             onClose={closeStoreModal}
             onUpdateProfile={handleUpdateProfile}
           />
@@ -2065,6 +2205,7 @@ export default function App() {
             lang={lang}
             isOnline={isOnline}
             sandboxUsed={sandboxEverUsed}
+            extraSaveSlots={normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet).extraSaveSlots}
             onClose={closeSavesModal}
             onLoadSave={handleLoadSave}
           />
@@ -2262,6 +2403,9 @@ export default function App() {
           isOnline={isOnline}
           profile={effectiveProfile}
           pureIronman={!sandboxEverUsed && !rewindUsedInRun && !localState.rewindEverUsed}
+          secondChanceTokens={normalizeWalletState(effectiveProfile.wallet ?? effectiveProfile.preferences?.wallet).secondChanceTokens}
+          secondChanceAvailable={!secondChanceUsedInRun && tutorialChapterId === null}
+          onUseSecondChance={handleUseSecondChance}
           onContinueEndless={() => {
             commitEffectiveProfile();
             onContinueEndless();

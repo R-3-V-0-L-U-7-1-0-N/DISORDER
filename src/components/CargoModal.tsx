@@ -28,6 +28,7 @@ interface Props {
   open: boolean;
   state: GameState;
   lang: Lang;
+  myActorId?: string;
   onClose: () => void;
   onSell: (commodityId: string, qty: number) => void;
   onDepositStash: (commodityId: string, qty: number) => void;
@@ -39,6 +40,7 @@ export const CargoModal: React.FC<Props> = ({
   open,
   state,
   lang,
+  myActorId = 'player',
   onClose,
   onSell,
   onDepositStash,
@@ -100,7 +102,8 @@ export const CargoModal: React.FC<Props> = ({
         state,
         state.cityId,
         cid,
-        thirst
+        thirst,
+        myActorId
       ).mult;
       const livePrice = entry?.price ?? item.basePrice;
       const sellUnit = Math.max(

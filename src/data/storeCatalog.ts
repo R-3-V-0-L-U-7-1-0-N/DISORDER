@@ -101,8 +101,8 @@ export const DAILY_REWARD_CONFIG = {
     { day: 6, currency: 'coins' as const, amount: 200 },
     { day: 7, currency: 'diamonds' as const, amount: 15 },
   ],
-  maxExtraSaveSlots: 7,
-  baseFreeSaveSlots: 3,
+  maxExtraSaveSlots: 5,
+  baseFreeSaveSlots: 5,
   trialDurationMs: 24 * 60 * 60 * 1000,
   autoLogisticsAdDays: 10,
 } as const;
@@ -317,6 +317,8 @@ export function getCosmeticStorePrice(item: {
 }): CosmeticPriceSpec | null {
   if (item.tier !== 'premium') return null;
   const raw = (item.priceLabel || '').trim();
+  // Bundle-exclusive items (e.g. priceLabel: 'PREMIUM') are NOT purchasable standalone or via ad trials
+  if (raw.toUpperCase() === 'PREMIUM') return null;
   const numMatch = raw.match(/(\d+(?:\.\d+)?)/);
   const usd = numMatch ? Number(numMatch[1]) : 2.99;
   if (usd <= 1.99) {

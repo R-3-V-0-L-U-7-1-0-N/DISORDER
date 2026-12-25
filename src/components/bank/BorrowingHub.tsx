@@ -29,6 +29,7 @@ import { GameState, Lang } from '../../engine/types';
 interface BorrowingHubProps {
   state: GameState;
   lang: Lang;
+  myActorId?: string;
   isCrisis: boolean;
   onTakeBankCredit?: (amount: number, termDays: number, opts?: { autoCleanFallback?: boolean }) => void;
   onRepayBankCredit?: (id: string, amount: number) => void;
@@ -48,6 +49,7 @@ interface BorrowingHubProps {
 export const BorrowingHub: React.FC<BorrowingHubProps> = ({
   state,
   lang,
+  myActorId = 'player',
   isCrisis,
   onTakeBankCredit,
   onRepayBankCredit,
@@ -115,7 +117,7 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
     (state.assets?.length ?? 0) === 0 &&
     !hasStashStock;
 
-  const synOptions = getSyndicateCreditOptions(state, 'player');
+  const synOptions = getSyndicateCreditOptions(state, myActorId);
   const activeSynDon = synOptions.find((o) => o.donId === synDonId) || synOptions[0];
   const synAmt = Math.max(0, Math.floor(Number(synAmtInput) || 0));
   const synTerm = Math.max(10, Math.min(30, Math.floor(Number(synTermInput) || 20)));
@@ -130,10 +132,14 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
   const activePawn = state.bank.pawnLoan || null;
   const pawnRedeem = activePawn ? getPawnRedeemStatus(state) : null;
 
+  const consolidateTerm = Math.max(
+    BANK_CREDIT_CONFIG.minTermDays,
+    Math.min(30, creditPrev.maxAllowedTerm || 30)
+  );
   const canConsolidate =
     Boolean(onConsolidateDebt) &&
     state.debt >= BANK_CREDIT_CONFIG.minLoanAmount &&
-    getBankCreditPreview(state, Math.min(state.debt, creditPrev.availableCredit), 30).eligible;
+    getBankCreditPreview(state, Math.min(state.debt, creditPrev.availableCredit), consolidateTerm).eligible;
 
   const showFormal = channel === 'all' || channel === 'formal';
   const showStreet = channel === 'all' || channel === 'street';
@@ -517,7 +523,7 @@ export const BorrowingHub: React.FC<BorrowingHubProps> = ({
                 <button
                   type="button"
                   disabled={!canConsolidate}
-                  onClick={() => onConsolidateDebt(30)}
+                  onClick={() => onConsolidateDebt(consolidateTerm)}
                   className="min-h-[34px] px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 font-bold text-[11px] cursor-pointer disabled:opacity-30"
                 >
                   {isAr ? 'دمج في البنك (Consolidate)' : 'Consolidate to Bank'}

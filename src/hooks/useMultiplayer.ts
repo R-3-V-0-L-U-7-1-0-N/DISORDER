@@ -461,6 +461,7 @@ export function useMultiplayer({
       mpRoom?.state.activeRaid ||
       mpRoom?.state.activeTrial ||
       mpRoom?.state.activeMafiaAmbush ||
+      mpRoom?.state.warfare?.pendingUltimatum ||
       mpRoom?.state.council?.electionPending
   );
 

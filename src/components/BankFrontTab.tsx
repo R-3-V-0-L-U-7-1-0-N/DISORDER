@@ -18,6 +18,7 @@ import { BankSubView, TreasuryOverview } from './bank/TreasuryOverview';
 interface Props {
   state: GameState;
   lang: Lang;
+  myActorId?: string;
   onLaunder: (amount: number) => void;
   onUpgradeFront: () => void;
   onDowngradeFront: () => void;
@@ -64,6 +65,7 @@ interface Props {
 export const BankFrontTab: React.FC<Props> = React.memo(({
   state,
   lang,
+  myActorId = 'player',
   onLaunder,
   onUpgradeFront,
   onDowngradeFront,
@@ -166,6 +168,7 @@ export const BankFrontTab: React.FC<Props> = React.memo(({
           <BorrowingHub
             state={state}
             lang={lang}
+            myActorId={myActorId}
             isCrisis={isCrisis}
             onTakeBankCredit={onTakeBankCredit}
             onRepayBankCredit={onRepayBankCredit}

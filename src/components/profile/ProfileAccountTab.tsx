@@ -35,6 +35,8 @@ import {
   isNameStyleUnlocked,
 } from '../../data/profileCatalog';
 import { CloudUsernameCheckResult, hasPremiumAutomation } from '../../utils/cloudProfileService';
+import { exportSaveFileSmart } from '../../utils/nativeBridge';
+import { getEffectiveCosmeticSkus, normalizeWalletState } from '../../utils/walletManager';
 import {
   PlayerProfileState,
   USERNAME_CHANGE_COOLDOWN_MS,
@@ -104,8 +106,11 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
   const currentHandle = cloudAuth?.cloudUsername || profile.username || null;
   const hasExistingUsername = Boolean(currentHandle);
   const isAdmin = hasAdminAccess(profile.entitlements);
+  const wallet = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet);
+  const effectiveSkus = getEffectiveCosmeticSkus(profile.entitlements, wallet);
   const hasAutoLogistics = hasPremiumAutomation(profile.entitlements);
-  const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename || isAdmin);
+  const hasRenameToken = wallet.usernameRenameTokens > 0;
+  const hasPremiumRename = Boolean(cloudAuth?.hasPremiumRename || isAdmin || hasRenameToken);
   const emailInput = emailDraft ?? cloudAuth?.accountEmail ?? '';
 
   const usernameCheck = validateUsername(usernameInput, { allowReserved: isAdmin });
@@ -116,10 +121,11 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
       usernameCheck.normalized === currentHandle.toLowerCase()
   );
 
+  const [nowMs] = useState<number>(() => Date.now());
   const cooldownDaysLeft = (() => {
-    if (isAdmin || !hasExistingUsername || !profile.usernameChangedAt) return 0;
+    if (isAdmin || hasRenameToken || !hasExistingUsername || !profile.usernameChangedAt) return 0;
     const nextAllowed = profile.usernameChangedAt + USERNAME_CHANGE_COOLDOWN_MS;
-    const remMs = nextAllowed - profile.updatedAt;
+    const remMs = nextAllowed - nowMs;
     if (remMs <= 0) return 0;
     return Math.ceil(remMs / (24 * 60 * 60 * 1000));
   })();
@@ -156,25 +162,27 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
     }
   })();
 
-  const handleExportProfile = () => {
-    try {
-      const content = exportProfileJson(profile);
-      const blob = new Blob([content], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `DISORDER_Profile_${profile.profileId}.blprofile.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const handleExportProfile = async () => {
+    const content = exportProfileJson(profile);
+    const filename = `DISORDER_Profile_${profile.profileId}.blprofile.json`;
+    const res = await exportSaveFileSmart(
+      filename,
+      content,
+      isAr ? 'نسخة احتياطية لملف الزعيم DISORDER' : 'DISORDER Boss Profile Backup'
+    );
+    if (res.method === 'cancelled') return;
+    if (res.ok) {
       onSetAccountNotice(
-        isAr
+        res.method === 'clipboard'
+          ? isAr
+            ? 'تم نسخ بيانات البروفايل إلى الحافظة (Clipboard).'
+            : 'Copied portable profile JSON to clipboard.'
+          : isAr
           ? 'تم تصدير ملف البروفايل (.blprofile.json) بنجاح.'
           : 'Exported portable profile (.blprofile.json) cleanly.',
         'success'
       );
-    } catch {
+    } else {
       onSetAccountNotice(
         isAr ? 'تعذر التصدير في هذا المتصفح.' : 'Export unavailable in this context.',
         'error'
@@ -196,6 +204,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
         return;
       }
       onUpdateProfile((prev) => {
+        const preservedWallet = normalizeWalletState(prev.wallet ?? prev.preferences?.wallet);
         const preservedBadges =
           isLinkedAccount && prev.badgeIds.length > 0 && imported.badgeIds.length === 0
             ? prev.badgeIds
@@ -203,9 +212,11 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
         return {
           ...imported,
           badgeIds: preservedBadges,
+          wallet: preservedWallet,
           preferences: {
             ...imported.preferences,
             equippedBadges: preservedBadges,
+            wallet: preservedWallet,
           },
           entitlements: isLinkedAccount ? prev.entitlements : [],
           accountMode: isLinkedAccount ? prev.accountMode : 'guest',
@@ -500,12 +511,12 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
       {(() => {
         const accBanner = BANNER_MAP[profile.bannerId || 'velvet_obsidian'] || BANNER_MAP.velvet_obsidian;
         const ownedTotal =
-          PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
-          PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
-          PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
-          PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
-          PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length +
-          PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length;
+          PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length +
+          PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length +
+          PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length +
+          PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length +
+          PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length +
+          PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length;
         const totalAccessories =
           PROFILE_BANNERS.length +
           PROFILE_AVATARS.length +
@@ -768,19 +779,27 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
               className="grid grid-cols-1 sm:grid-cols-3 gap-2"
             >
               <div className="flex items-center rounded-xl bg-zinc-950 border border-zinc-700 ps-2.5 pe-1 gap-1">
-                <span className="font-mono font-bold text-amber-300 text-xs">@</span>
+                {authMode === 'signup' && (
+                  <span className="font-mono font-bold text-amber-300 text-xs">@</span>
+                )}
                 <input
                   data-auth-username-input="true"
                   data-profile-username-input="true"
                   type="text"
-                  maxLength={20}
+                  maxLength={authMode === 'signin' ? 120 : 20}
                   value={authUsername}
                   onChange={(e) => {
                     setAuthUsername(e.target.value);
                     setCloudCheckResult(null);
                     if (authNotice) setAuthNotice('');
                   }}
-                  placeholder="el_patron_99"
+                  placeholder={
+                    authMode === 'signin'
+                      ? isAr
+                        ? '@Username أو بريد الاسترداد'
+                        : '@Username or recovery email'
+                      : 'el_patron_99'
+                  }
                   className="w-full min-w-0 min-h-[38px] bg-transparent px-1 text-xs font-mono text-zinc-100 outline-none"
                 />
                 {authMode === 'signup' && (
@@ -1108,7 +1127,11 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
                     ? 'ADMIN • بلا قيود'
                     : 'ADMIN • UNLIMITED'
                   : hasExistingUsername
-                  ? hasPremiumRename
+                  ? hasRenameToken
+                    ? isAr
+                      ? `تذكرة تغيير (×${wallet.usernameRenameTokens})`
+                      : `RENAME TOKEN (×${wallet.usernameRenameTokens})`
+                    : hasPremiumRename
                     ? isAr
                       ? 'PREMIUM مفعّل'
                       : 'PREMIUM UNLOCKED'

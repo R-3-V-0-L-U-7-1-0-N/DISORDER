@@ -476,7 +476,10 @@ export const LendingDeskPanel: React.FC<LendingDeskPanelProps> = ({
       <button
         type="button"
         disabled={!lendPrev.canIssue || !onIssuePlayerLoan}
-        onClick={() => onIssuePlayerLoan?.(lendTier, lendAmt, lendTerm, lendRate, lendingOpts)}
+        onClick={() => {
+          onIssuePlayerLoan?.(lendTier, lendAmt, lendTerm, lendRate, lendingOpts);
+          if (selectedDeal) setSelectedDeal(null);
+        }}
         className="min-h-[40px] w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-zinc-950 font-black text-xs cursor-pointer"
       >
         {isAr

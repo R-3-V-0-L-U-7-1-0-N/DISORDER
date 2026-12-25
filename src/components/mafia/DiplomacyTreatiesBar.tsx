@@ -15,6 +15,8 @@ interface Props {
   state: GameState;
   lang: Lang;
   myActorId?: string;
+  isBlocked?: boolean;
+  layingLow?: boolean;
   onSignTreaty?: (targetDonId: string, tier: TreatyTier) => void;
   onBreakTreaty?: (targetDonId: string) => void;
   onPayBloodPenance?: () => void;
@@ -26,6 +28,8 @@ export const DiplomacyTreatiesBar: React.FC<Props> = ({
   state,
   lang,
   myActorId = 'player',
+  isBlocked = false,
+  layingLow = false,
   onSignTreaty,
   onBreakTreaty,
   onPayBloodPenance,
@@ -107,7 +111,7 @@ export const DiplomacyTreatiesBar: React.FC<Props> = ({
           {onPayBloodPenance && (
             <button
               type="button"
-              disabled={totalFunds < penanceCost}
+              disabled={isBlocked || layingLow || totalFunds < penanceCost}
               onClick={onPayBloodPenance}
               className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 border border-amber-400/50 text-amber-200 font-bold text-[10.5px] cursor-pointer transition shrink-0"
             >
@@ -160,6 +164,7 @@ export const DiplomacyTreatiesBar: React.FC<Props> = ({
                 {onBreakTreaty && (
                   <button
                     type="button"
+                    disabled={isBlocked || layingLow}
                     onClick={() => {
                       if (confirmBreakId === don.id) {
                         setConfirmBreakId(null);
@@ -259,7 +264,7 @@ export const DiplomacyTreatiesBar: React.FC<Props> = ({
             <button
               type="button"
               data-sign-treaty-submit="true"
-              disabled={!preview?.eligible}
+              disabled={isBlocked || layingLow || !preview?.eligible}
               onClick={() => effectiveDonId && onSignTreaty(effectiveDonId, selectedTier)}
               className="flex-1 min-h-[38px] rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-35 text-zinc-950 font-black text-[11px] flex items-center justify-center gap-1.5 cursor-pointer transition"
             >
@@ -275,10 +280,28 @@ export const DiplomacyTreatiesBar: React.FC<Props> = ({
             {activeWithSelected && onBreakTreaty && (
               <button
                 type="button"
-                onClick={() => onBreakTreaty(effectiveDonId)}
-                className="px-3 min-h-[38px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 font-bold text-[11px] cursor-pointer transition"
+                disabled={isBlocked || layingLow}
+                onClick={() => {
+                  if (confirmBreakId === effectiveDonId) {
+                    setConfirmBreakId(null);
+                    onBreakTreaty(effectiveDonId);
+                  } else {
+                    setConfirmBreakId(effectiveDonId);
+                  }
+                }}
+                className={`px-3 min-h-[38px] rounded-xl border font-bold text-[11px] cursor-pointer transition disabled:opacity-35 ${
+                  confirmBreakId === effectiveDonId
+                    ? 'bg-rose-600 border-rose-300 text-white'
+                    : 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-200'
+                }`}
               >
-                {isAr ? 'فسخ المعاهدة الحالية' : 'Break Current Treaty'}
+                {confirmBreakId === effectiveDonId
+                  ? isAr
+                    ? 'تأكيد الفسخ (غادر)؟'
+                    : 'Confirm Break (Oathbreaker)?'
+                  : isAr
+                  ? 'فسخ المعاهدة الحالية'
+                  : 'Break Current Treaty'}
               </button>
             )}
           </div>

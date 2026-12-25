@@ -54,6 +54,7 @@ import { normalizeMapEvents } from '../engine/worldEvents';
 export const SAVE_SCHEMA_VERSION = 1;
 export const SAVE_MAGIC = 'DISORDER_SAVE' as const;
 export const MAX_MANUAL_SLOTS = 5;
+export const MAX_EXPANDED_MANUAL_SLOTS = 10;
 const MAX_IMPORT_BYTES = 2_000_000;
 const MAX_PAGER_LOG_ITEMS = 80;
 const MAX_WHOLESALE_LISTINGS = 60;
@@ -875,6 +876,7 @@ export function isCrisisLocked(state: GameState): boolean {
     state.activeRaid ||
       state.activeTrial ||
       state.activeMafiaAmbush ||
+      state.warfare?.pendingUltimatum ||
       state.council?.electionPending
   );
 }
@@ -1014,8 +1016,9 @@ export function readAutoSave(): SaveEnvelope | null {
   return null;
 }
 
-export function readManualSlots(): (SaveEnvelope | null)[] {
-  const empty: (SaveEnvelope | null)[] = Array.from({ length: MAX_MANUAL_SLOTS }, () => null);
+export function readManualSlots(maxSlots: number = MAX_MANUAL_SLOTS): (SaveEnvelope | null)[] {
+  const count = Math.max(MAX_MANUAL_SLOTS, Math.min(MAX_EXPANDED_MANUAL_SLOTS, Math.floor(maxSlots || MAX_MANUAL_SLOTS)));
+  const empty: (SaveEnvelope | null)[] = Array.from({ length: count }, () => null);
   const storage = getStorage();
   if (!storage) return empty;
 
@@ -1068,10 +1071,12 @@ export function saveToManualSlot(
   slotIndex: number,
   state: GameState,
   label: string,
-  sandboxUsed: boolean
+  sandboxUsed: boolean,
+  maxSlots: number = MAX_MANUAL_SLOTS
 ): SaveOpResult {
-  const slots = readManualSlots();
-  if (slotIndex < 0 || slotIndex >= MAX_MANUAL_SLOTS) {
+  const count = Math.max(MAX_MANUAL_SLOTS, Math.min(MAX_EXPANDED_MANUAL_SLOTS, Math.floor(maxSlots || MAX_MANUAL_SLOTS)));
+  const slots = readManualSlots(count);
+  if (slotIndex < 0 || slotIndex >= count) {
     return {
       ok: false,
       errorAr: 'رقم الخانة غير صالح.',
@@ -1118,8 +1123,11 @@ export function saveToManualSlot(
   return { ok: true, envelope, slots: nextSlots };
 }
 
-export function loadFromManualSlot(slotIndex: number): SaveOpResult {
-  const slots = readManualSlots();
+export function loadFromManualSlot(
+  slotIndex: number,
+  maxSlots: number = MAX_MANUAL_SLOTS
+): SaveOpResult {
+  const slots = readManualSlots(maxSlots);
   const entry = slots[slotIndex];
   if (!entry || !entry.state) {
     return {
@@ -1137,9 +1145,13 @@ export function loadFromManualSlot(slotIndex: number): SaveOpResult {
   };
 }
 
-export function deleteManualSlot(slotIndex: number): (SaveEnvelope | null)[] {
-  const slots = readManualSlots();
-  if (slotIndex < 0 || slotIndex >= MAX_MANUAL_SLOTS) return slots;
+export function deleteManualSlot(
+  slotIndex: number,
+  maxSlots: number = MAX_MANUAL_SLOTS
+): (SaveEnvelope | null)[] {
+  const count = Math.max(MAX_MANUAL_SLOTS, Math.min(MAX_EXPANDED_MANUAL_SLOTS, Math.floor(maxSlots || MAX_MANUAL_SLOTS)));
+  const slots = readManualSlots(count);
+  if (slotIndex < 0 || slotIndex >= count) return slots;
   const nextSlots = [...slots];
   nextSlots[slotIndex] = null;
   writeManualSlotsArray(nextSlots);

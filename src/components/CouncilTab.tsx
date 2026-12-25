@@ -764,6 +764,7 @@ export const CouncilTab: React.FC<Props> = React.memo(({
       <VassalMutinyBanner
         state={state}
         lang={lang}
+        isBlocked={isBlocked}
         onResolveMutiny={onResolveVassalMutiny}
       />
 
@@ -773,6 +774,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           state={state}
           lang={lang}
           myActorId={myActorId}
+          isBlocked={isBlocked}
+          layingLow={layingLow}
           onSignTreaty={onSignTreaty}
           onBreakTreaty={onBreakTreaty}
           onPayBloodPenance={onPayBloodPenance}
@@ -785,6 +788,8 @@ export const CouncilTab: React.FC<Props> = React.memo(({
           state={state}
           lang={lang}
           myActorId={myActorId}
+          isBlocked={isBlocked}
+          layingLow={layingLow}
           onInitiatePlot={onInitiatePlot}
           onExecutePlot={onExecutePlot}
           onCancelPlot={onCancelPlot}

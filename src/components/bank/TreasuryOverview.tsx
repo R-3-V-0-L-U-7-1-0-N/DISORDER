@@ -223,8 +223,8 @@ export const TreasuryOverview: React.FC<TreasuryOverviewProps> = ({
               {pharmaSynergy.pharmaTier > 0 && (
                 <span className="font-mono text-[10px] bg-emerald-500/20 px-1.5 py-0.5 rounded">
                   {isAr
-                    ? `تآزر فارما T${pharmaSynergy.pharmaTier} (+${Math.round(pharmaSynergy.launderCapBonusPct)}% سقف غسيل)`
-                    : `Pharma Synergy T${pharmaSynergy.pharmaTier} (+${Math.round(pharmaSynergy.launderCapBonusPct)}% Cap)`}
+                    ? `تآزر فارما T${pharmaSynergy.pharmaTier} (+${Math.round(pharmaSynergy.launderCapBonusPct * 100)}% سقف غسيل)`
+                    : `Pharma Synergy T${pharmaSynergy.pharmaTier} (+${Math.round(pharmaSynergy.launderCapBonusPct * 100)}% Cap)`}
                 </span>
               )}
               {curTraits?.offshoreFeeDelta && (

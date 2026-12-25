@@ -16,6 +16,7 @@ import {
   isNameStyleUnlocked,
 } from '../../data/profileCatalog';
 import { PlayerProfileState, computeCareerLevel } from '../../utils/profileManager';
+import { getEffectiveCosmeticSkus, normalizeWalletState } from '../../utils/walletManager';
 
 interface ProfileCareerTabProps {
   lang: Lang;
@@ -33,41 +34,43 @@ export const ProfileCareerTab: React.FC<ProfileCareerTabProps> = ({ lang, profil
       ? Math.round((profile.career.runsWon / profile.career.runsPlayed) * 100)
       : 0;
   const totalDays = profile.career.totalDaysPlayed ?? 0;
+  const wallet = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet);
+  const effectiveSkus = getEffectiveCosmeticSkus(profile.entitlements, wallet);
   const collStats = [
     {
       ar: 'الخلفيات',
       en: 'Banners',
-      owned: PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_BANNERS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_BANNERS.length,
     },
     {
       ar: 'الصور',
       en: 'Portraits',
-      owned: PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_AVATARS.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_AVATARS.length,
     },
     {
       ar: 'الإطارات',
       en: 'Frames',
-      owned: PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_FRAMES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_FRAMES.length,
     },
     {
       ar: 'الألقاب',
       en: 'Titles',
-      owned: PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_TITLES.filter((x) => isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_TITLES.length,
     },
     {
       ar: 'خطوط الاسم',
       en: 'Name Styles',
-      owned: PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_NAME_STYLES.filter((x) => isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_NAME_STYLES.length,
     },
     {
       ar: 'الشارات',
       en: 'Badges',
-      owned: PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements)).length,
+      owned: PROFILE_BADGES.filter((x) => isBadgeUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus)).length,
       total: PROFILE_BADGES.length,
     },
   ];

@@ -1,6 +1,10 @@
 import type { User } from '@supabase/supabase-js';
 import { ADMIN_PASS_SKU, hasAdminAccess } from '../data/profileCatalog';
-import { ProfileWalletState, mergeWalletStates } from './walletManager';
+import {
+  ProfileWalletState,
+  mergeWalletStates,
+  normalizeWalletState,
+} from './walletManager';
 import {
   AchievementUnlockRecord,
   HallOfFameEntry,
@@ -59,6 +63,66 @@ export interface CloudAuthActionResult {
   messageAr: string;
   messageEn: string;
   username?: string;
+}
+
+export interface CloudWalletRow {
+  user_id?: string;
+  coins?: number;
+  diamonds?: number;
+  rewind_tickets?: number;
+  ad_skip_tickets?: number;
+  second_chance_tokens?: number;
+  double_run_tokens?: number;
+  username_rename_tokens?: number;
+  extra_save_slots?: number;
+  purchased_cosmetic_skus?: string[];
+  active_trials?: Record<string, number>;
+  auto_logistics_run_seed?: number | null;
+  auto_logistics_until_day?: number | null;
+  streak_day?: number;
+  last_streak_date?: string | null;
+  daily_date_key?: string;
+  free_coins_ads_watched?: number;
+  diamond_ads_watched?: number;
+  diamond_contract_claimed?: boolean;
+  transactions?: ProfileWalletState['transactions'];
+}
+
+export interface CloudWalletActionResult {
+  ok: boolean;
+  code: string;
+  wallet?: ProfileWalletState;
+  messageAr: string;
+  messageEn: string;
+}
+
+export function cloudWalletRowToState(row: CloudWalletRow | null | undefined): ProfileWalletState | null {
+  if (!row || typeof row !== 'object') return null;
+  return normalizeWalletState({
+    coins: typeof row.coins === 'number' ? row.coins : 150,
+    diamonds: typeof row.diamonds === 'number' ? row.diamonds : 0,
+    rewindTickets: typeof row.rewind_tickets === 'number' ? row.rewind_tickets : 2,
+    adSkipTickets: typeof row.ad_skip_tickets === 'number' ? row.ad_skip_tickets : 0,
+    secondChanceTokens: typeof row.second_chance_tokens === 'number' ? row.second_chance_tokens : 0,
+    doubleRunTokens: typeof row.double_run_tokens === 'number' ? row.double_run_tokens : 0,
+    usernameRenameTokens: typeof row.username_rename_tokens === 'number' ? row.username_rename_tokens : 0,
+    extraSaveSlots: typeof row.extra_save_slots === 'number' ? row.extra_save_slots : 0,
+    purchasedCosmeticSkus: Array.isArray(row.purchased_cosmetic_skus) ? row.purchased_cosmetic_skus : [],
+    activeTrials: row.active_trials && typeof row.active_trials === 'object' ? row.active_trials : {},
+    autoLogisticsRunSeed:
+      typeof row.auto_logistics_run_seed === 'number' ? row.auto_logistics_run_seed : null,
+    autoLogisticsUntilDay:
+      typeof row.auto_logistics_until_day === 'number' ? row.auto_logistics_until_day : null,
+    streakDay: typeof row.streak_day === 'number' ? row.streak_day : 0,
+    lastStreakDate: typeof row.last_streak_date === 'string' ? row.last_streak_date : null,
+    daily: {
+      dateKey: typeof row.daily_date_key === 'string' ? row.daily_date_key : '',
+      freeCoinsAdsWatched: typeof row.free_coins_ads_watched === 'number' ? row.free_coins_ads_watched : 0,
+      diamondAdsWatched: typeof row.diamond_ads_watched === 'number' ? row.diamond_ads_watched : 0,
+      diamondContractClaimed: Boolean(row.diamond_contract_claimed),
+    },
+    transactions: Array.isArray(row.transactions) ? row.transactions : [],
+  });
 }
 
 export interface CloudProfileRow {
@@ -168,13 +232,16 @@ export function mergeCloudWithLocalProfile(
   local: PlayerProfileState,
   cloudRow: CloudProfileRow | null,
   cloudEntitlements: string[],
-  provider: CloudAuthProvider
+  provider: CloudAuthProvider,
+  cloudWalletRow?: CloudWalletRow | null
 ): PlayerProfileState {
   const isLinked = provider === 'google' || provider === 'discord' || provider === 'username';
   // Security Seal (v3.3.0): Paid entitlements are strictly server-authoritative when signed into Cloud.
   const mergedEntitlements = isLinked
     ? Array.from(new Set(cloudEntitlements))
     : Array.from(new Set([...local.entitlements, ...cloudEntitlements]));
+
+  const serverWallet = cloudWalletRowToState(cloudWalletRow);
 
   if (!cloudRow) {
     const autoAdminBadges =
@@ -183,6 +250,12 @@ export function mergeCloudWithLocalProfile(
       ...local,
       badgeIds: autoAdminBadges,
       entitlements: mergedEntitlements,
+      ...(serverWallet
+        ? {
+            wallet: serverWallet,
+            preferences: { ...local.preferences, wallet: serverWallet },
+          }
+        : {}),
     });
   }
 
@@ -271,6 +344,10 @@ export function mergeCloudWithLocalProfile(
       preferCloudCosmetics && typeof cloudRow.preferences?.nameStyleId === 'string'
         ? cloudRow.preferences.nameStyleId
         : local.nameStyleId,
+    bannerId:
+      preferCloudCosmetics && typeof cloudRow.preferences?.bannerId === 'string'
+        ? cloudRow.preferences.bannerId
+        : local.bannerId || 'velvet_obsidian',
     badgeIds: (() => {
       const cloudBadges = Array.isArray(cloudRow.preferences?.equippedBadges)
         ? cloudRow.preferences.equippedBadges
@@ -307,11 +384,15 @@ export function mergeCloudWithLocalProfile(
         preferCloudCosmetics && typeof cloudRow.preferences?.bannerId === 'string'
           ? cloudRow.preferences.bannerId
           : local.bannerId || 'velvet_obsidian',
-      wallet: mergeWalletStates(
-        local.wallet ?? local.preferences?.wallet,
-        cloudRow.preferences?.wallet,
-        preferCloudCosmetics
-      ),
+      wallet: serverWallet
+        ? serverWallet
+        : mergeWalletStates(
+            local.wallet ?? local.preferences?.wallet,
+            cloudRow.preferences?.wallet,
+            preferCloudCosmetics,
+            Date.now(),
+            { cloudAuthoritative: isLinked && Boolean(cloudRow.preferences?.wallet) && cloudSyncVer >= local.syncVersion }
+          ),
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),
     updatedAt: Date.now(),
@@ -578,14 +659,56 @@ export async function signInWithUsernamePassword(
     };
   }
 
-  const normalized = rawUsername.trim().replace(/^@+/, '').toLowerCase();
+  const rawTrimmed = rawUsername.trim();
+  const isDirectEmail = rawTrimmed.includes('@') && !rawTrimmed.startsWith('@');
+  const normalized = isDirectEmail
+    ? rawTrimmed.toLowerCase()
+    : rawTrimmed.replace(/^@+/, '').toLowerCase();
   if (!normalized || !password) {
     return {
       ok: false,
       code: 'missing_credentials',
-      messageAr: 'أدخل @Username وكلمة المرور.',
-      messageEn: 'Enter both @Username and password.',
+      messageAr: 'أدخل @Username أو البريد الإلكتروني وكلمة المرور.',
+      messageEn: 'Enter your @Username or email and password.',
     };
+  }
+
+  // Allow direct email + password sign-in so accounts with a linked recovery email are NEVER locked out!
+  if (isDirectEmail) {
+    if (normalized.endsWith(`@${SHADOW_EMAIL_DOMAIN}`)) {
+      return {
+        ok: false,
+        code: 'invalid_email',
+        messageAr: 'استخدم @Username الخاص بك لتسجيل الدخول.',
+        messageEn: 'Please sign in using your @Username.',
+      };
+    }
+    try {
+      const { error: emailSignInErr } = await supabase.auth.signInWithPassword({
+        email: normalized,
+        password,
+      });
+      if (emailSignInErr) {
+        return {
+          ok: false,
+          code: 'invalid_password',
+          messageAr: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+          messageEn: 'Invalid email or password.',
+        };
+      }
+      return {
+        ok: true,
+        messageAr: 'مرحبًا بعودتك! جارٍ مزامنة ملفك السحابي...',
+        messageEn: 'Welcome back! Syncing your cloud profile...',
+      };
+    } catch {
+      return {
+        ok: false,
+        code: 'error',
+        messageAr: 'حدث خطأ أثناء تسجيل الدخول. حاول مجددًا.',
+        messageEn: 'Sign-in error. Please try again.',
+      };
+    }
   }
 
   try {
@@ -616,8 +739,8 @@ export async function signInWithUsernamePassword(
         return {
           ok: false,
           code: 'use_email_login',
-          messageAr: 'هذا الحساب محمي ببريد إلكتروني شخصي — سجّل الدخول بالبريد الإلكتروني أو مزوّد OAuth المرتبط.',
-          messageEn: 'This account has a personal recovery email linked — sign in with your email or OAuth provider.',
+          messageAr: 'هذا الحساب مرتبط ببريد إلكتروني للاسترداد — اكتب بريدك الإلكتروني بدلًا من @Username في نفس الخانة أعلاه لتسجيل الدخول.',
+          messageEn: 'This account has a recovery email linked — enter your email address in the same box above to sign in.',
         };
       }
       return {
@@ -802,8 +925,8 @@ export async function updateCloudRecoveryEmail(
     return {
       ok: true,
       code: 'email_updated',
-      messageAr: `تم ربط/تحديث البريد الإلكتروني إلى ${email} بنجاح (يبقى تسجيل الدخول بـ @Username يعمل كالمعتاد).`,
-      messageEn: `Recovery email updated to ${email} (@Username sign-in continues to work as normal).`,
+      messageAr: `تم ربط/تحديث بريد الاسترداد إلى ${email} بنجاح (يمكنك تسجيل الدخول بالبريد الإلكتروني وكلمة المرور في أي وقت).`,
+      messageEn: `Recovery email updated to ${email} (you can sign in with this email & password anytime).`,
     };
   } catch {
     return {
@@ -856,6 +979,26 @@ export async function sendCloudPasswordResetEmail(
       }
       const resolved = data as { ok?: boolean; login_email?: string; code?: string };
       if (!resolved.ok || !resolved.login_email) {
+        if (resolved.code === 'use_email_login') {
+          return {
+            ok: false,
+            code: 'use_email_login',
+            messageAr:
+              'حماية الخصوصية: هذا الحساب مرتبط ببريد استرداد شخصي — أدخل بريدك الإلكتروني مباشرةً في الخانة أعلاه لإرسال رابط الاستعادة.',
+            messageEn:
+              'Privacy protection: this account has a personal recovery email linked — enter your email address directly above to send the reset link.',
+          };
+        }
+        if (resolved.code === 'oauth_only') {
+          return {
+            ok: false,
+            code: 'oauth_only',
+            messageAr:
+              'هذا الحساب مربوط بـ Google أو Discord ولا يستخدم كلمة مرور محلية — سجّل الدخول مباشرةً عبر مزوّد OAuth.',
+            messageEn:
+              'This account is linked via Google or Discord — sign in directly using that OAuth provider.',
+          };
+        }
         return {
           ok: false,
           code: 'not_found',
@@ -911,13 +1054,15 @@ export async function sendCloudPasswordResetEmail(
 export async function fetchCloudProfileBundle(userId: string): Promise<{
   row: CloudProfileRow | null;
   entitlements: string[];
+  walletRow: CloudWalletRow | null;
 }> {
   const supabase = getSupabaseClient();
-  if (!supabase) return { row: null, entitlements: [] };
+  if (!supabase) return { row: null, entitlements: [], walletRow: null };
 
-  const [profileRes, entRes] = await Promise.all([
+  const [profileRes, entRes, walletRpcRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
     supabase.from('user_entitlements').select('sku_id').eq('user_id', userId),
+    supabase.rpc('wallet_get_or_init'),
   ]);
 
   const row = (profileRes.data as CloudProfileRow | null) ?? null;
@@ -927,7 +1072,15 @@ export async function fetchCloudProfileBundle(userId: string): Promise<{
         .filter(Boolean)
     : [];
 
-  return { row, entitlements };
+  let walletRow: CloudWalletRow | null = null;
+  if (!walletRpcRes.error && walletRpcRes.data && typeof walletRpcRes.data === 'object') {
+    const payload = walletRpcRes.data as { ok?: boolean; wallet?: CloudWalletRow };
+    if (payload.ok && payload.wallet) {
+      walletRow = payload.wallet;
+    }
+  }
+
+  return { row, entitlements, walletRow };
 }
 
 export async function pushCloudProfile(
@@ -938,6 +1091,8 @@ export async function pushCloudProfile(
   if (!supabase) return false;
 
   try {
+    // Strip wallet from preferences on cloud push: public.user_wallets is server-authoritative
+    const { wallet: _strippedWallet, ...safePreferences } = profile.preferences;
     // Note: username & username_changed_at are intentionally omitted (guarded by claim_username RPC trigger)
     const { error } = await supabase.from('profiles').upsert(
       {
@@ -952,7 +1107,7 @@ export async function pushCloudProfile(
         unlocked_achievements: profile.unlockedAchievements,
         hall_of_fame: profile.hallOfFame,
         recorded_run_signatures: profile.recordedRunSignatures,
-        preferences: profile.preferences,
+        preferences: safePreferences,
         sync_version: profile.syncVersion,
       },
       { onConflict: 'id' }
@@ -961,6 +1116,174 @@ export async function pushCloudProfile(
   } catch {
     return false;
   }
+}
+
+function mapWalletRpcError(code: string): { ar: string; en: string } {
+  switch (code) {
+    case 'already_claimed':
+      return {
+        ar: 'تم استلام هذه المكافأة اليوم بالفعل.',
+        en: 'This daily reward has already been claimed today.',
+      };
+    case 'insufficient_coins':
+      return {
+        ar: 'رصيد العملات الذهبية غير كافٍ.',
+        en: 'Insufficient Coins balance.',
+      };
+    case 'insufficient_diamonds':
+      return {
+        ar: 'رصيد الألماس غير كافٍ.',
+        en: 'Insufficient Diamonds balance.',
+      };
+    case 'diamonds_only':
+      return {
+        ar: 'هذا العنصر متاح بالألماس فقط.',
+        en: 'This item is available for Diamonds only.',
+      };
+    case 'max_slots_reached':
+      return {
+        ar: 'وصلت للحد الأقصى لخانات الحفظ (10 خانات).',
+        en: 'Maximum Save Slots (10) already unlocked.',
+      };
+    case 'insufficient_tokens':
+      return {
+        ar: 'لا تملك تذاكر كافية لهذا الإجراء.',
+        en: 'Not enough tokens available for this action.',
+      };
+    case 'unauthenticated':
+      return {
+        ar: 'انتهت الجلسة — سجّل دخولك مجددًا.',
+        en: 'Session expired — please sign in again.',
+      };
+    default:
+      return {
+        ar: 'تعذّر تنفيذ العملية على الخادم — حاول مجددًا.',
+        en: 'Could not complete server wallet action — please retry.',
+      };
+  }
+}
+
+async function callWalletRpc(
+  rpcName: string,
+  params?: Record<string, unknown>,
+  successMsg?: { ar: string; en: string }
+): Promise<CloudWalletActionResult> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      code: 'offline',
+      messageAr: 'الربط السحابي غير مفعّل حاليًا.',
+      messageEn: 'Cloud service is offline.',
+    };
+  }
+  try {
+    const { data, error } = params
+      ? await supabase.rpc(rpcName, params)
+      : await supabase.rpc(rpcName);
+    if (error || !data || typeof data !== 'object') {
+      return {
+        ok: false,
+        code: 'rpc_error',
+        messageAr: 'تعذّر الاتصال بخزنة السيرفر — حاول لاحقًا.',
+        messageEn: 'Failed to reach server wallet vault — please retry.',
+      };
+    }
+    const payload = data as { ok?: boolean; code?: string; wallet?: CloudWalletRow };
+    const wallet = cloudWalletRowToState(payload.wallet) ?? undefined;
+    if (!payload.ok) {
+      const code = payload.code || 'error';
+      const msg = mapWalletRpcError(code);
+      return { ok: false, code, wallet, messageAr: msg.ar, messageEn: msg.en };
+    }
+    return {
+      ok: true,
+      code: payload.code || 'ok',
+      wallet,
+      messageAr: successMsg?.ar || 'تم تحديث خزنتك السحابية بنجاح!',
+      messageEn: successMsg?.en || 'Cloud vault updated cleanly!',
+    };
+  } catch {
+    return {
+      ok: false,
+      code: 'error',
+      messageAr: 'حدث خطأ غير متوقع في خزنة السيرفر.',
+      messageEn: 'Unexpected server wallet error.',
+    };
+  }
+}
+
+export async function claimDailyStreakCloud(): Promise<CloudWalletActionResult> {
+  return callWalletRpc('wallet_claim_daily_streak', undefined, {
+    ar: 'تم استلام مكافأة الدخول اليومي في خزنتك السحابية!',
+    en: 'Daily login streak reward credited to your cloud vault!',
+  });
+}
+
+export async function claimDailyContractCloud(): Promise<CloudWalletActionResult> {
+  return callWalletRpc('wallet_claim_daily_contract', undefined, {
+    ar: 'اكتملت المهمة اليومية: +5 💎 ألماس في خزنتك السحابية!',
+    en: 'Daily Contract complete: +5 💎 Diamonds credited to your cloud vault!',
+  });
+}
+
+export async function exchangeDiamondsToCoinsCloud(
+  offerId: 'ex_25' | 'ex_100' | 'ex_300'
+): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_exchange_diamonds_to_coins',
+    { p_offer_id: offerId },
+    {
+      ar: 'تم تحويل الألماس إلى عملات ذهبية بنجاح!',
+      en: 'Exchanged Diamonds into Coins successfully!',
+    }
+  );
+}
+
+export async function buyConsumableCloud(
+  offerId: string,
+  currency: 'coins' | 'diamonds',
+  runSeed?: number
+): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_buy_consumable',
+    {
+      p_offer_id: offerId,
+      p_currency: currency,
+      p_run_seed: typeof runSeed === 'number' ? runSeed : null,
+    },
+    {
+      ar: 'تم الشراء وتحديث رصيدك السحابي بنجاح!',
+      en: 'Purchase completed in your cloud vault!',
+    }
+  );
+}
+
+export async function buyCosmeticCloud(
+  skuId: string,
+  currency: 'coins' | 'diamonds'
+): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_buy_cosmetic',
+    { p_sku_id: skuId, p_currency: currency },
+    {
+      ar: 'تم فتح المظهر للأبد في خزنتك السحابية!',
+      en: 'Cosmetic permanently unlocked in your cloud vault!',
+    }
+  );
+}
+
+export async function consumeWalletTokenCloud(
+  tokenKind: 'rewind' | 'ad_skip' | 'second_chance' | 'double_run'
+): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_consume_token',
+    { p_token_kind: tokenKind },
+    {
+      ar: 'تم استخدام التذكرة بنجاح.',
+      en: 'Token consumed successfully.',
+    }
+  );
 }
 
 export async function signOutCloud(): Promise<void> {

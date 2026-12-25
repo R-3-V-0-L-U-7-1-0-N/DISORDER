@@ -181,7 +181,8 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
   const wanted = normalizeWantedState(state.wanted);
   const progress = getWantedProgress(wanted.points);
   const stars = progress.stars;
-  const noFlyActive = isWantedNoFlyActive(state);
+  const heatNoFly = state.heat >= 80 && !state.gang.hasFakePassport;
+  const noFlyActive = isWantedNoFlyActive(state) || heatNoFly;
   const agencyLabel = getWantedAgencyLabel(stars);
   const ops = getHeatOpsStatus(state, myActorId);
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
@@ -581,6 +582,10 @@ export const LawEnforcementTab: React.FC<Props> = React.memo(({
                     ? isAr
                       ? 'حظر بيومتري'
                       : 'BIOMETRIC LOCK'
+                    : heatNoFly && stars < 3
+                    ? isAr
+                      ? 'حظر (Heat 80%+)'
+                      : 'NO-FLY (HEAT 80%+)'
                     : isAr
                     ? 'حظر طيران'
                     : 'NO-FLY'

@@ -165,6 +165,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         <ProfileIdentityTab
           lang={lang}
           profile={profile}
+          cloudAuth={cloudAuth}
           charNameInput={charNameInput}
           onCharNameInputChange={setCharNameInput}
           onUpdateProfile={onUpdateProfile}

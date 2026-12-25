@@ -2269,7 +2269,7 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     descEn: 'Unlocked by reaching $1,000,000,000 Net Worth in a live campaign.',
     pillClass: 'bg-cyan-950/85 border-cyan-400/65 text-cyan-100',
     iconClass: 'text-cyan-300',
-    requiredAchievementId: 'billionaire_don',
+    requiredAchievementId: 'black_billionaire',
   },
   {
     id: 'shadow_banker',
@@ -2645,7 +2645,7 @@ export const PROFILE_BADGES: readonly ProfileBadgeItem[] = [
     descEn: 'Exclusive crest for Cloud Premium Auto-Logistics holders.',
     pillClass: 'bg-gradient-to-r from-amber-950/85 to-purple-950/80 border-amber-400/70 text-amber-100',
     iconClass: 'text-amber-300',
-    skuId: 'bl_premium_pass',
+    skuId: 'bl_badge_cloud_automator',
     priceLabel: 'PREMIUM',
   },
   {
@@ -4313,6 +4313,9 @@ export function isBadgeUnlocked(
   extraUnlockedSkus?: readonly string[]
 ): boolean {
   if (hasAdminAccess(entitlements)) return true;
+  if (badge.id === 'cloud_automator_badge' && entitlements.includes('bl_premium_pass')) {
+    return true;
+  }
   if (badge.tier === 'earned') {
     return Boolean(badge.requiredAchievementId && unlockedAchievementIds[badge.requiredAchievementId]);
   }

@@ -160,10 +160,12 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
 /**
  * Unified AdMob Rewarded Ad bridge:
  * - On Android (Capacitor): invokes real AdMob rewarded ad SDK.
- * - In DEV / preview mode (no native SDK): resolves cleanly so reward loop can be tested.
+ * - Outside Android in Production: fails closed (prevents free infinite Diamonds/Coins/Tickets on Web).
+ * - In local DEV mode only (when allowDevSimulation !== false): resolves cleanly for QA.
  */
 export async function showRewardedAdPlacement(
-  placement: RewardedAdPlacement
+  placement: RewardedAdPlacement,
+  opts?: { allowDevSimulation?: boolean }
 ): Promise<RewardedAdCallResult> {
   if (typeof window !== 'undefined' && window.DisorderNativeAds) {
     try {
@@ -192,10 +194,19 @@ export async function showRewardedAdPlacement(
     }
   }
 
+  if (opts?.allowDevSimulation !== false && import.meta.env.DEV) {
+    return {
+      ok: true,
+      rewarded: true,
+      messageAr: 'محاكاة إعلان المكافأة (DEV) نجحت.',
+      messageEn: 'DEV rewarded ad simulation credited.',
+    };
+  }
+
   return {
-    ok: true,
-    rewarded: true,
-    messageAr: 'تم احتساب مكافأة الإعلان بنجاح.',
-    messageEn: 'Rewarded ad credited successfully.',
+    ok: false,
+    rewarded: false,
+    messageAr: 'إعلانات المكافآت متاحة حصريًا داخل تطبيق Android الرسمي عبر Google Play.',
+    messageEn: 'Rewarded ads are available exclusively inside the official Android app on Google Play.',
   };
 }

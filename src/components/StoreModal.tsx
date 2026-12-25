@@ -38,6 +38,7 @@ import {
   isNameStyleUnlocked,
 } from '../data/profileCatalog';
 import { Lang } from '../engine/types';
+import type { CloudProfileController } from '../hooks/useCloudProfile';
 import {
   purchasePlaySku,
   restorePlayPurchases,
@@ -69,9 +70,12 @@ export interface StoreModalProps {
   open: boolean;
   lang: Lang;
   profile: PlayerProfileState;
+  cloudAuth?: CloudProfileController;
   initialTab?: StoreTabId;
   activeRunSeed?: number;
   activeRunDay?: number;
+  /** True only for real non-sandbox, non-spectator, non-tutorial campaigns. */
+  isRealCampaign?: boolean;
   onClose: () => void;
   onUpdateProfile: (updater: (prev: PlayerProfileState) => PlayerProfileState) => void;
 }
@@ -80,9 +84,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   open,
   lang,
   profile,
+  cloudAuth,
   initialTab = 'daily',
   activeRunSeed = 1,
   activeRunDay = 1,
+  isRealCampaign = true,
   onClose,
   onUpdateProfile,
 }) => {
@@ -108,7 +114,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const sandboxOwned = hasSandboxLabAccess(profile.entitlements);
   const founderOwned = profile.entitlements.includes(STORE_SKUS.founderPack);
   const streakReady = canClaimDailyStreak(wallet);
-  const contractReady = !wallet.daily.diamondContractClaimed && activeRunDay >= 3;
+  const contractEligible = isRealCampaign && activeRunDay >= 3;
+  const contractReady = !wallet.daily.diamondContractClaimed && contractEligible;
 
   const commitWallet = (nextWallet: typeof wallet, msg: string, tone: 'success' | 'warn' | 'error' = 'success') => {
     onUpdateProfile((prev) => ({
@@ -121,7 +128,20 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     setNotice({ tone, text: msg });
   };
 
-  const handleClaimStreak = () => {
+  const useCloudWallet = Boolean(cloudAuth?.configured && cloudAuth.isLinked);
+
+  const handleClaimStreak = async () => {
+    if (busyKey) return;
+    if (useCloudWallet && cloudAuth) {
+      setBusyKey('streak');
+      try {
+        const res = await cloudAuth.walletClaimStreak();
+        setNotice({ tone: res.ok ? 'success' : 'warn', text: isAr ? res.messageAr : res.messageEn });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
     const res = claimDailyLoginStreak(wallet);
     if (!res.ok) {
       setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
@@ -130,8 +150,28 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     commitWallet(res.wallet, isAr ? res.messageAr : res.messageEn, 'success');
   };
 
-  const handleClaimContract = () => {
-    const res = claimDailyDiamondContract(wallet, activeRunDay >= 3);
+  const handleClaimContract = async () => {
+    if (busyKey) return;
+    if (!contractEligible) {
+      setNotice({
+        tone: 'warn',
+        text: isAr
+          ? 'أكمل 3 أيام لعب على الأقل في جولة حقيقية لاستلام المهمة اليومية (+5 💎).'
+          : 'Reach Day 3+ in a real campaign to unlock today’s Diamond Contract (+5 💎).',
+      });
+      return;
+    }
+    if (useCloudWallet && cloudAuth) {
+      setBusyKey('contract');
+      try {
+        const res = await cloudAuth.walletClaimContract();
+        setNotice({ tone: res.ok ? 'success' : 'warn', text: isAr ? res.messageAr : res.messageEn });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
+    const res = claimDailyDiamondContract(wallet, contractEligible);
     if (!res.ok) {
       setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
       return;
@@ -253,7 +293,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     }
   };
 
-  const handleBuyConsumable = (offerId: ConsumableOfferId, currency: StoreCurrency) => {
+  const handleBuyConsumable = async (offerId: ConsumableOfferId, currency: StoreCurrency) => {
+    if (busyKey) return;
+    if (useCloudWallet && cloudAuth) {
+      setBusyKey(`cons_${offerId}`);
+      try {
+        const res = await cloudAuth.walletBuyConsumable(offerId, currency, activeRunSeed);
+        setNotice({ tone: res.ok ? 'success' : 'warn', text: isAr ? res.messageAr : res.messageEn });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
     const res = buyConsumableWithCurrency(wallet, offerId, currency, { runSeed: activeRunSeed });
     if (!res.ok) {
       setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
@@ -303,7 +354,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     }
   };
 
-  const handleExchange = (offerId: 'ex_25' | 'ex_100' | 'ex_300') => {
+  const handleExchange = async (offerId: 'ex_25' | 'ex_100' | 'ex_300') => {
+    if (busyKey) return;
+    if (useCloudWallet && cloudAuth) {
+      setBusyKey(`ex_${offerId}`);
+      try {
+        const res = await cloudAuth.walletExchange(offerId);
+        setNotice({ tone: res.ok ? 'success' : 'warn', text: isAr ? res.messageAr : res.messageEn });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
     const res = exchangeDiamondsToCoins(wallet, offerId);
     if (!res.ok) {
       setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
@@ -363,7 +425,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       owned: isNameStyleUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus),
       trialActive: isCosmeticTrialActive(wallet, x.skuId),
     })),
-    ...PROFILE_BADGES.filter((x) => x.tier === 'premium' && x.skuId).map((x) => ({
+    ...PROFILE_BADGES.filter((x) => x.tier === 'premium' && x.skuId && getCosmeticStorePrice(x) !== null).map((x) => ({
       skuId: x.skuId!,
       kindAr: 'شارة',
       kindEn: 'Badge',
@@ -375,8 +437,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     })),
   ];
 
-  const handleBuyCosmetic = (skuId: string, price: ReturnType<typeof getCosmeticStorePrice>, currency: StoreCurrency) => {
-    if (!price) return;
+  const handleBuyCosmetic = async (skuId: string, price: ReturnType<typeof getCosmeticStorePrice>, currency: StoreCurrency) => {
+    if (!price || busyKey) return;
+    if (useCloudWallet && cloudAuth) {
+      setBusyKey(`cos_${skuId}`);
+      try {
+        const res = await cloudAuth.walletBuyCosmetic(skuId, currency);
+        setNotice({ tone: res.ok ? 'success' : 'warn', text: isAr ? res.messageAr : res.messageEn });
+      } finally {
+        setBusyKey(null);
+      }
+      return;
+    }
     const res = buyCosmeticWithWallet(wallet, skuId, price, currency);
     if (!res.ok) {
       setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
@@ -529,7 +601,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       type="button"
                       data-store-claim-streak="true"
                       disabled={!streakReady}
-                      onClick={handleClaimStreak}
+                      onClick={() => void handleClaimStreak()}
                       className="min-h-[38px] px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 font-black text-xs cursor-pointer transition"
                     >
                       {streakReady
@@ -621,7 +693,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       type="button"
                       data-store-diamond-contract="true"
                       disabled={wallet.daily.diamondContractClaimed}
-                      onClick={handleClaimContract}
+                      onClick={() => void handleClaimContract()}
                       className="w-full min-h-[36px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 disabled:opacity-40 border border-emerald-400/50 text-emerald-100 font-bold text-xs cursor-pointer transition"
                     >
                       {wallet.daily.diamondContractClaimed
@@ -807,7 +879,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                         key={ex.id}
                         type="button"
                         data-store-exchange={ex.id}
-                        onClick={() => handleExchange(ex.id)}
+                        onClick={() => void handleExchange(ex.id)}
                         className="rounded-xl border border-amber-500/30 bg-zinc-950/80 hover:bg-amber-950/35 p-2.5 text-center space-y-1 cursor-pointer transition"
                       >
                         <div className="font-mono font-black text-xs text-amber-200">
@@ -869,7 +941,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                         {item.coinsCost && (
                           <button
                             type="button"
-                            onClick={() => handleBuyConsumable(item.id, 'coins')}
+                            onClick={() => void handleBuyConsumable(item.id, 'coins')}
                             className="flex-1 min-h-[34px] px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-mono font-bold text-[11px] cursor-pointer transition"
                           >
                             {item.coinsCost.toLocaleString('en-US')} 🪙
@@ -878,7 +950,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                         {item.diamondsCost && (
                           <button
                             type="button"
-                            onClick={() => handleBuyConsumable(item.id, 'diamonds')}
+                            onClick={() => void handleBuyConsumable(item.id, 'diamonds')}
                             className="flex-1 min-h-[34px] px-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-mono font-bold text-[11px] cursor-pointer transition"
                           >
                             {item.diamondsCost} 💎
@@ -951,7 +1023,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           {c.price.coinsCost && (
                             <button
                               type="button"
-                              onClick={() => handleBuyCosmetic(c.skuId, c.price, 'coins')}
+                              onClick={() => void handleBuyCosmetic(c.skuId, c.price, 'coins')}
                               className="flex-1 min-h-[32px] px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-mono font-bold text-[10.5px] cursor-pointer transition"
                             >
                               {c.price.coinsCost.toLocaleString('en-US')} 🪙
@@ -959,7 +1031,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => handleBuyCosmetic(c.skuId, c.price, 'diamonds')}
+                            onClick={() => void handleBuyCosmetic(c.skuId, c.price, 'diamonds')}
                             className="flex-1 min-h-[32px] px-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-mono font-bold text-[10.5px] cursor-pointer transition"
                           >
                             {c.price.diamondsCost} 💎

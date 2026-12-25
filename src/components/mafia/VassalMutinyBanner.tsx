@@ -6,10 +6,11 @@ import { normalizeWarfareState } from '../../engine/warfare';
 interface Props {
   state: GameState;
   lang: Lang;
+  isBlocked?: boolean;
   onResolveMutiny?: (choice: 'appease' | 'crush' | 'release') => void;
 }
 
-export const VassalMutinyBanner: React.FC<Props> = ({ state, lang, onResolveMutiny }) => {
+export const VassalMutinyBanner: React.FC<Props> = ({ state, lang, isBlocked = false, onResolveMutiny }) => {
   const isAr = lang === 'ar';
   const wf = normalizeWarfareState(state.warfare);
   const mutiny = wf.pendingVassalMutiny;
@@ -43,7 +44,7 @@ export const VassalMutinyBanner: React.FC<Props> = ({ state, lang, onResolveMuti
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
-            disabled={!canAppease}
+            disabled={isBlocked || !canAppease}
             onClick={() => onResolveMutiny('appease')}
             className="min-h-[40px] px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-35 border border-amber-400/50 text-amber-100 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
           >
@@ -56,16 +57,18 @@ export const VassalMutinyBanner: React.FC<Props> = ({ state, lang, onResolveMuti
           </button>
           <button
             type="button"
+            disabled={isBlocked}
             onClick={() => onResolveMutiny('crush')}
-            className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-600/35 hover:bg-rose-600/55 border border-rose-400/60 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+            className="min-h-[40px] px-3 py-2 rounded-xl bg-rose-600/35 hover:bg-rose-600/55 disabled:opacity-35 border border-rose-400/60 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
           >
             <Swords className="w-4 h-4 shrink-0" />
             <span>{isAr ? 'سحق التمرد بالقوة' : 'Crush by Force'}</span>
           </button>
           <button
             type="button"
+            disabled={isBlocked}
             onClick={() => onResolveMutiny('release')}
-            className="min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+            className="min-h-[40px] px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-35 border border-emerald-400/45 text-emerald-200 font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
           >
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>{isAr ? 'تحرير بشرف (+25 شرف)' : 'Release (+25 Honor)'}</span>

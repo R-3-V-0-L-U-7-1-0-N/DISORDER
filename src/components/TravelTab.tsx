@@ -25,6 +25,7 @@ import {
   getRouteKey,
   isCrossBorderRoute,
 } from '../engine/market';
+import { getAssetDailyOpEx } from '../engine/assetEconomics';
 import { isLayingLow } from '../engine/heatOps';
 import { getCouncilCustomsModifiers } from '../engine/councilDecrees';
 import { getHostileWarDonsInCity } from '../engine/warfare';
@@ -457,12 +458,23 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const isHostileTurf = hostileWarDons.length > 0;
                 const cityWarzonePct = state.warfare?.cityWarzone?.[city.id] ?? 0;
                 const diffCfg = DIFFICULTY_CONFIGS[state.difficulty || 'medium'];
-                const estDailyBurn = Math.round(
-                  ((FRONT_UPGRADES[state.frontLevel]?.dailyUpkeep ?? 100) +
-                    Math.round((CARGO_UPGRADES[state.cargoLevel]?.dailyUpkeep ?? 0) * fleetSpec.upkeepMult) +
-                    getGangDailyWages(state.gang)) *
-                    diffCfg.upkeepMult
+                const assetsDailyOpEx = (state.assets || []).reduce(
+                  (sum, a) => sum + getAssetDailyOpEx(a, state.assets),
+                  0
                 );
+                const stashDailyUpkeep = Object.values(state.stashHouses || {}).reduce(
+                  (sum, sh) => sum + (sh?.dailyUpkeep ?? 0),
+                  0
+                );
+                const estDailyBurn =
+                  Math.round(
+                    ((FRONT_UPGRADES[state.frontLevel]?.dailyUpkeep ?? 100) +
+                      Math.round((CARGO_UPGRADES[state.cargoLevel]?.dailyUpkeep ?? 0) * fleetSpec.upkeepMult) +
+                      getGangDailyWages(state.gang)) *
+                      diffCfg.upkeepMult
+                  ) +
+                  assetsDailyOpEx +
+                  stashDailyUpkeep;
                 const cityStash = state.stashHouses?.[city.id];
                 const cityAssets = (state.assets || []).filter((a) => a.cityId === city.id);
                 const cityAssetsReadyQty = cityAssets.reduce((sum, a) => sum + (a.storedQty || 0), 0);

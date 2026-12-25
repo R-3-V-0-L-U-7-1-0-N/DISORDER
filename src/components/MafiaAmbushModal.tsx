@@ -21,6 +21,7 @@ import { ModalShell } from './ui';
 interface Props {
   state: GameState;
   lang: Lang;
+  myActorId?: string;
   onChoice: (choice: MafiaAmbushChoice) => void;
   onRespondUltimatum?: (choice: UltimatumResponseChoice) => void;
 }
@@ -28,6 +29,7 @@ interface Props {
 export const MafiaAmbushModal: React.FC<Props> = ({
   state,
   lang,
+  myActorId = 'player',
   onChoice,
   onRespondUltimatum,
 }) => {
@@ -425,7 +427,7 @@ export const MafiaAmbushModal: React.FC<Props> = ({
     onRespondUltimatum &&
     dismissedUltId !== ultimatum.id
   ) {
-    const ultPrev = getUltimatumResponsePreview(state);
+    const ultPrev = getUltimatumResponsePreview(state, myActorId);
     const canAffordUlt = ultPrev ? ultPrev.canAffordAccept : totalFunds >= ultimatum.demandCash;
     const daysLeft = Math.max(0, ultimatum.deadlineDay - state.day);
     const dKind = ultPrev?.demandKind || ultimatum.demandKind || 'cash_tribute';

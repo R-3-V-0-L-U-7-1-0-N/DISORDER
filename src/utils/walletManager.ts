@@ -176,27 +176,32 @@ export function mergeWalletStates(
   localIn: ProfileWalletState | undefined,
   cloudIn: ProfileWalletState | undefined,
   preferCloudBalances: boolean,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  opts?: { cloudAuthoritative?: boolean }
 ): ProfileWalletState {
   const local = normalizeWalletState(localIn, nowMs);
   if (!cloudIn) return local;
   const cloud = normalizeWalletState(cloudIn, nowMs);
   const today = getUtcDateKey(nowMs);
 
-  const mergedSkus = Array.from(
-    new Set([...local.purchasedCosmeticSkus, ...cloud.purchasedCosmeticSkus])
-  ).slice(0, 200);
+  const useCloudAsTruth = Boolean(preferCloudBalances || opts?.cloudAuthoritative);
 
-  const mergedTrials: Record<string, number> = { ...local.activeTrials };
-  for (const [k, exp] of Object.entries(cloud.activeTrials)) {
-    if (exp > (mergedTrials[k] ?? 0)) mergedTrials[k] = exp;
+  const mergedSkus = useCloudAsTruth
+    ? [...cloud.purchasedCosmeticSkus].slice(0, 200)
+    : Array.from(new Set([...local.purchasedCosmeticSkus, ...cloud.purchasedCosmeticSkus])).slice(0, 200);
+
+  const mergedTrials: Record<string, number> = useCloudAsTruth ? { ...cloud.activeTrials } : { ...local.activeTrials };
+  if (!useCloudAsTruth) {
+    for (const [k, exp] of Object.entries(cloud.activeTrials)) {
+      if (exp > (mergedTrials[k] ?? 0)) mergedTrials[k] = exp;
+    }
   }
 
-  const pick = preferCloudBalances ? cloud : local;
+  const pick = useCloudAsTruth ? cloud : local;
   return normalizeWalletState(
     {
       ...pick,
-      extraSaveSlots: Math.max(local.extraSaveSlots, cloud.extraSaveSlots),
+      extraSaveSlots: useCloudAsTruth ? cloud.extraSaveSlots : Math.max(local.extraSaveSlots, cloud.extraSaveSlots),
       purchasedCosmeticSkus: mergedSkus,
       activeTrials: mergedTrials,
       daily: {
@@ -657,6 +662,89 @@ export function consumeAdSkipTicket(
     transactions: appendTx(wallet, 'ad', -1, 'استخدام تذكرة تخطي إعلان', 'Used Ad-Skip Ticket', nowMs),
   };
   return { ok: true, wallet: next, messageAr: 'تم تخطي الإعلان فورًا!', messageEn: 'Ad skipped instantly!' };
+}
+
+export function consumeSecondChanceToken(
+  walletIn: ProfileWalletState,
+  nowMs: number = Date.now()
+): WalletActionResult {
+  const wallet = normalizeWalletState(walletIn, nowMs);
+  if (wallet.secondChanceTokens <= 0) {
+    return {
+      ok: false,
+      wallet,
+      messageAr: 'لا تملك تذاكر «فرصة ثانية» (Second Chance).',
+      messageEn: 'No Second Chance Rescue Tokens available.',
+    };
+  }
+  const next: ProfileWalletState = {
+    ...wallet,
+    secondChanceTokens: wallet.secondChanceTokens - 1,
+    transactions: appendTx(wallet, 'diamonds', -1, 'استخدام تذكرة فرصة ثانية للإنقاذ', 'Used Second Chance Rescue Token', nowMs),
+  };
+  return {
+    ok: true,
+    wallet: next,
+    messageAr: 'تم تفعيل «الفرصة الثانية» — نجوت من الخسارة!',
+    messageEn: 'Second Chance activated — rescued from defeat!',
+  };
+}
+
+export function consumeDoubleRunToken(
+  walletIn: ProfileWalletState,
+  nowMs: number = Date.now()
+): WalletActionResult {
+  const wallet = normalizeWalletState(walletIn, nowMs);
+  if (wallet.doubleRunTokens <= 0) {
+    return {
+      ok: false,
+      wallet,
+      messageAr: 'لا تملك مضاعِف مكافآت الجولة (2×).',
+      messageEn: 'No 2× Run Multiplier Tokens available.',
+    };
+  }
+  const next: ProfileWalletState = {
+    ...wallet,
+    doubleRunTokens: wallet.doubleRunTokens - 1,
+    transactions: appendTx(wallet, 'diamonds', -1, 'تفعيل مضاعِف مكافآت الجولة 2×', 'Applied 2× End-of-Run Multiplier', nowMs),
+  };
+  return {
+    ok: true,
+    wallet: next,
+    messageAr: 'تم مضاعفة مكافآت نهاية الجولة (2× Coins & XP)!',
+    messageEn: 'End-of-run rewards doubled (2× Coins & XP)!',
+  };
+}
+
+export function consumeUsernameRenameToken(
+  walletIn: ProfileWalletState,
+  nowMs: number = Date.now()
+): WalletActionResult {
+  const wallet = normalizeWalletState(walletIn, nowMs);
+  if (wallet.usernameRenameTokens <= 0) {
+    return {
+      ok: false,
+      wallet,
+      messageAr: 'لا تملك تذكرة تغيير المعرّف (@Username).',
+      messageEn: 'No @Username Rename Token available.',
+    };
+  }
+  const next: ProfileWalletState = {
+    ...wallet,
+    usernameRenameTokens: wallet.usernameRenameTokens - 1,
+    transactions: appendTx(wallet, 'diamonds', -1, 'استخدام تذكرة تغيير المعرّف (@Username)', 'Used @Username Rename Token', nowMs),
+  };
+  return {
+    ok: true,
+    wallet: next,
+    messageAr: 'تم استهلاك تذكرة تغيير المعرّف بنجاح.',
+    messageEn: '@Username Rename Token consumed.',
+  };
+}
+
+export function getMaxManualSaveSlots(wallet: ProfileWalletState | undefined): number {
+  const extra = Math.max(0, Math.min(DAILY_REWARD_CONFIG.maxExtraSaveSlots, wallet?.extraSaveSlots ?? 0));
+  return DAILY_REWARD_CONFIG.baseFreeSaveSlots + extra;
 }
 
 export function buyCosmeticWithWallet(

@@ -121,18 +121,19 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
 
   const donName = isAr ? don.nameAr : don.nameEn;
 
-  const maxUltCashBound = intel && intel.level >= 3 ? Math.max(25_000, Math.round((don.netWorth * 0.15) / 1_000) * 1_000) : 150_000;
-  const clampedUltCash = Math.min(ultCash, maxUltCashBound);
-  const ultPayload: CustomUltimatumPayload = {
+  const rawUltPayload: CustomUltimatumPayload = {
     targetRivalId,
-    demandCash: clampedUltCash,
+    demandCash: ultCash,
     demandTurfShare: ultTurf,
     demandCouncilVote: ultVote,
     demandIndemnity: ultIndemnity,
     ...(ultReleaseVassal ? { demandReleaseVassalId: ultReleaseVassal } : {}),
   };
   const ultPrev =
-    mode === 'ultimatum' ? getCustomUltimatumPreview(state, ultPayload, myActorId) : null;
+    mode === 'ultimatum' ? getCustomUltimatumPreview(state, rawUltPayload, myActorId) : null;
+  const ultPayload: CustomUltimatumPayload = ultPrev
+    ? { ...rawUltPayload, demandCash: Math.min(ultCash, ultPrev.maxCashDemand) }
+    : rawUltPayload;
 
   const resolvedFacId =
     facilityId && activeSites.some((a) => a.id === facilityId)
@@ -459,7 +460,9 @@ export const WarDecisionModal: React.FC<WarDecisionModalProps> = ({
                     { id: 'field_assassination', ar: 'اغتيال / عقد', en: 'Assassinate', reqWar: false },
                   ] as const
                 ).map((op) => {
-                  const locked = op.reqWar && !atWar;
+                  const needsSite =
+                    op.id === 'smash_grab' || op.id === 'loot_burn' || op.id === 'capture_intact';
+                  const locked = (op.reqWar && !atWar) || (needsSite && activeSites.length === 0);
                   return (
                     <button
                       key={op.id}

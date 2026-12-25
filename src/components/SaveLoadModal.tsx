@@ -14,6 +14,7 @@ import {
 import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import {
+  MAX_EXPANDED_MANUAL_SLOTS,
   MAX_MANUAL_SLOTS,
   RunIntegrity,
   SaveEnvelope,
@@ -41,6 +42,7 @@ interface Props {
   lang: Lang;
   isOnline: boolean;
   sandboxUsed: boolean;
+  extraSaveSlots?: number;
   onClose: () => void;
   onLoadSave: (envelope: SaveEnvelope) => void;
 }
@@ -92,11 +94,16 @@ export const SaveLoadModal: React.FC<Props> = ({
   lang,
   isOnline,
   sandboxUsed,
+  extraSaveSlots = 0,
   onClose,
   onLoadSave,
 }) => {
   const isAr = lang === 'ar';
-  const [slots, setSlots] = useState<(SaveEnvelope | null)[]>(() => readManualSlots());
+  const maxSlots = Math.min(
+    MAX_EXPANDED_MANUAL_SLOTS,
+    MAX_MANUAL_SLOTS + Math.max(0, Math.floor(extraSaveSlots || 0))
+  );
+  const [slots, setSlots] = useState<(SaveEnvelope | null)[]>(() => readManualSlots(maxSlots));
   const [autoSave] = useState<SaveEnvelope | null>(() => readAutoSave());
   const [customLabel, setCustomLabel] = useState(() => {
     const city = CITY_MAP[state.cityId];
@@ -122,7 +129,7 @@ export const SaveLoadModal: React.FC<Props> = ({
       return;
     }
     setConfirmKey(null);
-    const res = saveToManualSlot(idx, state, customLabel, sandboxUsed);
+    const res = saveToManualSlot(idx, state, customLabel, sandboxUsed, maxSlots);
     if (!res.ok) {
       setFeedback({ type: 'err', text: (isAr ? res.errorAr : res.errorEn) || 'Error' });
       return;
@@ -142,8 +149,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       setFeedback({
         type: 'err',
         text: isAr
-          ? 'جميع الخانات الخمس ممتلئة — اضغط Overwrite على أي خانة لاستبدالها.'
-          : 'All 5 slots are full — click Overwrite on any slot below.',
+          ? `جميع الخانات (${maxSlots}) ممتلئة — اضغط Overwrite على أي خانة لاستبدالها.`
+          : `All ${maxSlots} slots are full — click Overwrite on any slot below.`,
       });
       return;
     }
@@ -157,7 +164,7 @@ export const SaveLoadModal: React.FC<Props> = ({
       return;
     }
     setConfirmKey(null);
-    const res = loadFromManualSlot(idx);
+    const res = loadFromManualSlot(idx, maxSlots);
     if (!res.ok || !res.envelope) {
       setFeedback({ type: 'err', text: (isAr ? res.errorAr : res.errorEn) || 'Error' });
       return;
@@ -173,7 +180,7 @@ export const SaveLoadModal: React.FC<Props> = ({
       return;
     }
     setConfirmKey(null);
-    setSlots(deleteManualSlot(idx));
+    setSlots(deleteManualSlot(idx, maxSlots));
     setFeedback({
       type: 'ok',
       text: isAr ? `تم مسح الخانة #${idx + 1}.` : `Deleted Slot #${idx + 1}.`,
@@ -294,8 +301,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       title={isAr ? 'إدارة الحفظ والتحميل' : 'Save & Load Manager'}
       subtitle={
         isAr
-          ? `حفظ تلقائي + ${MAX_MANUAL_SLOTS} خانات يدوية + نقل عبر ملفات .blsave`
-          : `Auto-Save + ${MAX_MANUAL_SLOTS} Manual Slots + Portable .blsave Transfer`
+          ? `حفظ تلقائي + ${maxSlots} خانات يدوية + نقل عبر ملفات .blsave`
+          : `Auto-Save + ${maxSlots} Manual Slots + Portable .blsave Transfer`
       }
       icon={<HardDrive className="w-5 h-5" />}
     >
@@ -473,8 +480,8 @@ export const SaveLoadModal: React.FC<Props> = ({
               <div className="space-y-2">
                 <div className="text-[11px] font-bold text-zinc-400">
                   {isAr
-                    ? `الخانات اليدوية (${MAX_MANUAL_SLOTS} خانات)`
-                    : `Manual Save Slots (${MAX_MANUAL_SLOTS} Slots)`}
+                    ? `الخانات اليدوية (${maxSlots} خانات)`
+                    : `Manual Save Slots (${maxSlots} Slots)`}
                 </div>
 
                 {slots.map((slot, idx) => {

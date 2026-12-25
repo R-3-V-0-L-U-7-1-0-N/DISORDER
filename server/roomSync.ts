@@ -47,6 +47,7 @@ export const ROOM_SYNC_CONSTANTS = {
   maxRooms: 200,
   maxPlayersPerRoom: 12,
   disconnectGraceMs: 5 * 60 * 1000,
+  disconnectTurnSkipGraceMs: 60 * 1000,
   sweepIntervalMs: 30_000,
   maxChatMessages: 50,
   maxKickedIpHashes: 100,
@@ -619,17 +620,32 @@ export function createRoomSyncController(deps: {
 
   const tryAdvanceRoomTurn = (room: Room, force: boolean = false): boolean => {
     const activePlayers = Object.values(room.players).filter((p) => !p.state.gameOver);
+    const nowMs = Date.now();
     const anyBlockedByCrisis = activePlayers.some(
       (p) =>
         Boolean(p.state.activeRaid) ||
         Boolean(p.state.activeTrial) ||
         Boolean(p.state.activeMafiaAmbush)
     );
+    const connectedActiveCount = activePlayers.filter((p) => p.connected).length;
+    const isPlayerReadyForTurn = (p: PlayerSlot): boolean => {
+      if (p.ready) return true;
+      // Do not freeze connected players for 5 minutes if another player dropped > 60s ago
+      if (
+        connectedActiveCount > 0 &&
+        !p.connected &&
+        p.disconnectedAt !== null &&
+        nowMs - p.disconnectedAt >= ROOM_SYNC_CONSTANTS.disconnectTurnSkipGraceMs
+      ) {
+        return true;
+      }
+      return false;
+    };
     const everyoneReady =
       activePlayers.length > 0 &&
       !room.council.electionPending &&
       !anyBlockedByCrisis &&
-      (force || activePlayers.every((p) => p.ready));
+      (force || activePlayers.every(isPlayerReadyForTurn));
 
     if (!everyoneReady) return false;
 
@@ -753,8 +769,9 @@ export function createRoomSyncController(deps: {
         p.state.syndicateWorld = room.syndicateWorld;
       }
       if (room.warfare) {
-        p.state.warfare = room.warfare;
+        p.state.warfare = mergeSharedWarfareWithPrivate(room.warfare, p.state.warfare);
       }
+      const pBetrayedSet = new Set(p.betrayedRivals || []);
       p.state.rivals = room.rivals.map((r) => ({
         ...r,
         relation:
@@ -762,6 +779,7 @@ export function createRoomSyncController(deps: {
             ? p.rivalRelations[r.id]
             : r.relation,
         bribedForElection: p.bribedRivals.includes(r.id),
+        betrayedByPlayer: pBetrayedSet.has(r.id),
       }));
       p.state.mapEvents = room.sharedMapEvents || [];
       p.state.council = {
@@ -830,20 +848,57 @@ export function createRoomSyncController(deps: {
         }
         if (room.syndicateWorld) {
           let vassalTrib = 0;
-          for (const crew of Object.values(room.syndicateWorld.risingCrews || {})) {
+          const nextCrews = { ...(room.syndicateWorld.risingCrews || {}) };
+          const nextDons = { ...(room.syndicateWorld.dons || {}) };
+          for (const [cid, crew] of Object.entries(nextCrews)) {
             if (crew.sponsorId === p.playerId && safeNonNeg(crew.disruptedDaysLeft) <= 0) {
               const rate = clamp(crew.tributeRate ?? 0.15, 0.05, 0.35);
-              vassalTrib += Math.min(safeNonNeg(crew.cash), Math.max(150, Math.round(safeNonNeg(crew.netWorth) * 0.015 * rate)));
+              const amt = Math.min(safeNonNeg(crew.cash), Math.max(150, Math.round(safeNonNeg(crew.netWorth) * 0.015 * rate)));
+              if (amt > 0) {
+                vassalTrib += amt;
+                nextCrews[cid] = {
+                  ...crew,
+                  cash: Math.max(0, safeNonNeg(crew.cash) - amt),
+                  netWorth: Math.max(0, safeNonNeg(crew.netWorth) - amt),
+                };
+              }
             }
           }
-          for (const don of Object.values(room.syndicateWorld.dons || {})) {
+          for (const [did, don] of Object.entries(nextDons)) {
             if (don.sponsorId === p.playerId && safeNonNeg(don.disruptedDaysLeft) <= 0) {
               const rate = clamp(don.tributeRate ?? 0.15, 0.05, 0.35);
-              vassalTrib += Math.min(safeNonNeg(don.cash), Math.max(250, Math.round(safeNonNeg(don.netWorth) * 0.01 * rate)));
+              const amt = Math.min(safeNonNeg(don.cash), Math.max(250, Math.round(safeNonNeg(don.netWorth) * 0.01 * rate)));
+              if (amt > 0) {
+                vassalTrib += amt;
+                nextDons[did] = {
+                  ...don,
+                  cash: Math.max(0, safeNonNeg(don.cash) - amt),
+                  netWorth: Math.max(0, safeNonNeg(don.netWorth) - amt),
+                };
+              }
             }
           }
           if (vassalTrib > 0) {
-            p.state = { ...p.state, dirtyCash: safeNonNeg(p.state.dirtyCash) + vassalTrib };
+            room.syndicateWorld = {
+              ...room.syndicateWorld,
+              risingCrews: nextCrews,
+              dons: nextDons,
+            };
+            p.state = recordLedger(
+              { ...p.state, dirtyCash: safeNonNeg(p.state.dirtyCash) + vassalTrib },
+              {
+                category: 'empire',
+                kind: 'vassal_tribute',
+                cityId: p.state.cityId,
+                cashDelta: vassalTrib,
+                titleAr: `إتاوة التابعين اليومية (+$${formatUsd(vassalTrib)})`,
+                titleEn: `Daily Vassal Tribute (+$${formatUsd(vassalTrib)})`,
+                detailAr: 'عائد رعاية العصابات والتابعين',
+                detailEn: 'Daily patronage tribute from sponsored vassals',
+                severity: 'positive',
+              },
+              { totalPassiveIncome: vassalTrib }
+            );
           }
         }
       }

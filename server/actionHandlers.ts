@@ -6,10 +6,12 @@ import {
   buildAsset,
   collectAssetOutput,
   liquidateAsset,
+  scrubAssetSiteHeat,
   setAssetContract,
   setAssetMethod,
   switchAssetCommodity,
   toggleMothballAsset,
+  transferAssetOutputToStash,
   upgradeAsset,
 } from '../src/engine/assets';
 import {
@@ -50,7 +52,13 @@ import {
   settleGlobalBulkBuyOrderForBuyer,
   settleGlobalBulkSaleForSeller,
 } from '../src/engine/bulkMarket';
-import { applyKompromatInTrial, resolveRaidChoice, resolveTrialChoice } from '../src/engine/combat';
+import {
+  applyKompromatInTrial,
+  deployCourtFallGuy,
+  intimidateTrialWitness,
+  resolveRaidChoice,
+  resolveTrialChoice,
+} from '../src/engine/combat';
 import {
   COUNCIL_CONSTANTS,
   issueGodfatherDecree,
@@ -132,6 +140,7 @@ import {
   appendLog,
   buyCommodity,
   checkBankruptcy,
+  cutProductBatch,
   doStreetHustle,
   downgradeCargo,
   downgradeFront,
@@ -348,6 +357,11 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       slot.state = dumpCargo(slot.state, id, qty, slot.playerId);
       return true;
     }
+    case 'cut_product': {
+      const id = parseCommodityId(p.id);
+      if (id) slot.state = cutProductBatch(slot.state, id);
+      return true;
+    }
     case 'stash_open_upgrade':
       slot.state = openOrUpgradeStashHouse(slot.state, slot.playerId);
       return true;
@@ -488,7 +502,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
       return true;
     }
     case 'bulk_post_global': {
-      const commodityId = cleanStr(p.commodityId, 32);
+      const commodityId = parseCommodityId(p.commodityId);
       const qty = posInt(p.qty, ac.maxTradeQty);
       const tier = parseWholesaleTier(p.tier) ?? 'market';
       const side = parseBulkOrderSide(p.side);
@@ -580,7 +594,7 @@ function handleMarketAndStashAction(ctx: ActionContext, type: string, p: Unknown
     }
     case 'wholesale_post': {
       const qty = posInt(p.qty, ac.maxTradeQty);
-      const id = cleanStr(p.id, 32);
+      const id = parseCommodityId(p.id);
       const tier = parseWholesaleTier(p.tier);
       if (!qty || !id || !tier) return true;
       slot.state.wholesaleListings = room.sharedWholesaleListings;
@@ -1137,7 +1151,9 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
   switch (type) {
     case 'pay_debt': {
       const amt = posInt(p.amount);
-      if (amt) slot.state = payDebt(slot.state, amt, slot.playerId);
+      if (amt) {
+        slot.state = payDebt(slot.state, amt, slot.playerId, p.allowChecking !== false);
+      }
       return true;
     }
     case 'surrender': {
@@ -1162,13 +1178,13 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
     case 'asset_upgrade':
       slot.state = upgradeAsset(slot.state, cleanStr(p.assetId, 64), slot.playerId);
       return true;
-    case 'asset_switch_commodity':
-      slot.state = switchAssetCommodity(
-        slot.state,
-        cleanStr(p.assetId, 64),
-        cleanStr(p.commodityId, 32)
-      );
+    case 'asset_switch_commodity': {
+      const cid = parseCommodityId(p.commodityId);
+      if (cid) {
+        slot.state = switchAssetCommodity(slot.state, cleanStr(p.assetId, 64), cid);
+      }
       return true;
+    }
     case 'asset_set_method': {
       const method = parseProductionMethod(p.method);
       if (method) slot.state = setAssetMethod(slot.state, cleanStr(p.assetId, 64), method);
@@ -1201,6 +1217,12 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
       return true;
     case 'asset_liquidate':
       slot.state = liquidateAsset(slot.state, cleanStr(p.assetId, 64));
+      return true;
+    case 'asset_transfer_stash':
+      slot.state = transferAssetOutputToStash(slot.state, cleanStr(p.assetId, 64));
+      return true;
+    case 'asset_scrub':
+      slot.state = scrubAssetSiteHeat(slot.state, cleanStr(p.assetId, 64), slot.playerId);
       return true;
     case 'launder': {
       const amt = posInt(p.amount);
@@ -1336,9 +1358,11 @@ function handleAssetsFinanceGangAction(ctx: ActionContext, type: string, p: Unkn
       if (id) slot.state = refinanceBankCreditLoan(slot.state, id);
       return true;
     }
-    case 'bank_consolidate_debt':
-      slot.state = consolidateStreetDebtWithBankCredit(slot.state);
+    case 'bank_consolidate_debt': {
+      const termDays = boundedInt(p.termDays, 5, 60) ?? 30;
+      slot.state = consolidateStreetDebtWithBankCredit(slot.state, termDays);
       return true;
+    }
     case 'bank_take_pawn_loan': {
       const commodityId = parseCommodityId(p.commodityId);
       const qty = posInt(p.qty, 100_000);
@@ -1432,6 +1456,12 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
       if (fileId) slot.state = applyKompromatInTrial(slot.state, fileId);
       return true;
     }
+    case 'trial_intimidate_witness':
+      slot.state = intimidateTrialWitness(slot.state, slot.playerId);
+      return true;
+    case 'trial_fall_guy':
+      slot.state = deployCourtFallGuy(slot.state);
+      return true;
     case 'trial_choice': {
       const choice = parseTrialChoice(p.choice);
       if (!choice) return true;

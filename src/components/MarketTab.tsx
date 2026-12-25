@@ -19,6 +19,7 @@ import { getPurityPercentage } from '../data/assets';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { CITY_MAP } from '../data/cities';
 import {
+  CartelPricingPolicy,
   CommodityCategory,
   GameState,
   GlobalBulkOrderSide,
@@ -53,6 +54,7 @@ import { getCouncilPrecursorModifiers } from '../engine/councilDecrees';
 import { ECONOMY_CONSTANTS } from '../engine/economyCore';
 import {
   AGRICULTURAL_COMMODITIES,
+  CARTEL_POLICY_CONFIG,
   estimateStashUnitPrice,
   getPrecursorCityPrice,
   getStashMarketPrice,
@@ -66,6 +68,7 @@ import {
   MONOPOLY_CONFIG,
   computeGlobalPhysicalSupply,
   getActorMarketShare,
+  getEffectiveCartelPolicy,
   getLockedCategoriesInCity,
   getMarketController,
   getMonopolyPolicySellMultiplier,
@@ -90,6 +93,8 @@ interface Props {
   onSetStashItemRules?: (id: string, rules: StashItemRules, cityId?: string) => void;
   onSetStashHeatBreaker?: (maxHeatPause: number | undefined, cityId?: string) => void;
   onPeakDump?: (id: string) => void;
+  onSetCartelPolicy?: (policy: CartelPricingPolicy) => void;
+  onSetCityCartelPolicy?: (cityId: string, policy: CartelPricingPolicy) => void;
   onBuyPrecursors?: (drums: number) => void;
   onSellPrecursors?: (drums: number) => void;
   onExecuteBulkTender?: (tenderId: string, useEscort: boolean) => void;
@@ -148,6 +153,8 @@ export const MarketTab: React.FC<Props> = React.memo(({
   onSetStashItemRules,
   onSetStashHeatBreaker,
   onPeakDump,
+  onSetCartelPolicy,
+  onSetCityCartelPolicy,
   onBuyPrecursors,
   onSellPrecursors,
   onExecuteBulkTender,
@@ -236,6 +243,10 @@ export const MarketTab: React.FC<Props> = React.memo(({
   const [globalPostItem, setGlobalPostItem] = useState<string>('weed');
   const [globalPostQty, setGlobalPostQty] = useState<number>(25);
   const [globalCustomPriceInput, setGlobalCustomPriceInput] = useState<string>('');
+
+  useEffect(() => {
+    setGlobalCustomPriceInput('');
+  }, [state.cityId]);
 
   useEffect(() => {
     if (!navIntent?.subView) return;
@@ -632,6 +643,55 @@ export const MarketTab: React.FC<Props> = React.memo(({
         </div>
         )}
       </div>
+
+      {/* Active Local Monopoly Cartel Pricing Policy Bar */}
+      {!isSpectator &&
+        (onSetCityCartelPolicy || onSetCartelPolicy) &&
+        COMMODITIES.some((c) => getActorMarketShare(state, state.cityId, c.id, myActorId) >= MONOPOLY_CONFIG.monopolyThreshold) && (() => {
+          const activePolicy = getEffectiveCartelPolicy(state, state.cityId);
+          const policyList: CartelPricingPolicy[] = ['undercut', 'balanced', 'squeeze'];
+          return (
+            <div
+              data-monopoly-policy-bar="true"
+              className="flex flex-wrap items-center justify-between gap-2 bg-amber-950/35 border border-amber-500/45 text-amber-100 px-3 py-2 rounded-xl text-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Crown className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="font-bold truncate">
+                  {isAr
+                    ? `سياسة تسعير الاحتكار (${city?.nameAr || state.cityId}):`
+                    : `Monopoly Pricing Policy (${city?.nameEn || state.cityId}):`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
+                {policyList.map((pol) => {
+                  const cfg = CARTEL_POLICY_CONFIG[pol];
+                  const active = activePolicy === pol;
+                  return (
+                    <button
+                      key={pol}
+                      type="button"
+                      data-cartel-policy-btn={pol}
+                      disabled={isCrisis}
+                      onClick={() =>
+                        onSetCityCartelPolicy
+                          ? onSetCityCartelPolicy(state.cityId, pol)
+                          : onSetCartelPolicy?.(pol)
+                      }
+                      className={`min-h-[30px] px-2.5 py-1 rounded-lg border font-bold cursor-pointer transition disabled:opacity-35 ${
+                        active
+                          ? 'bg-amber-400 text-zinc-950 border-amber-300'
+                          : 'bg-zinc-950/80 text-zinc-300 border-white/[0.1] hover:border-amber-400/50'
+                      }`}
+                    >
+                      {isAr ? cfg.nameAr : cfg.nameEn}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
 
       {/* Active Safe House Lay-Low Banner */}
       {layingLow && (

@@ -5,10 +5,17 @@ import {
   CloudAuthProvider,
   CloudUsernameCheckResult,
   CloudUsernameClaimResult,
+  CloudWalletActionResult,
+  buyConsumableCloud,
+  buyCosmeticCloud,
   checkUsernameAvailabilityCloud,
+  claimDailyContractCloud,
+  claimDailyStreakCloud,
   claimUsernameCloud,
+  consumeWalletTokenCloud,
   deleteCloudAccount,
   detectCloudProvider,
+  exchangeDiamondsToCoinsCloud,
   fetchCloudProfileBundle,
   getRealAccountEmail,
   hasPremiumUsernameChange,
@@ -24,6 +31,7 @@ import {
 } from '../utils/cloudProfileService';
 import { PlayerProfileState } from '../utils/profileManager';
 import { getSupabaseClient, isSupabaseConfigured } from '../utils/supabaseClient';
+import { consumeUsernameRenameToken, normalizeWalletState } from '../utils/walletManager';
 
 export type CloudSyncStatus = 'offline' | 'idle' | 'syncing' | 'synced' | 'error';
 
@@ -53,6 +61,18 @@ export interface CloudProfileController {
   signOut: () => Promise<void>;
   syncNow: () => Promise<boolean>;
   deleteAccount: () => Promise<{ ok: boolean; error?: string }>;
+  walletClaimStreak: () => Promise<CloudWalletActionResult>;
+  walletClaimContract: () => Promise<CloudWalletActionResult>;
+  walletExchange: (offerId: 'ex_25' | 'ex_100' | 'ex_300') => Promise<CloudWalletActionResult>;
+  walletBuyConsumable: (
+    offerId: string,
+    currency: 'coins' | 'diamonds',
+    runSeed?: number
+  ) => Promise<CloudWalletActionResult>;
+  walletBuyCosmetic: (skuId: string, currency: 'coins' | 'diamonds') => Promise<CloudWalletActionResult>;
+  walletConsumeToken: (
+    tokenKind: 'rewind' | 'ad_skip' | 'second_chance' | 'double_run'
+  ) => Promise<CloudWalletActionResult>;
 }
 
 interface UseCloudProfileOptions {
@@ -115,15 +135,15 @@ export function useCloudProfile({
       setSyncStatus('syncing');
 
       try {
-        const { row, entitlements } = await fetchCloudProfileBundle(user.id);
+        const { row, entitlements, walletRow } = await fetchCloudProfileBundle(user.id);
         setCloudUsername(typeof row?.username === 'string' ? row.username : null);
 
         // Compute merged profile synchronously BEFORE queueing React 19 state update so
         // pushCloudProfile NEVER overwrites the cloud row with an unmerged local Guest profile.
-        const merged = mergeCloudWithLocalProfile(profileRef.current, row, entitlements, detected);
+        const merged = mergeCloudWithLocalProfile(profileRef.current, row, entitlements, detected, walletRow);
         profileRef.current = merged;
         onUpdateProfileRef.current((prev) =>
-          mergeCloudWithLocalProfile(prev, row, entitlements, detected)
+          mergeCloudWithLocalProfile(prev, row, entitlements, detected, walletRow)
         );
 
         const ok = await pushCloudProfile(user.id, merged);
@@ -198,22 +218,37 @@ export function useCloudProfile({
 
   const claimUsername = useCallback(
     async (newUsername: string): Promise<CloudUsernameClaimResult> => {
+      const hadExisting = Boolean(cloudUsername || profileRef.current.username);
+      const hasPassRename = hasPremiumUsernameChange(profileRef.current.entitlements);
+      const curWallet = normalizeWalletState(
+        profileRef.current.wallet ?? profileRef.current.preferences?.wallet
+      );
       const res = await claimUsernameCloud(newUsername);
       if (res.ok && res.username && res.code !== 'unchanged') {
         const claimed = res.username;
         setCloudUsername(claimed);
-        onUpdateProfile((prev) => ({
-          ...prev,
-          accountMode: 'linked',
-          username: claimed,
-          usernameChangedAt: Date.now(),
-          updatedAt: Date.now(),
-          syncVersion: prev.syncVersion + 1,
-        }));
+        const shouldSpendToken = hadExisting && !hasPassRename && curWallet.usernameRenameTokens > 0;
+        onUpdateProfile((prev) => {
+          let nextWallet = normalizeWalletState(prev.wallet ?? prev.preferences?.wallet);
+          if (shouldSpendToken) {
+            const spent = consumeUsernameRenameToken(nextWallet);
+            if (spent.ok) nextWallet = spent.wallet;
+          }
+          return {
+            ...prev,
+            accountMode: 'linked',
+            username: claimed,
+            usernameChangedAt: Date.now(),
+            wallet: nextWallet,
+            preferences: { ...prev.preferences, wallet: nextWallet },
+            updatedAt: Date.now(),
+            syncVersion: prev.syncVersion + 1,
+          };
+        });
       }
       return res;
     },
-    [onUpdateProfile]
+    [cloudUsername, onUpdateProfile]
   );
 
   const signInWithGoogle = useCallback(() => signInWithOAuthProvider('google'), []);
@@ -269,6 +304,8 @@ export function useCloudProfile({
   const signOut = useCallback(async () => {
     await signOutCloud();
     lastPushedSigRef.current = '';
+    lastHydratedKeyRef.current = '';
+    hydratingKeyRef.current = null;
     setUserId(null);
     setProvider('none');
     setCloudUsername(null);
@@ -292,15 +329,71 @@ export function useCloudProfile({
   const deleteAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     const res = await deleteCloudAccount();
     if (!res.ok) return res;
+    lastPushedSigRef.current = '';
+    lastHydratedKeyRef.current = '';
+    hydratingKeyRef.current = null;
     setUserId(null);
     setProvider('none');
     setCloudUsername(null);
+    setAccountEmail(null);
+    setLastSyncedAt(null);
     setSyncStatus(configured ? 'idle' : 'offline');
     onDeleteLocalProfile();
     return { ok: true };
   }, [configured, onDeleteLocalProfile]);
 
+  const applyServerWalletResult = useCallback(
+    (res: CloudWalletActionResult): CloudWalletActionResult => {
+      if (res.wallet) {
+        const nextWallet = res.wallet;
+        onUpdateProfile((prev) => ({
+          ...prev,
+          wallet: nextWallet,
+          preferences: { ...prev.preferences, wallet: nextWallet },
+          updatedAt: Date.now(),
+        }));
+      }
+      return res;
+    },
+    [onUpdateProfile]
+  );
+
+  const walletClaimStreak = useCallback(
+    async () => applyServerWalletResult(await claimDailyStreakCloud()),
+    [applyServerWalletResult]
+  );
+
+  const walletClaimContract = useCallback(
+    async () => applyServerWalletResult(await claimDailyContractCloud()),
+    [applyServerWalletResult]
+  );
+
+  const walletExchange = useCallback(
+    async (offerId: 'ex_25' | 'ex_100' | 'ex_300') =>
+      applyServerWalletResult(await exchangeDiamondsToCoinsCloud(offerId)),
+    [applyServerWalletResult]
+  );
+
+  const walletBuyConsumable = useCallback(
+    async (offerId: string, currency: 'coins' | 'diamonds', runSeed?: number) =>
+      applyServerWalletResult(await buyConsumableCloud(offerId, currency, runSeed)),
+    [applyServerWalletResult]
+  );
+
+  const walletBuyCosmetic = useCallback(
+    async (skuId: string, currency: 'coins' | 'diamonds') =>
+      applyServerWalletResult(await buyCosmeticCloud(skuId, currency)),
+    [applyServerWalletResult]
+  );
+
+  const walletConsumeToken = useCallback(
+    async (tokenKind: 'rewind' | 'ad_skip' | 'second_chance' | 'double_run') =>
+      applyServerWalletResult(await consumeWalletTokenCloud(tokenKind)),
+    [applyServerWalletResult]
+  );
+
   const isLinked = provider === 'google' || provider === 'discord' || provider === 'username';
+  const renameTokens = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet).usernameRenameTokens;
 
   return {
     configured,
@@ -309,7 +402,7 @@ export function useCloudProfile({
     isLinked,
     cloudUsername,
     accountEmail,
-    hasPremiumRename: hasPremiumUsernameChange(profile.entitlements),
+    hasPremiumRename: hasPremiumUsernameChange(profile.entitlements) || renameTokens > 0,
     syncStatus,
     lastSyncedAt,
     checkUsername,
@@ -324,5 +417,11 @@ export function useCloudProfile({
     signOut,
     syncNow,
     deleteAccount,
+    walletClaimStreak,
+    walletClaimContract,
+    walletExchange,
+    walletBuyConsumable,
+    walletBuyCosmetic,
+    walletConsumeToken,
   };
 }
