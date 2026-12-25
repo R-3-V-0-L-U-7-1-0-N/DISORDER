@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ DISORDER (`v6.6.0`)
+# ♠️ DISORDER (`v6.7.0`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
 
@@ -53,8 +53,8 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 * **Travel Atlas 4.0 (`Map` Tab):** Interactive 24-city / 6-tier global network with live route heat, sorting (`Recommended`, `Cheapest`, `Safest`, `Fastest`, `Highest Profit`), customs risk & bribe telemetry, local Precinct Payroll / Port Greenlane indicators, and instant 1d escape routing.
 * **Bank & Finance 2.1 (4-Panel Command Hub):** Predatory Loan Shark rates up to `250%` with 8 default actions (`Double Debt ×2`, `Debt Enlist`, `Roll Over +50%`), Pawn/AAA exploit seals, Live **Credit Rating (`300–850` / `AAA–D`)**, Formal Bank Credit (with Refinancing & Street Debt Consolidation), **Swiss Lombard Offshore Credit (`70%` LTV, `0%` Suspicion)**, **Cargo Pawn Bridge Loans**, **Allied Don Syndicate Credit**, a live **World-Linked Lending Deal Board** (`Weekly Vig`, Collateral Clauses, `Recall` / `Factor` / `Reroute`, 5-way default resolution), and tiered Offshore interest capped at `$500K/month`.
 * **Audit Ledger 4.0 & Multi-Theme Luxury UI:** 4-tab Forensic CFO Dossier featuring an S–F strategic grade, **Operational Readiness Telemetry Strip** (Credit Score, Fleet Posture, Combat Morale & Peak Agency Case/Wiretap), **6 cross-pillar CFO leak signals**, reconciled Opening→Closing Daily Journal bridges, Fleet-accurate Burn Rate & Runway, and CSV/JSON export — styled across **3 switchable themes** (`Classic Noir`, `Velvet Eclipse`, and `Neon Synthwave`).
-* **Boss Profile, Wardrobe Studio & Prestige (`v6.6.0`):** Persistent career profile with **140 Achievements** across 7 categories, **264 customizable accessories** (`24` Boss Banners displayed across Main Menu, Mobile/Desktop HUD & Run Summary, `48` Portraits & Bespoke Vector Crests, `36` Prestige Frames, `48` Boss Titles, `60` uniform-scale `scaleEm=1.0` Name Styles, and `48` Profile Badges), Top-10 Hall of Fame, Pure Ironman certification, and optional Supabase Cloud Sync.
-* **Hardened Online Multiplayer, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence (plus 24h TTL file fallback), rotating SHA-256 `authToken` security, per-player warfare/relation isolation & server-enforced Fog-of-War redaction, fail-closed CORS, strict Vercel CSP + Service Worker v2 (SWR), 5-Chapter Interactive Command Academy (`40` live steps), and a searchable **16-Chapter Interactive Codex** with live engine tables.
+* **Boss Profile, Wardrobe Studio & Protected Dual-Currency Store (`v6.7.0`):** Persistent career profile with **140 Achievements** across 7 categories, **264 customizable accessories** (`24` Boss Banners displayed across Main Menu, Mobile/Desktop HUD & Run Summary, `48` Portraits & Bespoke Vector Crests, `36` Prestige Frames, `48` Boss Titles, `60` uniform-scale `scaleEm=1.0` Name Styles, and `48` Profile Badges), Top-10 Hall of Fame, Pure Ironman certification, and an in-game **Coins & Diamonds Store** featuring 7-Day UTC Login Streaks, Daily Diamond Contracts, expandable **5–10 Manual Save Slots**, **Second Chance Rescue** tokens, **2× End-of-Run Multipliers**, and **@Username Rename Tokens** — backed by a read-only RLS `public.user_wallets` table with atomic Supabase RPCs, fail-closed production ads/billing, and recovery-email sign-in.
+* **Hardened Online Multiplayer, Mobile Performance, Command Academy & Interactive Codex:** Server-authoritative Socket.IO backend with Neon PostgreSQL persistence (plus 24h TTL file fallback), rotating SHA-256 `authToken` security, per-player private warfare & betrayal preservation across turns, 60s offline-player turn skip (preventing 5m room freezes), server-enforced Fog-of-War redaction, fail-closed CORS, debounced mobile Auto-Save & Rewind persistence, strict Vercel CSP + Service Worker v2 (SWR), 5-Chapter Interactive Command Academy (`40` live steps), and a searchable **16-Chapter Interactive Codex** with live engine tables.
 
 ---
 
@@ -67,13 +67,13 @@ disorder/
 │   └── store.ts          # Debounced Neon PostgreSQL room persistence + local file fallback
 ├── src/
 │   ├── engine/           # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
-│   │   └── __tests__/    # 121 Vitest automated engine, UI, security, localization, achievements & regression suites (515 tests)
+│   │   └── __tests__/    # 125 Vitest automated engine, UI, security, localization, achievements & regression suites (532 tests)
 │   ├── data/             # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex)
 │   ├── hooks/            # useMultiplayer.ts (Socket lifecycle, authToken storage, reconnects)
 │   ├── components/       # Unified Luxury Noir UI (7 main tabs, modals, TopBar, Pager & Live Toast)
 │   ├── tutorial/         # 5-chapter Interactive Command Academy (40 steps, Beginner → Sovereign 2.0)
 │   └── utils/            # Save Manager (.blsave + FNV-1a integrity seal), formatters & Web Audio SFX
-├── supabase/migrations/  # PostgreSQL RLS triggers, @Username vault & PII-safe auth RPCs
+├── supabase/migrations/  # PostgreSQL SECURITY INVOKER RLS triggers, server-authoritative user_wallets & atomic store/auth RPCs
 ├── public/               # PWA manifest, icons, CSP-safe theme-init.js & Service Worker (v2 SWR)
 └── index.html
 ```

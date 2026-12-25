@@ -651,6 +651,25 @@ export function createRoomSyncController(deps: {
 
     room.day += 1;
 
+    // Preserve active non-idx0 human sponsorId bindings across idx0's global syndicate tick
+    // (advanceDays only treats idx0's actorId as the local human sponsor and clears unknown sponsorIds).
+    const activeHumanIds = new Set(activePlayers.map((pl) => pl.playerId));
+    const idx0PlayerId = activePlayers[0]?.playerId;
+    const savedCrewSponsors: Record<string, { sponsorId: string; tributeRate?: number }> = {};
+    const savedDonSponsors: Record<string, { sponsorId: string; tributeRate?: number }> = {};
+    if (room.syndicateWorld) {
+      for (const [cid, crew] of Object.entries(room.syndicateWorld.risingCrews || {})) {
+        if (crew.sponsorId && crew.sponsorId !== idx0PlayerId && activeHumanIds.has(crew.sponsorId)) {
+          savedCrewSponsors[cid] = { sponsorId: crew.sponsorId, tributeRate: crew.tributeRate };
+        }
+      }
+      for (const [did, don] of Object.entries(room.syndicateWorld.dons || {})) {
+        if (don.sponsorId && don.sponsorId !== idx0PlayerId && activeHumanIds.has(don.sponsorId)) {
+          savedDonSponsors[did] = { sponsorId: don.sponsorId, tributeRate: don.tributeRate };
+        }
+      }
+    }
+
     for (let idx = 0; idx < activePlayers.length; idx++) {
       const p = activePlayers[idx];
       let arriveCityId: string | undefined;
@@ -812,7 +831,42 @@ export function createRoomSyncController(deps: {
       if (idx === 0) {
         room.sharedMapEvents = p.state.mapEvents || [];
         if (p.state.syndicateWorld) {
-          room.syndicateWorld = p.state.syndicateWorld;
+          const nextWorld = p.state.syndicateWorld;
+          const crewKeys = Object.keys(savedCrewSponsors);
+          const donKeys = Object.keys(savedDonSponsors);
+          if (crewKeys.length > 0 || donKeys.length > 0) {
+            const restoredCrews = { ...(nextWorld.risingCrews || {}) };
+            for (const cid of crewKeys) {
+              if (restoredCrews[cid] && !restoredCrews[cid].sponsorId) {
+                restoredCrews[cid] = {
+                  ...restoredCrews[cid],
+                  sponsorId: savedCrewSponsors[cid].sponsorId,
+                  ...(savedCrewSponsors[cid].tributeRate !== undefined
+                    ? { tributeRate: savedCrewSponsors[cid].tributeRate }
+                    : {}),
+                };
+              }
+            }
+            const restoredDons = { ...(nextWorld.dons || {}) };
+            for (const did of donKeys) {
+              if (restoredDons[did] && !restoredDons[did].sponsorId) {
+                restoredDons[did] = {
+                  ...restoredDons[did],
+                  sponsorId: savedDonSponsors[did].sponsorId,
+                  ...(savedDonSponsors[did].tributeRate !== undefined
+                    ? { tributeRate: savedDonSponsors[did].tributeRate }
+                    : {}),
+                };
+              }
+            }
+            room.syndicateWorld = {
+              ...nextWorld,
+              risingCrews: restoredCrews,
+              dons: restoredDons,
+            };
+          } else {
+            room.syndicateWorld = nextWorld;
+          }
         }
         if (p.state.warfare) {
           room.warfare = p.state.warfare;

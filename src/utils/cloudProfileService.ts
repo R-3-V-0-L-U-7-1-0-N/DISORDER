@@ -368,6 +368,15 @@ export function mergeCloudWithLocalProfile(
     career: mergedCareer,
     hallOfFame: mergedHof,
     recordedRunSignatures: mergedSignatures,
+    wallet: serverWallet
+      ? serverWallet
+      : mergeWalletStates(
+          local.wallet ?? local.preferences?.wallet,
+          cloudRow.preferences?.wallet,
+          preferCloudCosmetics,
+          Date.now(),
+          { cloudAuthoritative: isLinked && Boolean(cloudRow.preferences?.wallet) && cloudSyncVer >= local.syncVersion }
+        ),
     preferences: {
       autoResumeLastRun:
         preferCloudCosmetics && typeof cloudRow.preferences?.autoResumeLastRun === 'boolean'

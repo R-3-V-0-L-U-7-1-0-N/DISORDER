@@ -296,6 +296,6 @@ describe('v4.3.1 — True Zero-Player Offline Spectator Mode (AI-vs-AI Simulator
     );
     expect(escStash.nextState.stashHouses!.bronx.items.weed.qty).toBeLessThan(100);
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.0');
   });
 });

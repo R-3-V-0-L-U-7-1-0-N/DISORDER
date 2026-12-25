@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.6.0',
-    date: '2026-12-23',
+    version: 'v6.7.0',
+    date: '2026-12-25',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'خزنة المتجر السحابية المحمية (Coins & Diamonds)، تسريع الموبايل، وتحصين الأونلاين والـ SQL — v6.7.0',
+    titleEn: 'v6.7.0 — Server-Authoritative Store Vault, Mobile Perf, Crisis Locks, Online Sync & SQL Hardening',
+    summaryAr:
+      'تحديث شامل للأمان والأداء والاقتصاد الحقيقي عبر 4 موجات متكاملة: نقل المحفظة (العملات والألماس والمقتنيات) إلى جدول Supabase محمي (public.user_wallets — قراءة فقط بـ RLS و7 دوال RPC ذرية)، إغلاق ثغرة الإعلانات المجانية وتزوير ملفات البروفايل، إصلاح ثغرة SECURITY INVOKER في Trigger قاعدة البيانات، تفعيل كل عناصر المتجر القابلة للاستهلاك (توسيع خانات الحفظ من 5 إلى 10، تذكرة «فرصة ثانية» للإنقاذ، مضاعِف نهاية الجولة 2×، وتذكرة تغيير @Username)، إتاحة الدخول المباشر ببريد الاسترداد، تسريع الموبايل عبر Auto-Save المؤجل وفصل حفظ Rewind، قفل الأزمات لإنذارات الحرب (pendingUltimatum)، عزل حالة الحرب الخاصة في سيرفر الأونلاين ومنع تجميد الغرفة، و10 اختبارات تثبيت جديدة (532 اختبارًا ناجحًا).',
+    summaryEn:
+      'A comprehensive 4-wave release hardening monetization, cloud security, mobile responsiveness, and multiplayer parity: migrates Coins, Diamonds & purchases to a read-only RLS `public.user_wallets` table with 7 atomic Supabase RPCs; closes production rewarded-ad & profile-import wallet exploits; fixes the Supabase column-guard trigger to SECURITY INVOKER with JSONB DoS caps; wires all 4 store consumables end-to-end (5→10 expandable Save Slots, Second Chance Rescue, 2× End-of-Run Multiplier & @Username Rename Tokens); enables direct recovery-email sign-in; eliminates mobile storage jank via debounced Auto-Save & decoupled Rewind writes; enforces `pendingUltimatum` crisis locks; preserves per-player private warfare & skips >60s offline players in online rooms; and seals all fixes with 10 new Vitest regression tests (532 passing).',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'خزنة المتجر السحابية المحمية (public.user_wallets + 7 RPCs) وتفعيل كل عناصر المتجر: حماية أرصدة العملات والألماس وأسعار الـ 68 مظهرًا على السيرفر بـ RLS قراءة فقط، إغلاق ثغرة الإعلانات المجانية (Fail-Closed) وتجريد wallet عند استيراد JSON، وتفعيل خانات الحفظ 5←10، وزر «فرصة ثانية» للإنقاذ، ومضاعِف 2× لنهاية الجولة، وتذكرة تغيير @Username.',
+        en: 'Server-Authoritative Store Vault (`user_wallets` + 7 Atomic RPCs) & Full Consumables: Protects Coins, Diamonds & all 68 cosmetic prices via read-only RLS, seals production rewarded-ad & JSON-import wallet exploits, and activates 5→10 Manual Save Slots, Second Chance Rescue, 2× Run Multipliers & @Username Rename Tokens.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تحصين حسابات السحابة وSupabase SQL: إصلاح Trigger حماية أسماء المستخدمين إلى SECURITY INVOKER مع حدود حجم JSONB، منع قفل حسابات @Username بعد ربط بريد الاسترداد عبر إتاحة الدخول بالبريد مباشرة وتوضيح رسائل استعادة كلمة المرور، وإصلاح مزامنة خلفية الزعيم (bannerId) وتصفير جلسة السحابة عند تسجيل الخروج.',
+        en: 'Cloud Auth & Supabase SQL Hardening: Switched `guard_profiles_sensitive_columns` to SECURITY INVOKER with JSONB size caps, prevented recovery-email lockouts via direct email sign-in & clearer password-reset guidance, fixed `bannerId` cloud sync, and cleared auth refs cleanly on sign-out/delete.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تسريع الموبايل وقفل الأزمات وإصلاحات الواجهة والمنطق: تأجيل كتابة Auto-Save (350ms + حفظ فوري عند الإغلاق) وفصل Rewind عن النقرات اللحظية، قفل pendingUltimatum عبر Turn/Rewind/+7d/Save/Back، إظهار شريط سياسة الاحتكار في السوق، إصلاح +0% لتآزر الفارما ودمج الديون وتقليص ×5 ورواتب Armorer/Medic ومصاريف السفر وقفل عمليات Mafia 4.0 أثناء الأزمات.',
+        en: 'Mobile Perf, Crisis Locks & UI/Economy Fixes: Debounced Auto-Save (350ms + visibility flush) & decoupled Rewind persistence, unified `pendingUltimatum` locks across Turn/+7d/Save/Back, surfaced the Local Monopoly Pricing bar in MarketTab, fixed Pharma Synergy +0%, dynamic Debt Consolidation terms, Gang ×5 & Armorer/Medic payroll, full Travel upkeep & Mafia 4.0 crisis/Go-Dark locks.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تثبيت سيرفر الأونلاين وصقل النوافذ والإنجازات والموسوعة: حفظ بيانات الحرب الخاصة وbetrayedByPlayer في roomSync، تجاوز المنقطع بعد 60ث لمنع تجميد الغرفة، إضافة معالجات v6.0+ وحماية parseCommodityId، إزالة القصّ الصامت عند $150K في WarDecisionModal، تصحيح شارة $1B CLUB وإنجاز stash_bust_survivor، تحديث الموسوعة والأكاديمية، وإضافة 10 اختبارات تثبيت دائمة (532/532).',
+        en: 'Online Server Sync, Modals, Achievements & Docs Polish: Preserved private warfare & `betrayedByPlayer` in `roomSync`, added 60s offline turn skip & non-host vassal ledger reconciliation, added v6.0+ server handlers & strict `parseCommodityId`, fixed `$150K` ultimatum clip, `$1B CLUB` badge & `stash_bust_survivor`, synced Codex & Academy, and added 10 permanent regression tests (532/532).',
+      },
+    ],
+  },
+  {
+    version: 'v6.6.0',
+    date: '2026-12-23',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'ختم الفحص العميق (13 ثغرة وخللًا) وريماستر الحساب والإكسسوارات (264 إكسسوارًا) — v6.6.0',
     titleEn: 'v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final Account Remaster (264 Accessories)',
     summaryAr:

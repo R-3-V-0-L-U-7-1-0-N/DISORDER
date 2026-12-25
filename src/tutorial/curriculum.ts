@@ -505,9 +505,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '7. نفّذ عملية تهريب دولي عبر الجمارك',
         titleEn: '7. Execute an International Smuggling Flight',
         bodyAr:
-          'بضاعتك (12 كوكايين) محفوظة بأمان في المخزن ومعك جواز سفر مزور! افتح تبويب «السفر» وسافر إلى أي مدينة دولية (مثل ميامي أو جزر كايمان أو زيورخ) — ومع البضاعة لاحقًا يمكنك تفعيل «رشوة الجمارك (-55% خطر)».',
+          'في شنطتك الآن 12 وحدة كوكايين ومعك جواز سفر مزوّر! افتح تبويب «السفر» وفعّل «رشوة الجمارك (-55% خطر)» لحماية شحنتك قبل الطيران إلى أي مدينة دولية (مثل ميامي أو جزر كايمان أو زيورخ) — أو أودعها في مخزنك السري أولًا إن أردت السفر بلا بضاعة.',
         bodyEn:
-          'Your 12x Cocaine is safely vaulted in your Stash House and you hold a Fake Passport! Open Travel and fly to any international city (e.g. Miami, Cayman Islands, or Zurich)—on loaded runs you can also toggle Customs Bribe (-55% risk).',
+          'You are carrying 12x Cocaine in your pocket cargo alongside a Fake Passport! Open Travel and toggle Customs Bribe (-55% risk) to shield your load before flying to any international city (e.g. Miami, Cayman Islands, or Zurich)—or deposit it in your new Stash House first to fly clean.',
         proTipAr:
           'انتبه: مطار سخيبول وهونج كونج يفرضان غرامة جمارك +16% إذا تجاوز وزن شنطتك 120w، وتكرار نفس المسار يرفع Route Heat!',
         proTipEn:
@@ -707,9 +707,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     subtitleAr: 'الاحتكار، ضباب الحرب، مصمّم العمليات والإنذارات، معاهدات السلام، والتكافؤ الشامل',
     subtitleEn: 'Monopolies, Fog of War, Strike & Ultimatum Builders, Sit-Down Treaties & Grand Symmetry',
     briefingAr:
-      'في هذا التدريب المتقدم على أنظمة DISORDER الشاملة (v4.8): تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا أوامر المخزن الذكية، الرعاية وحروب الوكالة، ضباب الحرب ومصمّم العمليات والإنذارات وغرفة الحرب الحية، ومراسيم العرّاب والانقلابات المتكافئة.',
+      'في هذا التدريب المتقدم على أنظمة DISORDER الشاملة (v6.7.0): تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا أوامر المخزن الذكية، الرعاية وحروب الوكالة، ضباب الحرب ومصمّم العمليات والإنذارات وغرفة الحرب الحية، ومراسيم العرّاب والانقلابات المتكافئة.',
     briefingEn:
-      'Welcome to DISORDER Grand Mastery (v4.8)! You enter as a seated Godfather in Cartel War mode to hands-on master Stash Smart Orders, Symmetric Vassal Patronage & Proxy Strikes, Fog of War, Custom Ultimatums, the Tactical Strike Planner, War Theater 2.0 & Sit-Down Treaties, and Council 2.0 governance.',
+      'Welcome to DISORDER Grand Mastery (v6.7.0)! You enter as a seated Godfather in Cartel War mode to hands-on master Stash Smart Orders, Symmetric Vassal Patronage & Proxy Strikes, Fog of War, Custom Ultimatums, the Tactical Strike Planner, War Theater 2.0 & Sit-Down Treaties, and Council 2.0 governance.',
     masteryTakeawaysAr: [
       'إتقان أنماط اللعب (Tycoon وCartel War ووضع المشاهد AI vs AI) وأوامر المخزن الذكية',
       'ضباب الحرب المنطقي (الاستطلاع ومخبر الكارتيل) ومصمّم الإنذار الحربي ومصمّم العمليات (بما فيها Inside Job وFalse Flag)',
@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت منظومة DISORDER v6.6.0 الأوفلاين المتكافئة بالكامل عبر المحاور السبعة: السوق 4.0 (النقاء الكيميائي 70%–99%، تقطيع الدفعات ≥4، ومداهمات المخازن)، المصانع 4.0 (تطهير المواقع والأتمتة السحابية)، أطلس السفر 4.0، البنك 2.1 (التقييم الائتماني AAA–D وSwiss Lombard وعتبة النجاة الحرة في الأوفشور)، المافيا 4.1 (ضباب الاستخبارات المتماثل والمعاهدات والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي والتنصّت وتكتيكات المحكمة)، والعصابة 4.0 (معنويات الولاء وArmorer وMedic عبر كل الحروب والكمائن وأوضاع الأسطول) — مع الدفتر المالي 4.0 وملف الزعيم الدائم (140 إنجازًا و264 إكسسوارًا)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت منظومة DISORDER v6.7.0 المتكافئة بالكامل عبر المحاور السبعة: السوق 4.0 (النقاء الكيميائي 70%–99%، سياسة الاحتكار، تقطيع الدفعات ≥4، ومداهمات المخازن)، المصانع 4.0 (تطهير المواقع والأتمتة السحابية)، أطلس السفر 4.0، البنك 2.1 (التقييم الائتماني AAA–D وSwiss Lombard وعتبة النجاة الحرة في الأوفشور)، المافيا 4.1 (ضباب الاستخبارات المتماثل والمعاهدات والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي والتنصّت وتكتيكات المحكمة)، والعصابة 4.0 (معنويات الولاء وArmorer وMedic عبر كل الحروب والكمائن وأوضاع الأسطول) — مع الدفتر المالي 4.0 وخزنة المتجر السحابية المحمية (5–10 خانات حفظ، فرصة ثانية، مضاعِف 2×، 140 إنجازًا، و264 إكسسوارًا)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete DISORDER v6.6.0 Grand Symmetry Offline simulation — Elastic Contextual Economics across all 7 pillars: Market 4.0 (70%–99% Purity, ≥4u Cut Batch & Stash Bust Risk), Assets 4.0 (Scrub Site, Fire-Sale & Cloud Auto-Logistics), Travel Atlas 4.0, Bank 2.1 (AAA–D Credit Score, Swiss Lombard & Unpledged Offshore rescue), Mafia 4.1 (Symmetric Fog of War, Treaties & Plots), Law 4.0 (4-Stage Agency Cases, Wiretaps & Courtroom Tactics), and Gang 4.0 (Morale, Armorer/Medic parity across all wars & ambushes, Fleet Postures & Burnable Gear) — backed by Audit Ledger 4.0 CFO Radar and Boss Profile Prestige (140 Achievements & 264 Accessories)! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.7.0 Grand Symmetry simulation — Elastic Contextual Economics across all 7 pillars: Market 4.0 (70%–99% Purity, Monopoly Pricing Policy, ≥4u Cut Batch & Stash Bust Risk), Assets 4.0 (Scrub Site, Fire-Sale & Cloud Auto-Logistics), Travel Atlas 4.0, Bank 2.1 (AAA–D Credit Score, Swiss Lombard & Unpledged Offshore rescue), Mafia 4.1 (Symmetric Fog of War, Treaties & Plots), Law 4.0 (4-Stage Agency Cases, Wiretaps & Courtroom Tactics), and Gang 4.0 (Morale, Armorer/Medic parity across all wars & ambushes, Fleet Postures & Burnable Gear) — backed by Audit Ledger 4.0 CFO Radar and the Protected Store Vault (5–10 Save Slots, Second Chance, 2× Multiplier, 140 Achievements & 264 Accessories)! Exit Academy to return straight to your real save.',
       },
     ],
   },

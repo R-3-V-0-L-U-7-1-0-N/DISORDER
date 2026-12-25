@@ -244,6 +244,6 @@ describe('v4.9.0 — Proactive AI Peace Offers, City Warzones & Playtest UX Perf
     expect(bankHtml).toContain('Clean/Checking');
     expect(bankHtml).toContain('Checking ONLY');
     expect(bankHtml).toContain('disabled on Hard &amp; Legendary');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.6.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.0');
   });
 });
