@@ -11,6 +11,7 @@ import {
   computeUnifiedNameFontPx,
 } from '../data/profileCatalog';
 import { PlayerProfileState } from '../utils/profileManager';
+import { BannerBackdrop } from './BannerBackdrop';
 import { BossTitleBadge } from './BossTitleBadge';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
@@ -110,10 +111,13 @@ export function GameOverModal({
             return (
             <div
               data-gameover-banner={goBanner.id}
-              className={`flex items-center justify-center gap-3 rounded-xl border px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${goBanner.bgClass} ${goBanner.borderClass}`}
+              className={`relative overflow-hidden flex items-center justify-center gap-3 rounded-xl border px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ${goBanner.bgClass} ${goBanner.borderClass}`}
             >
-              <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="md" />
-              <div className="text-start min-w-0 space-y-1">
+              <BannerBackdrop bannerId={goBanner.id} variant="bar" />
+              <div className="relative z-10 shrink-0">
+                <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="md" />
+              </div>
+              <div className="relative z-10 text-start min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <StyledCharacterName
                     name={profile.characterName}

@@ -34,6 +34,7 @@ import {
   isCosmeticUnlocked,
   isNameStyleUnlocked,
 } from '../../data/profileCatalog';
+import { BannerBackdrop } from '../BannerBackdrop';
 import { CloudUsernameCheckResult, hasPremiumAutomation } from '../../utils/cloudProfileService';
 import { exportSaveFileSmart } from '../../utils/nativeBridge';
 import { getEffectiveCosmeticSkus, normalizeWalletState } from '../../utils/walletManager';
@@ -528,9 +529,10 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
         return (
           <div
             data-account-overview-card="true"
-            className={`rounded-2xl border p-4 space-y-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${accBanner.bgClass} ${accBanner.borderClass}`}
+            className={`relative overflow-hidden rounded-2xl border p-4 space-y-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ${accBanner.bgClass} ${accBanner.borderClass}`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <BannerBackdrop bannerId={accBanner.id} variant="hero" />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400">
                   {isAr ? 'بطاقة الحساب والهوية السحابية' : 'ACCOUNT & PRESTIGE OVERVIEW'}

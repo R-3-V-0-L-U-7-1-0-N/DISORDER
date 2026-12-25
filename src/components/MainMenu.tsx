@@ -18,6 +18,7 @@ import { CITY_MAP } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { PROFILE_ACHIEVEMENTS } from '../data/profileCatalog';
 import { BANNER_MAP } from '../data/profileCatalog';
+import { BannerBackdrop } from './BannerBackdrop';
 import { LegalTabId } from '../data/legal';
 import { StoreTabId } from '../data/storeCatalog';
 import { LATEST_GAME_UPDATE } from '../data/updates';
@@ -562,9 +563,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             data-menu-open-profile="true"
             data-menu-profile-banner={activeMenuBanner.id}
             onClick={() => onOpenProfile('identity')}
-            className={`w-full min-h-[54px] flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border hover:border-amber-400/75 text-start cursor-pointer transition shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${activeMenuBanner.bgClass} ${activeMenuBanner.borderClass}`}
+            className={`relative overflow-hidden w-full min-h-[54px] flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border hover:border-amber-400/75 text-start cursor-pointer transition shadow-[0_8px_24px_rgba(0,0,0,0.4)] ${activeMenuBanner.bgClass} ${activeMenuBanner.borderClass}`}
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <BannerBackdrop bannerId={activeMenuBanner.id} variant="bar" />
+            <div className="relative z-10 flex items-center gap-3 min-w-0">
               <ProfileAvatar avatarId={profile.avatarId} frameId={profile.frameId} size="sm" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -591,7 +593,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
               </div>
             </div>
-            <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
+            <span className="relative z-10 text-[10px] font-mono font-bold text-amber-300 shrink-0">
               {isAr ? 'فتح ←' : 'Open →'}
             </span>
           </button>

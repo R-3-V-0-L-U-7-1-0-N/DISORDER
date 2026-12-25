@@ -781,61 +781,127 @@
   pointer-events: none;
 }
 
-/* Subtle architectural Noir textures overlaid cleanly onto Boss Card Banners */
-.bl-banner-pat-velvet {
-  background-image:
-    radial-gradient(circle at 85% 18%, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 9px);
-  background-blend-mode: screen, normal;
+/* 32 Unique Boss Card Banner Surfaces — Self-Contained Multi-Layer Gradients (Zero Tailwind Cascade Clashes) */
+.bl-banner-bg-velvet_obsidian {
+  background: radial-gradient(circle at 84% 20%, rgba(245, 158, 11, 0.24) 0%, transparent 52%),
+    linear-gradient(135deg, #09090b 0%, #18181b 54%, #291c0a 100%);
 }
-
-.bl-banner-pat-guilloche {
-  background-image:
-    repeating-linear-gradient(45deg, rgba(251, 191, 36, 0.075) 0px, rgba(251, 191, 36, 0.075) 1px, transparent 1px, transparent 10px),
-    repeating-linear-gradient(-45deg, rgba(251, 191, 36, 0.06) 0px, rgba(251, 191, 36, 0.06) 1px, transparent 1px, transparent 10px);
+.bl-banner-bg-bronx_midnight {
+  background: radial-gradient(circle at 78% 26%, rgba(56, 189, 248, 0.26) 0%, transparent 48%),
+    linear-gradient(145deg, #020617 0%, #0f172a 52%, #082f49 100%);
 }
-
-.bl-banner-pat-rain {
-  background-image:
-    repeating-linear-gradient(112deg, rgba(34, 211, 238, 0.1) 0px, rgba(34, 211, 238, 0.1) 1px, transparent 1px, transparent 14px),
-    radial-gradient(circle at 80% 20%, rgba(244, 63, 94, 0.16) 0%, transparent 48%);
+.bl-banner-bg-harbor_fog {
+  background: radial-gradient(circle at 80% 78%, rgba(16, 185, 129, 0.26) 0%, transparent 54%),
+    linear-gradient(135deg, #04120e 0%, #064e3b 52%, #0f172a 100%);
 }
-
-.bl-banner-pat-grid {
-  background-image:
-    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-  background-size: 16px 16px;
+.bl-banner-bg-crimson_dossier {
+  background: radial-gradient(circle at 82% 52%, rgba(244, 63, 94, 0.26) 0%, transparent 50%),
+    linear-gradient(132deg, #0c0a0c 0%, #3b0b19 56%, #18181b 100%);
 }
-
-.bl-banner-pat-hex {
-  background-image:
-    repeating-linear-gradient(60deg, rgba(16, 185, 129, 0.08) 0px, rgba(16, 185, 129, 0.08) 1px, transparent 1px, transparent 11px),
-    repeating-linear-gradient(-60deg, rgba(16, 185, 129, 0.08) 0px, rgba(16, 185, 129, 0.08) 1px, transparent 1px, transparent 11px);
+.bl-banner-bg-mahogany_club {
+  background: radial-gradient(circle at 22% 24%, rgba(217, 119, 6, 0.24) 0%, transparent 52%),
+    linear-gradient(140deg, #1c0f08 0%, #451a03 52%, #18110d 100%);
 }
-
-.bl-banner-pat-embers {
-  background-image:
-    radial-gradient(circle at 18% 78%, rgba(244, 63, 94, 0.22) 0%, transparent 42%),
-    radial-gradient(circle at 84% 24%, rgba(251, 191, 36, 0.16) 0%, transparent 45%),
-    repeating-linear-gradient(125deg, rgba(251, 113, 133, 0.05) 0px, rgba(251, 113, 133, 0.05) 2px, transparent 2px, transparent 12px);
+.bl-banner-bg-steel_bunker {
+  background: radial-gradient(circle at 74% 50%, rgba(148, 163, 184, 0.2) 0%, transparent 52%),
+    linear-gradient(135deg, #090a0d 0%, #1e293b 52%, #27272a 100%);
 }
-
-.bl-banner-pat-radar {
-  background-image:
-    repeating-radial-gradient(circle at 82% 50%, rgba(56, 189, 248, 0.09) 0px, rgba(56, 189, 248, 0.09) 1px, transparent 1px, transparent 14px);
+.bl-banner-bg-zurich_gold_vault {
+  background: radial-gradient(circle at 78% 50%, rgba(251, 191, 36, 0.28) 0%, transparent 52%),
+    linear-gradient(135deg, #0d0a04 0%, #422006 54%, #1c1917 100%);
 }
-
-.bl-banner-pat-marble {
-  background-image:
-    repeating-linear-gradient(142deg, rgba(255, 255, 255, 0.07) 0px, rgba(255, 255, 255, 0.07) 1.5px, transparent 1.5px, transparent 18px),
-    radial-gradient(circle at 22% 20%, rgba(251, 191, 36, 0.12) 0%, transparent 50%);
+.bl-banner-bg-red_wedding_velvet {
+  background: radial-gradient(circle at 72% 42%, rgba(225, 29, 72, 0.34) 0%, transparent 54%),
+    linear-gradient(128deg, #2d0611 0%, #4c0519 46%, #2c1406 100%);
 }
-
-.bl-banner-pat-waves {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.075) 0px, rgba(56, 189, 248, 0.075) 1px, transparent 1px, transparent 8px),
-    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.16) 0%, transparent 52%);
+.bl-banner-bg-lab_crystal_cyan {
+  background: radial-gradient(circle at 76% 48%, rgba(34, 211, 238, 0.3) 0%, transparent 52%),
+    linear-gradient(138deg, #03131a 0%, #083344 52%, #0f172a 100%);
+}
+.bl-banner-bg-interpol_red_alert {
+  background: linear-gradient(108deg, rgba(136, 19, 55, 0.78) 0%, #0b1120 48%, rgba(7, 89, 133, 0.78) 100%);
+}
+.bl-banner-bg-commission_senate {
+  background: radial-gradient(circle at 76% 18%, rgba(253, 224, 71, 0.28) 0%, transparent 54%),
+    linear-gradient(138deg, #1a140a 0%, #3b2609 52%, #1c1917 100%);
+}
+.bl-banner-bg-ironman_emerald_forge {
+  background: radial-gradient(circle at 78% 76%, rgba(52, 211, 153, 0.3) 0%, transparent 54%),
+    linear-gradient(135deg, #021a12 0%, #064e3b 50%, #115e59 100%);
+}
+.bl-banner-bg-tokyo_cyber_rain {
+  background: linear-gradient(126deg, #3b0764 0%, #130b24 46%, #083344 100%);
+}
+.bl-banner-bg-obsidian_gold_eclipse {
+  background: radial-gradient(circle at 76% 50%, rgba(251, 191, 36, 0.34) 0%, transparent 48%),
+    linear-gradient(135deg, #030304 0%, #161108 55%, #3f2606 100%);
+}
+.bl-banner-bg-imperial_ruby_throne {
+  background: radial-gradient(circle at 78% 48%, rgba(244, 63, 94, 0.36) 0%, transparent 52%),
+    linear-gradient(132deg, #2a040c 0%, #6b0920 48%, #18080c 100%);
+}
+.bl-banner-bg-eclipse_diamond_aurora {
+  background: linear-gradient(124deg, #1e1b4b 0%, #4a044e 48%, #083344 100%);
+}
+.bl-banner-bg-medellin_emerald_hills {
+  background: radial-gradient(circle at 80% 20%, rgba(253, 230, 138, 0.22) 0%, transparent 46%),
+    linear-gradient(148deg, #042016 0%, #065f46 54%, #1c1917 100%);
+}
+.bl-banner-bg-marseille_dusk_port {
+  background: radial-gradient(circle at 84% 26%, rgba(251, 191, 36, 0.24) 0%, transparent 44%),
+    linear-gradient(136deg, #091326 0%, #1e3a8a 52%, #3b2410 100%);
+}
+.bl-banner-bg-grand_symmetry_gold {
+  background: linear-gradient(118deg, #3d2707 0%, #111315 50%, #064e3b 100%);
+}
+.bl-banner-bg-courtroom_scales_marble {
+  background: radial-gradient(circle at 78% 46%, rgba(192, 132, 252, 0.28) 0%, transparent 52%),
+    linear-gradient(136deg, #1b0c2e 0%, #2e1065 50%, #3b230a 100%);
+}
+.bl-banner-bg-armorer_forge_glow {
+  background: radial-gradient(circle at 78% 82%, rgba(249, 115, 22, 0.36) 0%, transparent 54%),
+    linear-gradient(142deg, #140c08 0%, #431407 52%, #18181b 100%);
+}
+.bl-banner-bg-atlas_world_meridian {
+  background: radial-gradient(circle at 76% 50%, rgba(56, 189, 248, 0.28) 0%, transparent 52%),
+    linear-gradient(134deg, #041526 0%, #0c4a6e 50%, #115e59 100%);
+}
+.bl-banner-bg-velvet_eclipse_royal {
+  background: linear-gradient(128deg, #3b0764 0%, #701a75 50%, #881337 100%);
+}
+.bl-banner-bg-syndicate_sovereign_obsidian {
+  background: linear-gradient(120deg, #382205 0%, #111116 48%, #083344 100%);
+}
+.bl-banner-bg-havana_cigar_lounge {
+  background: radial-gradient(circle at 82% 16%, rgba(245, 158, 11, 0.3) 0%, transparent 52%),
+    linear-gradient(140deg, #271306 0%, #3c1e0a 50%, #18120e 100%);
+}
+.bl-banner-bg-rotterdam_container_yard {
+  background: radial-gradient(circle at 70% 14%, rgba(56, 189, 248, 0.28) 0%, transparent 48%),
+    linear-gradient(144deg, #0b1524 0%, #0f2942 52%, #18181b 100%);
+}
+.bl-banner-bg-narco_sub_abyss {
+  background: radial-gradient(circle at 78% 54%, rgba(20, 184, 166, 0.32) 0%, transparent 54%),
+    linear-gradient(136deg, #021c1e 0%, #134e4a 48%, #0c4a6e 100%);
+}
+.bl-banner-bg-swiss_bullion_chamber {
+  background: radial-gradient(circle at 76% 56%, rgba(250, 204, 21, 0.32) 0%, transparent 52%),
+    linear-gradient(132deg, #1c1204 0%, #523007 52%, #29200a 100%);
+}
+.bl-banner-bg-fbi_wiretap_matrix {
+  background: radial-gradient(circle at 60% 50%, rgba(16, 185, 129, 0.26) 0%, transparent 56%),
+    linear-gradient(135deg, #03150e 0%, #064e3b 50%, #042f2e 100%);
+}
+.bl-banner-bg-blood_pact_cathedral {
+  background: radial-gradient(circle at 78% 50%, rgba(225, 29, 72, 0.36) 0%, transparent 52%),
+    linear-gradient(130deg, #29040e 0%, #630a1e 50%, #3b1c08 100%);
+}
+.bl-banner-bg-cyber_tokyo_penthouse {
+  background: linear-gradient(124deg, #500724 0%, #1e1b4b 50%, #164e63 100%);
+}
+.bl-banner-bg-mythic_disorder_crown {
+  background: radial-gradient(circle at 76% 48%, rgba(253, 224, 71, 0.32) 0%, transparent 52%),
+    linear-gradient(126deg, #422006 0%, #6b0d28 50%, #3b0764 100%);
 }
 
 /* ==================== EXPANDED ARTISTIC CHARACTER NAME TEXTURES (+12 -> 72 TOTAL) ==================== */

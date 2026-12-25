@@ -626,6 +626,114 @@ export const PrestigeFrameOverlay: React.FC<PrestigeFrameOverlayProps> = ({
           </>
         );
 
+      case 'mahogany_cigar_bezel':
+        /* 37 (Free): Double-beveled Cuban mahogany chamfer bezel with brass rivets */
+        return (
+          <>
+            <polygon points="16,4 84,4 96,16 96,84 84,96 16,96 4,84 4,16" stroke={`url(#${gMain})`} strokeWidth="5.4" strokeLinejoin="round" />
+            <polygon points="21,10 79,10 90,21 90,79 79,90 21,90 10,79 10,21" stroke="#fcd34d" strokeWidth="1.2" opacity="0.78" />
+            <path d="M10 22 L22 10 M78 10 L90 22 M90 78 L78 90 M22 90 L10 78" stroke="#fef3c7" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="50" cy="4.5" r="2.6" fill="#fbbf24" stroke="#451a03" strokeWidth="1" />
+            <circle cx="50" cy="95.5" r="2.6" fill="#fbbf24" stroke="#451a03" strokeWidth="1" />
+            <circle cx="4.5" cy="50" r="2.3" fill="#d97706" />
+            <circle cx="95.5" cy="50" r="2.3" fill="#d97706" />
+          </>
+        );
+
+      case 'armorer_kevlar_hex':
+        /* 38 (Free): Tactical ballistic Kevlar hexagonal armor frame with steel lugs */
+        return (
+          <>
+            <polygon points="50,3 92,26 92,74 50,97 8,74 8,26" stroke={`url(#${gMain})`} strokeWidth="5.6" strokeLinejoin="round" />
+            <polygon points="50,10 85,29 85,71 50,90 15,71 15,29" stroke={s} strokeWidth="1.4" strokeDasharray="7 3" />
+            <path d="M38 5 L50 1 L62 5 M38 95 L50 99 L62 95" stroke="#f59e0b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="89" y="44" width="6" height="12" rx="1.5" fill="#94a3b8" stroke="#0f172a" strokeWidth="0.9" />
+            <rect x="5" y="44" width="6" height="12" rx="1.5" fill="#94a3b8" stroke="#0f172a" strokeWidth="0.9" />
+          </>
+        );
+
+      case 'swiss_vault_gold_ring':
+        /* 39 (Earned): Mechanical Zurich bank vault locking wheel with radial bolts */
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.6" />
+            <circle cx="50" cy="50" r="40" stroke="#fef08a" strokeWidth="1.4" strokeDasharray="3 5" />
+            <path d="M50 1 V11 M50 89 V99 M1 50 H11 M89 50 H99 M15 15 L22 22 M78 78 L85 85 M85 15 L78 22 M22 78 L15 85" stroke="#fde047" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="50" cy="6" r="3.4" fill="#09090b" stroke="#fde047" strokeWidth="1.6" />
+            <circle cx="50" cy="94" r="2.6" fill="#fbbf24" />
+          </>
+        );
+
+      case 'biometric_red_scanner':
+        /* 40 (Earned): Interpol 5-star biometric HUD chamfer frame with corner targeting brackets */
+        return (
+          <>
+            <polygon points="15,4 85,4 96,15 96,85 85,96 15,96 4,85 4,15" stroke={`url(#${gMain})`} strokeWidth="4.8" strokeLinejoin="round" />
+            <path d="M4 26 V15 L15 4 H26 M74 4 H85 L96 15 V26 M96 74 V85 L85 96 H74 M26 96 H15 L4 85 V74" stroke="#f43f5e" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="22" y1="8.5" x2="78" y2="8.5" stroke="#38bdf8" strokeWidth="1.4" strokeDasharray="4 3" />
+            <line x1="22" y1="91.5" x2="78" y2="91.5" stroke="#38bdf8" strokeWidth="1.4" strokeDasharray="4 3" />
+            <circle cx="50" cy="4" r="3" fill="#ef4444" stroke="#ffffff" strokeWidth="1" />
+            <circle cx="50" cy="96" r="2.5" fill="#38bdf8" />
+          </>
+        );
+
+      case 'benzene_99_hex':
+        /* 41 (Earned): 99% Lab-Pure hexagonal benzene crystal lattice with double-bond chords */
+        return (
+          <>
+            <polygon points="50,3 92,26 92,74 50,97 8,74 8,26" stroke={`url(#${gMain})`} strokeWidth="5.4" strokeLinejoin="round" />
+            <line x1="50" y1="10" x2="84" y2="29" stroke="#67e8f9" strokeWidth="1.8" />
+            <line x1="84" y1="71" x2="50" y2="90" stroke="#34d399" strokeWidth="1.8" />
+            <line x1="16" y1="29" x2="16" y2="71" stroke="#67e8f9" strokeWidth="1.8" />
+            <circle cx="50" cy="3.5" r="3.4" fill="#cffafe" stroke="#06b6d4" strokeWidth="1.2" />
+            <circle cx="92" cy="26" r="2.8" fill="#34d399" />
+            <circle cx="92" cy="74" r="2.8" fill="#22d3ee" />
+            <circle cx="50" cy="96.5" r="3.4" fill="#a7f3d0" stroke="#10b981" strokeWidth="1.2" />
+            <circle cx="8" cy="74" r="2.8" fill="#34d399" />
+            <circle cx="8" cy="26" r="2.8" fill="#22d3ee" />
+          </>
+        );
+
+      case 'sicilian_wax_shield':
+        /* 42 (Premium): Sicilian crimson heraldic shield with embossed wax-seal top crest */
+        return (
+          <>
+            <path d="M50 4 L92 15 V56 C92 78 73 91 50 97 C27 91 8 78 8 56 V15 Z" stroke={`url(#${gMain})`} strokeWidth="5.6" strokeLinejoin="round" />
+            <path d="M50 11 L85 20 V55 C85 73 69 84 50 89 C31 84 15 73 15 55 V20 Z" stroke="#fde047" strokeWidth="1.3" strokeDasharray="5 3" />
+            <circle cx="50" cy="7.5" r="6.2" fill="#e11d48" stroke="#fde047" strokeWidth="1.6" />
+            <circle cx="50" cy="7.5" r="2.4" fill="#fef08a" />
+            <path d="M50 90 C53 93.5 54 96 54 97.5 A4 4 0 0 1 46 97.5 C46 96 47 93.5 50 90 Z" fill="#f43f5e" stroke="#fde68a" strokeWidth="0.9" />
+          </>
+        );
+
+      case 'narco_sonar_prism':
+        /* 43 (Premium): Deep-sea subsea sonar bezel with luminous quadrant sweep & pings */
+        return (
+          <>
+            <circle cx="50" cy="50" r="46" stroke={`url(#${gMain})`} strokeWidth="5.4" />
+            <path d="M50 6 A44 44 0 0 1 94 50" stroke="#5eead4" strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M50 94 A44 44 0 0 1 6 50" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="50" cy="50" r="40" stroke="#99f6e4" strokeWidth="1" strokeDasharray="2 6" />
+            <polygon points="50,1 54,8 50,13 46,8" fill="#2dd4bf" stroke="#ecfeff" strokeWidth="0.9" />
+            <circle cx="84" cy="20" r="3" fill="#5eead4" stroke="#ffffff" strokeWidth="0.9" />
+            <circle cx="16" cy="80" r="2.6" fill="#38bdf8" />
+          </>
+        );
+
+      case 'pharaoh_obsidian_crown_frame':
+        /* 44 (Premium Mythic): Sovereign obsidian-and-gold shield crowned with winged imperial diadem */
+        return (
+          <>
+            <path d="M50 5 L93 16 V56 C93 79 74 92 50 98 C26 92 7 79 7 56 V16 Z" stroke={`url(#${gMain})`} strokeWidth="6" strokeLinejoin="round" />
+            <path d="M50 11 L86 21 V55 C86 74 70 85 50 91 C30 85 14 74 14 55 V21 Z" stroke="#f43f5e" strokeWidth="1.5" />
+            <path d="M31 11 L39 2 L46 8 L50 1 L54 8 L61 2 L69 11 Z" fill="#fde047" stroke="#ffffff" strokeWidth="1.1" strokeLinejoin="round" />
+            <polygon points="10,30 16,35 10,40 4,35" fill="#f43f5e" stroke="#fde047" strokeWidth="1" />
+            <polygon points="90,30 96,35 90,40 84,35" fill="#f43f5e" stroke="#fde047" strokeWidth="1" />
+            <polygon points="50,88 56,95 50,101 44,95" fill="#fde047" stroke="#f43f5e" strokeWidth="1.1" />
+          </>
+        );
+
+      case 'eclipse_diamond':
       default:
         /* 24 (eclipse_diamond — Premium Mythic): Black Diamond solar eclipse corona ring */
         return (

@@ -60,6 +60,7 @@ import {
   PROFILE_NAME_STYLES,
   computeUnifiedNameFontPx,
 } from '../data/profileCatalog';
+import { BannerBackdrop } from './BannerBackdrop';
 import { ProfileAvatar } from './ProfileAvatar';
 import { StyledCharacterName } from './StyledCharacterName';
 import { RankEmblem } from './RankEmblem';
@@ -522,13 +523,17 @@ export const TopBar: React.FC<Props> = React.memo(({
                       ? `ملف الزعيم: ${characterName || 'الزعيم'}`
                       : `Boss Profile: ${characterName || 'The Boss'}`
                   }
-                  className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl active:scale-95 border hover:border-amber-400/75 cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
+                  className={`relative overflow-hidden flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl active:scale-95 border hover:border-amber-400/75 cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
                 >
+                  <BannerBackdrop
+                    bannerId={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
+                    variant="compact"
+                  />
                   <ProfileAvatar
                     avatarId={profileAvatarId}
                     frameId={profileFrameId}
                     size="sm"
-                    className="!w-9 !h-9"
+                    className="relative z-10 !w-9 !h-9"
                   />
                   <StyledCharacterName
                     name={resolvedHudCharName}
@@ -538,7 +543,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     maxFontPx={mobileUnifiedNamePx}
                     minFontPx={5.5}
                     autoFitWidthPx={62}
-                    className="font-bold leading-none"
+                    className="relative z-10 font-bold leading-none"
                   />
                 </button>
                 <div data-hud-wallet-row="mobile" className="grid grid-cols-2 gap-1">
@@ -1016,9 +1021,13 @@ export const TopBar: React.FC<Props> = React.memo(({
                       ? `ملف الزعيم: ${characterName || 'الزعيم'} — اضغط للتخصيص والإنجازات`
                       : `Boss Profile: ${characterName || 'The Boss'} — Click to customize & view career`
                   }
-                  className={`flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-md cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
+                  className={`relative overflow-hidden flex-1 min-h-0 w-full flex flex-col items-center justify-center gap-1 px-1.5 py-1.5 rounded-xl active:scale-95 border hover:border-amber-400/80 shadow-md cursor-pointer transition ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).bgClass} ${(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).borderClass}`}
                 >
-                  <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" className="!w-11 !h-11" />
+                  <BannerBackdrop
+                    bannerId={(BANNER_MAP[profileBannerId] || BANNER_MAP.velvet_obsidian).id}
+                    variant="compact"
+                  />
+                  <ProfileAvatar avatarId={profileAvatarId} frameId={profileFrameId} size="sm" className="relative z-10 !w-11 !h-11" />
                   <StyledCharacterName
                     name={resolvedHudCharName}
                     styleId={profileNameStyleId}
@@ -1027,7 +1036,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                     maxFontPx={desktopUnifiedNamePx}
                     minFontPx={6.5}
                     autoFitWidthPx={94}
-                    className="font-bold leading-none"
+                    className="relative z-10 font-bold leading-none"
                   />
                 </button>
               </div>

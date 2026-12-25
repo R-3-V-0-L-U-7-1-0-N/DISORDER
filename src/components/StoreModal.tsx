@@ -64,6 +64,7 @@ import {
   isCosmeticTrialActive,
   normalizeWalletState,
 } from '../utils/walletManager';
+import { BannerBackdrop } from './BannerBackdrop';
 import { OverlayPortal } from './ui/OverlayPortal';
 
 export interface StoreModalProps {
@@ -374,13 +375,28 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     commitWallet(res.wallet, isAr ? res.messageAr : res.messageEn, 'success');
   };
 
-  const premiumCosmetics = [
+  const premiumCosmetics: Array<{
+    skuId: string;
+    kindAr: string;
+    kindEn: string;
+    nameAr: string;
+    nameEn: string;
+    price: NonNullable<ReturnType<typeof getCosmeticStorePrice>>;
+    owned: boolean;
+    trialActive: boolean;
+    bannerId?: string;
+    bannerBgClass?: string;
+    bannerBorderClass?: string;
+  }> = [
     ...PROFILE_BANNERS.filter((x) => x.tier === 'premium' && x.skuId).map((x) => ({
       skuId: x.skuId!,
       kindAr: 'خلفية',
       kindEn: 'Banner',
       nameAr: x.nameAr,
       nameEn: x.nameEn,
+      bannerId: x.id,
+      bannerBgClass: x.bgClass,
+      bannerBorderClass: x.borderClass,
       price: getCosmeticStorePrice(x)!,
       owned: isCosmeticUnlocked(x, profile.unlockedAchievements, profile.entitlements, effectiveSkus),
       trialActive: isCosmeticTrialActive(wallet, x.skuId),
@@ -1001,7 +1017,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       data-store-cosmetic={c.skuId}
                       className="rounded-2xl border border-zinc-800 bg-zinc-900/65 p-3 flex flex-col justify-between gap-2.5"
                     >
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
+                        {c.bannerId && c.bannerBgClass && c.bannerBorderClass && (
+                          <div
+                            className={`relative overflow-hidden h-12 rounded-xl border ${c.bannerBgClass} ${c.bannerBorderClass}`}
+                          >
+                            <BannerBackdrop bannerId={c.bannerId} variant="card" />
+                          </div>
+                        )}
                         <div className="flex items-center justify-between gap-1 text-[9.5px] font-mono">
                           <span className="text-zinc-400">{isAr ? c.kindAr : c.kindEn}</span>
                           <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/35 text-amber-200 font-bold">

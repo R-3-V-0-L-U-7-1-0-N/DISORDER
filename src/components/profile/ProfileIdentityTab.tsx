@@ -43,6 +43,7 @@ import {
   getDisplayHandle,
   sanitizeCharacterName,
 } from '../../utils/profileManager';
+import { BannerBackdrop } from '../BannerBackdrop';
 import { BossTitleBadge } from '../BossTitleBadge';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { ProfileBadgesRow } from '../ProfileBadgesRow';
@@ -261,7 +262,8 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         data-boss-card-banner={displayedBanner.id}
         className={`relative overflow-hidden rounded-2xl border p-4 space-y-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] transition-all ${displayedBanner.bgClass} ${displayedBanner.borderClass}`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <BannerBackdrop bannerId={displayedBanner.id} variant="hero" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <ProfileAvatar avatarId={displayedAvatarId} frameId={displayedFrameId} size="lg" />
             <div className="min-w-0 space-y-1">
@@ -462,7 +464,7 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
         </div>
 
         {/* Live Career Level XP Bar + Shareable Boss Card Copy */}
-        <div className="pt-2.5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="relative z-10 pt-2.5 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex-1 min-w-0 space-y-1" data-career-xp-bar="true">
             <div className="flex items-center justify-between text-[10px] font-mono">
               <span className="text-amber-300 font-bold">
@@ -642,21 +644,22 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                       setLastPreviewKind('banner');
                     }
                   }}
-                  className={`rounded-xl border p-2.5 text-start space-y-1.5 cursor-pointer transition ${
+                  className={`relative overflow-hidden min-h-[84px] rounded-xl border p-2.5 text-start flex flex-col justify-between gap-2 cursor-pointer transition ${
                     selected
-                      ? 'ring-2 ring-amber-400/70 border-amber-400/80'
+                      ? 'ring-2 ring-amber-400/80 border-amber-400/85'
                       : isPreviewing
-                      ? 'ring-2 ring-sky-400/70 border-sky-400/75'
-                      : 'border-white/[0.08] hover:border-white/25'
+                      ? 'ring-2 ring-sky-400/75 border-sky-400/80'
+                      : 'border-white/[0.1] hover:border-white/30'
                   } ${bn.bgClass}`}
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-bold text-[11px] text-zinc-100 truncate">
+                  <BannerBackdrop bannerId={bn.id} variant="card" />
+                  <div className="relative z-10 flex items-center justify-between gap-1">
+                    <span className="font-bold text-[11px] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] truncate">
                       {isAr ? bn.nameAr : bn.nameEn}
                     </span>
-                    {!unlocked && <Lock className="w-3 h-3 text-amber-300 shrink-0" />}
+                    {!unlocked && <Lock className="w-3 h-3 text-amber-300 shrink-0 drop-shadow" />}
                   </div>
-                  <div className="text-[9.5px] text-zinc-400 line-clamp-1">
+                  <div className="relative z-10 text-[9.5px] text-zinc-200/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] line-clamp-1">
                     {unlocked
                       ? isAr ? bn.descAr : bn.descEn
                       : bn.tier === 'premium'
