@@ -38,3 +38,8 @@ android/.idea/
 *.keystore
 *.jks
 android/keystore.properties
+
+# Release obfuscation mappings & local test dumps
+android/app/release/
+**/mapping.txt
+result_*.txt

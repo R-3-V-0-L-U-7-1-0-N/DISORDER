@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FolderLock, Gavel, Handshake, Scale, ShieldAlert, ShieldCheck, UserX } from 'lucide-react';
+import { getUnpledgedOffshore } from '../engine/bankFinance2';
 import { COMBAT_CONSTANTS } from '../engine/combatCore';
 import { GameState, Lang } from '../engine/types';
 import { normalizeWantedState } from '../engine/wanted';
@@ -43,7 +44,8 @@ export const TrialModal: React.FC<Props> = ({
   const isAr = lang === 'ar';
   const isFBI = trial.agency === 'fbi';
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
-  const hasOffshoreSafety = state.bank.offshore >= 10000;
+  const unpledgedOffshore = getUnpledgedOffshore(state);
+  const hasOffshoreSafety = unpledgedOffshore >= COMBAT_CONSTANTS.trial.offshoreSafetyNetMin;
   const canAffordPlea = totalFunds >= trial.pleaFine;
   const defenseShortfall = Math.max(0, trial.defenseLegalFee - totalFunds);
   const flipIntel = effectiveFlipTarget
@@ -51,7 +53,7 @@ export const TrialModal: React.FC<Props> = ({
     : undefined;
   const hasFlipIntelBonus = Boolean(
     flipIntel &&
-      ((flipIntel.reconUntilDay ?? 0) > state.day || (flipIntel.moleUntilDay ?? 0) > state.day)
+      ((flipIntel.reconUntilDay ?? 0) >= state.day || (flipIntel.moleUntilDay ?? 0) >= state.day)
   );
   const flipFine = Math.round(trial.pleaFine * (hasFlipIntelBonus ? 0.125 : 0.25));
   const flipShortfall = Math.max(0, flipFine - totalFunds);
@@ -59,7 +61,7 @@ export const TrialModal: React.FC<Props> = ({
   const eligibleTrialFiles = wantedNorm.leverageFiles.filter((f) =>
     isFBI
       ? f.agency === 'fbi' || f.agency === 'interpol'
-      : f.agency === 'local_pd' || f.agency === 'customs_dea' || f.agency === 'fbi'
+      : f.agency === 'local_pd'
   );
   const pleaDays =
     COMBAT_CONSTANTS.trial.pleaPrisonDays +
@@ -259,8 +261,8 @@ export const TrialModal: React.FC<Props> = ({
             <span>
               {hasOffshoreSafety
                 ? isAr
-                  ? `شبكة أمان الأوفشور مفعّلة ($${state.bank.offshore.toLocaleString('en-US')}): حتى لو خسرت الدفاع القانوني ستنجو بعد ${convictionDays} أيام سجن.`
-                  : `Offshore Backup Active ($${state.bank.offshore.toLocaleString('en-US')}): Even if Legal Defense fails, you survive after ${convictionDays} days.`
+                  ? `شبكة أمان الأوفشور مفعّلة ($${unpledgedOffshore.toLocaleString('en-US')} غير مرهون): حتى لو خسرت الدفاع القانوني ستنجو بعد ${convictionDays} أيام سجن.`
+                  : `Offshore Backup Active ($${unpledgedOffshore.toLocaleString('en-US')} unpledged): Even if Legal Defense fails, you survive after ${convictionDays} days.`
                 : canAffordPlea
                 ? isAr
                   ? 'تحذير: لا تملك $10,000+ في الأوفشور! خسارة الدفاع القانوني = Game Over. صفقة الإقرار بالذنب أو الوشاية تضمن نجاتك.'

@@ -245,22 +245,29 @@ function prepareTravelDeparture(
       pendingCustomsIntercept: null,
     };
   }
-  // Consume 1 Clean Identity charge when bypassing 5★ Red Notice or Interpol Indictment without an Interpol Mole
+  // Consume 1 Clean Identity charge only when not already bypassing via Customs Bribe or Interpol Mole
   if (
     !skipTravelCost &&
     crossBorder &&
+    !bribeApplicable &&
     (getPlayerWantedStars(current) >= 5 || (current.wanted?.agencyCases?.interpol ?? 0) >= 95) &&
     !hasActiveMole(current, 'interpol')
   ) {
     const normW = normalizeWantedState(current.wanted);
     if (normW.cleanIdentityCharges > 0) {
-      current = {
-        ...current,
-        wanted: {
-          ...normW,
-          cleanIdentityCharges: normW.cleanIdentityCharges - 1,
+      const remainingCharges = normW.cleanIdentityCharges - 1;
+      current = appendLog(
+        {
+          ...current,
+          wanted: {
+            ...normW,
+            cleanIdentityCharges: remainingCharges,
+          },
         },
-      };
+        'info',
+        `استُخدمت شحنة هوية نظيفة للعبور الدولي (المتبقي: ${remainingCharges}).`,
+        `Consumed 1 Clean Identity charge for cross-border transit (${remainingCharges} left).`
+      );
     }
   }
 
@@ -545,13 +552,19 @@ function applyAssetsTickStage(
   for (const l of assetRes.logs) {
     current = appendLog(current, l.type, l.ar, l.en);
   }
+  let fightersLostRecorded = false;
   for (const le of assetRes.ledgerEntries) {
+    const attachFightersLost =
+      !fightersLostRecorded &&
+      assetRes.enforcersLost > 0 &&
+      (le.kind === 'asset_raid_repelled' ||
+        le.kind === 'asset_dismantled' ||
+        le.kind === 'asset_sealed');
+    if (attachFightersLost) fightersLostRecorded = true;
     current = recordLedger(
       current,
       le,
-      le.kind === 'asset_raid_repelled' && assetRes.enforcersLost > 0
-        ? { totalFightersLost: assetRes.enforcersLost }
-        : undefined
+      attachFightersLost ? { totalFightersLost: assetRes.enforcersLost } : undefined
     );
   }
   if (assetRes.repelledSiteRaids > 0) {
@@ -1689,6 +1702,8 @@ export function advanceDays(
 
     const prevUltId = current.warfare?.pendingUltimatum?.id ?? null;
     const prevPetId = current.syndicateWorld?.pendingPetition?.id ?? null;
+    const prevPeaceId = current.warfare?.pendingPeaceOffer?.id ?? null;
+    const prevCtaId = current.warfare?.pendingCallToArms?.id ?? null;
 
     current = {
       ...current,
@@ -2246,7 +2261,14 @@ export function advanceDays(
     }
     const newUltId = current.warfare?.pendingUltimatum?.id ?? null;
     const newPetId = current.syndicateWorld?.pendingPetition?.id ?? null;
-    if ((newUltId && newUltId !== prevUltId) || (newPetId && newPetId !== prevPetId)) {
+    const newPeaceId = current.warfare?.pendingPeaceOffer?.id ?? null;
+    const newCtaId = current.warfare?.pendingCallToArms?.id ?? null;
+    if (
+      (newUltId && newUltId !== prevUltId) ||
+      (newPetId && newPetId !== prevPetId) ||
+      (newPeaceId && newPeaceId !== prevPeaceId) ||
+      (newCtaId && newCtaId !== prevCtaId)
+    ) {
       break;
     }
   }

@@ -284,6 +284,20 @@ function resolveRivalRaidResponse(params: {
 }
 
 /** Kinetic Facility Raid ('smash_grab' or 'loot_burn'). */
+function hasActiveNap(
+  wf: CartelWarfareState,
+  actorA: string,
+  actorB: string,
+  day: number
+): boolean {
+  return (wf.nonAggressionPacts || []).some(
+    (p) =>
+      p.expiresDay >= day &&
+      ((p.actorA === actorA && p.actorB === actorB) ||
+        (p.actorA === actorB && p.actorB === actorA))
+  );
+}
+
 export function raidRivalFacility(
   state: GameState,
   targetRivalId: string,
@@ -298,6 +312,7 @@ export function raidRivalFacility(
   const wf = normalizeWarfareState(state.warfare);
   if (state.day < wf.raidCooldownUntil) return state;
   if (areBloodAllies(wf, actorId, targetRivalId)) return state;
+  if (hasActiveNap(wf, actorId, targetRivalId, state.day)) return state;
 
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const targetDon = world.dons[targetRivalId];
@@ -668,6 +683,7 @@ export function demandSyndicateCapitulation(
   const wf = normalizeWarfareState(state.warfare);
   if (state.day < wf.raidCooldownUntil) return state;
   if (areBloodAllies(wf, actorId, targetRivalId)) return state;
+  if (hasActiveNap(wf, actorId, targetRivalId, state.day)) return state;
 
   const c = WARFARE_CONSTANTS;
   const playerFp = getActiveFirepower(state);
@@ -848,6 +864,7 @@ export function executeStrongholdElimination(
   // BUG-004 Fix: Enforce raidCooldownUntil on Stronghold Elimination attempts
   if (state.day < wf.raidCooldownUntil) return state;
   if (areBloodAllies(wf, actorId, targetRivalId)) return state;
+  if (hasActiveNap(wf, actorId, targetRivalId, state.day)) return state;
   const sanctionedTarget = isActorCouncilSanctioned(state.council, targetRivalId, state.day);
   const hasJustCause =
     sanctionedTarget || hasValidCasusBelli(wf, actorId, targetRivalId, state.day);
@@ -998,6 +1015,8 @@ export function negotiateWarTruce(
   if (!isAtWar(wf, actorId, rivalId, state.day)) return state;
 
   const rival = state.rivals.find((r) => r.id === rivalId);
+  const worldPre = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
+  if (!rival && !worldPre.dons[rivalId]) return state;
   const cost = getWarTruceCost(state, rivalId, actorId);
   const paid = spendWarFunds(state, cost);
   if (!paid) return state;
@@ -1242,6 +1261,15 @@ export function respondToUltimatum(
 
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const don = world.dons[ult.fromRivalId];
+  if (!don) {
+    return {
+      ...state,
+      warfare: {
+        ...wf,
+        pendingUltimatum: null,
+      },
+    };
+  }
 
   const makeNapList = (days: number): NonAggressionPact[] => {
     const cleaned = (wf.nonAggressionPacts || []).filter(
@@ -1549,6 +1577,9 @@ export function getSendUltimatumPreview(
   } else if (areBloodAllies(wf, actorId, targetRivalId)) {
     lockReasonAr = 'لا يمكنك إرسال إنذار حربي لحليف الدم — افسخ التحالف أولًا.';
     lockReasonEn = 'Cannot send a War Ultimatum to your Blood Ally — break the alliance first.';
+  } else if (hasActiveNap(wf, actorId, targetRivalId, state.day)) {
+    lockReasonAr = 'تجمعكما معاهدة عدم اعتداء سارية حاليًا.';
+    lockReasonEn = 'An active Non-Aggression Pact is currently in effect.';
   } else if (isAtWar(wf, actorId, targetRivalId, state.day)) {
     lockReasonAr = 'أنتم بالفعل في حالة حرب مفتوحة.';
     lockReasonEn = 'Already at open war with this Don.';
@@ -2007,10 +2038,13 @@ export function getFieldAssassinationPreview(
         .reduce((s, a) => s + safeNonNegInt(a.garrison), 0)
     : 0;
 
+  const normGangAssass = normalizeGangState(state.gang);
+  const sniperStock = normGangAssass.arsenal.sniper_50;
   const hasLoadedSniper = Boolean(
-    state.gang?.arsenal?.sniper_50 &&
-      state.gang.arsenal.sniper_50.qty > 0 &&
-      state.gang.arsenal.sniper_50.ammo > 0
+    sniperStock &&
+      sniperStock.qty > 0 &&
+      sniperStock.ammo > 0 &&
+      safeNonNeg(sniperStock.condition) > getEffectiveJamCutoff(normGangAssass)
   );
   const modeAttMult = (mode === 'remote' ? 0.9 : 1.0) * (hasLoadedSniper ? 1.18 : 1.0);
   const intelDefMult = hasMole ? 0.82 : hasReconOrMole ? 0.92 : 1.0;
@@ -2057,6 +2091,9 @@ export function getFieldAssassinationPreview(
   } else if (areBloodAllies(wf, actorId, targetRivalId)) {
     lockReasonAr = 'حليف دم! افسخ التحالف أولًا قبل محاولة اغتياله.';
     lockReasonEn = 'Blood Ally! Break your Blood Alliance first before assassinating them.';
+  } else if (hasActiveNap(wf, actorId, targetRivalId, state.day)) {
+    lockReasonAr = 'معاهدة عدم اعتداء سارية! انتظر انتهاءها قبل تنفيذ عملية اغتيال.';
+    lockReasonEn = 'Active Non-Aggression Pact! Wait until it expires before launching an assassination.';
   } else if (
     isCommissionGraceActive(don, state.day) &&
     !isCounterHit &&
@@ -2140,10 +2177,24 @@ export function executeFieldAssassination(
   const nextCounterHit = { ...(wf.counterHitUntil || {}) };
   delete nextCounterHit[targetRivalId];
 
+  const sanctionedTarget = isActorCouncilSanctioned(state.council, targetRivalId, state.day);
   const hasJustCause =
     Boolean(prev.isCounterHit) ||
     hasValidCasusBelli(wf, actorId, targetRivalId, state.day) ||
-    isActorCouncilSanctioned(state.council, targetRivalId, state.day);
+    sanctionedTarget;
+  const brokePax = isPaxMafiosaActive(state.council, state.day) && !sanctionedTarget;
+  const brokeGrace = isCommissionGraceActive(don, state.day) && !hasJustCause;
+  const nextSanctionedUntil = brokeGrace
+    ? Math.max(wf.sanctionedUntilDay, state.day + WARFARE_CONFIG.graceBreakSanctionDays)
+    : wf.sanctionedUntilDay;
+
+  const consumedGrievances = wf.grievances.map((gr) => ({ ...gr }));
+  if (hasJustCause) {
+    const idxG = consumedGrievances.findIndex(
+      (gr) => !gr.consumed && gr.expiresDay >= state.day && gr.victimId === actorId && gr.againstId === targetRivalId
+    );
+    if (idxG !== -1) consumedGrievances[idxG].consumed = true;
+  }
 
   const labelAr = prev.isCounterHit
     ? 'رد اغتيال انتقامي'
@@ -2174,6 +2225,8 @@ export function executeFieldAssassination(
         ...wf,
         raidCooldownUntil: nextRaidCd,
         assassinationCooldownUntil: nextAssassCd,
+        sanctionedUntilDay: nextSanctionedUntil,
+        grievances: consumedGrievances,
         counterHitUntil: nextCounterHit,
       },
     };
@@ -2184,7 +2237,22 @@ export function executeFieldAssassination(
       actorId,
       agency: 'fbi',
     });
-    if (prev.isCounterHit || hasJustCause) {
+    if (brokePax || brokeGrace) {
+      next = applyWarfareUnderworldStanding(next, {
+        brokePax,
+        brokeGrace,
+        hasJustCause,
+        unprovokedDelta: prev.isPreemptive ? -220 : 0,
+        paxAr: `خرق هدنة المجلس العليا (Pax Mafiosa) باغتيال ${withDonTitleAr(don.nameAr)}`,
+        paxEn: `Broke Pax Mafiosa Commission Ceasefire by assassinating ${withDonTitleEn(don.nameEn)}`,
+        graceAr: `خرق حصانة الدم ضد ${withDonTitleAr(don.nameAr)} (عقوبة مجلس 15 يومًا!)`,
+        graceEn: `Violated Blood Law Grace against ${withDonTitleEn(don.nameEn)} (15d Commission Sanction!)`,
+        honorAr: `${labelAr} مشروع ضد ${withDonTitleAr(don.nameAr)}`,
+        honorEn: `Justified ${labelEn} on ${withDonTitleEn(don.nameEn)}`,
+        unprovokedAr: `اغتيال استباقي غادر ضد ${withDonTitleAr(don.nameAr)}`,
+        unprovokedEn: `Unprovoked preemptive assassination of ${withDonTitleEn(don.nameEn)}`,
+      });
+    } else if (prev.isCounterHit || hasJustCause) {
       next = shiftUnderworldRep(
         next,
         90,
@@ -2230,7 +2298,7 @@ export function executeFieldAssassination(
   const loss = applyMedicCasualtyReduction(Math.min(freeEnf, Math.max(2, Math.ceil(freeEnf * 0.25))), state.gang?.hasMedic);
   const nextGang = deductCombatUnits(normalizeGangState(gangAfterAmmo), loss);
   const nextWars = [...wf.activeWars];
-  const nextGrievances = [...wf.grievances];
+  const nextGrievances = [...consumedGrievances];
   if (!isAtWar(wf, actorId, targetRivalId, state.day)) {
     nextWars.push({
       id: `war-assass-${actorId}-${targetRivalId}-${state.day}`,
@@ -2452,7 +2520,7 @@ export function interceptDonConvoy(
         const totalQty = prevQty + stolenUnits;
         nextInventory[specCommId] = {
           qty: totalQty,
-          avgCost: prevQty > 0 ? Math.round((existing!.avgCost * prevQty) / totalQty) : 0,
+          avgCost: prevQty > 0 ? Math.round((safeNonNeg(existing?.avgCost) * prevQty) / totalQty) : 0,
           purity: existing?.purity ?? 1.0,
         };
       }
@@ -2472,7 +2540,7 @@ export function interceptDonConvoy(
             [specCommId]: {
               ...(existing || { dripEnabled: false }),
               qty: totalQty,
-              avgCost: prevQty > 0 ? Math.round((existing!.avgCost * prevQty) / totalQty) : 0,
+              avgCost: prevQty > 0 ? Math.round((safeNonNeg(existing?.avgCost) * prevQty) / totalQty) : 0,
               purity: existing?.purity ?? 1.0,
               dripEnabled: existing?.dripEnabled ?? false,
             },
@@ -2759,6 +2827,7 @@ export function orderVassalProxyStrike(
   const targetDon = world.dons[targetDonId];
   if (!vassal || vassal.sponsorId !== actorId || !targetDon) return state;
   if (areBloodAllies(wf, actorId, targetDonId)) return state;
+  if (hasActiveNap(wf, actorId, targetDonId, state.day)) return state;
   if (isCommissionGraceActive(targetDon, state.day)) return state;
 
   const cost = getProxyStrikeCost(targetDon);

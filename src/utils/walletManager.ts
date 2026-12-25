@@ -18,6 +18,7 @@ export interface WalletDailyCounters {
   freeCoinsAdsWatched: number;
   diamondAdsWatched: number;
   diamondContractClaimed: boolean;
+  consumableAdsWatched?: number;
 }
 
 export interface WalletTransaction {
@@ -92,6 +93,7 @@ export function createDefaultWallet(nowMs: number = Date.now()): ProfileWalletSt
       freeCoinsAdsWatched: 0,
       diamondAdsWatched: 0,
       diamondContractClaimed: false,
+      consumableAdsWatched: 0,
     },
     transactions: [],
   };
@@ -166,6 +168,7 @@ export function normalizeWalletState(
           freeCoinsAdsWatched: safeInt(rawDaily?.freeCoinsAdsWatched, 0, 20),
           diamondAdsWatched: safeInt(rawDaily?.diamondAdsWatched, 0, 5),
           diamondContractClaimed: Boolean(rawDaily?.diamondContractClaimed),
+          consumableAdsWatched: safeInt(rawDaily?.consumableAdsWatched, 0, 20),
         }
       : base.daily,
     transactions,
@@ -593,7 +596,24 @@ export function grantConsumableFromAd(
     };
   }
 
-  let next = { ...wallet };
+  const MAX_CONSUMABLE_ADS_PER_DAY = 4;
+  const usedConsumableAds = wallet.daily.consumableAdsWatched ?? 0;
+  if (usedConsumableAds >= MAX_CONSUMABLE_ADS_PER_DAY) {
+    return {
+      ok: false,
+      wallet,
+      messageAr: `وصلت للحد اليومي لإعلانات المستهلكات (${MAX_CONSUMABLE_ADS_PER_DAY} يوميًا).`,
+      messageEn: `Daily limit reached for consumable ad rewards (${MAX_CONSUMABLE_ADS_PER_DAY}/day).`,
+    };
+  }
+
+  let next: ProfileWalletState = {
+    ...wallet,
+    daily: {
+      ...wallet.daily,
+      consumableAdsWatched: usedConsumableAds + 1,
+    },
+  };
   if (offerId === 'rewind_1') {
     next.rewindTickets += 1;
   } else if (offerId === 'second_chance_1') {

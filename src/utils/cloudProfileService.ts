@@ -370,12 +370,14 @@ export function mergeCloudWithLocalProfile(
     recordedRunSignatures: mergedSignatures,
     wallet: serverWallet
       ? serverWallet
+      : isLinked
+      ? normalizeWalletState(local.wallet ?? local.preferences?.wallet)
       : mergeWalletStates(
           local.wallet ?? local.preferences?.wallet,
-          cloudRow.preferences?.wallet,
+          undefined,
           preferCloudCosmetics,
           Date.now(),
-          { cloudAuthoritative: isLinked && Boolean(cloudRow.preferences?.wallet) && cloudSyncVer >= local.syncVersion }
+          { cloudAuthoritative: false }
         ),
     preferences: {
       autoResumeLastRun:
@@ -395,12 +397,14 @@ export function mergeCloudWithLocalProfile(
           : local.bannerId || 'velvet_obsidian',
       wallet: serverWallet
         ? serverWallet
+        : isLinked
+        ? normalizeWalletState(local.wallet ?? local.preferences?.wallet)
         : mergeWalletStates(
             local.wallet ?? local.preferences?.wallet,
-            cloudRow.preferences?.wallet,
+            undefined,
             preferCloudCosmetics,
             Date.now(),
-            { cloudAuthoritative: isLinked && Boolean(cloudRow.preferences?.wallet) && cloudSyncVer >= local.syncVersion }
+            { cloudAuthoritative: false }
           ),
     },
     syncVersion: Math.max(local.syncVersion, cloudSyncVer),

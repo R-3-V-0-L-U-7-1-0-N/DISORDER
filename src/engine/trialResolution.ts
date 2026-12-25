@@ -160,7 +160,7 @@ function resolvePoliceAcquittal(
       dirtyCash: paid ? paid.dirtyCash : safeNonNeg(state.dirtyCash),
       cleanCash: paid ? paid.cleanCash : safeNonNeg(state.cleanCash),
       bank: { ...state.bank, checking: paid ? paid.checking : safeNonNeg(state.bank.checking) },
-      heat: Math.max(heatFloor, tr.policeDeniedHeatFloor),
+      heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.policeDeniedHeatFloor)),
       activeTrial: null,
     },
     {
@@ -202,7 +202,7 @@ function resolvePoliceDetention(
     {
       ...state,
       ...relocated,
-      heat: Math.max(heatFloor, tr.policeDetentionHeatFloor),
+      heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.policeDetentionHeatFloor)),
       activeTrial: null,
     },
     {
@@ -263,8 +263,8 @@ function resolveFederalPlea(
       dirtyCash: paid.dirtyCash,
       cleanCash: paid.cleanCash,
       bank: { ...state.bank, checking: paid.checking },
-      heat: Math.max(heatFloor, tr.pleaHeatFloor),
-      suspicion: tr.pleaSuspicionReset,
+      heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.pleaHeatFloor)),
+      suspicion: Math.min(safeNonNeg(state.suspicion), tr.pleaSuspicionReset),
       activeTrial: null,
     },
     {
@@ -402,7 +402,7 @@ function resolveFederalFlip(
             }
           : {}),
         grievances: [
-          ...state.warfare.grievances,
+          ...(state.warfare.grievances || []),
           {
             id: `cb-flip-${targetRivalId}-${actorId}-${state.day}`,
             victimId: targetRivalId,
@@ -425,8 +425,8 @@ function resolveFederalFlip(
       cleanCash: split.cleanCash,
       debt: safeNonNeg(state.debt) + split.unpaidDebt,
       bank: { ...state.bank, checking: split.checking },
-      heat: Math.max(heatFloor, tr.flipHeatFloor),
-      suspicion: tr.flipSuspicionReset,
+      heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.flipHeatFloor)),
+      suspicion: Math.min(safeNonNeg(state.suspicion), tr.flipSuspicionReset),
       rivals: nextRivals,
       syndicateWorld: nextSynWorldFlip,
       warfare: nextWarfareFlip,
@@ -510,8 +510,8 @@ function applyFederalConviction(
         dirtyCash: 0,
         cleanCash: 0,
         inventory: {},
-        heat: Math.max(heatFloor, tr.convictionHeatFloor),
-        suspicion: tr.convictionSuspicionReset,
+        heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.convictionHeatFloor)),
+        suspicion: Math.min(safeNonNeg(state.suspicion), tr.convictionSuspicionReset),
         bank: { ...state.bank, checking: 0, cds: [], bonds: [] },
         heatOps: clearLayingLowState(state),
         activeTrial: null,
@@ -607,8 +607,8 @@ function resolveFederalDefense(
       cleanCash: split.cleanCash,
       debt: safeNonNeg(state.debt) + split.unpaidDebt,
       bank: { ...state.bank, checking: split.checking },
-      heat: Math.max(heatFloor, tr.defenseAcqHeatFloor),
-      suspicion: tr.defenseAcqSuspicionReset,
+      heat: Math.max(heatFloor, Math.min(safeNonNeg(state.heat), tr.defenseAcqHeatFloor)),
+      suspicion: Math.min(safeNonNeg(state.suspicion), tr.defenseAcqSuspicionReset),
       activeTrial: null,
     },
     tr.defenseAcqRpReward,
@@ -650,7 +650,7 @@ export function resolveTrialChoice(
   deferTimeAdvance: boolean = false
 ): TrialResolutionResult {
   const trial = state.activeTrial;
-  if (!trial) {
+  if (!trial || state.gameOver) {
     return { nextState: state, logType: 'warn', ar: '', en: '' };
   }
 
@@ -883,8 +883,11 @@ export function deployCourtFallGuy(state: GameState): GameState {
   const drop = Math.max(0, trial.caseStrength - nextStrength);
   const nextAcq = Math.min(tr.acquittalMax, trial.acquittalChance + drop);
   const nextDef = Math.min(tr.defenseMax, trial.defenseWinChance + drop);
-  const nextBail = Math.max(500, Math.round(trial.bailCost * 0.65));
-  const nextPlea = Math.max(1_000, Math.round(trial.pleaFine * 0.65));
+  const maxFallGuySavings = 120_000;
+  const bailBase = safeNonNeg(trial.bailCost);
+  const pleaBase = safeNonNeg(trial.pleaFine);
+  const nextBail = Math.max(500, Math.round(bailBase - Math.min(maxFallGuySavings, bailBase * 0.35)));
+  const nextPlea = Math.max(1_000, Math.round(pleaBase - Math.min(maxFallGuySavings, pleaBase * 0.35)));
 
   let next: GameState = {
     ...state,

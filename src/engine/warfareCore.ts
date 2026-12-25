@@ -1224,6 +1224,34 @@ export function eliminateSyndicateDon(
     }
     nextDonRelations[k] = cleanedRow;
   }
+  const nextTreaties = (wf.treaties || []).filter(
+    (t) => t.actorA !== targetId && t.actorB !== targetId
+  );
+  const nextActivePlots = (wf.activePlots || []).filter(
+    (pl) =>
+      pl.initiatorId !== targetId &&
+      pl.targetId !== targetId &&
+      pl.secondaryTargetId !== targetId &&
+      !(pl.coConspirators || []).includes(targetId)
+  );
+  const nextBloodVendettas = (wf.bloodVendettas || []).filter(
+    (v) => v.actorA !== targetId && v.actorB !== targetId
+  );
+  const nextPendingVassalMutiny =
+    wf.pendingVassalMutiny?.vassalId === targetId ? null : wf.pendingVassalMutiny ?? null;
+  const nextIntelMatrix: NonNullable<CartelWarfareState['intelMatrix']> = {};
+  for (const [obsId, targets] of Object.entries(wf.intelMatrix || {})) {
+    if (obsId === targetId || !targets) continue;
+    const cleanedTargets: typeof targets = {};
+    for (const [tId, rec] of Object.entries(targets)) {
+      if (tId !== targetId) cleanedTargets[tId] = rec;
+    }
+    nextIntelMatrix[obsId] = cleanedTargets;
+  }
+  const nextOathbreakerByActor = { ...(wf.oathbreakerByActor || {}) };
+  delete nextOathbreakerByActor[targetId];
+  const nextCapoSabotageUntil = { ...(wf.capoSabotageUntil || {}) };
+  delete nextCapoSabotageUntil[targetId];
 
   let nextCouncil = {
     ...state.council,
@@ -1290,6 +1318,13 @@ export function eliminateSyndicateDon(
       nonAggressionPacts: nextPacts,
       donIntel: nextDonIntel,
       donRelations: nextDonRelations,
+      treaties: nextTreaties,
+      activePlots: nextActivePlots,
+      bloodVendettas: nextBloodVendettas,
+      pendingVassalMutiny: nextPendingVassalMutiny,
+      intelMatrix: nextIntelMatrix,
+      oathbreakerByActor: nextOathbreakerByActor,
+      capoSabotageUntil: nextCapoSabotageUntil,
       eliminatedCount: safeNonNegInt(wf.eliminatedCount) + 1,
       playerEliminatedCount:
         safeNonNegInt(wf.playerEliminatedCount) + (isPlayerKill ? 1 : 0),
