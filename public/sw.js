@@ -1,4 +1,5 @@
-const CACHE_NAME = 'disorder-pwa-v2';
+const CACHE_NAME = 'disorder-pwa-v3';
+const ASSETS_CACHE_NAME = 'disorder-pwa-assets-v1';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -6,6 +7,7 @@ const APP_SHELL = [
   '/manifest.webmanifest',
   '/favicon.png',
   '/favicon.svg',
+  '/logo-disorder-sm.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ];
@@ -33,7 +35,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key !== CACHE_NAME && key !== ASSETS_CACHE_NAME)
             .map((oldKey) => caches.delete(oldKey))
         )
       )
@@ -108,7 +110,7 @@ self.addEventListener('fetch', (event) => {
             const contentType = (res.headers.get('content-type') || '').toLowerCase();
             if (res.ok && !contentType.includes('text/html')) {
               const clone = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+              caches.open(ASSETS_CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
             }
             return res;
           })
@@ -122,7 +124,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/avatars/') ||
-    url.pathname.startsWith('/frames/')
+    url.pathname.startsWith('/frames/') ||
+    url.pathname.startsWith('/banners/')
   ) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>

@@ -84,6 +84,7 @@ export interface CloudWalletRow {
   daily_date_key?: string;
   free_coins_ads_watched?: number;
   diamond_ads_watched?: number;
+  consumable_ads_watched?: number;
   diamond_contract_claimed?: boolean;
   transactions?: ProfileWalletState['transactions'];
 }
@@ -119,6 +120,7 @@ export function cloudWalletRowToState(row: CloudWalletRow | null | undefined): P
       dateKey: typeof row.daily_date_key === 'string' ? row.daily_date_key : '',
       freeCoinsAdsWatched: typeof row.free_coins_ads_watched === 'number' ? row.free_coins_ads_watched : 0,
       diamondAdsWatched: typeof row.diamond_ads_watched === 'number' ? row.diamond_ads_watched : 0,
+      consumableAdsWatched: typeof row.consumable_ads_watched === 'number' ? row.consumable_ads_watched : 0,
       diamondContractClaimed: Boolean(row.diamond_contract_claimed),
     },
     transactions: Array.isArray(row.transactions) ? row.transactions : [],
@@ -1295,6 +1297,31 @@ export async function consumeWalletTokenCloud(
     {
       ar: 'تم استخدام التذكرة بنجاح.',
       en: 'Token consumed successfully.',
+    }
+  );
+}
+
+export async function creditAdRewardCloud(params: {
+  rewardType: 'daily_coins' | 'daily_diamond' | 'consumable_ad' | 'trial_cosmetic';
+  useSkip?: boolean;
+  offerId?: string;
+  trialSku?: string;
+  runSeed?: number;
+  currentDay?: number;
+}): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_credit_ad_reward',
+    {
+      p_reward_type: params.rewardType,
+      p_use_skip: Boolean(params.useSkip),
+      p_offer_id: params.offerId ?? null,
+      p_trial_sku: params.trialSku ?? null,
+      p_run_seed: typeof params.runSeed === 'number' ? params.runSeed : null,
+      p_current_day: typeof params.currentDay === 'number' ? params.currentDay : null,
+    },
+    {
+      ar: 'تم حفظ المكافأة في خزنتك السحابية بنجاح!',
+      en: 'Reward credited to your cloud vault!',
     }
   );
 }

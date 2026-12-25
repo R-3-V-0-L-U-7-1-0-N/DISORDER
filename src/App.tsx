@@ -763,7 +763,10 @@ export default function App() {
       ? getPreviousRewindDay(rewindHistory, localState.day)
       : null;
 
-  const handleRewindDay = useCallback(() => {
+  const tokenActionInFlightRef = useRef(false);
+
+  const handleRewindDay = useCallback(async () => {
+    if (tokenActionInFlightRef.current) return;
     if (showMainMenu || isOnline || tutorialChapterId !== null || localState.spectatorMode) return;
     const targetDay = getPreviousRewindDay(rewindHistory, localState.day);
     if (targetDay === null) return;
@@ -775,7 +778,16 @@ export default function App() {
     }
     if (!isAdminUser) {
       if (cloudAuth.configured && cloudAuth.isLinked) {
-        void cloudAuth.walletConsumeToken('rewind');
+        tokenActionInFlightRef.current = true;
+        try {
+          const spent = await cloudAuth.walletConsumeToken('rewind');
+          if (!spent.ok) {
+            handleOpenStore('consumables');
+            return;
+          }
+        } finally {
+          tokenActionInFlightRef.current = false;
+        }
       } else {
         handleUpdateProfile((prev) => {
           const spent = consumeRewindTicket(normalizeWalletState(prev.wallet ?? prev.preferences?.wallet), false);
@@ -812,7 +824,8 @@ export default function App() {
     }
   }, [cloudAuth, effectiveProfile.entitlements, effectiveProfile.preferences?.wallet, effectiveProfile.wallet, handleOpenStore, handleUpdateProfile, isOnline, localState.day, localState.spectatorMode, rewindHistory, showMainMenu, stopAutoEndDay, tutorialChapterId]);
 
-  const handleUseSecondChance = useCallback(() => {
+  const handleUseSecondChance = useCallback(async () => {
+    if (tokenActionInFlightRef.current) return;
     if (isOnline || tutorialChapterId !== null || secondChanceUsedInRun || !localState.gameOver || localState.victory) {
       return;
     }
@@ -820,7 +833,13 @@ export default function App() {
     if (curWallet.secondChanceTokens <= 0) return;
 
     if (cloudAuth.configured && cloudAuth.isLinked) {
-      void cloudAuth.walletConsumeToken('second_chance');
+      tokenActionInFlightRef.current = true;
+      try {
+        const spent = await cloudAuth.walletConsumeToken('second_chance');
+        if (!spent.ok) return;
+      } finally {
+        tokenActionInFlightRef.current = false;
+      }
     } else {
       handleUpdateProfile((prev) => {
         const spent = consumeSecondChanceToken(

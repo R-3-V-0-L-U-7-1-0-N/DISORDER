@@ -199,6 +199,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           return;
         }
       }
+      if (useCloudWallet && cloudAuth?.walletCreditAdReward) {
+        const cloudRes = await cloudAuth.walletCreditAdReward({
+          rewardType: 'daily_coins',
+          useSkip,
+        });
+        setNotice({
+          tone: cloudRes.ok ? 'success' : 'warn',
+          text: isAr ? cloudRes.messageAr : cloudRes.messageEn,
+        });
+        return;
+      }
       const res = claimDailyFreeCoinsAd(curWallet);
       if (!res.ok) {
         setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
@@ -228,6 +239,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           setNotice({ tone: 'warn', text: isAr ? ad.messageAr : ad.messageEn });
           return;
         }
+      }
+      if (useCloudWallet && cloudAuth?.walletCreditAdReward) {
+        const cloudRes = await cloudAuth.walletCreditAdReward({
+          rewardType: 'daily_diamond',
+          useSkip,
+        });
+        setNotice({
+          tone: cloudRes.ok ? 'success' : 'warn',
+          text: isAr ? cloudRes.messageAr : cloudRes.messageEn,
+        });
+        return;
       }
       const res = claimDailyDiamondAd(curWallet);
       if (!res.ok) {
@@ -340,6 +362,20 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           setNotice({ tone: 'warn', text: isAr ? ad.messageAr : ad.messageEn });
           return;
         }
+      }
+      if (useCloudWallet && cloudAuth?.walletCreditAdReward) {
+        const cloudRes = await cloudAuth.walletCreditAdReward({
+          rewardType: 'consumable_ad',
+          useSkip,
+          offerId,
+          runSeed: activeRunSeed,
+          currentDay: activeRunDay,
+        });
+        setNotice({
+          tone: cloudRes.ok ? 'success' : 'warn',
+          text: isAr ? cloudRes.messageAr : cloudRes.messageEn,
+        });
+        return;
       }
       const res = grantConsumableFromAd(curWallet, offerId, {
         runSeed: activeRunSeed,
@@ -480,6 +516,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       const ad = await showRewardedAdPlacement('cosmetic_trial_24h');
       if (!ad.ok || !ad.rewarded) {
         setNotice({ tone: 'warn', text: isAr ? ad.messageAr : ad.messageEn });
+        return;
+      }
+      if (useCloudWallet && cloudAuth?.walletCreditAdReward) {
+        const cloudRes = await cloudAuth.walletCreditAdReward({
+          rewardType: 'trial_cosmetic',
+          trialSku: skuId,
+        });
+        setNotice({
+          tone: cloudRes.ok ? 'success' : 'warn',
+          text: isAr ? cloudRes.messageAr : cloudRes.messageEn,
+        });
         return;
       }
       const res = activateCosmeticTrial24h(wallet, skuId);

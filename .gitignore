@@ -29,7 +29,6 @@ server/.rooms-store.json
 *.sw?
 
 # Android / Capacitor build artifacts & signing keys
-!.env.android
 android/.gradle/
 android/build/
 android/app/build/

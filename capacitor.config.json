@@ -1,4 +1,4 @@
-﻿{
+{
   "appId": "com.revolutiongames.disorder",
   "appName": "DISORDER",
   "webDir": "dist",
@@ -18,7 +18,7 @@
     },
     "AdMob": {
       "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-      "initializeForTesting": true
+      "initializeForTesting": false
     }
   }
 }

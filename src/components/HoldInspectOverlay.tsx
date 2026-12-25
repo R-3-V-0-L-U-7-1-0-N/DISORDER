@@ -47,6 +47,7 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
   const openTimerRef = useRef<number | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
+  const suppressTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!enabled || typeof window === 'undefined' || typeof document === 'undefined') {
@@ -61,6 +62,10 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
       if (openTimerRef.current !== null) {
         window.clearTimeout(openTimerRef.current);
         openTimerRef.current = null;
+      }
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = null;
       }
       startPosRef.current = null;
       setRingPos(null);
@@ -84,8 +89,9 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
         if (snap) {
           suppressNextClickRef.current = true;
           setSnapshot(snap);
-          window.setTimeout(() => {
+          suppressTimerRef.current = window.setTimeout(() => {
             suppressNextClickRef.current = false;
+            suppressTimerRef.current = null;
           }, 400);
         }
       }, holdDurationMs);

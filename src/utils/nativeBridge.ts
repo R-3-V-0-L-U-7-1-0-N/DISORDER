@@ -25,24 +25,78 @@ export interface SaveExportResult {
 
 export const ANDROID_BACK_EVENT = 'bl:android-back';
 
+interface CapacitorGlobal {
+  isNativePlatform?: () => boolean;
+  getPlatform?: () => string;
+  Plugins?: {
+    App?: {
+      addListener?: (
+        eventName: 'backButton',
+        listenerFunc: (data: { canGoBack?: boolean }) => void
+      ) => Promise<{ remove: () => Promise<void> | void }> | { remove: () => void };
+      exitApp?: () => Promise<void> | void;
+    };
+    StatusBar?: {
+      setStyle?: (opts: { style: string }) => Promise<void>;
+      setBackgroundColor?: (opts: { color: string }) => Promise<void>;
+    };
+    SplashScreen?: {
+      hide?: () => Promise<void>;
+    };
+    Haptics?: {
+      impact?: (opts: { style: 'LIGHT' | 'MEDIUM' | 'HEAVY' }) => Promise<void>;
+    };
+  };
+}
+
+function getCapacitorGlobal(): CapacitorGlobal | null {
+  if (typeof window === 'undefined') return null;
+  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+  return cap && typeof cap === 'object' ? cap : null;
+}
+
 export function getRuntimePlatform(): RuntimePlatform {
+  const cap = getCapacitorGlobal();
+  if (cap?.isNativePlatform?.()) {
+    const plat = cap.getPlatform?.();
+    if (plat === 'android') return 'android';
+    if (plat === 'ios') return 'ios';
+  }
   return 'web';
 }
 
 export function isNativeApp(): boolean {
-  return false;
+  const cap = getCapacitorGlobal();
+  return Boolean(cap?.isNativePlatform?.());
 }
 
 export function isNativeAndroid(): boolean {
-  return false;
+  return getRuntimePlatform() === 'android';
 }
 
 export async function initNativeChrome(): Promise<void> {
-  // No-op on Web
+  if (!isNativeApp()) return;
+  const plugins = getCapacitorGlobal()?.Plugins;
+  try {
+    await plugins?.StatusBar?.setStyle?.({ style: 'DARK' });
+    await plugins?.StatusBar?.setBackgroundColor?.({ color: '#09090b' });
+  } catch {
+    // Ignore unsupported platform status bar calls
+  }
+  try {
+    await plugins?.SplashScreen?.hide?.();
+  } catch {
+    // Ignore splash hide errors
+  }
 }
 
-export function triggerNativeHaptic(_style: 'LIGHT' | 'MEDIUM' | 'HEAVY' = 'LIGHT'): void {
-  // No-op on Web
+export function triggerNativeHaptic(style: 'LIGHT' | 'MEDIUM' | 'HEAVY' = 'LIGHT'): void {
+  if (!isNativeApp()) return;
+  try {
+    void getCapacitorGlobal()?.Plugins?.Haptics?.impact?.({ style });
+  } catch {
+    // Ignore haptics errors
+  }
 }
 
 const nestedBackStack: Array<() => void> = [];
@@ -73,8 +127,48 @@ export function subscribeNestedBack(onClose: () => void): () => void {
   };
 }
 
-export function registerNativeBackHandler(_handler: () => boolean): () => void {
-  return () => {};
+export function registerNativeBackHandler(handler: () => boolean): () => void {
+  if (!isNativeApp()) return () => {};
+  const appPlugin = getCapacitorGlobal()?.Plugins?.App;
+  if (!appPlugin?.addListener) return () => {};
+
+  let disposed = false;
+  let removeHandle: { remove: () => Promise<void> | void } | null = null;
+
+  const maybePromise = appPlugin.addListener('backButton', () => {
+    if (disposed) return;
+    const consumed = handler();
+    if (!consumed) {
+      try {
+        void appPlugin.exitApp?.();
+      } catch {
+        // Ignore exit errors
+      }
+    }
+  });
+
+  if (maybePromise && typeof (maybePromise as Promise<unknown>).then === 'function') {
+    void (maybePromise as Promise<{ remove: () => Promise<void> | void }>)
+      .then((h) => {
+        if (disposed) {
+          void h?.remove?.();
+        } else {
+          removeHandle = h;
+        }
+      })
+      .catch(() => {});
+  } else if (maybePromise && typeof (maybePromise as { remove?: unknown }).remove === 'function') {
+    removeHandle = maybePromise as { remove: () => void };
+  }
+
+  return () => {
+    disposed = true;
+    try {
+      void removeHandle?.remove?.();
+    } catch {
+      // Ignore listener removal errors
+    }
+  };
 }
 
 export async function exportSaveFileSmart(

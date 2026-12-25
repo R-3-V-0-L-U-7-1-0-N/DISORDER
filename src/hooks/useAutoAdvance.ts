@@ -114,18 +114,7 @@ export function useSoloAutoAdvanceEffect({
       return () => window.clearTimeout(stopTimer);
     }
     const timer = window.setInterval(() => {
-      setLocalState((s) => {
-        const next = advanceDays(s, 1);
-        if (next.day > s.day && autoDaysRemainingRef.current !== null) {
-          const nextLeft = autoDaysRemainingRef.current - 1;
-          if (nextLeft <= 0) {
-            queueMicrotask(() => stopAutoEndDay());
-          } else {
-            queueMicrotask(() => updateAutoDaysRemaining(nextLeft));
-          }
-        }
-        return next;
-      });
+      setLocalState((s) => advanceDays(s, 1));
     }, Math.max(140, Math.round(SOLO_AUTO_TICK_MS / (localState.spectatorMode ? autoSpeedMult : 1))));
     return () => window.clearInterval(timer);
   }, [
@@ -133,7 +122,6 @@ export function useSoloAutoAdvanceEffect({
     autoSpeedMult,
     isOnline,
     localState.spectatorMode,
-    localState.day,
     localState.maxDays,
     localState.gameOver,
     localState.activeRaid,
@@ -141,8 +129,37 @@ export function useSoloAutoAdvanceEffect({
     localState.activeMafiaAmbush,
     localState.council?.electionPending,
     localState.warfare?.pendingUltimatum,
-    autoDaysRemainingRef,
     setLocalState,
+    stopAutoEndDay,
+  ]);
+
+  const prevAutoDayRef = useRef<number>(localState.day);
+  useEffect(() => {
+    const prevDay = prevAutoDayRef.current;
+    prevAutoDayRef.current = localState.day;
+    if (!autoEndDay || isOnline) return;
+    if (localState.day > prevDay && autoDaysRemainingRef.current !== null) {
+      const nextLeft = autoDaysRemainingRef.current - (localState.day - prevDay);
+      if (nextLeft <= 0) {
+        stopAutoEndDay();
+      } else {
+        updateAutoDaysRemaining(nextLeft);
+      }
+    }
+    if (
+      Boolean(localState.spectatorMode) &&
+      localState.maxDays !== null &&
+      localState.day >= localState.maxDays
+    ) {
+      stopAutoEndDay();
+    }
+  }, [
+    autoEndDay,
+    isOnline,
+    localState.day,
+    localState.maxDays,
+    localState.spectatorMode,
+    autoDaysRemainingRef,
     stopAutoEndDay,
     updateAutoDaysRemaining,
   ]);

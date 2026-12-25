@@ -389,8 +389,17 @@ export const ProfileIdentityTab: React.FC<ProfileIdentityTabProps> = ({
                           type="button"
                           data-preview-trial-ad="true"
                           onClick={() => {
-                            void showRewardedAdPlacement('cosmetic_trial_24h').then((ad) => {
+                            void showRewardedAdPlacement('cosmetic_trial_24h').then(async (ad) => {
                               if (!ad.ok || !ad.rewarded) return;
+                              if (cloudAuth?.configured && cloudAuth.isLinked && cloudAuth.walletCreditAdReward) {
+                                const cloudRes = await cloudAuth.walletCreditAdReward({
+                                  rewardType: 'trial_cosmetic',
+                                  trialSku: previewSku,
+                                });
+                                setWardrobeBuyMsg(isAr ? cloudRes.messageAr : cloudRes.messageEn);
+                                if (cloudRes.ok) clearAllPreviews();
+                                return;
+                              }
                               const res = activateCosmeticTrial24h(wallet, previewSku);
                               setWardrobeBuyMsg(isAr ? res.messageAr : res.messageEn);
                               onUpdateProfile((prev) => ({

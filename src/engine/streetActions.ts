@@ -723,8 +723,8 @@ export function launderMoney(state: GameState, amount: number): GameState {
       cashDelta: launderFee > 0 ? -launderFee : undefined,
       titleAr: `غسيل أموال ($${formatUsd(amt)} ← $${formatUsd(netClean)} نضيف)`,
       titleEn: `Laundered $${formatUsd(amt)} → $${formatUsd(netClean)} Clean`,
-      detailAr: `عمولة الواجهة (${Math.round(front.feeRate * 100)}%): ${launderFee > 0 ? `-$${formatUsd(launderFee)}` : '$0'}${suspicionGain > 0 ? ` • +${suspicionGain}% شك` : ''}`,
-      detailEn: `Front fee (${Math.round(front.feeRate * 100)}%): ${launderFee > 0 ? `-$${formatUsd(launderFee)}` : '$0'}${suspicionGain > 0 ? ` • +${suspicionGain}% Suspicion` : ''}`,
+      detailAr: `عمولة الواجهة (${Math.round(effectiveFeeRate * 100)}%): ${launderFee > 0 ? `-$${formatUsd(launderFee)}` : '$0'}${suspicionGain > 0 ? ` • +${suspicionGain}% شك` : ''}`,
+      detailEn: `Front fee (${Math.round(effectiveFeeRate * 100)}%): ${launderFee > 0 ? `-$${formatUsd(launderFee)}` : '$0'}${suspicionGain > 0 ? ` • +${suspicionGain}% Suspicion` : ''}`,
       severity: suspicionGain > 0 ? 'warn' : 'neutral',
     },
     { totalLaunderFees: launderFee }

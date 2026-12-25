@@ -13,6 +13,7 @@ import {
   claimDailyStreakCloud,
   claimUsernameCloud,
   consumeWalletTokenCloud,
+  creditAdRewardCloud,
   deleteCloudAccount,
   detectCloudProvider,
   exchangeDiamondsToCoinsCloud,
@@ -73,6 +74,14 @@ export interface CloudProfileController {
   walletConsumeToken: (
     tokenKind: 'rewind' | 'ad_skip' | 'second_chance' | 'double_run'
   ) => Promise<CloudWalletActionResult>;
+  walletCreditAdReward?: (params: {
+    rewardType: 'daily_coins' | 'daily_diamond' | 'consumable_ad' | 'trial_cosmetic';
+    useSkip?: boolean;
+    offerId?: string;
+    trialSku?: string;
+    runSeed?: number;
+    currentDay?: number;
+  }) => Promise<CloudWalletActionResult>;
 }
 
 interface UseCloudProfileOptions {
@@ -392,6 +401,18 @@ export function useCloudProfile({
     [applyServerWalletResult]
   );
 
+  const walletCreditAdReward = useCallback(
+    async (params: {
+      rewardType: 'daily_coins' | 'daily_diamond' | 'consumable_ad' | 'trial_cosmetic';
+      useSkip?: boolean;
+      offerId?: string;
+      trialSku?: string;
+      runSeed?: number;
+      currentDay?: number;
+    }) => applyServerWalletResult(await creditAdRewardCloud(params)),
+    [applyServerWalletResult]
+  );
+
   const isLinked = provider === 'google' || provider === 'discord' || provider === 'username';
   const renameTokens = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet).usernameRenameTokens;
 
@@ -423,5 +444,6 @@ export function useCloudProfile({
     walletBuyConsumable,
     walletBuyCosmetic,
     walletConsumeToken,
+    walletCreditAdReward,
   };
 }

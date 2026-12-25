@@ -1056,7 +1056,7 @@ function executeBulkSellContract(
   let next = preview.escortFee > 0 ? deductLiquidFunds(baseNext, preview.escortFee) : baseNext;
 
   const pull = pullExportContractStock(next, tender.commodityId, item.basePrice, tender.qty);
-  const avgPurity = Math.max(1, safeDivide(pull.weightedPuritySum, Math.max(1, pull.pulledQty), 1));
+  const avgPurity = clamp(roundTo(safeDivide(pull.weightedPuritySum, Math.max(1, pull.pulledQty), 1), 3), 0.5, 2.0);
   const grossPayout = Math.round(preview.totalValue * Math.min(cfg.sellMaxPurityBonus, avgPurity));
   const finalPayout = intercepted ? Math.round(grossPayout * cfg.sellPayoutRatioOnAmbush) : grossPayout;
   const realizedProfit = finalPayout - Math.round(pull.weightedCostSum) - preview.escortFee;
@@ -1603,7 +1603,7 @@ export function postGlobalBulkListing(
   const pull = pullExportContractStock(next, commodityId, item.basePrice, prev.qty);
   if (pull.pulledQty < prev.qty) return state;
 
-  const avgPurity = Math.max(1, roundTo(safeDivide(pull.weightedPuritySum, pull.pulledQty, 1), 3));
+  const avgPurity = clamp(roundTo(safeDivide(pull.weightedPuritySum, pull.pulledQty, 1), 3), 0.5, 2.0);
   const avgCost = Math.round(safeDivide(pull.weightedCostSum, pull.pulledQty, item.basePrice));
   const bm = normalizeBulkMarketState(next.bulkMarket);
 
@@ -2241,7 +2241,7 @@ export function fillGlobalBulkBuyOrder(
     return { nextSellerState: sellerState, filled: false, payout: 0, avgPurity: 1 };
   }
 
-  const avgPurity = Math.max(1, roundTo(safeDivide(pull.weightedPuritySum, pull.pulledQty, 1), 3));
+  const avgPurity = clamp(roundTo(safeDivide(pull.weightedPuritySum, pull.pulledQty, 1), 3), 0.5, 2.0);
   const origCostTotal = Math.round(pull.weightedCostSum);
   const payout = Math.round(safeNonNeg(listing.escrowCash, listing.qty * listing.unitPrice));
   const realizedProfit = payout - origCostTotal;

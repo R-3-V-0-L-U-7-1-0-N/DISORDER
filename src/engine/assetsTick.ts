@@ -257,8 +257,8 @@ function resolveAssetBatchProduction(params: {
 
     logs.push({
       type: 'success',
-      ar: `أنتج ${bp.nameAr} (${city.nameAr}) دفعة جديدة: +${produced} ${item.nameAr} (نقاء ${tierCfg.purity}x)${physicsTagAr}`,
-      en: `${bp.nameEn} (${city.nameEn}) completed batch: +${produced} ${item.nameEn} (${tierCfg.purity}x Purity)${physicsTagEn}`,
+      ar: `أنتج ${bp.nameAr} (${city.nameAr}) دفعة جديدة: +${produced} ${item.nameAr} (نقاء ${batchPurity}x)${physicsTagAr}`,
+      en: `${bp.nameEn} (${city.nameEn}) completed batch: +${produced} ${item.nameEn} (${batchPurity}x Purity)${physicsTagEn}`,
     });
     return { asset, wallet, precursors, inputCostSpent: inputCost, nextPrng: rng, logs };
   }

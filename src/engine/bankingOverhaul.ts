@@ -1575,6 +1575,14 @@ export function processDailyPlayerLendingTick(
             lastOffshoreInterestDay: vigCredited.nextLastOffshoreInterestDay,
           },
         };
+        if (vigCredited.extraWp > 0) {
+          cur = addWantedPoints(cur, vigCredited.extraWp, {
+            identifyOnAdd: false,
+            frontCoverApplies: false,
+            actorId,
+            agency: 'fbi',
+          });
+        }
         repaidCashTotal += vigCredited.netCredited;
         const cleanVig = Math.max(0, vigCredited.netCredited - vigCredited.overflowToDirty);
         repaidByDest[vigCredited.effectiveDest] += cleanVig;
@@ -1729,6 +1737,14 @@ export function resolveDefaultedLoan(
         lendingContracts: contracts.map((c) => (c.id === loanId ? updated : c)),
       },
     };
+    if (credited.extraWp > 0) {
+      next = addWantedPoints(next, credited.extraWp, {
+        identifyOnAdd: false,
+        frontCoverApplies: false,
+        actorId,
+        agency: 'fbi',
+      });
+    }
     next = shiftUnderworldRep(
       next,
       12,
@@ -1896,6 +1912,14 @@ export function resolveDefaultedLoan(
         lendingContracts: contracts.filter((c) => c.id !== loanId),
       },
     };
+    if (credited.extraWp > 0) {
+      next = addWantedPoints(next, credited.extraWp, {
+        identifyOnAdd: false,
+        frontCoverApplies: false,
+        actorId,
+        agency: 'fbi',
+      });
+    }
     next = shiftUnderworldRep(
       next,
       -14,

@@ -6,6 +6,7 @@ import {
 } from '../data/modes';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { DURATION_CONFIGS } from '../data/upgrades';
+import { getTotalUnderworldBorrowingOwed } from './bankFinance2';
 import { getTotalBankCreditOwed } from './bankingOverhaul';
 import { getNetWorth } from './market';
 import { MONOPOLY_CONFIG, isCategoryLockedInCity } from './monopoly';
@@ -274,7 +275,10 @@ export function evaluateVictoryGoalStatus(
   }
 
   if (cfg.requireDebtFree) {
-    const totalDebt = Math.max(0, state.debt) + getTotalBankCreditOwed(state);
+    const totalDebt =
+      Math.max(0, state.debt) +
+      getTotalBankCreditOwed(state) +
+      getTotalUnderworldBorrowingOwed(state);
     const free = totalDebt <= 0;
     criteria.push({
       key: 'debt_free',

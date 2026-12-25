@@ -1,5 +1,6 @@
 import { COMBAT_RANKS, ENFORCER_TIERS, WEAPON_CATALOG, getLoyaltyCombatMultiplier, normalizeGangState } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
+import { getAvailableCombatUnitsByRank } from './assets';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
@@ -767,10 +768,11 @@ function estimateFreeIntimidationFp(state: GameState, freeFighters: number): num
   const tierIdx = clamp(safeNonNegInt(g.enforcerTier, 1) - 1, 0, ENFORCER_TIERS.length - 1);
   const tierMult = ENFORCER_TIERS[tierIdx]?.multiplier ?? 1.0;
 
+  const availByRank = getAvailableCombatUnitsByRank(state);
   let baseFp = 0;
   let slots = freeFighters;
   for (const rank of [...COMBAT_RANKS].reverse()) {
-    const cnt = Math.min(slots, safeNonNegInt(g.combatUnits[rank.id]));
+    const cnt = Math.min(slots, safeNonNegInt(availByRank[rank.id]));
     baseFp += cnt * rank.baseFirepower;
     slots -= cnt;
   }

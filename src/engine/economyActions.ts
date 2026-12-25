@@ -633,7 +633,7 @@ export function peakDumpStash(
   const crashFactor = Math.max(
     ec.peakDumpCrashFloor,
     (Math.max(ec.peakDumpSatFloor, 1 - satAfter) /
-      Math.max(ec.peakDumpSatFloor, 1 - (entry.saturation ?? 0))) *
+      Math.max(ec.peakDumpSatFloor, 1 - safeNonNeg(entry.saturation, 0))) *
       (1 - Math.max(0, thirstBefore - thirstAfter) * ec.peakDumpThirstCrashRate)
   );
   const crashedPrice = Math.max(ec.peakDumpMinCrashedPrice, Math.round(entry.price * crashFactor));
