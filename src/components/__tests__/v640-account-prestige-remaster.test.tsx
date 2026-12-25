@@ -190,6 +190,6 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
     );
     expect(accHtml).toContain('data-account-premium-perks="true"');
     expect(accHtml).toContain('Auto-Stash');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
   });
 });

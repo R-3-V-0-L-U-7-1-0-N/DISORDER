@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.7.0',
+    version: 'v6.7.3',
     date: '2026-12-25',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'تحصين الخزنة السحابية ومزامنة الإعلانات، إصلاح محرك الأوفلاين، وتجهيز أندرويد وPWA — v6.7.3',
+    titleEn: 'v6.7.3 — Cloud Wallet Ad Sync, Offline Engine Deep Fixes, Supabase Hardening & Android/PWA Release',
+    summaryAr:
+      'تحديث شامل للاستقرار والأمان وتجهيز الإطلاق على الويب وأندرويد (v6.7.1 → v6.7.3): سدّ كل ثغرات مزامنة المحفظة السحابية (حفظ مكافآت الإعلانات وتجارب الـ 24 ساعة في Supabase عبر wallet_credit_ad_reward، استهلاك تذاكر Rewind وSecond Chance بانتظار تأكيد السيرفر، وتفعيل خصم تذكرة تغيير @Username المدفوعة داخل claim_username)، تحصين المحرك الأوفلاين في dayAdvancer وwarfareOperations وtrialResolution وbulkMarket وvictory وbankingOverhaul (إغلاق ثغرة غسيل النقاء، شمول قروض Bank 2.0 في هدف تصفير الديون، تطبيق نقاط FBI في كل مسارات السداد)، وإعداد نسخة أندرويد وPWA (تفعيل زر الرجوع في nativeBridge، قواعد R8/ProGuard، فصل أيقونات maskable، وترقية Service Worker v3).',
+    summaryEn:
+      'A comprehensive security, offline-engine, and Android/PWA release hardening pass (v6.7.1 → v6.7.3): syncs rewarded ads, ad-skip tickets, consumable ads, and 24h cosmetic trials directly to `public.user_wallets` via `wallet_credit_ad_reward`, enforces server-awaited token consumption on Rewind & Second Chance, wires paid `@Username` rename tokens atomically inside `claim_username()`, hardens daily contract eligibility & admin-badge guards, seals offline engine bugs across `dayAdvancer`, `warfareOperations`, `trialResolution`, `bulkMarket` (agricultural purity laundering fix), `victory` (Bank 2.0 debt parity), and `bankingOverhaul` (FBI WP on all repayment paths), and readies Android/PWA release packaging (Capacitor back-button & chrome bridge, R8/ProGuard keep rules, `targetSdk`, Service Worker v3 & Permissions-Policy).',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'مزامنة مكافآت الإعلانات وتجارب الـ 24 ساعة وتذكرة @Username في Supabase: إضافة دالة wallet_credit_ad_reward لحفظ عملات وألماس ومستهلكات الإعلانات وتجارب المظاهر (24 ساعة) مباشرةً في user_wallets بدل ضياعها عند إعادة التحميل، وربط خصم تذكرة تغيير @Username (100 ألماس) ذريًا داخل claim_username().',
+        en: 'Server-Synced Ad Rewards, 24h Trials & Atomic @Username Rename Tokens: Added `wallet_credit_ad_reward` RPC so rewarded ads, ad-skip tickets, and 24h cosmetic trials persist in `user_wallets` across reloads, and wired paid `username_rename_tokens` atomically inside `claim_username()`.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تحصين أمان المحفظة والبروفايل وتذاكر الإنقاذ: اشتراط انتظار تأكيد السيرفر قبل تنفيذ Rewind وSecond Chance، حماية المهمة اليومية للألماس من الحسابات الفارغة/المجهولة، تصفير عدادات اليوم في wallet_claim_daily_streak، ومنع تزوير شارة admin داخل preferences.equippedBadges.',
+        en: 'Wallet, Profile & Token Security Hardening: Enforced awaited server confirmation on Rewind & Second Chance rescues, hardened `wallet_claim_daily_contract` against anonymous/zero-play farming, synced UTC rollover in `wallet_claim_daily_streak`, and blocked unauthorized `admin` badge spoofing in `profiles`.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تدقيق وإصلاح محرك اللعب الفردي (Offline Engine Deep Seal): إغلاق ثغرة غسيل النقاء الزراعي في السوق الجملة (bulkMarket)، ضمّ قروض الرهن والزعماء (Bank 2.0) إلى هدف الفوز «تصفير الديون»، تطبيق نقاط مطاردة FBI في مسارات سداد القروض (weekly_vig/workout/enlist)، وإصلاح حالات dayAdvancer وwarfareOperations وtrialResolution.',
+        en: 'Offline Engine Deep Audit Fixes: Closed the agricultural purity laundering exploit in `bulkMarket`, included Bank 2.0 pawn/syndicate loans in `requireDebtFree` victory checks, applied FBI `extraWp` across `weekly_vig`/`workout`/`enlist` repayments, and sealed edge cases in `dayAdvancer`, `warfareOperations`, and `trialResolution`.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تجهيز إطلاق أندرويد وPWA والواجهة: استعادة دعم Capacitor لزر الرجوع وشريط الحالة في nativeBridge، إضافة قواعد R8/ProGuard وtargetSdk وإعداد التوقيع لنسخة Release، تحسين نقاء useAutoAdvance وتنظيف مؤقت HoldInspectOverlay، ترقية Service Worker إلى v3 مع حفظ حزم /assets/ و/banners/، وإضافة Permissions-Policy.',
+        en: 'Android, PWA & React Polish: Restored Capacitor native Android back-button & chrome support in `nativeBridge`, added R8/ProGuard keep rules, `targetSdk` & release signing support, fixed React updater purity in `useAutoAdvance` & timer cleanup in `HoldInspectOverlay`, upgraded Service Worker to v3 with `/assets/` preservation & `/banners/` SWR, and added `Permissions-Policy`.',
+      },
+    ],
+  },
+  {
+    version: 'v6.7.0',
+    date: '2026-12-25',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'خزنة المتجر السحابية المحمية (Coins & Diamonds)، تسريع الموبايل، وتحصين الأونلاين والـ SQL — v6.7.0',
     titleEn: 'v6.7.0 — Server-Authoritative Store Vault, Mobile Perf, Crisis Locks, Online Sync & SQL Hardening',
     summaryAr:
