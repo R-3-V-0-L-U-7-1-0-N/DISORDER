@@ -25,127 +25,259 @@ const COMPACT_RADIUS_MAP = {
 
 
 function renderVectorAvatarCrest(avatarId: string, c1: string, c2: string) {
+  const gid = `crest-g-${avatarId}`;
+  const bgId = `crest-bg-${avatarId}`;
+  const wrap = (inner: React.ReactNode) => (
+    <svg viewBox="0 0 64 64" className="w-full h-full p-1" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
+      <defs>
+        <linearGradient id={gid} x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="32%" stopColor={c1} />
+          <stop offset="100%" stopColor={c2} />
+        </linearGradient>
+        <radialGradient id={bgId} cx="32" cy="24" r="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={c1} stopOpacity="0.28" />
+          <stop offset="55%" stopColor={c2} stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#07070b" />
+        </radialGradient>
+      </defs>
+      <circle cx="32" cy="32" r="27" fill={`url(#${bgId})`} stroke={`url(#${gid})`} strokeWidth="2.2" />
+      <circle cx="32" cy="32" r="23.5" stroke={c1} strokeOpacity="0.32" strokeWidth="0.9" strokeDasharray="2.5 2.5" />
+      {inner}
+    </svg>
+  );
+
   switch (avatarId) {
     case 'crest_gold_compass':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="23" stroke={c1} strokeWidth="2" strokeDasharray="3 3" />
-          <circle cx="32" cy="32" r="16" fill={`${c2}cc`} stroke={c1} strokeWidth="1.5" />
-          <polygon points="32,8 37,28 56,32 37,36 32,56 27,36 8,32 27,28" fill={c1} stroke="#09090b" strokeWidth="1.2" />
-          <circle cx="32" cy="32" r="4" fill="#09090b" stroke="#fffbeb" strokeWidth="1.2" />
-        </svg>
+      return wrap(
+        <>
+          <circle cx="32" cy="32" r="15" fill="#09090b" fillOpacity="0.72" stroke={c1} strokeWidth="1.2" />
+          <polygon points="32,8 36.5,27.5 56,32 36.5,36.5 32,56 27.5,36.5 8,32 27.5,27.5" fill={`url(#${gid})`} stroke="#09090b" strokeWidth="1.2" />
+          <polygon points="32,16 34.5,29.5 48,32 34.5,34.5 32,48 29.5,34.5 16,32 29.5,29.5" fill="#fffbeb" fillOpacity="0.35" />
+          <circle cx="32" cy="32" r="4.2" fill="#09090b" stroke="#fef3c7" strokeWidth="1.5" />
+        </>
       );
     case 'crest_crimson_scales':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}aa`} stroke={c1} strokeWidth="2" />
-          <path d="M32 14V48M20 48H44M16 23H48" stroke={c1} strokeWidth="2.4" strokeLinecap="round" />
-          <path d="M16 23L11 35H21L16 23ZM48 23L43 35H53L48 23Z" fill={`${c1}44`} stroke={c1} strokeWidth="1.6" strokeLinejoin="round" />
-          <circle cx="32" cy="14" r="3" fill="#ffe4e6" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M32 13V49M19 49H45M15 22H49" stroke={`url(#${gid})`} strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M15 22L10 36H20L15 22ZM49 22L44 36H54L49 22Z" fill={c1} fillOpacity="0.35" stroke="#fecdd3" strokeWidth="1.5" strokeLinejoin="round" />
+          <circle cx="32" cy="13" r="3.4" fill="#ffe4e6" stroke={c1} strokeWidth="1.3" />
+          <rect x="27" y="45" width="10" height="4" rx="1.5" fill={c1} />
+        </>
       );
     case 'crest_iron_shield':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <path d="M32 8L52 16V33C52 45 43 52 32 57C21 52 12 45 12 33V16L32 8Z" fill={`${c2}dd`} stroke={c1} strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M32 15L45 20V32C45 40 39 46 32 49C25 46 19 40 19 32V20L32 15Z" fill={`${c1}28`} stroke="#f59e0b" strokeWidth="1.4" />
-          <path d="M26 32L30 36L39 26" stroke="#f8fafc" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M32 10L50 17V33C50 43.5 42 50 32 54.5C22 50 14 43.5 14 33V17L32 10Z" fill="#09090b" fillOpacity="0.78" stroke={`url(#${gid})`} strokeWidth="2.3" strokeLinejoin="round" />
+          <path d="M32 15.5L44.5 20.5V32C44.5 39.5 39 44.8 32 48C25 44.8 19.5 39.5 19.5 32V20.5L32 15.5Z" fill={c1} fillOpacity="0.22" stroke="#fbbf24" strokeWidth="1.3" />
+          <path d="M25.5 32.5L30 37L40 25.5" stroke="#f8fafc" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
       );
     case 'crest_emerald_flask':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}aa`} stroke={c1} strokeWidth="2" />
-          <path d="M26 14H38M29 14V25L18 45C17 47 18.5 50 21 50H43C45.5 50 47 47 46 45L35 25V14" stroke={c1} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M22 40H42L45 46C45.5 47.5 44.5 49 43 49H21C19.5 49 18.5 47.5 19 46L22 40Z" fill={`${c1}66`} />
-          <circle cx="30" cy="34" r="2" fill="#ecfdf5" />
-          <circle cx="35" cy="37" r="1.5" fill="#ecfdf5" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M25 13H39M28.5 13V24.5L17.5 45.5C16.5 47.5 18 50 20.5 50H43.5C46 50 47.5 47.5 46.5 45.5L35.5 24.5V13" stroke={`url(#${gid})`} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M21.5 39.5H42.5L45.5 46C46 47.5 45 49 43.5 49H20.5C19 49 18 47.5 18.5 46L21.5 39.5Z" fill={c1} fillOpacity="0.65" />
+          <circle cx="29" cy="33.5" r="2.2" fill="#ecfdf5" />
+          <circle cx="35.5" cy="36.5" r="1.6" fill="#a7f3d0" />
+          <circle cx="32" cy="44" r="1.5" fill="#ffffff" />
+        </>
       );
     case 'crest_lombard_key':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}bb`} stroke={c1} strokeWidth="2.2" />
-          <circle cx="24" cy="32" r="9" fill={`${c1}28`} stroke={c1} strokeWidth="2.5" />
-          <path d="M33 32H50M44 32V39M49 32V37" stroke={c1} strokeWidth="2.8" strokeLinecap="round" />
-          <circle cx="24" cy="32" r="3" fill="#ffffff" />
-        </svg>
+      return wrap(
+        <>
+          <circle cx="23.5" cy="32" r="9.5" fill={c1} fillOpacity="0.24" stroke={`url(#${gid})`} strokeWidth="2.6" />
+          <circle cx="23.5" cy="32" r="4" fill="#09090b" stroke="#fef3c7" strokeWidth="1.5" />
+          <path d="M33 32H51M43 32V40M48.5 32V38" stroke={`url(#${gid})`} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="51" cy="32" r="1.8" fill="#ffffff" />
+        </>
       );
     case 'crest_red_wedding_dagger':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}cc`} stroke={c1} strokeWidth="2.2" />
-          <path d="M16 48L46 14L49 17L22 50L16 48Z" fill={c1} stroke="#fde68a" strokeWidth="1.2" />
-          <path d="M17 34L30 47" stroke="#fbbf24" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="15" cy="49" r="3" fill="#fde047" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M16 48L46 13L50 17L22 50L16 48Z" fill={`url(#${gid})`} stroke="#fde68a" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M17 34L30 47" stroke="#fbbf24" strokeWidth="3.4" strokeLinecap="round" />
+          <circle cx="15" cy="49" r="3.2" fill="#fde047" stroke="#7f1d1d" strokeWidth="1.2" />
+          <path d="M41 25C43 29 45 31 45 34A3 3 0 0 1 39 34C39 31 40 29 41 25Z" fill="#f43f5e" />
+        </>
       );
     case 'crest_lab_99_diamond':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <polygon points="32,8 54,26 32,56 10,26" fill={`${c1}33`} stroke={c1} strokeWidth="2.4" strokeLinejoin="round" />
-          <polygon points="32,8 42,26 32,56 22,26" fill={`${c1}55`} stroke="#ecfeff" strokeWidth="1.2" />
-          <line x1="10" y1="26" x2="54" y2="26" stroke="#ecfeff" strokeWidth="1.6" />
-        </svg>
+      return wrap(
+        <>
+          <polygon points="32,9 53,26 32,55 11,26" fill={c1} fillOpacity="0.28" stroke={`url(#${gid})`} strokeWidth="2.4" strokeLinejoin="round" />
+          <polygon points="32,9 42,26 32,55 22,26" fill={c1} fillOpacity="0.45" stroke="#ecfeff" strokeWidth="1.3" />
+          <line x1="11" y1="26" x2="53" y2="26" stroke="#ffffff" strokeWidth="1.6" />
+          <circle cx="32" cy="26" r="2.5" fill="#ffffff" />
+        </>
       );
     case 'crest_symmetry_crown':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}bb`} stroke={c1} strokeWidth="2.2" />
-          <path d="M14 42L18 22L27 31L32 17L37 31L46 22L50 42H14Z" fill={`${c1}55`} stroke={c1} strokeWidth="2.2" strokeLinejoin="round" />
-          <rect x="15" y="44" width="34" height="4" rx="2" fill={c1} />
-          <circle cx="32" cy="17" r="2.5" fill="#ffffff" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M14 42L18 20L27 30L32 15L37 30L46 20L50 42H14Z" fill={`url(#${gid})`} fillOpacity="0.72" stroke="#fef9c3" strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="15" y="44" width="34" height="4.5" rx="2" fill={`url(#${gid})`} />
+          <circle cx="32" cy="15" r="2.8" fill="#ffffff" />
+          <circle cx="18" cy="20" r="2" fill="#fde047" />
+          <circle cx="46" cy="20" r="2" fill="#fde047" />
+        </>
       );
     case 'crest_velvet_eclipse':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="23" fill={`${c2}cc`} stroke={c1} strokeWidth="2.2" />
-          <circle cx="32" cy="32" r="14" fill="#09090b" stroke="#f43f5e" strokeWidth="2.2" />
-          <path d="M22 22C29 18 41 21 44 32C41 42 30 46 22 42C29 41 34 37 34 32C34 27 29 23 22 22Z" fill={c1} />
-          <polygon points="32,7 35,12 32,16 29,12" fill="#fde047" />
-        </svg>
+      return wrap(
+        <>
+          <circle cx="32" cy="32" r="14.5" fill="#09090b" stroke="#f43f5e" strokeWidth="2.2" />
+          <path d="M21 21C29 17 41 21 44.5 32C41 43 30 47 21 43C29 42 34.5 37.5 34.5 32C34.5 26.5 29 22 21 21Z" fill={`url(#${gid})`} />
+          <polygon points="32,7 35,12.5 32,17 29,12.5" fill="#fde047" />
+        </>
       );
     case 'crest_neon_phoenix':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <polygon points="32,7 54,19 54,45 32,57 10,45 10,19" fill={`${c2}bb`} stroke={c1} strokeWidth="2.2" />
-          <path d="M16 25L32 34L48 25L40 42L32 50L24 42L16 25Z" fill={`${c1}44`} stroke={c1} strokeWidth="2" strokeLinejoin="round" />
-          <path d="M32 14L38 28L32 34L26 28L32 14Z" fill="#f43f5e" stroke="#e0f2fe" strokeWidth="1.2" />
-        </svg>
+      return wrap(
+        <>
+          <polygon points="32,9 51,20 51,44 32,55 13,44 13,20" fill="#09090b" fillOpacity="0.65" stroke={c1} strokeWidth="1.6" />
+          <path d="M15 24L32 34L49 24L40.5 42L32 51L23.5 42L15 24Z" fill={`url(#${gid})`} fillOpacity="0.58" stroke="#e0f2fe" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M32 13L38 28L32 34L26 28L32 13Z" fill="#f43f5e" stroke="#ffffff" strokeWidth="1.2" />
+        </>
       );
     case 'crest_obsidian_cobra':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill="#09090b" stroke={c1} strokeWidth="2.4" />
-          <path d="M20 44C18 32 22 18 32 14C42 18 46 32 44 44L32 52L20 44Z" fill={`${c1}30`} stroke={c1} strokeWidth="2" strokeLinejoin="round" />
-          <polygon points="27,28 31,32 27,34" fill="#ef4444" />
-          <polygon points="37,28 33,32 37,34" fill="#ef4444" />
-          <path d="M32 36V44M29 44L32 47L35 44" stroke="#fde047" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M19 44C17 31 22 17 32 13C42 17 47 31 45 44L32 53L19 44Z" fill={`url(#${gid})`} fillOpacity="0.35" stroke={`url(#${gid})`} strokeWidth="2.2" strokeLinejoin="round" />
+          <polygon points="26,27.5 31,31.5 26,34" fill="#ef4444" stroke="#fecaca" strokeWidth="0.6" />
+          <polygon points="38,27.5 33,31.5 38,34" fill="#ef4444" stroke="#fecaca" strokeWidth="0.6" />
+          <path d="M32 35.5V44.5M28.5 44.5L32 48L35.5 44.5" stroke="#fde047" strokeWidth="2" strokeLinecap="round" />
+        </>
       );
     case 'crest_disorder_apex':
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true" data-avatar-crest={avatarId}>
-          <circle cx="32" cy="32" r="24" fill={`${c2}cc`} stroke={c1} strokeWidth="2.4" />
-          <path d="M32 12C25 22 17 28 17 36C17 41 21 45 26 45C29 45 31 43 32 41C33 43 35 45 38 45C43 45 47 41 47 36C47 28 39 22 32 12Z" fill={`${c1}50`} stroke="#fde047" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M25 51H39L32 41L25 51Z" fill="#fde047" />
-          <circle cx="32" cy="28" r="3.2" fill="#ffffff" />
-        </svg>
+      return wrap(
+        <>
+          <path d="M32 11C24.5 21.5 16.5 28 16.5 36.5C16.5 41.5 20.5 45.5 25.5 45.5C28.8 45.5 31 43.5 32 41.5C33 43.5 35.2 45.5 38.5 45.5C43.5 45.5 47.5 41.5 47.5 36.5C47.5 28 39.5 21.5 32 11Z" fill={`url(#${gid})`} fillOpacity="0.72" stroke="#fde047" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M24.5 52H39.5L32 41.5L24.5 52Z" fill="#fde047" />
+          <circle cx="32" cy="28" r="3.4" fill="#ffffff" />
+        </>
+      );
+    case 'crest_narco_submarine':
+      return wrap(
+        <>
+          <path d="M12 37C12 31 20 28 32 28C44 28 52 31 52 37C52 41 44 43 32 43C20 43 12 41 12 37Z" fill={`url(#${gid})`} fillOpacity="0.6" stroke="#e0f2fe" strokeWidth="1.6" />
+          <path d="M27 28V20H37V28" fill={c2} stroke={c1} strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M32 20V14H37" stroke="#fde047" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="24" cy="36" r="2.2" fill="#e0f2fe" />
+          <circle cx="32" cy="36" r="2.2" fill="#e0f2fe" />
+          <circle cx="40" cy="36" r="2.2" fill="#e0f2fe" />
+          <path d="M16 48Q24 45 32 48T48 48" stroke={c1} strokeWidth="1.5" strokeLinecap="round" />
+        </>
+      );
+    case 'crest_cartel_armorer':
+      return wrap(
+        <>
+          <path d="M16 25H48L44 35H20L16 25Z" fill={`url(#${gid})`} stroke="#fde68a" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M24 35L20 47H44L40 35" fill={c2} stroke={c1} strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M21 15L43 22M43 15L21 22" stroke="#fef08a" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="32" cy="30" r="2.2" fill="#09090b" />
+        </>
+      );
+    case 'crest_trauma_surgeon':
+      return wrap(
+        <>
+          <rect x="27.5" y="14" width="9" height="36" rx="2.5" fill={`url(#${gid})`} stroke="#fecdd3" strokeWidth="1.4" />
+          <rect x="14" y="27.5" width="36" height="9" rx="2.5" fill={`url(#${gid})`} stroke="#fecdd3" strokeWidth="1.4" />
+          <circle cx="32" cy="32" r="5" fill="#09090b" stroke="#ffffff" strokeWidth="1.6" />
+          <path d="M29.5 32H34.5M32 29.5V34.5" stroke="#f43f5e" strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      );
+    case 'crest_cigar_mahogany':
+      return wrap(
+        <>
+          <path d="M15 44L41 18L47 24L21 50L15 44Z" fill={`url(#${gid})`} stroke="#fef3c7" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M37 22L43 28" stroke="#ef4444" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M44 15C46 12 49 13 48 16C51 15 52 18 49 20" stroke="#fb923c" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="45" cy="21" r="2" fill="#fde047" />
+        </>
+      );
+    case 'crest_swiss_vault_door':
+      return wrap(
+        <>
+          <circle cx="32" cy="32" r="18" fill="#09090b" fillOpacity="0.82" stroke={`url(#${gid})`} strokeWidth="2.6" />
+          <circle cx="32" cy="32" r="6" fill={c1} fillOpacity="0.35" stroke="#fef3c7" strokeWidth="2" />
+          <path d="M32 14V26M32 38V50M14 32H26M38 32H50M19.5 19.5L27.5 27.5M36.5 36.5L44.5 44.5M44.5 19.5L36.5 27.5M27.5 36.5L19.5 44.5" stroke={`url(#${gid})`} strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="32" cy="32" r="2.2" fill="#ffffff" />
+        </>
+      );
+    case 'crest_fbi_wiretap_owl':
+      return wrap(
+        <>
+          <path d="M18 46C18 30 22 17 32 15C42 17 46 30 46 46L32 52L18 46Z" fill={`url(#${gid})`} fillOpacity="0.35" stroke={`url(#${gid})`} strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="25.5" cy="28" r="5" fill="#09090b" stroke="#34d399" strokeWidth="1.8" />
+          <circle cx="38.5" cy="28" r="5" fill="#09090b" stroke="#34d399" strokeWidth="1.8" />
+          <circle cx="25.5" cy="28" r="2" fill="#a7f3d0" />
+          <circle cx="38.5" cy="28" r="2" fill="#a7f3d0" />
+          <polygon points="32,31 35,36 32,39 29,36" fill="#fde047" />
+        </>
+      );
+    case 'crest_biometric_ghost':
+      return wrap(
+        <>
+          <path d="M22 45C20 34 22 18 32 14C42 18 44 34 42 45" stroke={`url(#${gid})`} strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M26 47C24.5 36 26 22 32 19C38 22 39.5 36 38 47" stroke={c1} strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M30 48C29 38 30 27 32 25C34 27 35 38 34 48" stroke="#fecdd3" strokeWidth="1.6" strokeLinecap="round" />
+          <line x1="12" y1="32" x2="52" y2="32" stroke="#f43f5e" strokeWidth="2" strokeDasharray="4 2" />
+        </>
+      );
+    case 'crest_chemical_benzene':
+      return wrap(
+        <>
+          <polygon points="32,12 49,22 49,42 32,52 15,42 15,22" fill={c1} fillOpacity="0.22" stroke={`url(#${gid})`} strokeWidth="2.6" strokeLinejoin="round" />
+          <polygon points="32,19 43,25.5 43,38.5 32,45 21,38.5 21,25.5" stroke="#ecfeff" strokeWidth="1.6" strokeDasharray="7 4" />
+          <circle cx="32" cy="32" r="5" fill={c1} stroke="#ffffff" strokeWidth="1.6" />
+        </>
+      );
+    case 'crest_blood_pact_chalice':
+      return wrap(
+        <>
+          <path d="M18 16H46L41 33C39 38 36 40 32 40C28 40 25 38 23 33L18 16Z" fill={`url(#${gid})`} fillOpacity="0.68" stroke="#fde68a" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M32 40V49M22 49H42" stroke="#fde047" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M22 22H42" stroke="#fecdd3" strokeWidth="1.6" />
+          <circle cx="32" cy="29" r="3" fill="#ffffff" />
+        </>
+      );
+    case 'crest_interpol_phoenix':
+      return wrap(
+        <>
+          <path d="M12 22L28 31L32 12L36 31L52 22L44 40L32 52L20 40L12 22Z" fill={`url(#${gid})`} fillOpacity="0.65" stroke="#e0f2fe" strokeWidth="1.7" strokeLinejoin="round" />
+          <polygon points="32,20 37,32 32,43 27,32" fill="#09090b" stroke="#fde047" strokeWidth="1.4" />
+          <circle cx="32" cy="31" r="2.5" fill="#fde047" />
+        </>
+      );
+    case 'crest_sovereign_obsidian_lion':
+      return wrap(
+        <>
+          <polygon points="32,10 49,19 46,43 32,54 18,43 15,19" fill={`url(#${gid})`} fillOpacity="0.45" stroke="#fde68a" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M23 27L28 29L24 32Z" fill="#fde047" />
+          <path d="M41 27L36 29L40 32Z" fill="#fde047" />
+          <path d="M28 38L32 42L36 38M32 33V42" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M22 18L32 13L42 18" stroke="#fde047" strokeWidth="2" strokeLinecap="round" />
+        </>
+      );
+    case 'crest_godfather_ring_mythic':
+      return wrap(
+        <>
+          <circle cx="32" cy="36" r="15" stroke={`url(#${gid})`} strokeWidth="4.2" fill="#09090b" fillOpacity="0.55" />
+          <polygon points="32,10 43,21 32,32 21,21" fill={`url(#${gid})`} stroke="#ffffff" strokeWidth="1.6" strokeLinejoin="round" />
+          <polygon points="32,15 37.5,21 32,27 26.5,21" fill="#ffffff" fillOpacity="0.65" />
+          <circle cx="32" cy="38" r="2.2" fill="#fde047" />
+        </>
       );
     default:
-      return (
-        <svg viewBox="0 0 64 64" className="w-full h-full p-1.5" fill="none" aria-hidden="true">
-          <circle cx="32" cy="32" r="22" stroke={c1} strokeWidth="2.2" />
+      return wrap(
+        <>
           <path
             d="M32 15C26 24 19 29 19 36C19 41 23 44 27 44C29.5 44 31 42.5 32 41C33 42.5 34.5 44 37 44C41 44 45 41 45 36C45 29 38 24 32 15Z"
-            fill={`${c1}35`}
-            stroke={c1}
+            fill={`${c1}40`}
+            stroke={`url(#${gid})`}
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
           <path d="M26 50H38L32 41L26 50Z" fill={c1} />
-        </svg>
+        </>
       );
   }
 }

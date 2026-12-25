@@ -35,16 +35,16 @@ describe('v6.4.0 — Account, 140 Achievements, Wardrobe Studio, 16 Banners & 48
     expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.id)).size).toBe(140);
     expect(new Set(PROFILE_ACHIEVEMENTS.map((a) => a.platformKey)).size).toBe(140);
 
-    expect(PROFILE_BANNERS.length).toBe(24);
-    expect(new Set(PROFILE_BANNERS.map((b) => b.id)).size).toBe(24);
+    expect(PROFILE_BANNERS.length).toBe(32);
+    expect(new Set(PROFILE_BANNERS.map((b) => b.id)).size).toBe(32);
     expect(BANNER_MAP.zurich_gold_vault.requiredAchievementId).toBe('swiss_lombard_lord');
 
-    expect(PROFILE_TITLES.length).toBe(48);
-    expect(PROFILE_BADGES.length).toBe(48);
-    expect(PROFILE_FRAMES.length).toBe(36);
+    expect(PROFILE_TITLES.length).toBe(60);
+    expect(PROFILE_BADGES.length).toBe(60);
+    expect(PROFILE_FRAMES.length).toBe(44);
 
-    expect(PROFILE_NAME_STYLES.length).toBe(60);
-    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(60);
+    expect(PROFILE_NAME_STYLES.length).toBe(72);
+    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(72);
     for (const ns of PROFILE_NAME_STYLES) {
       expect(ns.scaleEm).toBe(1.0);
     }

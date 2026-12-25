@@ -45,14 +45,14 @@ const noop = () => {};
 
 describe('v3.9.0 — 24 AAA Character Nameplates (Free/Earned/Premium), 6-Slot Badges & Full-Label Desktop TopBar', () => {
   it('1. Defines 24 unique AAA Nameplates (4 Free, 10 Earned, 10 Premium) & 24 Lore Badges with strict tier gating & ADMIN bypass', () => {
-    expect(PROFILE_BADGES.length).toBe(48);
-    expect(new Set(PROFILE_BADGES.map((b) => b.id)).size).toBe(48);
+    expect(PROFILE_BADGES.length).toBe(60);
+    expect(new Set(PROFILE_BADGES.map((b) => b.id)).size).toBe(60);
 
-    expect(PROFILE_NAME_STYLES.length).toBe(60);
-    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(60);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'free').length).toBe(14);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'earned').length).toBe(24);
-    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'premium').length).toBe(22);
+    expect(PROFILE_NAME_STYLES.length).toBe(72);
+    expect(new Set(PROFILE_NAME_STYLES.map((s) => s.id)).size).toBe(72);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'free').length).toBe(18);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'earned').length).toBe(28);
+    expect(PROFILE_NAME_STYLES.filter((s) => s.tier === 'premium').length).toBe(26);
 
     // Every earned nameplate surfaces as a reward in getAchievementCosmeticRewards
     expect(

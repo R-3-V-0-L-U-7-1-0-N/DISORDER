@@ -134,6 +134,35 @@ const TitleFlankOrnament: React.FC<{
             <path d="M9 3.5L13.5 8L9 12.5" stroke={color} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
           </>
         );
+      case 'trident':
+        return (
+          <>
+            <path d="M8 14.5V2.2M3.5 3.5V7.5C3.5 9.2 5.4 10 8 10C10.6 10 12.5 9.2 12.5 7.5V3.5" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6.2 4L8 1.8L9.8 4" stroke={color} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        );
+      case 'hourglass':
+        return (
+          <>
+            <path d="M3.5 2H12.5M3.5 14H12.5" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+            <path d="M4.5 2L8 8L11.5 2M4.5 14L8 8L11.5 14" fill={`${color}28`} stroke={color} strokeWidth="1.3" strokeLinejoin="round" />
+          </>
+        );
+      case 'serpent':
+        return (
+          <>
+            <path d="M4 13.5C4 10.5 11.5 10.5 11.5 7.5C11.5 4.8 6 4.8 6 2.5" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+            <circle cx="6.5" cy="2.5" r="1.4" fill={color} />
+            <path d="M3.5 13.5L5.5 14.5" stroke={color} strokeWidth="1.2" strokeLinecap="round" />
+          </>
+        );
+      case 'wing':
+        return (
+          <>
+            <path d="M13.5 13C8 12.5 3.5 9 2 3C5.8 4.2 9.2 4.5 13 3.5C11.5 6.8 11.8 10 13.5 13Z" fill={`${color}30`} stroke={color} strokeWidth="1.3" strokeLinejoin="round" />
+            <path d="M4.5 6.5L11.5 6.8M6.5 9.5L12 9.8" stroke={color} strokeWidth="1.1" strokeLinecap="round" />
+          </>
+        );
       default:
         /* deco_dash */
         return (
@@ -184,7 +213,9 @@ export const BossTitleBadge: React.FC<BossTitleBadgeProps> = ({
       data-boss-title={title.id}
       data-title-emblem={title.emblem}
       data-title-plate={title.plateStyle}
-      className={`relative overflow-hidden inline-flex items-center gap-2 border font-bold tracking-wider select-none ${
+      className={`relative overflow-hidden inline-flex items-center gap-2 border font-bold ${
+        isAr ? 'tracking-normal' : 'tracking-wider'
+      } select-none ${
         isMd ? 'px-3.5 py-1.5 text-[11px]' : 'px-2.5 py-1 text-[10px]'
       } ${isBeveled ? 'bl-chamfer-plate' : 'rounded-md'} ${title.colorClass} ${plateDecoration} ${className}`}
       style={{
@@ -209,6 +240,20 @@ export const BossTitleBadge: React.FC<BossTitleBadgeProps> = ({
         }}
       />
 
+      {isLuminous && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute start-1.5 top-1/2 -translate-y-1/2 w-1 h-1 rounded-full opacity-75"
+            style={{ backgroundColor: title.emblemHex }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2 w-1 h-1 rounded-full opacity-75"
+            style={{ backgroundColor: title.emblemHex }}
+          />
+        </>
+      )}
       <TitleFlankOrnament emblem={title.emblem} color={title.emblemHex} sizePx={iconPx} />
       <span
         className="leading-none truncate font-display"

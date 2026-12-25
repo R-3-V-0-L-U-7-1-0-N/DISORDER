@@ -1,7 +1,10 @@
 import React from 'react';
 import {
+  Anchor,
   Banknote,
   Briefcase,
+  Coins,
+  Compass,
   Crown,
   Diamond,
   EyeOff,
@@ -12,6 +15,8 @@ import {
   Globe,
   GraduationCap,
   Landmark,
+  Lock,
+  Radio,
   Scale,
   Shield,
   ShieldCheck,
@@ -22,6 +27,7 @@ import {
   Swords,
   Target,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import {
   BADGE_MAP,
@@ -87,6 +93,18 @@ function renderBadgeIcon(icon: BadgeIconId, sizeCls: string, colorCls: string) {
       return <Briefcase className={cls} />;
     case 'diamond':
       return <Diamond className={cls} />;
+    case 'anchor':
+      return <Anchor className={cls} />;
+    case 'radio':
+      return <Radio className={cls} />;
+    case 'lock':
+      return <Lock className={cls} />;
+    case 'coins':
+      return <Coins className={cls} />;
+    case 'compass':
+      return <Compass className={cls} />;
+    case 'zap':
+      return <Zap className={cls} />;
   }
 }
 
@@ -119,17 +137,24 @@ export const ProfileBadgesRow: React.FC<ProfileBadgesRowProps> = ({
       data-profile-badges="true"
       className={`inline-flex flex-wrap items-center gap-1 ${className}`.trim()}
     >
-      {items.map((badge) => (
-        <span
-          key={badge.id}
-          data-profile-badge={badge.id}
-          title={isAr ? badge.descAr : badge.descEn}
-          className={`inline-flex items-center font-mono font-black tracking-wider uppercase leading-none border whitespace-nowrap ${sizeStyles.pill} ${badge.pillClass}`}
-        >
-          {renderBadgeIcon(badge.icon, sizeStyles.icon, badge.iconClass)}
-          <span>{isAr ? badge.labelAr : badge.labelEn}</span>
-        </span>
-      ))}
+      {items.map((badge) => {
+        const isMetallicPin = badge.tier === 'official' || badge.tier === 'premium';
+        return (
+          <span
+            key={badge.id}
+            data-profile-badge={badge.id}
+            title={isAr ? badge.descAr : badge.descEn}
+            className={`relative overflow-hidden inline-flex items-center font-mono font-black ${
+              isAr ? 'tracking-normal' : 'tracking-wider'
+            } uppercase leading-none border whitespace-nowrap bl-enamel-pin ${
+              isMetallicPin ? 'bl-enamel-pin-luxe' : ''
+            } ${sizeStyles.pill} ${badge.pillClass}`}
+          >
+            {renderBadgeIcon(badge.icon, sizeStyles.icon, badge.iconClass)}
+            <span>{isAr ? badge.labelAr : badge.labelEn}</span>
+          </span>
+        );
+      })}
       {showOverflowCount && hiddenCount > 0 && (
         <span className="inline-flex items-center font-mono font-bold text-[9px] px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-700 text-zinc-300 leading-none">
           +{hiddenCount}

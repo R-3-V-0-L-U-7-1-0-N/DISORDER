@@ -33,8 +33,13 @@ export const GAME_UPDATES: readonly GameUpdateRelease[] = [
     highlights: [
       {
         kind: 'feature',
-        ar: 'خزنة المتجر السحابية المحمية (public.user_wallets + 7 RPCs) وتفعيل كل عناصر المتجر: حماية أرصدة العملات والألماس وأسعار الـ 68 مظهرًا على السيرفر بـ RLS قراءة فقط، إغلاق ثغرة الإعلانات المجانية (Fail-Closed) وتجريد wallet عند استيراد JSON، وتفعيل خانات الحفظ 5←10، وزر «فرصة ثانية» للإنقاذ، ومضاعِف 2× لنهاية الجولة، وتذكرة تغيير @Username.',
-        en: 'Server-Authoritative Store Vault (`user_wallets` + 7 Atomic RPCs) & Full Consumables: Protects Coins, Diamonds & all 68 cosmetic prices via read-only RLS, seals production rewarded-ad & JSON-import wallet exploits, and activates 5→10 Manual Save Slots, Second Chance Rescue, 2× Run Multipliers & @Username Rename Tokens.',
+        ar: 'خزنة المتجر السحابية المحمية (public.user_wallets + 7 RPCs) وتفعيل كل عناصر المتجر: حماية أرصدة العملات والألماس وأسعار الـ 92 مظهرًا فاخرًا على السيرفر بـ RLS قراءة فقط، إغلاق ثغرة الإعلانات المجانية (Fail-Closed) وتجريد wallet عند استيراد JSON، وتفعيل خانات الحفظ 5←10، وزر «فرصة ثانية» للإنقاذ، ومضاعِف 2× لنهاية الجولة، وتذكرة تغيير @Username.',
+        en: 'Server-Authoritative Store Vault (`user_wallets` + 7 Atomic RPCs) & Full Consumables: Protects Coins, Diamonds & all 92 premium cosmetic prices via read-only RLS, seals production rewarded-ad & JSON-import wallet exploits, and activates 5→10 Manual Save Slots, Second Chance Rescue, 2× Run Multipliers & @Username Rename Tokens.',
+      },
+      {
+        kind: 'feature',
+        ar: 'إعادة تصميم شريط الـ PC وتوسعة 334 إكسسوارًا (Remaster & Expansion): نقل الألماس والعملات للمساحة الوسطى في الصف الأول وتكبير بطاقة الزعيم، ترقية كل الخلفيات بـ 9 نقوش Noir معمارية والشارات إلى دبابيس مينا معدنية، وإضافة 70 إكسسوارًا جديدًا معبّرًا عن اللعبة (منها 6 بورتريهات مرسومة جديدة) ليصل الإجمالي إلى 334 إكسسوارًا.',
+        en: 'PC TopBar Redesign & 334-Accessory Artistic Remaster: Relocated Desktop Diamonds & Coins into the central Tier-1 bar while expanding the Boss Card, upgraded all banners with 9 Noir architectural pattern overlays & badges into Metallic Enamel Pins, and added +70 DISORDER-themed accessories (including 6 new illustrated Noir portraits) for 334 total accessories.',
       },
       {
         kind: 'fix',

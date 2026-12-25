@@ -219,8 +219,8 @@ describe('v3.0.0 — Main Menu & Persistent Boss Profile (PC & Android Foundatio
     expect(idHtml).toContain('data-profile-character-input="true"');
     expect(idHtml).toContain('Scarface');
     expect(idHtml).toContain('PREMIUM');
-    expect(PROFILE_AVATARS.length).toBe(48);
-    expect(PROFILE_TITLES.length).toBe(48);
+    expect(PROFILE_AVATARS.length).toBe(66);
+    expect(PROFILE_TITLES.length).toBe(60);
     expect(PROFILE_ACHIEVEMENTS.length).toBe(140);
 
     const accHtml = renderToStaticMarkup(

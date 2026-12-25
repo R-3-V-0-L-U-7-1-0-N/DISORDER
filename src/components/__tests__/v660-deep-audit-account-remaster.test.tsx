@@ -175,12 +175,12 @@ describe('v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final 
   });
 
   it('3. Account Final Remaster: Zero Motto UI, 264 Total Accessories (24/48/36/48/60/48) & Vector Crests render cleanly', () => {
-    expect(PROFILE_BANNERS.length).toBe(24);
-    expect(PROFILE_AVATARS.length).toBe(48);
-    expect(PROFILE_FRAMES.length).toBe(36);
-    expect(PROFILE_TITLES.length).toBe(48);
-    expect(PROFILE_NAME_STYLES.length).toBe(60);
-    expect(PROFILE_BADGES.length).toBe(48);
+    expect(PROFILE_BANNERS.length).toBe(32);
+    expect(PROFILE_AVATARS.length).toBe(66);
+    expect(PROFILE_FRAMES.length).toBe(44);
+    expect(PROFILE_TITLES.length).toBe(60);
+    expect(PROFILE_NAME_STYLES.length).toBe(72);
+    expect(PROFILE_BADGES.length).toBe(60);
 
     const totalAccessories =
       PROFILE_BANNERS.length +
@@ -189,7 +189,7 @@ describe('v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final 
       PROFILE_TITLES.length +
       PROFILE_NAME_STYLES.length +
       PROFILE_BADGES.length;
-    expect(totalAccessories).toBe(264);
+    expect(totalAccessories).toBe(334);
 
     for (const ns of PROFILE_NAME_STYLES) {
       expect(ns.scaleEm).toBe(1.0);
@@ -223,12 +223,12 @@ describe('v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final 
     );
     expect(idHtml).not.toContain('data-profile-motto-input');
     expect(idHtml).not.toContain('data-boss-card-motto');
-    expect(idHtml).toContain('Banners (24)');
-    expect(idHtml).toContain('Portraits (48)');
-    expect(idHtml).toContain('Frames (36)');
-    expect(idHtml).toContain('Titles (48)');
-    expect(idHtml).toContain('Name Styles (60)');
-    expect(idHtml).toContain('Badges (48)');
+    expect(idHtml).toContain('Banners (32)');
+    expect(idHtml).toContain('Portraits (66)');
+    expect(idHtml).toContain('Frames (44)');
+    expect(idHtml).toContain('Titles (60)');
+    expect(idHtml).toContain('Name Styles (72)');
+    expect(idHtml).toContain('Badges (60)');
 
     const accHtml = renderToStaticMarkup(
       <ProfileAccountTab
@@ -243,7 +243,7 @@ describe('v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final 
       />
     );
     expect(accHtml).toContain('data-account-overview-card="true"');
-    expect(accHtml).toContain('264/264');
+    expect(accHtml).toContain('334/334');
     expect(LATEST_GAME_UPDATE.version).toBe('v6.7.0');
   });
 });
