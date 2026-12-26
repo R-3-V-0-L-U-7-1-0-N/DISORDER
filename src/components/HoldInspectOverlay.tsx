@@ -87,6 +87,7 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
         const snap = buildInspectSnapshot(targetEl, lang);
         clearTimers();
         if (snap) {
+          window.getSelection?.()?.removeAllRanges?.();
           suppressNextClickRef.current = true;
           setSnapshot(snap);
           suppressTimerRef.current = window.setTimeout(() => {
@@ -113,6 +114,10 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
 
     const onClickCapture = (e: MouseEvent) => {
       if (suppressNextClickRef.current) {
+        if (e.target instanceof Element && e.target.closest('[data-hold-inspect-card]')) {
+          suppressNextClickRef.current = false;
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         suppressNextClickRef.current = false;
@@ -152,6 +157,11 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
     };
   }, [enabled, holdDurationMs, lang]);
 
+  const dismissSnapshot = () => {
+    window.getSelection?.()?.removeAllRanges?.();
+    setSnapshot(null);
+  };
+
   if (!enabled && !snapshot) return null;
 
   return (
@@ -167,15 +177,17 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
       {snapshot && (
         <div
           dir={isAr ? 'rtl' : 'ltr'}
-          className="fixed inset-0 z-[96] flex items-end sm:items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
-          onClick={() => setSnapshot(null)}
+          style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+          className="fixed inset-0 z-[96] flex items-end sm:items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] select-none"
+          onClick={dismissSnapshot}
         >
           <div
             data-hold-inspect-card="true"
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-zinc-950/98 border border-amber-400/50 shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-4 space-y-3 text-xs"
+            style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+            className="w-full max-w-md rounded-2xl bg-zinc-950/98 border border-amber-400/50 shadow-[0_24px_60px_rgba(0,0,0,0.85)] p-4 space-y-3 text-xs select-none"
           >
             <div className="flex items-start justify-between gap-2.5 border-b border-white/[0.08] pb-2.5">
               <div className="flex items-start gap-2 min-w-0">
@@ -194,7 +206,7 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
               <button
                 type="button"
                 aria-label={isAr ? 'إغلاق' : 'Close'}
-                onClick={() => setSnapshot(null)}
+                onClick={dismissSnapshot}
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -246,7 +258,7 @@ export const HoldInspectOverlay: React.FC<HoldInspectOverlayProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => setSnapshot(null)}
+                onClick={dismissSnapshot}
                 className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-sans font-bold cursor-pointer"
               >
                 {isAr ? 'فهمت' : 'Got it'}

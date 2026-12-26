@@ -390,7 +390,7 @@ export const SaveLoadModal: React.FC<Props> = ({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".blsave,.json,application/json,text/plain,*/*"
+                    accept=".blsave,.json,application/json,text/plain"
                     onChange={handleImportFile}
                     className="hidden"
                   />

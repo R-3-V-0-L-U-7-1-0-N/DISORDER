@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calculator,
@@ -1614,10 +1614,21 @@ const LiveCodexTable: React.FC<{ id: CodexLiveTableId; isAr: boolean }> = ({
   return null;
 };
 
+const CODEX_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const CodexModal: React.FC<Props> = ({ open, lang, onClose, initialPageIdx = 0 }) => {
   const [pageIdx, setPageIdx] = useState(initialPageIdx);
   const [search, setSearch] = useState('');
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const { setTargetRef, dragHandleProps, dragStyle, isDragging, hasMoved } = useDraggable({ enabled: open, resetKey: open });
+  const assignPanelRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      panelRef.current = node;
+      setTargetRef(node);
+    },
+    [setTargetRef]
+  );
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
@@ -1631,11 +1642,71 @@ export const CodexModal: React.FC<Props> = ({ open, lang, onClose, initialPageId
 
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused =
+      typeof document !== 'undefined'
+        ? (document.activeElement as HTMLElement | null)
+        : null;
+
+    const getFocusableElements = (): HTMLElement[] => {
+      if (!panelRef.current) return [];
+      return Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(CODEX_FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+    };
+
+    let focusRaf = 0;
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      focusRaf = window.requestAnimationFrame(() => {
+        if (!panelRef.current) return;
+        if (panelRef.current.contains(document.activeElement)) return;
+        const focusables = getFocusableElements();
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        } else {
+          panelRef.current.focus();
+        }
+      });
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = getFocusableElements();
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panelRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (!active || !panelRef.current.contains(active)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+          return;
+        }
+        if (e.shiftKey && active === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      if (focusRaf && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(focusRaf);
+      }
+      window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
   }, [open, onClose]);
 
   useEffect(() => {
@@ -1674,7 +1745,7 @@ export const CodexModal: React.FC<Props> = ({ open, lang, onClose, initialPageId
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div ref={setTargetRef} style={dragStyle} className={`${isDragging || hasMoved ? "" : "bl-slide-up"} bg-zinc-950 md:border border-white/[0.1] rounded-none md:rounded-2xl max-w-6xl w-full h-[100dvh] md:h-[90vh] flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)] pt-safe pb-safe`}>
+      <div ref={assignPanelRef} role="dialog" aria-modal="true" aria-label={isAr ? 'موسوعة DISORDER الشاملة' : 'The DISORDER Codex'} tabIndex={-1} style={dragStyle} className={`${isDragging || hasMoved ? "" : "bl-slide-up"} bg-zinc-950 md:border border-white/[0.1] rounded-none md:rounded-2xl max-w-6xl w-full h-[100dvh] md:h-[90vh] flex flex-col overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.85)] pt-safe pb-safe outline-none`}>
         {/* Header */}
         <div {...dragHandleProps} title={isAr ? 'اسحب العنوان لتحريك النافذة (نقر مزدوج للتوسيط)' : 'Drag header to move (double-click to recenter)'} className="flex flex-wrap items-center justify-between gap-2.5 md:gap-3 px-3.5 md:px-5 py-3 md:py-3.5 border-b border-zinc-800 bg-zinc-900/90 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none">
           <div className="flex items-center gap-2.5">

@@ -1043,11 +1043,11 @@ export const TopBar: React.FC<Props> = React.memo(({
             )}
             <div className="flex-1 min-w-0">
           {/* Tier 1: Single-Row Luxury Noir Bar — Full Labels Restored & Zero Dead Gap */}
-          <div className="py-1.5 xl:py-2 flex items-center justify-between gap-1.5 xl:gap-2">
+          <div className="py-1.5 xl:py-2 flex items-center justify-between gap-1.5 xl:gap-2 min-w-0">
             {/* Start: Brand, Rank Crest, Persistent Day/City & Unobstructed Difficulty Badge */}
             <div
               data-desktop-identity-strip="true"
-              className="flex items-center gap-1 xl:gap-1.5 min-w-0 shrink-0"
+              className="flex items-center gap-1 xl:gap-1.5 min-w-0 shrink"
             >
               <div className="inline-flex items-center gap-1.5 shrink-0">
                 <img
@@ -1092,7 +1092,7 @@ export const TopBar: React.FC<Props> = React.memo(({
 
               <p
                 data-desktop-day-city="true"
-                className="flex items-center gap-1 text-[10.5px] xl:text-[11.5px] text-zinc-400 min-w-0 shrink-0"
+                className="flex items-center gap-1 text-[10.5px] xl:text-[11.5px] text-zinc-400 min-w-0 shrink"
               >
                 <span className="font-mono text-zinc-200 font-semibold shrink-0 whitespace-nowrap">
                   {isAr ? `ي${state.day}` : `D${state.day}`}
@@ -1142,7 +1142,7 @@ export const TopBar: React.FC<Props> = React.memo(({
             {onOpenStore && (
               <div
                 data-hud-wallet-row="desktop"
-                className="flex-1 min-w-0 flex items-center justify-center px-1"
+                className="flex-1 min-w-fit shrink-0 flex items-center justify-center px-1"
               >
                 <div className="inline-flex items-center gap-1.5 bg-zinc-950/85 border border-white/[0.08] rounded-xl p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
                   <button
@@ -1154,7 +1154,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                         ? `الألماس: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — فتح خزنة المتجر`
                         : `Diamonds: ${(walletDiamonds ?? 0).toLocaleString('en-US')} — Open Store Vault`
                     }
-                    className="h-[26px] inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border bg-gradient-to-b from-cyan-950/90 to-slate-950/90 hover:from-cyan-900/85 hover:to-cyan-950/90 border-cyan-500/45 hover:border-cyan-300/80 text-cyan-100 text-[11px] xl:text-xs font-mono font-black shadow-[0_0_12px_rgba(34,211,238,0.14)] cursor-pointer active:scale-95 transition whitespace-nowrap"
+                    className="h-[26px] inline-flex items-center gap-1.5 px-2 xl:px-3 rounded-lg border bg-gradient-to-b from-cyan-950/90 to-slate-950/90 hover:from-cyan-900/85 hover:to-cyan-950/90 border-cyan-500/45 hover:border-cyan-300/80 text-cyan-100 text-[11px] xl:text-xs font-mono font-black shadow-[0_0_12px_rgba(34,211,238,0.14)] cursor-pointer active:scale-95 transition whitespace-nowrap"
                   >
                     <Gem className="w-3.5 h-3.5 text-cyan-300 shrink-0 drop-shadow-[0_0_5px_rgba(34,211,238,0.65)]" />
                     <span>{formatHudWalletAmount(walletDiamonds ?? 0)}</span>
@@ -1171,7 +1171,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                         ? `العملات الذهبية: ${(walletCoins ?? 0).toLocaleString('en-US')} — فتح المتجر والمكافآت اليومية`
                         : `Gold Coins: ${(walletCoins ?? 0).toLocaleString('en-US')} — Open Store & Daily Rewards`
                     }
-                    className="h-[26px] inline-flex items-center gap-1.5 px-2.5 xl:px-3 rounded-lg border bg-gradient-to-b from-amber-950/90 to-stone-950/90 hover:from-amber-900/85 hover:to-amber-950/90 border-amber-500/45 hover:border-amber-300/80 text-amber-100 text-[11px] xl:text-xs font-mono font-black shadow-[0_0_12px_rgba(245,158,11,0.16)] cursor-pointer active:scale-95 transition whitespace-nowrap"
+                    className="h-[26px] inline-flex items-center gap-1.5 px-2 xl:px-3 rounded-lg border bg-gradient-to-b from-amber-950/90 to-stone-950/90 hover:from-amber-900/85 hover:to-amber-950/90 border-amber-500/45 hover:border-amber-300/80 text-amber-100 text-[11px] xl:text-xs font-mono font-black shadow-[0_0_12px_rgba(245,158,11,0.16)] cursor-pointer active:scale-95 transition whitespace-nowrap"
                   >
                     <Coins className="w-3.5 h-3.5 text-amber-400 shrink-0 drop-shadow-[0_0_5px_rgba(251,191,36,0.65)]" />
                     <span>{formatHudWalletAmount(walletCoins ?? 0)}</span>
@@ -2243,12 +2243,18 @@ export const TopBar: React.FC<Props> = React.memo(({
         <OverlayPortal>
         <div
           dir={isAr ? 'rtl' : 'ltr'}
-          className="lg:hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-end bl-fade-in"
+          className="lg:hidden fixed inset-0 z-[70] bg-black/85 flex items-end bl-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <div className="bg-zinc-950 border-t border-zinc-800 rounded-t-3xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl pb-safe bl-sheet-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isAr ? 'قائمة الحملة' : 'Campaign Menu'}
+            data-mobile-campaign-menu="true"
+            className="relative z-10 bg-zinc-950 border-t border-zinc-800 rounded-t-3xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl pb-safe bl-sheet-in"
+          >
             <div className="flex justify-center pt-2.5 pb-1 shrink-0">
               <span className="w-10 h-1 rounded-full bg-white/20" />
             </div>

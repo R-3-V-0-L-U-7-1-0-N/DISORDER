@@ -1013,3 +1013,24 @@
     animation: none;
   }
 }
+
+/* Short-viewport mobile landscape: unstick top HUD & compact bottom dock so campaign content remains scrollable (v6.7.4 QA D-01) */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1023px) {
+  header.sticky {
+    position: static !important;
+  }
+  [data-mobile-dock="true"] > div:first-child {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+  [data-mobile-dock="true"] > div:first-child button {
+    min-height: 32px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+  [data-mobile-dock="true"] nav button {
+    min-height: 38px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+}

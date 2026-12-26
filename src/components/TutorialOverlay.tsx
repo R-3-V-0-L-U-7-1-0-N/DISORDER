@@ -173,9 +173,13 @@ export const TutorialOverlay: React.FC<Props> = ({
         return;
       }
       const r = el.getBoundingClientRect();
-      if (!scrolledOnce && (r.top < 72 || r.bottom > window.innerHeight - 120)) {
+      const isTallTarget = r.height > window.innerHeight * 0.55;
+      const needsScroll = isTallTarget
+        ? r.top < 72 || r.top > window.innerHeight * 0.45
+        : r.top < 72 || r.bottom > window.innerHeight - 120;
+      if (!scrolledOnce && needsScroll) {
         scrolledOnce = true;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: 'smooth', block: isTallTarget ? 'start' : 'center' });
       }
       setRect({
         top: Math.max(0, r.top - 6),
@@ -402,8 +406,8 @@ export const TutorialOverlay: React.FC<Props> = ({
         right: '12px',
         top: dockToolbarAtBottom ? '10px' : '46px',
         maxWidth: '460px',
-        maxHeight: `max(150px, calc(100dvh - ${bottomClearance + (dockToolbarAtBottom ? 20 : 56)}px))`,
-        overflowY: 'auto',
+        maxHeight: `max(185px, calc(100dvh - ${bottomClearance + (dockToolbarAtBottom ? 20 : 56)}px))`,
+        overflow: 'hidden',
         marginInline: 'auto',
       };
     } else {
@@ -420,7 +424,7 @@ export const TutorialOverlay: React.FC<Props> = ({
         bottom: dockToolbarAtBottom ? '52px' : '12px',
         maxWidth: '460px',
         maxHeight: safeMaxH,
-        overflowY: 'auto',
+        overflow: 'hidden',
         marginInline: 'auto',
       };
     }
@@ -533,12 +537,12 @@ export const TutorialOverlay: React.FC<Props> = ({
         role="dialog"
         aria-label={isAr ? step.titleAr : step.titleEn}
         style={{ ...cardStyle, ...overlayDrag.dragStyle }}
-        className="pointer-events-auto z-[63] bg-zinc-950/98 border border-teal-500/60 rounded-2xl shadow-2xl p-3.5 sm:p-4 space-y-2.5 text-xs backdrop-blur-md overscroll-contain"
+        className="pointer-events-auto z-[63] bg-zinc-950/98 border border-teal-500/60 rounded-2xl shadow-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 max-h-[85dvh] overflow-hidden text-xs backdrop-blur-md overscroll-contain"
       >
         <div
           {...overlayDrag.dragHandleProps}
           title={isAr ? 'اسحب لتحريك الشرح (نقر مزدوج لإعادة الضبط)' : 'Drag to move guide (double-click to reset)'}
-          className="flex items-start justify-between gap-2 md:cursor-grab md:active:cursor-grabbing md:select-none"
+          className="flex items-start justify-between gap-2 shrink-0 md:cursor-grab md:active:cursor-grabbing md:select-none"
         >
           <div className="flex items-center gap-1.5 min-w-0">
             <GripHorizontal className="hidden md:block w-3.5 h-3.5 text-teal-400/70 shrink-0" aria-hidden="true" />
@@ -551,6 +555,7 @@ export const TutorialOverlay: React.FC<Props> = ({
           </span>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-2.5 pe-0.5 overscroll-contain">
         <p className="text-zinc-200 leading-relaxed text-[12px]">
           {isAr ? step.bodyAr : step.bodyEn}
         </p>
@@ -575,7 +580,9 @@ export const TutorialOverlay: React.FC<Props> = ({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800/80">
+        </div>
+
+        <div data-academy-card-footer="true" className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/80 shrink-0">
           <div className="flex items-center gap-1.5">
             <button
               type="button"

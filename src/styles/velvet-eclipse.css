@@ -254,6 +254,15 @@
   backdrop-filter: blur(10px);
 }
 
+/* Android Chrome GPU fix: animated bottom sheets & dialog surfaces must use solid Velvet plum without nested backdrop-filter (v6.7.4 QA D-03) */
+[data-theme="velvet"] [data-mobile-campaign-menu="true"],
+[data-theme="velvet"] .bl-sheet-in,
+[data-theme="velvet"] [role="dialog"][class*="bg-zinc-950"] {
+  background-color: rgba(15, 8, 27, 0.98) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 [data-theme="velvet"] [class*="bg-zinc-900"] {
   background-color: rgba(24, 13, 41, 0.84) !important;
   border-color: rgba(157, 59, 255, 0.24);

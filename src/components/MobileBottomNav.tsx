@@ -99,7 +99,8 @@ export function MobileBottomNav({
       {/* ================= PHONE FIXED BOTTOM DOCK (< 1024px) ================= */}
       <div
         data-mobile-dock="true"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0a0a0e]/95 backdrop-blur-xl border-t border-amber-500/15 pb-safe shadow-[0_-8px_32px_rgba(0,0,0,0.75)]"
+        style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0a0a0e]/95 backdrop-blur-xl border-t border-amber-500/15 pb-safe shadow-[0_-8px_32px_rgba(0,0,0,0.75)] select-none"
       >
         {/* Thumb Quick Action Strip: (Lab Console) + Pager/Chat + Turn Controls */}
         <div className="px-2.5 pt-2 pb-1.5 flex items-center gap-1.5 border-b border-zinc-900">
