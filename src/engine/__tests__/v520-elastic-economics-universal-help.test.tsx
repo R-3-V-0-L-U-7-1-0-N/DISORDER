@@ -184,7 +184,7 @@ describe('v5.2.0 — Elastic Contextual Economics & 100% Universal Hold-to-Inspe
   });
 
   it('4. Documentation Sync: Updates (v5.2.0), Codex Ch.1 & Academy Beginner/Sovereign chapters', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
     const ch1 = CODEX_PAGES.find((p) => p.id === 'overview')!;
     expect((ch1.sections[0].bulletsEn ?? []).some((b) => b.includes('Elastic Contextual Economics'))).toBe(true);
     expect((ch1.sections[0].bulletsEn ?? []).some((b) => b.includes('Universal Hold-to-Inspect'))).toBe(true);

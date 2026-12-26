@@ -176,7 +176,7 @@ describe('v6.2.0 — Assets 4.0 Real Purity %, Premium Auto-Logistics, Fire-Sale
     expect(html).toContain('PREMIUM ✓');
     expect(html).toContain('data-asset-scrub-btn=');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
     const assetsCodex = CODEX_PAGES.find((p) => p.id === 'assets')!;
     expect(assetsCodex.sections[1].bodyEn).toContain('99% Lab-Pure');
   });

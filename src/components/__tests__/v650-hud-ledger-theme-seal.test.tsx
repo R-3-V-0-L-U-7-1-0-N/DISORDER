@@ -151,6 +151,6 @@ describe('v6.5.0 — Global Boss Banner HUD, Audit Ledger 4.0 CFO Radar & Dual-T
       />
     );
     expect(goHtml).toContain('data-gameover-banner="tokyo_cyber_rain"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
   });
 });

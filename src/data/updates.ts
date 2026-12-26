@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.7.3',
-    date: '2026-12-25',
+    version: 'v6.7.4',
+    date: '2026-12-26',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إصلاحات واجهة الديسكتوب وأندرويد (QA UI/UX & Accessibility Seal) — v6.7.4',
+    titleEn: 'v6.7.4 — Desktop & Android QA UI/UX Polish, Velvet Menu, Landscape HUD & Accessibility Seal',
+    summaryAr:
+      'تحديث مصقول يعالج جميع ملاحظات فحص الـ QA الاستكشافي على الديسكتوب وأندرويد (7 إصلاحات كاملة): منع تداخل زر Gold مع Ledger في الهيدر الكلاسيكي، إصلاح اختفاء قائمة الحملة الجانبية في ثيم Velvet على أندرويد، تحسين وضع الشاشة بالعرض (Landscape) بفك تثبيت الهيدر وضغط الشريط السفلي، إزالة طلب إذن الكاميرا عند استيراد ملفات .blsave، تثبيت أزرار Back/Skip وضبط التمرير في الخطوة الثانية من الأكاديمية، منع تحديد النص العرضي عند الضغط المطوّل على Hold-to-Inspect، وإضافة focus trap كامل للوحة المفاتيح داخل الموسوعة (Codex).',
+    summaryEn:
+      'Targeted polish release resolving all 7 Desktop & Android exploratory QA findings: eliminates Gold/Ledger overlap in the classic desktop header, fixes the blank Velvet mobile campaign drawer on Android Chrome, unsticks the mobile header and compacts the bottom dock in short landscape viewports, removes the Android camera permission prompt on `.blsave` import, pins Back/Skip and aligns tall spotlight targets in Academy Step 2, prevents accidental text selection from blocking Hold-to-Inspect `Got it`, and adds full keyboard focus trapping to the Codex dialog.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'الهيدر الكلاسيكي للديسكتوب وثيم Velvet على أندرويد: تثبيت عرض صف العملات (min-w-fit shrink-0) لمنع تداخل Gold مع Ledger، وتعطيل backdrop-filter المتداخل على قوائم ثيم Velvet السفلية لضمان ظهور قائمة الحملة بوضوح كامل على أندرويد.',
+        en: 'Desktop Classic Header & Android Velvet Menu: Locked desktop wallet row width (`min-w-fit shrink-0`) so Gold never overlaps Ledger, and disabled nested `backdrop-filter` on Velvet bottom sheets so the Android campaign drawer always renders crisply.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'وضع الشاشة بالعرض (Landscape) واستيراد ملفات الحفظ: فك تثبيت الهيدر وضغط الشريط السفلي تلقائيًا في شاشات الموبايل العرضية (≤540px ارتفاع)، وإزالة */* من حقل استيراد `.blsave` حتى لا يطلب أندرويد إذن الكاميرا.',
+        en: 'Mobile Landscape Layout & Clean Save Import: Unsticks the top HUD and compacts the bottom dock in short landscape viewports (≤540px height), and removes `*/*` from the `.blsave` file picker so Android Chrome never prompts for camera access.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'أكاديمية DISORDER والضغط المطوّل (Hold-to-Inspect) والموسوعة: تثبيت أزرار Back/Skip أسفل بطاقة الشرح وضبط التمرير لأعلى السوق، منع تحديد النص عند الضغط المطوّل لاستجابة زر Got it من أول لمسة، وإضافة ARIA dialog مع focus trap كامل في CodexModal.',
+        en: 'Academy Step 2, Hold-to-Inspect & Codex Focus Trap: Pinned the Academy coachmark footer (`Back`/`Skip`) with start-aligned scroll on tall market panels, disabled accidental touch text selection on Hold-to-Inspect & bottom nav, and added full `Tab`/`Shift+Tab` keyboard focus trapping to `CodexModal`.',
+      },
+    ],
+  },
+  {
+    version: 'v6.7.3',
+    date: '2026-12-25',
+    badgeAr: 'تحديث أمني',
+    badgeEn: 'SECURITY',
     titleAr: 'تحصين الخزنة السحابية ومزامنة الإعلانات، إصلاح محرك الأوفلاين، وتجهيز أندرويد وPWA — v6.7.3',
     titleEn: 'v6.7.3 — Cloud Wallet Ad Sync, Offline Engine Deep Fixes, Supabase Hardening & Android/PWA Release',
     summaryAr:

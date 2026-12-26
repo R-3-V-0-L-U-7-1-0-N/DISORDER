@@ -244,6 +244,6 @@ describe('v6.6.0 — Deep Forensic Audit Seal (13 Bugs/Exploits Closed) & Final 
     );
     expect(accHtml).toContain('data-account-overview-card="true"');
     expect(accHtml).toContain('334/334');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
   });
 });

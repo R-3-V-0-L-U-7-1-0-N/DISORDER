@@ -307,7 +307,7 @@ describe('v5.3.0 — War Engine 3.0: Decision-First Warfare, False Flag Assassin
       />
     );
     expect(councilHtml).toContain('data-war-strike-planner="marco"');
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
     const councilCodex = CODEX_PAGES.find((p) => p.id === 'council')!;
     expect((councilCodex.sections[0].bulletsEn ?? []).some((b) => b.includes('War Engine 3.0'))).toBe(true);
   });

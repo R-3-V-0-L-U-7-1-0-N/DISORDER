@@ -149,7 +149,7 @@ describe('v6.3.0 — Market & Economy 4.0 (Unified Purity %, Cut Batch, Stash Bu
     expect(cargoHtml).toContain('99%');
     expect(cargoHtml).not.toContain('1.38x');
 
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
     const mktCodex = CODEX_PAGES.find((p) => p.id === 'market')!;
     expect(mktCodex.sections[3].bodyEn).toContain('99% Lab-Pure');
   });

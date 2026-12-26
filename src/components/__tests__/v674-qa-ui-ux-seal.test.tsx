@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { LATEST_GAME_UPDATE } from '../../data/updates';
 import { createInitialState } from '../../engine/turnProcessor';
 import { TUTORIAL_CHAPTERS } from '../../tutorial/curriculum';
 import { CodexModal } from '../CodexModal';
@@ -22,6 +23,10 @@ async function readTextRelative(relPath: string): Promise<string> {
 }
 
 describe('v6.7.4 QA UI/UX Seal — All 7 Exploratory & Android Discovery Fixes', () => {
+  it('0. Release Metadata: LATEST_GAME_UPDATE version is sealed at v6.7.4', () => {
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
+  });
+
   it('1. Desktop D-01: TopBar desktop wallet row uses min-w-fit shrink-0 so Gold never overlaps Ledger', () => {
     expect(topBarSrc).toContain('data-hud-wallet-row="desktop"');
     expect(topBarSrc).toContain('className="flex-1 min-w-fit shrink-0 flex items-center justify-center px-1"');

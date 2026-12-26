@@ -114,6 +114,6 @@ describe('v6.3.1 — Travel & Global Atlas Seal (Biometric No-Fly Parity, Accura
     expect(html).toContain('data-travel-city-assets="chefchaouen"');
     expect(html).toContain('data-travel-city-greenlane="chefchaouen"');
     expect(html).toContain(`data-travel-city-tradepact="${marcoCity}"`);
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
   });
 });

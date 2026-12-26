@@ -678,6 +678,6 @@ describe('v5.4.1 Deep Audit Seal — Engine, Economy, Warfare & Persistence Regr
     });
     expect(calls).toBe(1);
     expect(stallRes.capturedDays.length).toBe(0);
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.3');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.7.4');
   });
 });
