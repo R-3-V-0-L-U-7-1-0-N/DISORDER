@@ -13,6 +13,7 @@ import { HoldInspectOverlay } from './components/HoldInspectOverlay';
 import { AchievementToast } from './components/AchievementToast';
 import { TacticalMilestoneBanner } from './components/TacticalMilestoneBanner';
 import { ACHIEVEMENT_MAP, ProfileAchievementDef } from './data/profileCatalog';
+import { LaunchIntro } from './components/LaunchIntro';
 import { MainMenu } from './components/MainMenu';
 import { MarketTab } from './components/MarketTab';
 import { ProfileModalTab } from './components/ProfileModal';
@@ -56,6 +57,7 @@ import { TutorialModalId } from './tutorial/types';
 import {
   dispatchNestedBackEvent,
   initNativeChrome,
+  isNativeApp,
   registerNativeBackHandler,
 } from './utils/nativeBridge';
 import {
@@ -169,6 +171,7 @@ export const ONLINE_MULTIPLAYER_ENABLED = false;
 
 export default function App() {
   const [profile, setProfile] = useState<PlayerProfileState>(() => readSavedProfile());
+  const [introDone, setIntroDone] = useState<boolean>(() => !isNativeApp());
   const [inMainMenu, setInMainMenu] = useState<boolean>(() => !readSavedProfile().preferences.autoResumeLastRun);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>('identity');
@@ -397,7 +400,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void initNativeChrome();
+    void initNativeChrome({ deferSplashHide: isNativeApp() });
     const unregister = registerNativeBackHandler(() => nativeBackHandlerRef.current());
     return () => {
       unregister();
@@ -1353,6 +1356,7 @@ export default function App() {
   // Scoped dependency array (fixes redundant per-render handler re-registration)
   useEffect(() => {
     nativeBackHandlerRef.current = () => {
+      if (!introDone) return true;
       if (dispatchNestedBackEvent()) return true;
 
       if (storeModalOpen) {
@@ -1463,6 +1467,7 @@ export default function App() {
       return true;
     };
   }, [
+    introDone,
     storeModalOpen,
     legalModalOpen,
     profileModalOpen,
@@ -1517,6 +1522,13 @@ export default function App() {
       dir={isAr ? 'rtl' : 'ltr'}
       className="relative min-h-screen bg-[var(--bl-surface-0)] text-zinc-100 selection:bg-amber-500/30 bl-noir-grain"
     >
+      {!introDone && (
+        <LaunchIntro
+          isAppReady={true}
+          nativeOnly={true}
+          onComplete={() => setIntroDone(true)}
+        />
+      )}
       {/* Dynamic Noir Atmospheric Threat Vignette */}
       <div
         aria-hidden="true"

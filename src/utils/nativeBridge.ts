@@ -41,7 +41,7 @@ interface CapacitorGlobal {
       setBackgroundColor?: (opts: { color: string }) => Promise<void>;
     };
     SplashScreen?: {
-      hide?: () => Promise<void>;
+      hide?: (opts?: { fadeOutDuration?: number }) => Promise<void> | void;
     };
     Haptics?: {
       impact?: (opts: { style: 'LIGHT' | 'MEDIUM' | 'HEAVY' }) => Promise<void>;
@@ -74,19 +74,40 @@ export function isNativeAndroid(): boolean {
   return getRuntimePlatform() === 'android';
 }
 
-export async function initNativeChrome(): Promise<void> {
+export async function hideNativeSplash(fadeOutDuration: number = 0): Promise<void> {
   if (!isNativeApp()) return;
-  const plugins = getCapacitorGlobal()?.Plugins;
   try {
-    await plugins?.StatusBar?.setStyle?.({ style: 'DARK' });
-    await plugins?.StatusBar?.setBackgroundColor?.({ color: '#09090b' });
+    const { SplashScreen } = await import('@capacitor/splash-screen');
+    await SplashScreen.hide({ fadeOutDuration });
+    return;
   } catch {
-    // Ignore unsupported platform status bar calls
+    // Fallback to global Capacitor plugin proxy if direct module unavailable
   }
   try {
-    await plugins?.SplashScreen?.hide?.();
+    await getCapacitorGlobal()?.Plugins?.SplashScreen?.hide?.({ fadeOutDuration });
   } catch {
     // Ignore splash hide errors
+  }
+}
+
+export async function initNativeChrome(options?: { deferSplashHide?: boolean }): Promise<void> {
+  if (!isNativeApp()) return;
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setOverlaysWebView({ overlay: true });
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#000000' });
+  } catch {
+    const plugins = getCapacitorGlobal()?.Plugins;
+    try {
+      await plugins?.StatusBar?.setStyle?.({ style: 'DARK' });
+      await plugins?.StatusBar?.setBackgroundColor?.({ color: '#000000' });
+    } catch {
+      // Ignore unsupported platform status bar calls
+    }
+  }
+  if (!options?.deferSplashHide) {
+    await hideNativeSplash(0);
   }
 }
 

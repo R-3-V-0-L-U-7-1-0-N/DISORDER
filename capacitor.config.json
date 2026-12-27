@@ -7,18 +7,24 @@
   },
   "plugins": {
     "SplashScreen": {
+      "launchShowDuration": 0,
       "launchAutoHide": true,
-      "backgroundColor": "#09090b",
+      "fadeOutDuration": 0,
+      "backgroundColor": "#000000",
       "androidScaleType": "CENTER_CROP",
-      "showSpinner": false
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#09090b"
+      "backgroundColor": "#000000",
+      "overlaysWebView": true
     },
     "AdMob": {
       "androidAppId": "ca-app-pub-3940256099942544~3347511713",
       "initializeForTesting": false
     }
-  }
+  },
+  "backgroundColor": "#000000"
 }

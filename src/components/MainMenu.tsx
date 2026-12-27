@@ -11,6 +11,7 @@ import {
   Play,
   Plus,
   Sparkles,
+  Star,
   Users,
   Zap,
 } from 'lucide-react';
@@ -140,12 +141,16 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       className="relative z-10 min-h-screen flex flex-col justify-between px-4 sm:px-6 lg:px-8 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] sm:pt-[calc(1.75rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
     >
       {/* Top Utility Bar: Single Clean Non-Cluttered Row on Both PC & Mobile */}
-      <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-2 pb-3.5 border-b border-white/[0.08]">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/35 text-amber-300 truncate">
-            REVOLUTION GAMES
+      <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-1.5 sm:gap-2 pb-3.5 border-b border-white/[0.08]">
+        <div className="flex items-center gap-1.5 min-[410px]:gap-2 min-w-0">
+          <span className="min-h-[36px] inline-flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2 text-[9.5px] min-[380px]:text-[10.5px] min-[410px]:text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.05em] min-[380px]:tracking-[0.07em] min-[410px]:tracking-[0.1em] sm:tracking-[0.14em] px-2 min-[380px]:px-2.5 min-[410px]:px-3 sm:px-3.5 py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap">
+            <Star
+              aria-hidden="true"
+              className="w-2.5 h-2.5 min-[380px]:w-3 min-[380px]:h-3 sm:w-3.5 sm:h-3.5 text-amber-400 fill-amber-400 shrink-0"
+            />
+            <span>REVOLUTION GAMES</span>
           </span>
-          <span className="text-[11px] font-mono text-zinc-400 shrink-0">
+          <span className="text-[10px] min-[380px]:text-[11px] font-mono text-zinc-400 shrink-0">
             {LATEST_GAME_UPDATE.version}
           </span>
         </div>
@@ -155,7 +160,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             data-menu-theme-toggle="true"
             onClick={onToggleTheme}
-            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl border text-xs font-bold cursor-pointer transition ${
+            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full border text-xs font-bold cursor-pointer transition ${
               uiTheme === 'velvet'
                 ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
                 : uiTheme === 'neon'
@@ -204,7 +209,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             data-menu-lang-toggle="true"
             onClick={onToggleLang}
-            className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition"
           >
             <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>{isAr ? 'EN' : 'عربي'}</span>

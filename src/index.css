@@ -1034,3 +1034,46 @@
     padding-bottom: 2px !important;
   }
 }
+
+@keyframes bl-intro-dev-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.93);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bl-intro-dev-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes bl-intro-game-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.bl-intro-dev-in {
+  animation: bl-intro-dev-in 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bl-intro-dev-out {
+  animation: bl-intro-dev-out 750ms ease-in both;
+}
+
+.bl-intro-game-in {
+  animation: bl-intro-game-in 650ms ease-out both;
+}
