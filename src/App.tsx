@@ -27,6 +27,7 @@ import {
   isAdminEntitlement,
   normalizeWalletState,
 } from './utils/walletManager';
+import { showInterstitialAdPlacement } from './utils/monetizationBridge';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
@@ -2446,13 +2447,21 @@ export default function App() {
             onEnterSpectatorMode();
           }}
           onRestartOrLeave={() => {
+            const shouldOfferInterstitial = tutorialChapterId === null && state.day >= 3;
             commitEffectiveProfile();
             if (mpRoom) handleLeaveRoom();
             else handleNewGame(state.durationMode);
+            if (shouldOfferInterstitial) {
+              void showInterstitialAdPlacement('game_over_restart', effectiveProfile.entitlements);
+            }
           }}
           onReturnToMainMenu={() => {
+            const shouldOfferInterstitial = tutorialChapterId === null && state.day >= 3;
             commitEffectiveProfile();
             setInMainMenu(true);
+            if (shouldOfferInterstitial) {
+              void showInterstitialAdPlacement('game_over_menu', effectiveProfile.entitlements);
+            }
           }}
         />
       )}

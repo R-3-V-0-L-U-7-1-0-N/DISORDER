@@ -1,6 +1,10 @@
 import { PlayStoreSkuId } from '../data/storeCatalog';
 import { hasRemoveAdsAccess } from './walletManager';
 
+export const ADMOB_ANDROID_APP_ID = 'ca-app-pub-2999158336847159~7969093429';
+export const ADMOB_ANDROID_REWARDED_UNIT_ID = 'ca-app-pub-2999158336847159/2704800638';
+export const ADMOB_ANDROID_INTERSTITIAL_UNIT_ID = 'ca-app-pub-2999158336847159/8297918992';
+
 export type RewardedAdPlacement =
   | 'daily_coins'
   | 'daily_diamond_vault'
@@ -9,6 +13,10 @@ export type RewardedAdPlacement =
   | 'second_chance'
   | 'double_run_rewards'
   | 'cosmetic_trial_24h';
+
+export type InterstitialAdPlacement =
+  | 'game_over_restart'
+  | 'game_over_menu';
 
 export interface NativeBillingPlugin {
   purchase: (skuId: string) => Promise<{ ok: boolean; skuId?: string; cancelled?: boolean; error?: string }>;
@@ -51,6 +59,18 @@ export interface RewardedAdCallResult {
   messageEn: string;
 }
 
+export interface InterstitialAdCallResult {
+  ok: boolean;
+  shown: boolean;
+}
+
+const INTERSTITIAL_COOLDOWN_MS = 180_000; // 3-minute minimum gap between forced interstitials
+
+let admobInitPromise: Promise<boolean> | null = null;
+let rewardedAdInFlight = false;
+let interstitialAdInFlight = false;
+let lastInterstitialShownAt = 0;
+
 export function isNativeAndroidRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -62,6 +82,177 @@ export function isNativeAndroidRuntime(): boolean {
 
 export function canShowForcedAds(entitlements: readonly string[] | undefined): boolean {
   return !hasRemoveAdsAccess(entitlements);
+}
+
+/**
+ * Lazily initializes Google Mobile Ads SDK via @capacitor-community/admob on native Android.
+ * Safe to call repeatedly — deduplicated to a single initialization attempt.
+ */
+export async function initNativeAdMob(): Promise<boolean> {
+  if (!isNativeAndroidRuntime()) return false;
+  if (admobInitPromise) return admobInitPromise;
+
+  admobInitPromise = (async () => {
+    try {
+      const { AdMob } = await import('@capacitor-community/admob');
+      await AdMob.initialize({
+        initializeForTesting: false,
+      });
+      return true;
+    } catch {
+      admobInitPromise = null;
+      return false;
+    }
+  })();
+
+  return admobInitPromise;
+}
+
+async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
+  if (rewardedAdInFlight) {
+    return {
+      ok: false,
+      rewarded: false,
+      messageAr: 'جاري تحميل إعلان بالفعل — انتظر لحظة.',
+      messageEn: 'An ad is already loading — please wait a moment.',
+    };
+  }
+
+  rewardedAdInFlight = true;
+  const listenerHandles: Array<{ remove: () => Promise<void> }> = [];
+  let dismissGraceTimer: number | null = null;
+
+  try {
+    const initialized = await initNativeAdMob();
+    if (!initialized) {
+      return {
+        ok: false,
+        rewarded: false,
+        messageAr: 'تعذّر تهيئة خدمة الإعلانات حاليًا — تأكد من الاتصال بالإنترنت.',
+        messageEn: 'Could not initialize ad service right now — check your internet connection.',
+      };
+    }
+
+    const { AdMob, RewardAdPluginEvents } = await import('@capacitor-community/admob');
+
+    await AdMob.prepareRewardVideoAd({
+      adId: ADMOB_ANDROID_REWARDED_UNIT_ID,
+      isTesting: false,
+    });
+
+    const earned = await new Promise<boolean>((resolve) => {
+      let settled = false;
+      let rewardGranted = false;
+
+      const finish = (granted: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (dismissGraceTimer !== null) {
+          window.clearTimeout(dismissGraceTimer);
+          dismissGraceTimer = null;
+        }
+        resolve(granted);
+      };
+
+      const setupAndShow = async () => {
+        try {
+          listenerHandles.push(
+            await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+              rewardGranted = true;
+              finish(true);
+            })
+          );
+          listenerHandles.push(
+            await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+              if (rewardGranted) {
+                finish(true);
+                return;
+              }
+              dismissGraceTimer = window.setTimeout(() => {
+                finish(rewardGranted);
+              }, 300);
+            })
+          );
+          listenerHandles.push(
+            await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
+              finish(false);
+            })
+          );
+
+          const rewardItem = await AdMob.showRewardVideoAd();
+          if (rewardItem && (typeof rewardItem.amount !== 'number' || rewardItem.amount > 0)) {
+            rewardGranted = true;
+            finish(true);
+          }
+        } catch {
+          finish(rewardGranted);
+        }
+      };
+
+      void setupAndShow();
+    });
+
+    if (earned) {
+      return {
+        ok: true,
+        rewarded: true,
+        messageAr: 'تم إكمال الإعلان واحتساب المكافأة!',
+        messageEn: 'Ad completed — reward credited!',
+      };
+    }
+
+    return {
+      ok: false,
+      rewarded: false,
+      messageAr: 'لم يكتمل الإعلان — شاهد الإعلان بالكامل للحصول على المكافأة.',
+      messageEn: 'Ad was closed early — watch the full ad to claim your reward.',
+    };
+  } catch {
+    return {
+      ok: false,
+      rewarded: false,
+      messageAr: 'لا يتوفر إعلان حاليًا — حاول مرة أخرى بعد لحظات.',
+      messageEn: 'No ad available right now — please try again in a moment.',
+    };
+  } finally {
+    rewardedAdInFlight = false;
+    if (dismissGraceTimer !== null) {
+      window.clearTimeout(dismissGraceTimer);
+    }
+    await Promise.allSettled(listenerHandles.map((h) => h.remove()));
+  }
+}
+
+async function showCapacitorInterstitialAd(): Promise<InterstitialAdCallResult> {
+  if (interstitialAdInFlight || rewardedAdInFlight) {
+    return { ok: false, shown: false };
+  }
+
+  const now = Date.now();
+  if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) {
+    return { ok: false, shown: false };
+  }
+
+  interstitialAdInFlight = true;
+  try {
+    const initialized = await initNativeAdMob();
+    if (!initialized) {
+      return { ok: false, shown: false };
+    }
+
+    const { AdMob } = await import('@capacitor-community/admob');
+    await AdMob.prepareInterstitial({
+      adId: ADMOB_ANDROID_INTERSTITIAL_UNIT_ID,
+      isTesting: false,
+    });
+    await AdMob.showInterstitial();
+    lastInterstitialShownAt = Date.now();
+    return { ok: true, shown: true };
+  } catch {
+    return { ok: false, shown: false };
+  } finally {
+    interstitialAdInFlight = false;
+  }
 }
 
 /**
@@ -159,7 +350,7 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
 
 /**
  * Unified AdMob Rewarded Ad bridge:
- * - On Android (Capacitor): invokes real AdMob rewarded ad SDK.
+ * - On Android (Capacitor): invokes real AdMob rewarded ad SDK (@capacitor-community/admob).
  * - Outside Android in Production: fails closed (prevents free infinite Diamonds/Coins/Tickets on Web).
  * - In local DEV mode only (when allowDevSimulation !== false): resolves cleanly for QA.
  */
@@ -194,6 +385,10 @@ export async function showRewardedAdPlacement(
     }
   }
 
+  if (isNativeAndroidRuntime()) {
+    return showCapacitorRewardedAd();
+  }
+
   if (opts?.allowDevSimulation !== false && import.meta.env.DEV) {
     return {
       ok: true,
@@ -209,4 +404,33 @@ export async function showRewardedAdPlacement(
     messageAr: 'إعلانات المكافآت متاحة حصريًا داخل تطبيق Android الرسمي عبر Google Play.',
     messageEn: 'Rewarded ads are available exclusively inside the official Android app on Google Play.',
   };
+}
+
+/**
+ * Unified AdMob Interstitial Ad bridge:
+ * - Automatically skipped for players with Remove Ads / Founder / Admin entitlements.
+ * - Enforces a 3-minute cooldown and fails silently if offline or no fill.
+ */
+export async function showInterstitialAdPlacement(
+  placement: InterstitialAdPlacement,
+  entitlements?: readonly string[]
+): Promise<InterstitialAdCallResult> {
+  if (!canShowForcedAds(entitlements)) {
+    return { ok: false, shown: false };
+  }
+
+  if (typeof window !== 'undefined' && window.DisorderNativeAds?.showInterstitial) {
+    try {
+      const res = await window.DisorderNativeAds.showInterstitial(placement);
+      return { ok: Boolean(res.ok), shown: Boolean(res.ok) };
+    } catch {
+      return { ok: false, shown: false };
+    }
+  }
+
+  if (isNativeAndroidRuntime()) {
+    return showCapacitorInterstitialAd();
+  }
+
+  return { ok: false, shown: false };
 }

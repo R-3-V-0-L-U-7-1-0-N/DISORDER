@@ -109,6 +109,9 @@ export async function initNativeChrome(options?: { deferSplashHide?: boolean }):
   if (!options?.deferSplashHide) {
     await hideNativeSplash(0);
   }
+  void import('./monetizationBridge')
+    .then((m) => m.initNativeAdMob())
+    .catch(() => {});
 }
 
 export function triggerNativeHaptic(style: 'LIGHT' | 'MEDIUM' | 'HEAVY' = 'LIGHT'): void {
