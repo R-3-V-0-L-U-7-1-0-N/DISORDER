@@ -271,6 +271,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
         return;
       }
+      if (useCloudWallet && cloudAuth?.walletRecordPlayPurchase) {
+        const cloudRes = await cloudAuth.walletRecordPlayPurchase({
+          skuId,
+          purchaseToken: res.purchaseToken,
+          orderId: res.orderId,
+        });
+        if (cloudRes.ok) {
+          setNotice({ tone: 'success', text: isAr ? cloudRes.messageAr : cloudRes.messageEn });
+          return;
+        }
+      }
       const applied = applyVerifiedPlayPurchase(profile.entitlements, wallet, skuId);
       onUpdateProfile((prev) => ({
         ...prev,
@@ -293,6 +304,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       const res = await restorePlayPurchases();
       if (!res.ok) {
         setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
+        return;
+      }
+      if (useCloudWallet && cloudAuth?.walletRecordPlayPurchase && res.ownedSkus.length > 0) {
+        for (const sku of res.ownedSkus) {
+          const rec = res.receipts?.find((r) => r.skuId === sku);
+          await cloudAuth.walletRecordPlayPurchase({
+            skuId: sku,
+            purchaseToken: rec?.purchaseToken,
+            orderId: rec?.orderId,
+          });
+        }
+        setNotice({ tone: 'success', text: isAr ? res.messageAr : res.messageEn });
         return;
       }
       let nextEnts = [...profile.entitlements];
@@ -336,8 +359,21 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     commitWallet(res.wallet, isAr ? res.messageAr : res.messageEn, 'success');
   };
 
+  const MAX_CONSUMABLE_ADS_PER_DAY = 4;
+  const consumableAdsUsed = wallet.daily.consumableAdsWatched ?? 0;
+  const consumableAdCapReached = consumableAdsUsed >= MAX_CONSUMABLE_ADS_PER_DAY;
+
   const handleConsumableAd = async (offerId: ConsumableOfferId, useSkip: boolean = false) => {
     if (busyKey) return;
+    if (consumableAdCapReached) {
+      setNotice({
+        tone: 'warn',
+        text: isAr
+          ? `وصلت للحد اليومي لإعلانات المستهلكات (${MAX_CONSUMABLE_ADS_PER_DAY}/${MAX_CONSUMABLE_ADS_PER_DAY}) — يتجدد عند منتصف الليل UTC.`
+          : `Daily limit reached for consumable ad rewards (${MAX_CONSUMABLE_ADS_PER_DAY}/${MAX_CONSUMABLE_ADS_PER_DAY}) — resets at midnight UTC.`,
+      });
+      return;
+    }
     setBusyKey(`ad_${offerId}`);
     try {
       let curWallet = wallet;
@@ -975,6 +1011,12 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       ? `خانات الحفظ: ${DAILY_REWARD_CONFIG.baseFreeSaveSlots + wallet.extraSaveSlots}/10`
                       : `Save Slots: ${DAILY_REWARD_CONFIG.baseFreeSaveSlots + wallet.extraSaveSlots}/10`}
                   </span>
+                  <span>•</span>
+                  <span className={consumableAdCapReached ? 'text-amber-300 font-bold' : 'text-emerald-300'}>
+                    {isAr
+                      ? `إعلانات اليوم: ${consumableAdsUsed}/${MAX_CONSUMABLE_ADS_PER_DAY}`
+                      : `Daily Ads: ${consumableAdsUsed}/${MAX_CONSUMABLE_ADS_PER_DAY}`}
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1023,14 +1065,22 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           <>
                             <button
                               type="button"
-                              disabled={busyKey !== null}
+                              disabled={busyKey !== null || consumableAdCapReached}
                               onClick={() => void handleConsumableAd(item.id, false)}
-                              className="flex-1 min-h-[34px] px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 font-bold text-[10.5px] inline-flex items-center justify-center gap-1 cursor-pointer transition"
+                              className="flex-1 min-h-[34px] px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 disabled:opacity-45 disabled:cursor-not-allowed border border-emerald-400/45 text-emerald-200 font-bold text-[10.5px] inline-flex items-center justify-center gap-1 cursor-pointer transition"
                             >
                               <Play className="w-3 h-3 shrink-0" />
-                              <span>{isAr ? item.adNoteAr || 'إعلان' : item.adNoteEn || 'Watch Ad'}</span>
+                              <span>
+                                {consumableAdCapReached
+                                  ? isAr
+                                    ? `الحد اليومي (${MAX_CONSUMABLE_ADS_PER_DAY}/${MAX_CONSUMABLE_ADS_PER_DAY})`
+                                    : `Daily Cap (${MAX_CONSUMABLE_ADS_PER_DAY}/${MAX_CONSUMABLE_ADS_PER_DAY})`
+                                  : isAr
+                                  ? item.adNoteAr || 'إعلان'
+                                  : item.adNoteEn || 'Watch Ad'}
+                              </span>
                             </button>
-                            {wallet.adSkipTickets > 0 && (
+                            {wallet.adSkipTickets > 0 && !consumableAdCapReached && (
                               <button
                                 type="button"
                                 disabled={busyKey !== null}

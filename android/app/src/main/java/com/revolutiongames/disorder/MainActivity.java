@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
+        registerPlugin(PlayBillingPlugin.class);
         super.onCreate(savedInstanceState);
 
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));

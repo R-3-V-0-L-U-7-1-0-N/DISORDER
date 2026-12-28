@@ -679,6 +679,51 @@ export default function App() {
     onDeleteLocalProfile: handleDeleteLocalProfile,
   });
 
+  // Sync end-of-run Coins & 2x Run Multiplier consumption atomically to Supabase cloud vault
+  const creditedCloudRunSigsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (
+      !cloudAuth.isLinked ||
+      !cloudAuth.walletCreditRunReward ||
+      !localState.gameOver ||
+      sandboxEverUsed ||
+      isOnline ||
+      tutorialChapterId !== null ||
+      localState.spectatorMode
+    ) {
+      return;
+    }
+    const sig = `run_${localState.seed}_${localState.victory ? 'W' : 'L'}`;
+    if (creditedCloudRunSigsRef.current.has(sig)) return;
+    creditedCloudRunSigsRef.current.add(sig);
+
+    const isPureIronman = !sandboxEverUsed && !(rewindUsedInRun || Boolean(localState.rewindEverUsed));
+    const preRunWallet = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet);
+    void cloudAuth.walletCreditRunReward({
+      runSig: sig,
+      day: localState.day,
+      victory: Boolean(localState.victory),
+      difficulty: localState.difficulty || 'medium',
+      pureIronman: isPureIronman,
+      useDoubleRun: preRunWallet.doubleRunTokens > 0,
+    });
+  }, [
+    cloudAuth,
+    isOnline,
+    localState.day,
+    localState.difficulty,
+    localState.gameOver,
+    localState.rewindEverUsed,
+    localState.seed,
+    localState.spectatorMode,
+    localState.victory,
+    profile.preferences?.wallet,
+    profile.wallet,
+    rewindUsedInRun,
+    sandboxEverUsed,
+    tutorialChapterId,
+  ]);
+
   const handleOpenProfile = useCallback(
     (initialTab: ProfileModalTab = 'identity') => {
       if (effectiveProfile !== profile && effectiveProfile.syncVersion > profile.syncVersion) {

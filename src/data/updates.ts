@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.7.4',
-    date: '2026-12-26',
+    version: 'v6.7.5',
+    date: '2026-12-28',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إصلاح أندرويد Edge-to-Edge، فوترة Google Play Billing 7، AdMob، ومزامنة الخزنة — v6.7.5',
+    titleEn: 'v6.7.5 — Android Play Billing 7, WindowInsets Edge-to-Edge Fix, AdMob Integration & Run Coins Cloud Sync',
+    summaryAr:
+      'تحديث إطلاق أندرويد الكامل (versionCode 7): دمج مكتبة Google Play Billing 7.1.1 عبر بلجن Capacitor نيتف (PlayBillingPlugin) لشراء واستعادة الباقات وحزم الألماس ومزامنتها مع Supabase، تطبيق WindowInsetsCompat في MainActivity لمنع تداخل شريط الإشعارات وأزرار النظام مع الهيدر، توسيع المسافة السفلية (.pb-mobile-dock) وحذف زر LAB المكرر من صف الهيدر الأول للموبايل، تحديث معرّفات AdMob الرسمية وapp-ads.txt مع إظهار تفاصيل أخطاء الإعلانات، فرض الحد اليومي لإعلانات المستهلكات (4 يوميًا) قبل تشغيل الفيديو، ومزامنة عملات نهاية الجولة واستهلاك مضاعِف 2× سحابيًا عبر wallet_credit_run_reward.',
+    summaryEn:
+      'Complete Android release build (`versionCode 7`): integrates Google Play Billing Library 7.1.1 via a native Capacitor `PlayBillingPlugin` (supporting permanent unlocks, consumable Diamond packs, restore & Supabase receipt sync via `wallet_record_play_purchase`), applies `WindowInsetsCompat` in `MainActivity` with `overlaysWebView: false` to eliminate status/navigation bar overlap, adds `.pb-mobile-dock` spacing and removes the duplicate mobile Row-1 `LAB` button so menu/bell icons never clip, updates production AdMob IDs & `app-ads.txt` (with Vercel static passthrough and surfaced AdMob error diagnostics), pre-checks the 4/day consumable ad cap before video playback, and syncs end-of-run Coins & 2× Multiplier consumption to Supabase via `wallet_credit_run_reward`.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'دمج Google Play Billing 7.1.1 النيتف ومزامنة الإيصالات السحابية: إضافة PlayBillingPlugin وتصريح com.android.vending.BILLING للشراء الدائم والاستهلاكي واستعادة المشتريات داخل تطبيق أندرويد، مع مزامنة فورية لـ user_wallets وuser_entitlements عبر دالة wallet_record_play_purchase.',
+        en: 'Native Google Play Billing 7.1.1 & Cloud Receipt Sync: Added `PlayBillingPlugin` and `com.android.vending.BILLING` for permanent & consumable Play Store purchases and Restore Purchases, synced to `user_wallets` & `user_entitlements` via `wallet_record_play_purchase`.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح واجهة أندرويد والهيدر والشريط السفلي: تطبيق WindowInsetsCompat في MainActivity وضبط overlaysWebView: false، توسيع المسافة السفلية (.pb-mobile-dock) لمنع تغطية كروت السوق والقانون، وضبط صف الهيدر الأول على الشاشات الضيقة.',
+        en: 'Android Edge-to-Edge, HUD & Bottom Dock Fixes: Enforced native `WindowInsetsCompat` padding in `MainActivity` (`overlaysWebView: false`), added `.pb-mobile-dock` clearance so bottom cards never clip behind the dock, and refined mobile TopBar Row 1 width.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تحديث AdMob وحد إعلانات المستهلكات ومزامنة عملات نهاية الجولة: ربط وحدات Interstitial وRewarded الرسمية وapp-ads.txt (مع استثناء Vercel)، فحص حد 4 إعلانات مستهلكات يوميًا قبل عرض الإعلان، وحفظ عملات نهاية الجولة وخصم مضاعِف 2× ذريًا في Supabase عبر wallet_credit_run_reward.',
+        en: 'AdMob Production IDs, 4/Day Consumable Ad Guard & End-of-Run Cloud Sync: Wired production Interstitial/Rewarded IDs, `app-ads.txt` Vercel passthrough, and surfaced AdMob error details; pre-gated the 4/day consumable ad cap before playback; and added `wallet_credit_run_reward` RPC for end-of-run Coins & 2× token sync.',
+      },
+    ],
+  },
+  {
+    version: 'v6.7.4',
+    date: '2026-12-26',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إصلاحات واجهة الديسكتوب وأندرويد (QA UI/UX & Accessibility Seal) — v6.7.4',
     titleEn: 'v6.7.4 — Desktop & Android QA UI/UX Polish, Velvet Menu, Landscape HUD & Accessibility Seal',
     summaryAr:

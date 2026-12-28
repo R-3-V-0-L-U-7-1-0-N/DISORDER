@@ -16,3 +16,4 @@
 -keep class com.getcapacitor.community.admob.** { *; }
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.android.billingclient.** { *; }
+-keep class com.revolutiongames.disorder.PlayBillingPlugin { *; }

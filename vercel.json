@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!app-ads\\.txt|privacy\\.html|terms\\.html|delete-account\\.html|about\\.html|sw\\.js|manifest\\.webmanifest|favicon\\.(?:png|svg)|robots\\.txt|assets/|icons/).*)",
       "destination": "/index.html"
     }
   ],
@@ -50,6 +50,19 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/app-ads.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
         }
       ]
     }

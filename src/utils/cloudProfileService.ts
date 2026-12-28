@@ -93,6 +93,7 @@ export interface CloudWalletActionResult {
   ok: boolean;
   code: string;
   wallet?: ProfileWalletState;
+  entitlements?: string[];
   messageAr: string;
   messageEn: string;
 }
@@ -1165,6 +1166,21 @@ function mapWalletRpcError(code: string): { ar: string; en: string } {
         ar: 'لا تملك تذاكر كافية لهذا الإجراء.',
         en: 'Not enough tokens available for this action.',
       };
+    case 'daily_cap_reached':
+      return {
+        ar: 'وصلت للحد اليومي لهذه المكافأة — تتجدد عند منتصف الليل UTC.',
+        en: 'Daily limit reached for this reward — resets at midnight UTC.',
+      };
+    case 'insufficient_ad_skip_tickets':
+      return {
+        ar: 'لا تملك تذاكر تخطي إعلان كافية.',
+        en: 'Not enough Ad-Skip tickets available.',
+      };
+    case 'already_credited':
+      return {
+        ar: 'تم احتساب هذه العملية في خزنتك مسبقًا.',
+        en: 'This reward or receipt was already credited.',
+      };
     case 'unauthenticated':
       return {
         ar: 'انتهت الجلسة — سجّل دخولك مجددًا.',
@@ -1204,17 +1220,26 @@ async function callWalletRpc(
         messageEn: 'Failed to reach server wallet vault — please retry.',
       };
     }
-    const payload = data as { ok?: boolean; code?: string; wallet?: CloudWalletRow };
+    const payload = data as {
+      ok?: boolean;
+      code?: string;
+      wallet?: CloudWalletRow;
+      entitlements?: unknown;
+    };
     const wallet = cloudWalletRowToState(payload.wallet) ?? undefined;
+    const entitlements = Array.isArray(payload.entitlements)
+      ? payload.entitlements.filter((x): x is string => typeof x === 'string')
+      : undefined;
     if (!payload.ok) {
       const code = payload.code || 'error';
       const msg = mapWalletRpcError(code);
-      return { ok: false, code, wallet, messageAr: msg.ar, messageEn: msg.en };
+      return { ok: false, code, wallet, entitlements, messageAr: msg.ar, messageEn: msg.en };
     }
     return {
       ok: true,
       code: payload.code || 'ok',
       wallet,
+      entitlements,
       messageAr: successMsg?.ar || 'تم تحديث خزنتك السحابية بنجاح!',
       messageEn: successMsg?.en || 'Cloud vault updated cleanly!',
     };
@@ -1322,6 +1347,50 @@ export async function creditAdRewardCloud(params: {
     {
       ar: 'تم حفظ المكافأة في خزنتك السحابية بنجاح!',
       en: 'Reward credited to your cloud vault!',
+    }
+  );
+}
+
+export async function creditRunRewardCloud(params: {
+  runSig: string;
+  day: number;
+  victory: boolean;
+  difficulty: string;
+  pureIronman: boolean;
+  useDoubleRun?: boolean;
+}): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_credit_run_reward',
+    {
+      p_run_sig: params.runSig,
+      p_day: Math.max(1, Math.round(params.day)),
+      p_victory: Boolean(params.victory),
+      p_difficulty: params.difficulty || 'medium',
+      p_pure_ironman: Boolean(params.pureIronman),
+      p_use_double_run: Boolean(params.useDoubleRun),
+    },
+    {
+      ar: 'تم حفظ عملات نهاية الجولة في خزنتك السحابية!',
+      en: 'End-of-run Coins credited to your cloud vault!',
+    }
+  );
+}
+
+export async function recordPlayPurchaseCloud(params: {
+  skuId: string;
+  purchaseToken?: string;
+  orderId?: string;
+}): Promise<CloudWalletActionResult> {
+  return callWalletRpc(
+    'wallet_record_play_purchase',
+    {
+      p_sku_id: params.skuId,
+      p_purchase_token: params.purchaseToken ?? null,
+      p_order_id: params.orderId ?? null,
+    },
+    {
+      ar: 'تمت مزامنة عملية الشراء مع خزنتك السحابية بنجاح!',
+      en: 'Google Play purchase synced to your cloud vault!',
     }
   );
 }

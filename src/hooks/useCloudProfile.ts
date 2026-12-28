@@ -14,6 +14,8 @@ import {
   claimUsernameCloud,
   consumeWalletTokenCloud,
   creditAdRewardCloud,
+  creditRunRewardCloud,
+  recordPlayPurchaseCloud,
   deleteCloudAccount,
   detectCloudProvider,
   exchangeDiamondsToCoinsCloud,
@@ -81,6 +83,19 @@ export interface CloudProfileController {
     trialSku?: string;
     runSeed?: number;
     currentDay?: number;
+  }) => Promise<CloudWalletActionResult>;
+  walletCreditRunReward?: (params: {
+    runSig: string;
+    day: number;
+    victory: boolean;
+    difficulty: string;
+    pureIronman: boolean;
+    useDoubleRun?: boolean;
+  }) => Promise<CloudWalletActionResult>;
+  walletRecordPlayPurchase?: (params: {
+    skuId: string;
+    purchaseToken?: string;
+    orderId?: string;
   }) => Promise<CloudWalletActionResult>;
 }
 
@@ -353,12 +368,19 @@ export function useCloudProfile({
 
   const applyServerWalletResult = useCallback(
     (res: CloudWalletActionResult): CloudWalletActionResult => {
-      if (res.wallet) {
+      if (res.wallet || (res.entitlements && res.entitlements.length > 0)) {
         const nextWallet = res.wallet;
+        const serverEnts = res.entitlements;
         onUpdateProfile((prev) => ({
           ...prev,
-          wallet: nextWallet,
-          preferences: { ...prev.preferences, wallet: nextWallet },
+          entitlements:
+            serverEnts && serverEnts.length > 0
+              ? Array.from(new Set([...prev.entitlements, ...serverEnts]))
+              : prev.entitlements,
+          wallet: nextWallet ?? prev.wallet,
+          preferences: nextWallet
+            ? { ...prev.preferences, wallet: nextWallet }
+            : prev.preferences,
           updatedAt: Date.now(),
         }));
       }
@@ -413,6 +435,24 @@ export function useCloudProfile({
     [applyServerWalletResult]
   );
 
+  const walletCreditRunReward = useCallback(
+    async (params: {
+      runSig: string;
+      day: number;
+      victory: boolean;
+      difficulty: string;
+      pureIronman: boolean;
+      useDoubleRun?: boolean;
+    }) => applyServerWalletResult(await creditRunRewardCloud(params)),
+    [applyServerWalletResult]
+  );
+
+  const walletRecordPlayPurchase = useCallback(
+    async (params: { skuId: string; purchaseToken?: string; orderId?: string }) =>
+      applyServerWalletResult(await recordPlayPurchaseCloud(params)),
+    [applyServerWalletResult]
+  );
+
   const isLinked = provider === 'google' || provider === 'discord' || provider === 'username';
   const renameTokens = normalizeWalletState(profile.wallet ?? profile.preferences?.wallet).usernameRenameTokens;
 
@@ -445,5 +485,7 @@ export function useCloudProfile({
     walletBuyCosmetic,
     walletConsumeToken,
     walletCreditAdReward,
+    walletCreditRunReward,
+    walletRecordPlayPurchase,
   };
 }

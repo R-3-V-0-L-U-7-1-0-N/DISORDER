@@ -18,9 +18,53 @@ export type InterstitialAdPlacement =
   | 'game_over_restart'
   | 'game_over_menu';
 
+export interface PlayPurchaseReceipt {
+  skuId: PlayStoreSkuId;
+  purchaseToken?: string;
+  orderId?: string;
+}
+
 export interface NativeBillingPlugin {
-  purchase: (skuId: string) => Promise<{ ok: boolean; skuId?: string; cancelled?: boolean; error?: string }>;
-  restore: () => Promise<{ ok: boolean; ownedSkus?: string[]; error?: string }>;
+  purchase: (
+    skuId: string
+  ) => Promise<{
+    ok: boolean;
+    skuId?: string;
+    cancelled?: boolean;
+    pending?: boolean;
+    alreadyOwned?: boolean;
+    purchaseToken?: string;
+    orderId?: string;
+    error?: string;
+  }>;
+  restore: () => Promise<{
+    ok: boolean;
+    ownedSkus?: string[];
+    receipts?: PlayPurchaseReceipt[];
+    error?: string;
+  }>;
+}
+
+interface CapacitorPlayBillingPlugin {
+  purchase: (options: {
+    skuId: string;
+    consumable?: boolean;
+  }) => Promise<{
+    ok: boolean;
+    skuId?: string;
+    cancelled?: boolean;
+    pending?: boolean;
+    alreadyOwned?: boolean;
+    purchaseToken?: string;
+    orderId?: string;
+    error?: string;
+  }>;
+  restore: () => Promise<{
+    ok: boolean;
+    ownedSkus?: string[];
+    receipts?: PlayPurchaseReceipt[];
+    error?: string;
+  }>;
 }
 
 export interface NativeAdsPlugin {
@@ -39,7 +83,9 @@ declare global {
 export interface BillingCallResult {
   ok: boolean;
   skuId?: PlayStoreSkuId;
-  code: 'purchased' | 'dev_simulated' | 'cancelled' | 'android_play_required' | 'error';
+  purchaseToken?: string;
+  orderId?: string;
+  code: 'purchased' | 'dev_simulated' | 'cancelled' | 'pending' | 'android_play_required' | 'error';
   messageAr: string;
   messageEn: string;
 }
@@ -47,6 +93,7 @@ export interface BillingCallResult {
 export interface RestoreCallResult {
   ok: boolean;
   ownedSkus: PlayStoreSkuId[];
+  receipts?: PlayPurchaseReceipt[];
   messageAr: string;
   messageEn: string;
 }
@@ -55,6 +102,7 @@ export interface RewardedAdCallResult {
   ok: boolean;
   rewarded: boolean;
   usedSkipTicket?: boolean;
+  errorDetail?: string;
   messageAr: string;
   messageEn: string;
 }
@@ -62,6 +110,7 @@ export interface RewardedAdCallResult {
 export interface InterstitialAdCallResult {
   ok: boolean;
   shown: boolean;
+  errorDetail?: string;
 }
 
 const INTERSTITIAL_COOLDOWN_MS = 180_000; // 3-minute minimum gap between forced interstitials
@@ -70,6 +119,44 @@ let admobInitPromise: Promise<boolean> | null = null;
 let rewardedAdInFlight = false;
 let interstitialAdInFlight = false;
 let lastInterstitialShownAt = 0;
+let cachedPlayBillingPlugin: CapacitorPlayBillingPlugin | null = null;
+
+function formatAdErrorDetail(err: unknown): string {
+  if (!err) return '';
+  if (typeof err === 'string') return err.slice(0, 120);
+  if (typeof err === 'object') {
+    const obj = err as { code?: unknown; message?: unknown; errorMessage?: unknown };
+    const parts: string[] = [];
+    if (obj.code !== undefined && obj.code !== null && String(obj.code).length > 0) {
+      parts.push(`code ${String(obj.code)}`);
+    }
+    const msg =
+      typeof obj.message === 'string' && obj.message.trim().length > 0
+        ? obj.message.trim()
+        : typeof obj.errorMessage === 'string' && obj.errorMessage.trim().length > 0
+        ? obj.errorMessage.trim()
+        : '';
+    if (msg) parts.push(msg.slice(0, 100));
+    if (parts.length > 0) return parts.join(': ');
+  }
+  return '';
+}
+
+function isConsumablePlaySku(skuId: PlayStoreSkuId): boolean {
+  return skuId.startsWith('disorder_diamonds_');
+}
+
+async function getNativePlayBillingPlugin(): Promise<CapacitorPlayBillingPlugin | null> {
+  if (!isNativeAndroidRuntime()) return null;
+  if (cachedPlayBillingPlugin) return cachedPlayBillingPlugin;
+  try {
+    const { registerPlugin } = await import('@capacitor/core');
+    cachedPlayBillingPlugin = registerPlugin<CapacitorPlayBillingPlugin>('PlayBilling');
+    return cachedPlayBillingPlugin;
+  } catch {
+    return null;
+  }
+}
 
 export function isNativeAndroidRuntime(): boolean {
   if (typeof window === 'undefined') return false;
@@ -99,7 +186,8 @@ export async function initNativeAdMob(): Promise<boolean> {
         initializeForTesting: false,
       });
       return true;
-    } catch {
+    } catch (err) {
+      console.warn('[DISORDER AdMob] initialize failed:', formatAdErrorDetail(err));
       admobInitPromise = null;
       return false;
     }
@@ -121,6 +209,7 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
   rewardedAdInFlight = true;
   const listenerHandles: Array<{ remove: () => Promise<void> }> = [];
   let dismissGraceTimer: number | null = null;
+  let failedToShowDetail = '';
 
   try {
     const initialized = await initNativeAdMob();
@@ -128,6 +217,7 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
       return {
         ok: false,
         rewarded: false,
+        errorDetail: 'admob_init_failed',
         messageAr: 'تعذّر تهيئة خدمة الإعلانات حاليًا — تأكد من الاتصال بالإنترنت.',
         messageEn: 'Could not initialize ad service right now — check your internet connection.',
       };
@@ -174,7 +264,9 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
             })
           );
           listenerHandles.push(
-            await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
+            await AdMob.addListener(RewardAdPluginEvents.FailedToShow, (info: unknown) => {
+              failedToShowDetail = formatAdErrorDetail(info);
+              console.warn('[DISORDER AdMob] Rewarded FailedToShow:', failedToShowDetail);
               finish(false);
             })
           );
@@ -184,7 +276,9 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
             rewardGranted = true;
             finish(true);
           }
-        } catch {
+        } catch (err) {
+          failedToShowDetail = formatAdErrorDetail(err);
+          console.warn('[DISORDER AdMob] showRewardVideoAd error:', failedToShowDetail);
           finish(rewardGranted);
         }
       };
@@ -201,18 +295,35 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
       };
     }
 
+    if (failedToShowDetail) {
+      return {
+        ok: false,
+        rewarded: false,
+        errorDetail: failedToShowDetail,
+        messageAr: `تعذّر عرض الإعلان حاليًا (${failedToShowDetail}).`,
+        messageEn: `Ad could not be displayed right now (${failedToShowDetail}).`,
+      };
+    }
+
     return {
       ok: false,
       rewarded: false,
       messageAr: 'لم يكتمل الإعلان — شاهد الإعلان بالكامل للحصول على المكافأة.',
       messageEn: 'Ad was closed early — watch the full ad to claim your reward.',
     };
-  } catch {
+  } catch (err) {
+    const detail = formatAdErrorDetail(err);
+    console.warn('[DISORDER AdMob] prepareRewardVideoAd failed:', detail);
     return {
       ok: false,
       rewarded: false,
-      messageAr: 'لا يتوفر إعلان حاليًا — حاول مرة أخرى بعد لحظات.',
-      messageEn: 'No ad available right now — please try again in a moment.',
+      errorDetail: detail || undefined,
+      messageAr: detail
+        ? `لا يتوفر إعلان حاليًا (${detail}).`
+        : 'لا يتوفر إعلان حاليًا — حاول مرة أخرى بعد لحظات.',
+      messageEn: detail
+        ? `No ad available right now (${detail}).`
+        : 'No ad available right now — please try again in a moment.',
     };
   } finally {
     rewardedAdInFlight = false;
@@ -237,7 +348,7 @@ async function showCapacitorInterstitialAd(): Promise<InterstitialAdCallResult> 
   try {
     const initialized = await initNativeAdMob();
     if (!initialized) {
-      return { ok: false, shown: false };
+      return { ok: false, shown: false, errorDetail: 'admob_init_failed' };
     }
 
     const { AdMob } = await import('@capacitor-community/admob');
@@ -248,16 +359,64 @@ async function showCapacitorInterstitialAd(): Promise<InterstitialAdCallResult> 
     await AdMob.showInterstitial();
     lastInterstitialShownAt = Date.now();
     return { ok: true, shown: true };
-  } catch {
-    return { ok: false, shown: false };
+  } catch (err) {
+    const detail = formatAdErrorDetail(err);
+    console.warn('[DISORDER AdMob] Interstitial failed:', detail);
+    return { ok: false, shown: false, errorDetail: detail || undefined };
   } finally {
     interstitialAdInFlight = false;
   }
 }
 
+function mapNativePurchaseResult(
+  skuId: PlayStoreSkuId,
+  res: {
+    ok: boolean;
+    cancelled?: boolean;
+    pending?: boolean;
+    purchaseToken?: string;
+    orderId?: string;
+    error?: string;
+  }
+): BillingCallResult {
+  if (res.ok) {
+    return {
+      ok: true,
+      skuId,
+      purchaseToken: res.purchaseToken,
+      orderId: res.orderId,
+      code: 'purchased',
+      messageAr: 'تمت عملية الشراء عبر Google Play بنجاح!',
+      messageEn: 'Google Play purchase completed successfully!',
+    };
+  }
+  if (res.cancelled) {
+    return {
+      ok: false,
+      code: 'cancelled',
+      messageAr: 'تم إلغاء عملية الشراء.',
+      messageEn: 'Purchase was cancelled.',
+    };
+  }
+  if (res.pending) {
+    return {
+      ok: false,
+      code: 'pending',
+      messageAr: 'عملية الدفع قيد التأكيد لدى Google Play — ستُضاف تلقائيًا فور اكتمالها.',
+      messageEn: 'Payment is pending confirmation on Google Play — it will apply once confirmed.',
+    };
+  }
+  return {
+    ok: false,
+    code: 'error',
+    messageAr: res.error || 'تعذّر إتمام الشراء عبر Google Play.',
+    messageEn: res.error || 'Could not complete Google Play purchase.',
+  };
+}
+
 /**
  * Unified Google Play Billing bridge:
- * - On Android (Capacitor): calls real native Google Play Billing plugin.
+ * - On Android (Capacitor): calls real native Google Play Billing Library 7 plugin (`PlayBilling`).
  * - Outside Android in Production: fails closed (zero free unlock exploit).
  * - In local DEV mode only (when allowDevSimulation = true): simulates purchase for QA.
  */
@@ -268,35 +427,36 @@ export async function purchasePlaySku(
   if (typeof window !== 'undefined' && window.DisorderNativeBilling) {
     try {
       const res = await window.DisorderNativeBilling.purchase(skuId);
-      if (res.ok) {
-        return {
-          ok: true,
-          skuId,
-          code: 'purchased',
-          messageAr: 'تمت عملية الشراء عبر Google Play بنجاح!',
-          messageEn: 'Google Play purchase completed successfully!',
-        };
-      }
-      if (res.cancelled) {
-        return {
-          ok: false,
-          code: 'cancelled',
-          messageAr: 'تم إلغاء عملية الشراء.',
-          messageEn: 'Purchase was cancelled.',
-        };
-      }
-      return {
-        ok: false,
-        code: 'error',
-        messageAr: res.error || 'تعذّر إتمام الشراء عبر Google Play.',
-        messageEn: res.error || 'Could not complete Google Play purchase.',
-      };
+      return mapNativePurchaseResult(skuId, res);
     } catch {
       return {
         ok: false,
         code: 'error',
         messageAr: 'حدث خطأ أثناء الاتصال بخدمة فوترة Google Play.',
         messageEn: 'Error communicating with Google Play Billing.',
+      };
+    }
+  }
+
+  const nativePlugin = await getNativePlayBillingPlugin();
+  if (nativePlugin) {
+    try {
+      const res = await nativePlugin.purchase({
+        skuId,
+        consumable: isConsumablePlaySku(skuId),
+      });
+      return mapNativePurchaseResult(skuId, res);
+    } catch (err) {
+      const detail = formatAdErrorDetail(err);
+      return {
+        ok: false,
+        code: 'error',
+        messageAr: detail
+          ? `تعذّر إتمام الشراء عبر Google Play (${detail}).`
+          : 'حدث خطأ أثناء الاتصال بخدمة فوترة Google Play.',
+        messageEn: detail
+          ? `Google Play Billing error (${detail}).`
+          : 'Error communicating with Google Play Billing.',
       };
     }
   }
@@ -327,6 +487,7 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
         return {
           ok: true,
           ownedSkus: (res.ownedSkus || []) as PlayStoreSkuId[],
+          receipts: res.receipts,
           messageAr: 'تمت مزامنة واستعادة مشترياتك من Google Play بنجاح.',
           messageEn: 'Google Play purchases restored successfully.',
         };
@@ -340,6 +501,43 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
       };
     }
   }
+
+  const nativePlugin = await getNativePlayBillingPlugin();
+  if (nativePlugin) {
+    try {
+      const res = await nativePlugin.restore();
+      if (res.ok) {
+        const ownedSkus = (res.ownedSkus || []) as PlayStoreSkuId[];
+        return {
+          ok: true,
+          ownedSkus,
+          receipts: res.receipts,
+          messageAr:
+            ownedSkus.length > 0
+              ? 'تمت مزامنة واستعادة مشترياتك من Google Play بنجاح.'
+              : 'لا توجد مشتريات سابقة مرتبطة بحساب Google Play الحالي.',
+          messageEn:
+            ownedSkus.length > 0
+              ? 'Google Play purchases restored successfully.'
+              : 'No previous purchases found on this Google Play account.',
+        };
+      }
+      return {
+        ok: false,
+        ownedSkus: [],
+        messageAr: res.error || 'تعذّرت استعادة المشتريات حاليًا.',
+        messageEn: res.error || 'Could not restore purchases right now.',
+      };
+    } catch {
+      return {
+        ok: false,
+        ownedSkus: [],
+        messageAr: 'تعذّرت استعادة المشتريات حاليًا.',
+        messageEn: 'Could not restore purchases right now.',
+      };
+    }
+  }
+
   return {
     ok: false,
     ownedSkus: [],
