@@ -15,6 +15,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -173,7 +174,10 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
             .setProductList(Collections.singletonList(product))
             .build();
 
-        billingClient.queryProductDetailsAsync(params, (billingResult, productDetailsList) -> {
+        billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
+            List<ProductDetails> productDetailsList = queryProductDetailsResult != null
+                ? queryProductDetailsResult.getProductDetailsList()
+                : null;
             if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
                 JSObject out = new JSObject();
                 out.put("ok", false);
@@ -560,7 +564,10 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                 QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                     .setProductList(productList)
                     .build();
-                billingClient.queryProductDetailsAsync(params, (billingResult, list) -> {
+                billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
+                    List<ProductDetails> list = queryProductDetailsResult != null
+                        ? queryProductDetailsResult.getProductDetailsList()
+                        : null;
                     JSObject productsObj = new JSObject();
                     if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && list != null) {
                         for (ProductDetails pd : list) {
