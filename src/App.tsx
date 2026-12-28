@@ -1712,7 +1712,7 @@ export default function App() {
       )}
 
       {/* Main Workspace */}
-      <main className="relative max-w-7xl mx-auto px-2.5 sm:px-4 pt-3 lg:pt-4 pb-36 lg:pb-20 grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
+      <main className="relative max-w-7xl mx-auto px-2.5 sm:px-4 pt-3 lg:pt-4 pb-mobile-dock lg:pb-20 grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
         <section className="lg:col-span-3 space-y-3 lg:space-y-3.5 min-w-0">
           {!state.gameOver && (
             <SyndicateWire

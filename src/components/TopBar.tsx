@@ -508,7 +508,7 @@ export const TopBar: React.FC<Props> = React.memo(({
     <>
       <header className="bg-[#0a0a0e]/92 backdrop-blur-xl border-b border-amber-500/15 sticky top-0 z-30 pt-safe shadow-[0_8px_32px_rgba(0,0,0,0.55)]">
         {/* ================= PHONE SLIM HUD (< 1024px) ================= */}
-        <div className="lg:hidden px-2.5 pt-2.5 pb-2 space-y-1.5">
+        <div className="lg:hidden px-2 pt-1.5 pb-1.5 space-y-1 overflow-x-clip">
           {/* Top Block: Clickable Boss Portrait Square (Avatar + Name) beside 3 Balanced Rows */}
           <div className="flex items-stretch gap-1.5">
             {onOpenProfile && (
@@ -581,7 +581,7 @@ export const TopBar: React.FC<Props> = React.memo(({
 
             <div className="flex-1 min-w-0 space-y-1.5">
               {/* Row 1: Unified Full-Width Identity, Full Difficulty & Utility Bar (Zero Dead Void!) */}
-              <div data-mobile-row1-unified="true" className="flex items-center gap-0.5 min-[385px]:gap-1">
+              <div data-mobile-row1-unified="true" className="flex items-center gap-0.5 min-[390px]:gap-1 min-w-0 overflow-hidden">
                 {!onOpenProfile && (
                   <img
                     src="/logo-disorder-sm.webp"
@@ -595,7 +595,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                   type="button"
                   onClick={onOpenReputation}
                   title={isAr ? repFx.rankConfig.nameAr : repFx.rankConfig.nameEn}
-                  className={`flex-1 min-w-fit inline-flex items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[10.5px] font-mono font-black border rounded-lg px-1.5 py-0.5 min-h-[30px] whitespace-nowrap cursor-pointer transition active:scale-95 ${
+                  className={`flex-1 min-w-0 inline-flex items-center justify-center gap-0.5 text-[10px] min-[390px]:text-[10.5px] font-mono font-black border rounded-lg px-1 min-[390px]:px-1.5 py-0.5 min-h-[30px] whitespace-nowrap cursor-pointer transition active:scale-95 ${
                     repFx.isSnitch
                       ? 'bg-rose-950/80 text-rose-300 border-rose-500/70'
                       : repFx.rankConfig.badgeColor
@@ -606,7 +606,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                 </button>
                 <span
                   data-mobile-day-pill="true"
-                  className="flex-1 min-w-fit inline-flex items-center justify-center text-[10px] min-[390px]:text-[10.5px] font-mono font-bold text-zinc-200 bg-zinc-900 border border-zinc-800 rounded-lg px-1.5 py-0.5 min-h-[30px] whitespace-nowrap"
+                  className="flex-1 min-w-0 inline-flex items-center justify-center text-[10px] min-[390px]:text-[10.5px] font-mono font-bold text-zinc-200 bg-zinc-900 border border-zinc-800 rounded-lg px-1 min-[390px]:px-1.5 py-0.5 min-h-[30px] whitespace-nowrap"
                 >
                   {isAr ? `ي${state.day}` : `D${state.day}`}
                   {state.maxDays ? `/${state.maxDays}` : ''}
@@ -619,7 +619,7 @@ export const TopBar: React.FC<Props> = React.memo(({
                         ? DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descAr
                         : DIFFICULTY_CONFIGS[state.difficulty || 'medium'].descEn
                     }
-                    className={`flex-[1.35] shrink-0 inline-flex items-center justify-center text-[9.5px] min-[390px]:text-[10.5px] sm:text-[11px] font-extrabold tracking-tight leading-none px-1.5 py-0.5 min-h-[30px] rounded-lg border whitespace-nowrap ${
+                    className={`flex-[1.25] min-w-0 inline-flex items-center justify-center text-[9.5px] min-[390px]:text-[10.5px] sm:text-[11px] font-extrabold tracking-tight leading-none px-1 min-[390px]:px-1.5 py-0.5 min-h-[30px] rounded-lg border whitespace-nowrap ${
                       state.difficulty === 'legendary'
                         ? 'bg-rose-950/80 text-rose-200 border-rose-500/60'
                         : state.difficulty === 'hard'
@@ -709,17 +709,6 @@ export const TopBar: React.FC<Props> = React.memo(({
                   >
                     <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
                     {goalStatus.active && <span>{goalStatus.progressPct}%</span>}
-                  </button>
-                )}
-                {sandboxEnabled && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenSandbox?.()}
-                    title={isAr ? 'فتح لوحة المختبر' : 'Open Lab Console'}
-                    className="sm:flex-1 inline-flex items-center justify-center gap-0.5 text-[8.5px] min-[390px]:text-[9px] font-mono font-bold px-1 min-[390px]:px-1.5 py-0.5 min-h-[30px] rounded-lg bg-fuchsia-600/30 active:bg-fuchsia-600/50 text-fuchsia-200 border border-fuchsia-400/50 shrink-0 whitespace-nowrap cursor-pointer"
-                  >
-                    <FlaskConical className="w-2.5 h-2.5 shrink-0" />
-                    LAB
                   </button>
                 )}
                 <button

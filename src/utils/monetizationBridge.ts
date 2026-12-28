@@ -1,9 +1,9 @@
 import { PlayStoreSkuId } from '../data/storeCatalog';
 import { hasRemoveAdsAccess } from './walletManager';
 
-export const ADMOB_ANDROID_APP_ID = 'ca-app-pub-2999158336847159~7969093429';
-export const ADMOB_ANDROID_REWARDED_UNIT_ID = 'ca-app-pub-2999158336847159/2704800638';
-export const ADMOB_ANDROID_INTERSTITIAL_UNIT_ID = 'ca-app-pub-2999158336847159/8297918992';
+export const ADMOB_ANDROID_APP_ID = 'ca-app-pub-1445370558517411~2803863822';
+export const ADMOB_ANDROID_REWARDED_UNIT_ID = 'ca-app-pub-1445370558517411/8507258824';
+export const ADMOB_ANDROID_INTERSTITIAL_UNIT_ID = 'ca-app-pub-1445370558517411/5238455470';
 
 export type RewardedAdPlacement =
   | 'daily_coins'

@@ -115,6 +115,10 @@
     padding-inline-end: max(1rem, env(safe-area-inset-right, 0px));
   }
 
+  .pb-mobile-dock {
+    padding-bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .bl-card-elev {
     background-color: var(--bl-surface-1);
     box-shadow: var(--bl-elev-card);

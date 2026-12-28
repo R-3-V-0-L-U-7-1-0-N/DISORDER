@@ -19,10 +19,10 @@
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#000000",
-      "overlaysWebView": true
+      "overlaysWebView": false
     },
     "AdMob": {
-      "androidAppId": "ca-app-pub-2999158336847159~7969093429",
+      "androidAppId": "ca-app-pub-1445370558517411~2803863822",
       "initializeForTesting": false
     }
   },
