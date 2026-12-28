@@ -112,6 +112,9 @@ export async function initNativeChrome(options?: { deferSplashHide?: boolean }):
   void import('./monetizationBridge')
     .then((m) => m.initNativeAdMob())
     .catch(() => {});
+  void import('./playGamesBridge')
+    .then((m) => m.initPlayGamesSession())
+    .catch(() => {});
 }
 
 export function triggerNativeHaptic(style: 'LIGHT' | 'MEDIUM' | 'HEAVY' = 'LIGHT'): void {

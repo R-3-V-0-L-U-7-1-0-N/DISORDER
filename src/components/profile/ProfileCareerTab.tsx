@@ -17,6 +17,7 @@ import {
 } from '../../data/profileCatalog';
 import { PlayerProfileState, computeCareerLevel } from '../../utils/profileManager';
 import { getEffectiveCosmeticSkus, normalizeWalletState } from '../../utils/walletManager';
+import { isPlayGamesAvailable, openPlayGamesLeaderboards } from '../../utils/playGamesBridge';
 
 interface ProfileCareerTabProps {
   lang: Lang;
@@ -198,10 +199,22 @@ export const ProfileCareerTab: React.FC<ProfileCareerTabProps> = ({ lang, profil
       {/* Hall of Fame with Mode & Ironman Filters */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span>{isAr ? 'قاعة المشاهير (أفضل 10 جولات نظيفة)' : 'Hall of Fame (Top 10 Clean Runs)'}</span>
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>{isAr ? 'قاعة المشاهير (أفضل 10 جولات نظيفة)' : 'Hall of Fame (Top 10 Clean Runs)'}</span>
+            </h3>
+            {isPlayGamesAvailable() && (
+              <button
+                type="button"
+                data-play-games-leaderboards-btn="true"
+                onClick={() => void openPlayGamesLeaderboards()}
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold text-[10px] cursor-pointer transition"
+              >
+                {isAr ? 'متصدرو Google Play' : 'Google Play Leaderboards'}
+              </button>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-1" data-hof-filters="true">
             {(
               [

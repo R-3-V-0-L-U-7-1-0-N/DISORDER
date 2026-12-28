@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.gms.games.PlayGamesSdk;
 
 public class MainActivity extends BridgeActivity {
 
@@ -25,7 +26,13 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
+        try {
+            PlayGamesSdk.initialize(this);
+        } catch (Throwable ignored) {
+            // Ignore if Google Play Games Services is unavailable on this device
+        }
         registerPlugin(PlayBillingPlugin.class);
+        registerPlugin(PlayGamesPlugin.class);
         super.onCreate(savedInstanceState);
 
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));

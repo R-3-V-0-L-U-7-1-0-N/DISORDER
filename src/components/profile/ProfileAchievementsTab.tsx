@@ -10,6 +10,7 @@ import {
 } from '../../data/profileCatalog';
 import { GameState, Lang } from '../../engine/types';
 import { PlayerProfileState, getAchievementProgress } from '../../utils/profileManager';
+import { isPlayGamesAvailable, openPlayGamesAchievements } from '../../utils/playGamesBridge';
 
 interface ProfileAchievementsTabProps {
   lang: Lang;
@@ -113,9 +114,20 @@ export const ProfileAchievementsTab: React.FC<ProfileAchievementsTabProps> = ({
               {earnedXpTotal.toLocaleString('en-US')} / {maxXpTotal.toLocaleString('en-US')} XP
             </span>
             <span className="text-zinc-500">•</span>
-            <span className="text-zinc-400">
-              {isAr ? 'جاهز لـ Steam وPlay Games' : 'Steam & Play Games Ready'}
-            </span>
+            {isPlayGamesAvailable() ? (
+              <button
+                type="button"
+                data-play-games-achievements-btn="true"
+                onClick={() => void openPlayGamesAchievements()}
+                className="px-2 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-bold cursor-pointer transition"
+              >
+                {isAr ? 'إنجازات Google Play' : 'Google Play Achievements'}
+              </button>
+            ) : (
+              <span className="text-zinc-400">
+                {isAr ? 'جاهز لـ Steam وPlay Games' : 'Steam & Play Games Ready'}
+              </span>
+            )}
           </div>
         </div>
 

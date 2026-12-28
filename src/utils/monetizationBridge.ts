@@ -121,22 +121,33 @@ let interstitialAdInFlight = false;
 let lastInterstitialShownAt = 0;
 let cachedPlayBillingPlugin: CapacitorPlayBillingPlugin | null = null;
 
+function cleanAdErrorMessage(raw: string): string {
+  let s = raw.replace(/<https?:\/\/[^>]*>?/gi, '').replace(/https?:\/\/\S+/gi, '').trim();
+  const descMatch = s.match(/description\s*=\s*([^)]+)/i);
+  if (descMatch && descMatch[1]) {
+    s = descMatch[1].trim();
+  }
+  s = s.replace(/[.,;:\s]+$/g, '').trim();
+  return s.slice(0, 100);
+}
+
 function formatAdErrorDetail(err: unknown): string {
   if (!err) return '';
-  if (typeof err === 'string') return err.slice(0, 120);
+  if (typeof err === 'string') return cleanAdErrorMessage(err);
   if (typeof err === 'object') {
     const obj = err as { code?: unknown; message?: unknown; errorMessage?: unknown };
     const parts: string[] = [];
     if (obj.code !== undefined && obj.code !== null && String(obj.code).length > 0) {
       parts.push(`code ${String(obj.code)}`);
     }
-    const msg =
+    const rawMsg =
       typeof obj.message === 'string' && obj.message.trim().length > 0
         ? obj.message.trim()
         : typeof obj.errorMessage === 'string' && obj.errorMessage.trim().length > 0
         ? obj.errorMessage.trim()
         : '';
-    if (msg) parts.push(msg.slice(0, 100));
+    const msg = rawMsg ? cleanAdErrorMessage(rawMsg) : '';
+    if (msg) parts.push(msg);
     if (parts.length > 0) return parts.join(': ');
   }
   return '';
@@ -146,13 +157,27 @@ function isConsumablePlaySku(skuId: PlayStoreSkuId): boolean {
   return skuId.startsWith('disorder_diamonds_');
 }
 
-async function getNativePlayBillingPlugin(): Promise<CapacitorPlayBillingPlugin | null> {
+/**
+ * IMPORTANT: Never return a Capacitor registerPlugin() Proxy directly from an async function!
+ * JS Promise assimilation reads `proxy.then`, which Capacitor's Proxy treats as a native method call
+ * `PlayBilling.then()` and hangs forever. Always return it wrapped in `{ plugin }`.
+ */
+async function getNativePlayBillingHandle(): Promise<{ plugin: CapacitorPlayBillingPlugin } | null> {
   if (!isNativeAndroidRuntime()) return null;
-  if (cachedPlayBillingPlugin) return cachedPlayBillingPlugin;
+  if (cachedPlayBillingPlugin) return { plugin: cachedPlayBillingPlugin };
   try {
+    const capPlugins = (
+      window as unknown as {
+        Capacitor?: { Plugins?: { PlayBilling?: CapacitorPlayBillingPlugin } };
+      }
+    ).Capacitor?.Plugins;
+    if (capPlugins?.PlayBilling && typeof capPlugins.PlayBilling.purchase === 'function') {
+      cachedPlayBillingPlugin = capPlugins.PlayBilling;
+      return { plugin: cachedPlayBillingPlugin };
+    }
     const { registerPlugin } = await import('@capacitor/core');
     cachedPlayBillingPlugin = registerPlugin<CapacitorPlayBillingPlugin>('PlayBilling');
-    return cachedPlayBillingPlugin;
+    return { plugin: cachedPlayBillingPlugin };
   } catch {
     return null;
   }
@@ -314,14 +339,19 @@ async function showCapacitorRewardedAd(): Promise<RewardedAdCallResult> {
   } catch (err) {
     const detail = formatAdErrorDetail(err);
     console.warn('[DISORDER AdMob] prepareRewardVideoAd failed:', detail);
+    const pendingApproval = /account not approved/i.test(detail);
     return {
       ok: false,
       rewarded: false,
       errorDetail: detail || undefined,
-      messageAr: detail
+      messageAr: pendingApproval
+        ? 'حساب AdMob ما زال قيد المراجعة والاعتماد من Google (code 3).'
+        : detail
         ? `لا يتوفر إعلان حاليًا (${detail}).`
         : 'لا يتوفر إعلان حاليًا — حاول مرة أخرى بعد لحظات.',
-      messageEn: detail
+      messageEn: pendingApproval
+        ? 'AdMob account is still pending Google approval (code 3).'
+        : detail
         ? `No ad available right now (${detail}).`
         : 'No ad available right now — please try again in a moment.',
     };
@@ -438,10 +468,10 @@ export async function purchasePlaySku(
     }
   }
 
-  const nativePlugin = await getNativePlayBillingPlugin();
-  if (nativePlugin) {
+  const nativeHandle = await getNativePlayBillingHandle();
+  if (nativeHandle) {
     try {
-      const res = await nativePlugin.purchase({
+      const res = await nativeHandle.plugin.purchase({
         skuId,
         consumable: isConsumablePlaySku(skuId),
       });
@@ -502,10 +532,10 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
     }
   }
 
-  const nativePlugin = await getNativePlayBillingPlugin();
-  if (nativePlugin) {
+  const nativeHandle = await getNativePlayBillingHandle();
+  if (nativeHandle) {
     try {
-      const res = await nativePlugin.restore();
+      const res = await nativeHandle.plugin.restore();
       if (res.ok) {
         const ownedSkus = (res.ownedSkus || []) as PlayStoreSkuId[];
         return {

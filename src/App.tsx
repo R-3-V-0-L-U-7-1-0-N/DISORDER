@@ -28,6 +28,7 @@ import {
   normalizeWalletState,
 } from './utils/walletManager';
 import { showInterstitialAdPlacement } from './utils/monetizationBridge';
+import { syncPlayGamesProgress } from './utils/playGamesBridge';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { NAV_TABS, TabId } from './components/navTabs';
 import { PagerPanel } from './components/PagerPanel';
@@ -637,6 +638,21 @@ export default function App() {
     }, 0);
     return () => window.clearTimeout(enqueueTimer);
   }, [effectiveProfile.unlockedAchievements]);
+
+  // Background one-way sync of unlocked achievements & career leaderboards to Google Play Games Services v2
+  useEffect(() => {
+    void syncPlayGamesProgress(effectiveProfile, tutorialProgress.completedChapterIds.length);
+  }, [
+    effectiveProfile,
+    effectiveProfile.unlockedAchievements,
+    effectiveProfile.career.peakNetWorth,
+    effectiveProfile.career.careerXp,
+    effectiveProfile.career.longestDaysSurvived,
+    effectiveProfile.career.pureIronmanRuns,
+    effectiveProfile.career.godfatherWins,
+    effectiveProfile.career.runsWon,
+    tutorialProgress.completedChapterIds.length,
+  ]);
 
   const activeAchievementToast = achievementQueue[0] ?? null;
 

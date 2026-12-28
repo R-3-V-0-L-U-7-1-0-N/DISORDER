@@ -17,3 +17,5 @@
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.android.billingclient.** { *; }
 -keep class com.revolutiongames.disorder.PlayBillingPlugin { *; }
+-keep class com.google.android.gms.games.** { *; }
+-keep class com.revolutiongames.disorder.PlayGamesPlugin { *; }

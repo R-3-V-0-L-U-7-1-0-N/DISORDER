@@ -5,4 +5,5 @@
     <string name="package_name">com.revolutiongames.disorder</string>
     <string name="custom_url_scheme">com.revolutiongames.disorder</string>
     <string name="admob_app_id">ca-app-pub-1445370558517411~2803863822</string>
+    <string translatable="false" name="game_services_project_id">725925902931</string>
 </resources>

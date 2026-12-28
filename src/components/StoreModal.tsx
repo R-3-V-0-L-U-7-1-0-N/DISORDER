@@ -588,17 +588,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-amber-500/40 bg-zinc-950/98 shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden"
         >
           {/* Header + Live Balances */}
-          <div className="px-4 py-3.5 border-b border-zinc-800/90 bg-gradient-to-r from-zinc-950 via-amber-950/25 to-cyan-950/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="relative px-4 py-3.5 pe-14 border-b border-zinc-800/90 bg-gradient-to-r from-zinc-950 via-amber-950/25 to-cyan-950/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
             <div className="min-w-0">
               <div className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-400 font-bold">
                 {isAr ? 'خزنة النقابة والمتجر الرسمي' : 'SYNDICATE VAULT & STORE'}
               </div>
-              <h2 className="font-black text-base sm:text-lg text-zinc-100 mt-0.5">
+              <h2 className="font-black text-base sm:text-lg text-zinc-100 mt-0.5 leading-snug">
                 {isAr ? 'العملات، الألماس، والتسهيلات' : 'Coins, Diamonds & Repeatable Passes'}
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <div
                 data-store-coins-balance="true"
                 className="px-2.5 py-1.5 rounded-xl bg-amber-950/50 border border-amber-400/45 font-mono text-xs font-black text-amber-200 inline-flex items-center gap-1.5"
@@ -613,16 +613,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 <Gem className="w-3.5 h-3.5 text-cyan-300" />
                 <span>{wallet.diamonds.toLocaleString('en-US')}</span>
               </div>
-              <button
-                type="button"
-                data-store-close="true"
-                onClick={onClose}
-                aria-label={isAr ? 'إغلاق' : 'Close'}
-                className="min-w-[36px] min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
+
+            <button
+              type="button"
+              data-store-close="true"
+              onClick={onClose}
+              aria-label={isAr ? 'إغلاق' : 'Close'}
+              className="absolute top-3 end-3 min-w-[36px] min-h-[36px] rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation Tabs */}
@@ -668,7 +669,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                   : 'bg-amber-950/45 border-amber-500/45 text-amber-200'
               }`}
             >
-              <span>{notice.text}</span>
+              <span className="min-w-0 break-words">{notice.text}</span>
               <button
                 type="button"
                 onClick={() => setNotice(null)}
@@ -895,7 +896,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           data-store-buy-sku={offer.skuId}
                           disabled={isOwned || busyKey !== null}
                           onClick={() => void handlePlayPurchase(offer.skuId)}
-                          className={`w-full min-h-[38px] rounded-xl font-black text-xs cursor-pointer transition ${
+                          className={`w-full min-h-[38px] rounded-xl font-black text-xs cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed transition ${
                             isOwned
                               ? 'bg-emerald-950/50 border border-emerald-500/45 text-emerald-300'
                               : offer.featured
@@ -905,6 +906,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                         >
                           {isOwned
                             ? isAr ? 'مملوك ومفعّل ✓' : 'OWNED ✓'
+                            : busyKey === offer.skuId
+                            ? isAr ? 'جاري الاتصال بـ Google Play...' : 'Connecting to Google Play...'
                             : `${isAr ? 'شراء' : 'Buy'} • ${offer.priceUsd}`}
                         </button>
                       </div>
@@ -936,7 +939,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                         data-store-buy-sku={pack.skuId}
                         disabled={busyKey !== null}
                         onClick={() => void handlePlayPurchase(pack.skuId)}
-                        className={`rounded-2xl border p-3.5 text-center space-y-2 cursor-pointer transition ${
+                        className={`rounded-2xl border p-3.5 text-center space-y-2 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed transition ${
                           pack.popular
                             ? 'bg-cyan-950/40 border-cyan-400/70 hover:bg-cyan-900/45'
                             : pack.whale
@@ -956,7 +959,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           )}
                         </div>
                         <div className="py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 font-mono font-black text-xs text-cyan-100">
-                          {pack.priceUsd}
+                          {busyKey === pack.skuId ? (isAr ? 'جاري الاتصال...' : 'Loading...') : pack.priceUsd}
                         </div>
                       </button>
                     ))}

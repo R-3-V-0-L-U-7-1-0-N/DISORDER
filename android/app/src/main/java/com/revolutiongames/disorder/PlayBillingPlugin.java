@@ -2,6 +2,8 @@ package com.revolutiongames.disorder;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.android.billingclient.api.AcknowledgePurchaseParams;
@@ -28,16 +30,21 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 @CapacitorPlugin(name = "PlayBilling")
 public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListener {
 
+    private static final long PRE_SHEET_TIMEOUT_MS = 15_000L;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private BillingClient billingClient;
     private PluginCall activePurchaseCall;
     private String activeSkuId;
     private boolean activeConsumable;
+    private Runnable activeTimeoutTask;
 
     private static boolean isConsumableSku(@Nullable String skuId) {
         return skuId != null && skuId.startsWith("disorder_diamonds_");
@@ -51,6 +58,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
 
     @Override
     protected void handleOnDestroy() {
+        cancelActiveTimeout();
         if (billingClient != null) {
             try {
                 billingClient.endConnection();
@@ -72,43 +80,75 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
             .enablePendingPurchases(
                 PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
             )
+            .enableAutoServiceReconnection()
             .build();
         return true;
     }
 
     private void ensureConnected(@NonNull Runnable onReady, @NonNull Consumer<String> onError) {
-        if (!ensureBillingClient()) {
-            onError.accept("Android context unavailable for Google Play Billing");
-            return;
-        }
-        if (billingClient.isReady()) {
-            onReady.run();
-            return;
-        }
-        billingClient.startConnection(new BillingClientStateListener() {
-            @Override
-            public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
-                if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                    onReady.run();
-                } else {
-                    String msg = billingResult.getDebugMessage();
-                    onError.accept(
-                        "Billing setup failed (code "
-                            + billingResult.getResponseCode()
-                            + (msg != null && !msg.isEmpty() ? ": " + msg : "")
-                            + ")"
-                    );
+        try {
+            if (!ensureBillingClient()) {
+                onError.accept("Android context unavailable for Google Play Billing");
+                return;
+            }
+            if (billingClient.isReady()) {
+                onReady.run();
+                return;
+            }
+            final AtomicBoolean settled = new AtomicBoolean(false);
+            billingClient.startConnection(new BillingClientStateListener() {
+                @Override
+                public void onBillingSetupFinished(@NonNull BillingResult billingResult) {
+                    if (!settled.compareAndSet(false, true)) return;
+                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                        try {
+                            onReady.run();
+                        } catch (Throwable t) {
+                            onError.accept("Billing error: " + t.getMessage());
+                        }
+                    } else {
+                        String msg = billingResult.getDebugMessage();
+                        onError.accept(
+                            "Billing setup failed (code "
+                                + billingResult.getResponseCode()
+                                + (msg != null && !msg.isEmpty() ? ": " + msg : "")
+                                + ")"
+                        );
+                    }
                 }
-            }
 
-            @Override
-            public void onBillingServiceDisconnected() {
-                // Reconnects automatically on the next billing operation
-            }
-        });
+                @Override
+                public void onBillingServiceDisconnected() {
+                    if (settled.compareAndSet(false, true)) {
+                        onError.accept("Google Play Billing service disconnected — please retry.");
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            onError.accept("Billing init error: " + t.getMessage());
+        }
+    }
+
+    private synchronized void cancelActiveTimeout() {
+        if (activeTimeoutTask != null) {
+            mainHandler.removeCallbacks(activeTimeoutTask);
+            activeTimeoutTask = null;
+        }
+    }
+
+    private synchronized void schedulePreSheetTimeout() {
+        cancelActiveTimeout();
+        activeTimeoutTask = () -> {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("error", "Google Play Billing timed out — please check Play Store & retry.");
+            resolveActivePurchase(out);
+        };
+        mainHandler.postDelayed(activeTimeoutTask, PRE_SHEET_TIMEOUT_MS);
     }
 
     private synchronized void clearActivePurchase() {
+        cancelActiveTimeout();
         activePurchaseCall = null;
         activeSkuId = null;
         activeConsumable = false;
@@ -127,114 +167,144 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
 
     @PluginMethod
     public void purchase(PluginCall call) {
-        String skuId = call.getString("skuId");
-        if (skuId == null || skuId.trim().isEmpty()) {
-            JSObject out = new JSObject();
-            out.put("ok", false);
-            out.put("error", "Missing product skuId");
-            call.resolve(out);
-            return;
-        }
-        final String cleanSku = skuId.trim();
-        final boolean consumable = Boolean.TRUE.equals(
-            call.getBoolean("consumable", isConsumableSku(cleanSku))
-        );
-
-        synchronized (this) {
-            if (activePurchaseCall != null) {
-                JSObject busy = new JSObject();
-                busy.put("ok", false);
-                busy.put("error", "A purchase is already in progress");
-                call.resolve(busy);
-                return;
-            }
-            activePurchaseCall = call;
-            activeSkuId = cleanSku;
-            activeConsumable = consumable;
-        }
-
-        ensureConnected(
-            () -> queryAndLaunchPurchase(cleanSku),
-            err -> {
+        try {
+            String skuId = call.getString("skuId");
+            if (skuId == null || skuId.trim().isEmpty()) {
                 JSObject out = new JSObject();
                 out.put("ok", false);
-                out.put("error", err);
-                resolveActivePurchase(out);
+                out.put("error", "Missing product skuId");
+                call.resolve(out);
+                return;
             }
-        );
+            final String cleanSku = skuId.trim();
+            final boolean consumable = Boolean.TRUE.equals(
+                call.getBoolean("consumable", isConsumableSku(cleanSku))
+            );
+
+            synchronized (this) {
+                if (activePurchaseCall != null) {
+                    JSObject busy = new JSObject();
+                    busy.put("ok", false);
+                    busy.put("error", "A purchase is already in progress");
+                    call.resolve(busy);
+                    return;
+                }
+                activePurchaseCall = call;
+                activeSkuId = cleanSku;
+                activeConsumable = consumable;
+                schedulePreSheetTimeout();
+            }
+
+            ensureConnected(
+                () -> queryAndLaunchPurchase(cleanSku),
+                err -> {
+                    JSObject out = new JSObject();
+                    out.put("ok", false);
+                    out.put("error", err);
+                    resolveActivePurchase(out);
+                }
+            );
+        } catch (Throwable t) {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("error", "Purchase failed: " + t.getMessage());
+            resolveActivePurchase(out);
+        }
     }
 
     private void queryAndLaunchPurchase(@NonNull String skuId) {
-        QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
-            .setProductId(skuId)
-            .setProductType(BillingClient.ProductType.INAPP)
-            .build();
-
-        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
-            .setProductList(Collections.singletonList(product))
-            .build();
-
-        billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
-            List<ProductDetails> productDetailsList = queryProductDetailsResult != null
-                ? queryProductDetailsResult.getProductDetailsList()
-                : null;
-            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                JSObject out = new JSObject();
-                out.put("ok", false);
-                out.put(
-                    "error",
-                    "Product query failed (code "
-                        + billingResult.getResponseCode()
-                        + "): "
-                        + billingResult.getDebugMessage()
-                );
-                resolveActivePurchase(out);
-                return;
-            }
-
-            if (productDetailsList == null || productDetailsList.isEmpty()) {
-                JSObject out = new JSObject();
-                out.put("ok", false);
-                out.put("error", "Product not active in Google Play Console yet (" + skuId + ")");
-                resolveActivePurchase(out);
-                return;
-            }
-
-            ProductDetails productDetails = productDetailsList.get(0);
-            Activity activity = getActivity();
-            if (activity == null || activity.isFinishing()) {
-                JSObject out = new JSObject();
-                out.put("ok", false);
-                out.put("error", "Activity unavailable for billing flow");
-                resolveActivePurchase(out);
-                return;
-            }
-
-            BillingFlowParams.ProductDetailsParams detailsParams =
-                BillingFlowParams.ProductDetailsParams.newBuilder()
-                    .setProductDetails(productDetails)
-                    .build();
-
-            BillingFlowParams flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(Collections.singletonList(detailsParams))
+        try {
+            QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(skuId)
+                .setProductType(BillingClient.ProductType.INAPP)
                 .build();
 
-            activity.runOnUiThread(() -> {
-                BillingResult launchResult = billingClient.launchBillingFlow(activity, flowParams);
-                if (launchResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+            QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+                .setProductList(Collections.singletonList(product))
+                .build();
+
+            billingClient.queryProductDetailsAsync(params, (billingResult, queryProductDetailsResult) -> {
+                try {
+                    List<ProductDetails> productDetailsList = queryProductDetailsResult != null
+                        ? queryProductDetailsResult.getProductDetailsList()
+                        : null;
+                    if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                        JSObject out = new JSObject();
+                        out.put("ok", false);
+                        out.put(
+                            "error",
+                            "Product query failed (code "
+                                + billingResult.getResponseCode()
+                                + "): "
+                                + billingResult.getDebugMessage()
+                        );
+                        resolveActivePurchase(out);
+                        return;
+                    }
+
+                    if (productDetailsList == null || productDetailsList.isEmpty()) {
+                        JSObject out = new JSObject();
+                        out.put("ok", false);
+                        out.put("error", "Product not active in Google Play Console yet (" + skuId + ")");
+                        resolveActivePurchase(out);
+                        return;
+                    }
+
+                    ProductDetails productDetails = productDetailsList.get(0);
+                    Activity activity = getActivity();
+                    if (activity == null || activity.isFinishing()) {
+                        JSObject out = new JSObject();
+                        out.put("ok", false);
+                        out.put("error", "Activity unavailable for billing flow");
+                        resolveActivePurchase(out);
+                        return;
+                    }
+
+                    BillingFlowParams.ProductDetailsParams detailsParams =
+                        BillingFlowParams.ProductDetailsParams.newBuilder()
+                            .setProductDetails(productDetails)
+                            .build();
+
+                    BillingFlowParams flowParams = BillingFlowParams.newBuilder()
+                        .setProductDetailsParamsList(Collections.singletonList(detailsParams))
+                        .build();
+
+                    activity.runOnUiThread(() -> {
+                        try {
+                            cancelActiveTimeout();
+                            BillingResult launchResult = billingClient.launchBillingFlow(activity, flowParams);
+                            if (launchResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                                JSObject out = new JSObject();
+                                out.put("ok", false);
+                                out.put(
+                                    "error",
+                                    "Could not launch billing sheet (code "
+                                        + launchResult.getResponseCode()
+                                        + "): "
+                                        + launchResult.getDebugMessage()
+                                );
+                                resolveActivePurchase(out);
+                            }
+                        } catch (Throwable t) {
+                            JSObject out = new JSObject();
+                            out.put("ok", false);
+                            out.put("error", "Could not launch billing sheet: " + t.getMessage());
+                            resolveActivePurchase(out);
+                        }
+                    });
+                } catch (Throwable t) {
                     JSObject out = new JSObject();
                     out.put("ok", false);
-                    out.put(
-                        "error",
-                        "Could not launch billing sheet (code "
-                            + launchResult.getResponseCode()
-                            + "): "
-                            + launchResult.getDebugMessage()
-                    );
+                    out.put("error", "Product query error: " + t.getMessage());
                     resolveActivePurchase(out);
                 }
             });
-        });
+        } catch (Throwable t) {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("error", "Billing request error: " + t.getMessage());
+            resolveActivePurchase(out);
+        }
     }
 
     @Override
@@ -242,71 +312,78 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
         @NonNull BillingResult billingResult,
         @Nullable List<Purchase> purchases
     ) {
-        int code = billingResult.getResponseCode();
+        try {
+            int code = billingResult.getResponseCode();
 
-        if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
-            JSObject out = new JSObject();
-            out.put("ok", false);
-            out.put("cancelled", true);
-            resolveActivePurchase(out);
-            return;
-        }
-
-        if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-            final String targetSku;
-            final boolean isCons;
-            synchronized (this) {
-                targetSku = activeSkuId;
-                isCons = activeConsumable;
-            }
-            if (targetSku != null && !isCons) {
-                JSObject out = new JSObject();
-                out.put("ok", true);
-                out.put("skuId", targetSku);
-                out.put("alreadyOwned", true);
-                resolveActivePurchase(out);
-            } else {
+            if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
                 JSObject out = new JSObject();
                 out.put("ok", false);
-                out.put("error", "Item already owned — tap Restore Purchases to sync.");
+                out.put("cancelled", true);
                 resolveActivePurchase(out);
+                return;
             }
-            return;
-        }
 
-        if (code != BillingClient.BillingResponseCode.OK || purchases == null || purchases.isEmpty()) {
+            if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                final String targetSku;
+                final boolean isCons;
+                synchronized (this) {
+                    targetSku = activeSkuId;
+                    isCons = activeConsumable;
+                }
+                if (targetSku != null && !isCons) {
+                    JSObject out = new JSObject();
+                    out.put("ok", true);
+                    out.put("skuId", targetSku);
+                    out.put("alreadyOwned", true);
+                    resolveActivePurchase(out);
+                } else {
+                    JSObject out = new JSObject();
+                    out.put("ok", false);
+                    out.put("error", "Item already owned — tap Restore Purchases to sync.");
+                    resolveActivePurchase(out);
+                }
+                return;
+            }
+
+            if (code != BillingClient.BillingResponseCode.OK || purchases == null || purchases.isEmpty()) {
+                JSObject out = new JSObject();
+                out.put("ok", false);
+                out.put(
+                    "error",
+                    "Google Play Billing error (code "
+                        + code
+                        + "): "
+                        + billingResult.getDebugMessage()
+                );
+                resolveActivePurchase(out);
+                return;
+            }
+
+            final String expectedSku;
+            final boolean expectedConsumable;
+            synchronized (this) {
+                expectedSku = activeSkuId;
+                expectedConsumable = activeConsumable;
+            }
+
+            Purchase matched = null;
+            for (Purchase p : purchases) {
+                if (expectedSku == null || p.getProducts().contains(expectedSku)) {
+                    matched = p;
+                    break;
+                }
+            }
+            if (matched == null) {
+                matched = purchases.get(0);
+            }
+
+            handleCompletedPurchase(matched, expectedSku, expectedConsumable);
+        } catch (Throwable t) {
             JSObject out = new JSObject();
             out.put("ok", false);
-            out.put(
-                "error",
-                "Google Play Billing error (code "
-                    + code
-                    + "): "
-                    + billingResult.getDebugMessage()
-            );
+            out.put("error", "Purchase update error: " + t.getMessage());
             resolveActivePurchase(out);
-            return;
         }
-
-        final String expectedSku;
-        final boolean expectedConsumable;
-        synchronized (this) {
-            expectedSku = activeSkuId;
-            expectedConsumable = activeConsumable;
-        }
-
-        Purchase matched = null;
-        for (Purchase p : purchases) {
-            if (expectedSku == null || p.getProducts().contains(expectedSku)) {
-                matched = p;
-                break;
-            }
-        }
-        if (matched == null) {
-            matched = purchases.get(0);
-        }
-
-        handleCompletedPurchase(matched, expectedSku, expectedConsumable);
     }
 
     private void handleCompletedPurchase(
@@ -402,107 +479,139 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
 
     @PluginMethod
     public void restore(PluginCall call) {
+        final AtomicBoolean resolved = new AtomicBoolean(false);
+        final Runnable resolveOnceTimeout = () -> {
+            if (resolved.compareAndSet(false, true)) {
+                JSObject out = new JSObject();
+                out.put("ok", false);
+                out.put("error", "Restore Purchases timed out — please retry.");
+                call.resolve(out);
+            }
+        };
+        mainHandler.postDelayed(resolveOnceTimeout, PRE_SHEET_TIMEOUT_MS);
+
+        Consumer<JSObject> safeResolve = payload -> {
+            mainHandler.removeCallbacks(resolveOnceTimeout);
+            if (resolved.compareAndSet(false, true)) {
+                call.resolve(payload);
+            }
+        };
+
         ensureConnected(
             () -> {
-                QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
-                    .setProductType(BillingClient.ProductType.INAPP)
-                    .build();
+                try {
+                    QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build();
 
-                billingClient.queryPurchasesAsync(params, (billingResult, purchasesList) -> {
-                    if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                        JSObject out = new JSObject();
-                        out.put("ok", false);
-                        out.put(
-                            "error",
-                            "Failed to query Google Play purchases (code "
-                                + billingResult.getResponseCode()
-                                + ")"
-                        );
-                        call.resolve(out);
-                        return;
-                    }
+                    billingClient.queryPurchasesAsync(params, (billingResult, purchasesList) -> {
+                        try {
+                            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                                JSObject out = new JSObject();
+                                out.put("ok", false);
+                                out.put(
+                                    "error",
+                                    "Failed to query Google Play purchases (code "
+                                        + billingResult.getResponseCode()
+                                        + ")"
+                                );
+                                safeResolve.accept(out);
+                                return;
+                            }
 
-                    Set<String> ownedSet = new HashSet<>();
-                    JSArray receipts = new JSArray();
-                    List<Purchase> pendingAsyncOps = new ArrayList<>();
+                            Set<String> ownedSet = new HashSet<>();
+                            JSArray receipts = new JSArray();
+                            List<Purchase> pendingAsyncOps = new ArrayList<>();
 
-                    if (purchasesList != null) {
-                        for (Purchase p : purchasesList) {
-                            if (p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
-                            boolean queuedOp = false;
-                            for (String sku : p.getProducts()) {
-                                if (isConsumableSku(sku)) {
-                                    if (!queuedOp) {
-                                        pendingAsyncOps.add(p);
-                                        queuedOp = true;
-                                    }
-                                } else {
-                                    ownedSet.add(sku);
-                                    JSObject rec = new JSObject();
-                                    rec.put("skuId", sku);
-                                    rec.put("purchaseToken", p.getPurchaseToken());
-                                    if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
-                                    receipts.put(rec);
-                                    if (!p.isAcknowledged() && !queuedOp) {
-                                        pendingAsyncOps.add(p);
-                                        queuedOp = true;
+                            if (purchasesList != null) {
+                                for (Purchase p : purchasesList) {
+                                    if (p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
+                                    boolean queuedOp = false;
+                                    for (String sku : p.getProducts()) {
+                                        if (isConsumableSku(sku)) {
+                                            if (!queuedOp) {
+                                                pendingAsyncOps.add(p);
+                                                queuedOp = true;
+                                            }
+                                        } else {
+                                            ownedSet.add(sku);
+                                            JSObject rec = new JSObject();
+                                            rec.put("skuId", sku);
+                                            rec.put("purchaseToken", p.getPurchaseToken());
+                                            if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
+                                            receipts.put(rec);
+                                            if (!p.isAcknowledged() && !queuedOp) {
+                                                pendingAsyncOps.add(p);
+                                                queuedOp = true;
+                                            }
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    if (pendingAsyncOps.isEmpty()) {
-                        finishRestoreCall(call, ownedSet, receipts);
-                        return;
-                    }
+                            if (pendingAsyncOps.isEmpty()) {
+                                finishRestoreCall(safeResolve, ownedSet, receipts);
+                                return;
+                            }
 
-                    AtomicInteger remaining = new AtomicInteger(pendingAsyncOps.size());
-                    for (Purchase p : pendingAsyncOps) {
-                        String firstSku = p.getProducts().isEmpty() ? null : p.getProducts().get(0);
-                        if (isConsumableSku(firstSku)) {
-                            ConsumeParams cp = ConsumeParams.newBuilder()
-                                .setPurchaseToken(p.getPurchaseToken())
-                                .build();
-                            billingClient.consumeAsync(cp, (res, tok) -> {
-                                if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && firstSku != null) {
-                                    synchronized (ownedSet) {
-                                        ownedSet.add(firstSku);
-                                        JSObject rec = new JSObject();
-                                        rec.put("skuId", firstSku);
-                                        rec.put("purchaseToken", p.getPurchaseToken());
-                                        if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
-                                        receipts.put(rec);
-                                    }
+                            AtomicInteger remaining = new AtomicInteger(pendingAsyncOps.size());
+                            for (Purchase p : pendingAsyncOps) {
+                                String firstSku = p.getProducts().isEmpty() ? null : p.getProducts().get(0);
+                                if (isConsumableSku(firstSku)) {
+                                    ConsumeParams cp = ConsumeParams.newBuilder()
+                                        .setPurchaseToken(p.getPurchaseToken())
+                                        .build();
+                                    billingClient.consumeAsync(cp, (res, tok) -> {
+                                        if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && firstSku != null) {
+                                            synchronized (ownedSet) {
+                                                ownedSet.add(firstSku);
+                                                JSObject rec = new JSObject();
+                                                rec.put("skuId", firstSku);
+                                                rec.put("purchaseToken", p.getPurchaseToken());
+                                                if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
+                                                receipts.put(rec);
+                                            }
+                                        }
+                                        if (remaining.decrementAndGet() == 0) {
+                                            finishRestoreCall(safeResolve, ownedSet, receipts);
+                                        }
+                                    });
+                                } else {
+                                    AcknowledgePurchaseParams ap = AcknowledgePurchaseParams.newBuilder()
+                                        .setPurchaseToken(p.getPurchaseToken())
+                                        .build();
+                                    billingClient.acknowledgePurchase(ap, res -> {
+                                        if (remaining.decrementAndGet() == 0) {
+                                            finishRestoreCall(safeResolve, ownedSet, receipts);
+                                        }
+                                    });
                                 }
-                                if (remaining.decrementAndGet() == 0) {
-                                    finishRestoreCall(call, ownedSet, receipts);
-                                }
-                            });
-                        } else {
-                            AcknowledgePurchaseParams ap = AcknowledgePurchaseParams.newBuilder()
-                                .setPurchaseToken(p.getPurchaseToken())
-                                .build();
-                            billingClient.acknowledgePurchase(ap, res -> {
-                                if (remaining.decrementAndGet() == 0) {
-                                    finishRestoreCall(call, ownedSet, receipts);
-                                }
-                            });
+                            }
+                        } catch (Throwable t) {
+                            JSObject out = new JSObject();
+                            out.put("ok", false);
+                            out.put("error", "Restore error: " + t.getMessage());
+                            safeResolve.accept(out);
                         }
-                    }
-                });
+                    });
+                } catch (Throwable t) {
+                    JSObject out = new JSObject();
+                    out.put("ok", false);
+                    out.put("error", "Restore query error: " + t.getMessage());
+                    safeResolve.accept(out);
+                }
             },
             err -> {
                 JSObject out = new JSObject();
                 out.put("ok", false);
                 out.put("error", err);
-                call.resolve(out);
+                safeResolve.accept(out);
             }
         );
     }
 
     private void finishRestoreCall(
-        @NonNull PluginCall call,
+        @NonNull Consumer<JSObject> safeResolve,
         @NonNull Set<String> ownedSet,
         @NonNull JSArray receipts
     ) {
@@ -516,7 +625,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
         out.put("ok", true);
         out.put("ownedSkus", ownedSkus);
         out.put("receipts", receipts);
-        call.resolve(out);
+        safeResolve.accept(out);
     }
 
     @PluginMethod
