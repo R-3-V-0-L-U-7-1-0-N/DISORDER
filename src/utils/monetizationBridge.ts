@@ -22,6 +22,14 @@ export interface PlayPurchaseReceipt {
   skuId: PlayStoreSkuId;
   purchaseToken?: string;
   orderId?: string;
+  needsConsume?: boolean;
+}
+
+export interface LocalizedPlayProduct {
+  skuId: string;
+  title?: string;
+  formattedPrice?: string;
+  currencyCode?: string;
 }
 
 export interface NativeBillingPlugin {
@@ -49,20 +57,38 @@ interface CapacitorPlayBillingPlugin {
   purchase: (options: {
     skuId: string;
     consumable?: boolean;
+    deferConsume?: boolean;
   }) => Promise<{
     ok: boolean;
     skuId?: string;
     cancelled?: boolean;
     pending?: boolean;
     alreadyOwned?: boolean;
+    needsConsume?: boolean;
     purchaseToken?: string;
     orderId?: string;
     error?: string;
   }>;
-  restore: () => Promise<{
+  consumePurchase: (options: {
+    purchaseToken: string;
+  }) => Promise<{
+    ok: boolean;
+    purchaseToken?: string;
+    error?: string;
+  }>;
+  restore: (options?: {
+    deferConsume?: boolean;
+  }) => Promise<{
     ok: boolean;
     ownedSkus?: string[];
     receipts?: PlayPurchaseReceipt[];
+    error?: string;
+  }>;
+  queryProducts: (options: {
+    skuIds: string[];
+  }) => Promise<{
+    ok: boolean;
+    products?: Record<string, LocalizedPlayProduct>;
     error?: string;
   }>;
 }
@@ -85,6 +111,7 @@ export interface BillingCallResult {
   skuId?: PlayStoreSkuId;
   purchaseToken?: string;
   orderId?: string;
+  needsConsume?: boolean;
   code: 'purchased' | 'dev_simulated' | 'cancelled' | 'pending' | 'android_play_required' | 'error';
   messageAr: string;
   messageEn: string;
@@ -200,14 +227,43 @@ export function canShowForcedAds(entitlements: readonly string[] | undefined): b
  * Lazily initializes Google Mobile Ads SDK via @capacitor-community/admob on native Android.
  * Safe to call repeatedly — deduplicated to a single initialization attempt.
  */
+let localizedProductsCache: Record<string, LocalizedPlayProduct> | null = null;
+
+async function ensureAdMobUmpConsent(adMobModule: Record<string, unknown>): Promise<void> {
+  const admob = adMobModule.AdMob as
+    | {
+        requestConsentInfo?: (opts?: Record<string, unknown>) => Promise<{
+          status?: string;
+          isConsentFormAvailable?: boolean;
+        }>;
+        showConsentForm?: () => Promise<unknown>;
+      }
+    | undefined;
+  if (!admob?.requestConsentInfo) return;
+  try {
+    const consentInfo = await admob.requestConsentInfo();
+    if (
+      consentInfo?.isConsentFormAvailable &&
+      consentInfo?.status === 'REQUIRED' &&
+      admob.showConsentForm
+    ) {
+      await admob.showConsentForm();
+    }
+  } catch (err) {
+    // Non-blocking: UMP form only triggers in EEA/UK when configured in AdMob Privacy & messaging
+    console.warn('[DISORDER AdMob] UMP consent check skipped:', formatAdErrorDetail(err));
+  }
+}
+
 export async function initNativeAdMob(): Promise<boolean> {
   if (!isNativeAndroidRuntime()) return false;
   if (admobInitPromise) return admobInitPromise;
 
   admobInitPromise = (async () => {
     try {
-      const { AdMob } = await import('@capacitor-community/admob');
-      await AdMob.initialize({
+      const adMobModule = await import('@capacitor-community/admob');
+      await ensureAdMobUmpConsent(adMobModule as unknown as Record<string, unknown>);
+      await adMobModule.AdMob.initialize({
         initializeForTesting: false,
       });
       return true;
@@ -404,6 +460,7 @@ function mapNativePurchaseResult(
     ok: boolean;
     cancelled?: boolean;
     pending?: boolean;
+    needsConsume?: boolean;
     purchaseToken?: string;
     orderId?: string;
     error?: string;
@@ -415,6 +472,7 @@ function mapNativePurchaseResult(
       skuId,
       purchaseToken: res.purchaseToken,
       orderId: res.orderId,
+      needsConsume: Boolean(res.needsConsume),
       code: 'purchased',
       messageAr: 'تمت عملية الشراء عبر Google Play بنجاح!',
       messageEn: 'Google Play purchase completed successfully!',
@@ -452,7 +510,7 @@ function mapNativePurchaseResult(
  */
 export async function purchasePlaySku(
   skuId: PlayStoreSkuId,
-  opts?: { allowDevSimulation?: boolean }
+  opts?: { allowDevSimulation?: boolean; deferConsume?: boolean }
 ): Promise<BillingCallResult> {
   if (typeof window !== 'undefined' && window.DisorderNativeBilling) {
     try {
@@ -474,6 +532,7 @@ export async function purchasePlaySku(
       const res = await nativeHandle.plugin.purchase({
         skuId,
         consumable: isConsumablePlaySku(skuId),
+        deferConsume: Boolean(opts?.deferConsume),
       });
       return mapNativePurchaseResult(skuId, res);
     } catch (err) {
@@ -509,7 +568,47 @@ export async function purchasePlaySku(
   };
 }
 
-export async function restorePlayPurchases(): Promise<RestoreCallResult> {
+export async function consumePlayPurchase(
+  purchaseToken: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanToken = purchaseToken.trim();
+  if (!cleanToken) return { ok: false, error: 'Missing purchaseToken' };
+  const nativeHandle = await getNativePlayBillingHandle();
+  if (!nativeHandle) return { ok: false, error: 'Native Play Billing unavailable' };
+  try {
+    const res = await nativeHandle.plugin.consumePurchase({ purchaseToken: cleanToken });
+    return { ok: Boolean(res?.ok), error: res?.error };
+  } catch (err) {
+    return { ok: false, error: formatAdErrorDetail(err) || 'Consume purchase error' };
+  }
+}
+
+export async function queryPlayProducts(
+  skuIds: readonly PlayStoreSkuId[]
+): Promise<Record<string, LocalizedPlayProduct>> {
+  if (!isNativeAndroidRuntime() || skuIds.length === 0) return {};
+  if (localizedProductsCache && Object.keys(localizedProductsCache).length > 0) {
+    return localizedProductsCache;
+  }
+  const nativeHandle = await getNativePlayBillingHandle();
+  if (!nativeHandle) return {};
+  try {
+    const res = await nativeHandle.plugin.queryProducts({ skuIds: [...skuIds] });
+    if (res?.ok && res.products && typeof res.products === 'object') {
+      if (Object.keys(res.products).length > 0) {
+        localizedProductsCache = res.products;
+      }
+      return res.products;
+    }
+  } catch {
+    // Fallback cleanly to catalog USD prices
+  }
+  return {};
+}
+
+export async function restorePlayPurchases(
+  opts?: { deferConsume?: boolean }
+): Promise<RestoreCallResult> {
   if (typeof window !== 'undefined' && window.DisorderNativeBilling) {
     try {
       const res = await window.DisorderNativeBilling.restore();
@@ -535,7 +634,7 @@ export async function restorePlayPurchases(): Promise<RestoreCallResult> {
   const nativeHandle = await getNativePlayBillingHandle();
   if (nativeHandle) {
     try {
-      const res = await nativeHandle.plugin.restore();
+      const res = await nativeHandle.plugin.restore({ deferConsume: Boolean(opts?.deferConsume) });
       if (res.ok) {
         const ownedSkus = (res.ownedSkus || []) as PlayStoreSkuId[];
         return {

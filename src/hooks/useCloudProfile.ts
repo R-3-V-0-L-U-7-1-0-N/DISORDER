@@ -50,6 +50,8 @@ export interface CloudProfileController {
   hasPremiumRename: boolean;
   syncStatus: CloudSyncStatus;
   lastSyncedAt: number | null;
+  oauthCallbackError?: string | null;
+  clearOAuthCallbackError?: () => void;
   checkUsername: (candidate: string) => Promise<CloudUsernameCheckResult>;
   claimUsername: (newUsername: string) => Promise<CloudUsernameClaimResult>;
   signInWithGoogle: () => Promise<CloudAuthActionResult>;
@@ -119,6 +121,8 @@ export function useCloudProfile({
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(configured ? 'idle' : 'offline');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [oauthCallbackError, setOAuthCallbackError] = useState<string | null>(null);
+  const clearOAuthCallbackError = useCallback(() => setOAuthCallbackError(null), []);
 
   const profileRef = useRef<PlayerProfileState>(profile);
   const onUpdateProfileRef = useRef(onUpdateProfile);
@@ -205,13 +209,23 @@ export function useCloudProfile({
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      if (event === 'SIGNED_IN') {
+        setOAuthCallbackError(null);
+      }
       const force = event === 'SIGNED_IN' || event === 'USER_UPDATED';
       void hydrateFromSession(session ?? null, force);
     });
 
     const unsubDeepLink = isNativeAndroid()
       ? registerNativeUrlOpenHandler((url) => {
-          void handleNativeOAuthCallbackUrl(url);
+          void handleNativeOAuthCallbackUrl(url).then((res) => {
+            if (!active || !res.handled) return;
+            if (!res.ok) {
+              setOAuthCallbackError(res.error || 'OAuth sign-in did not complete.');
+            } else {
+              setOAuthCallbackError(null);
+            }
+          });
         })
       : () => {};
 
@@ -475,6 +489,8 @@ export function useCloudProfile({
     hasPremiumRename: hasPremiumUsernameChange(profile.entitlements) || renameTokens > 0,
     syncStatus,
     lastSyncedAt,
+    oauthCallbackError,
+    clearOAuthCallbackError,
     checkUsername,
     claimUsername,
     signInWithGoogle,

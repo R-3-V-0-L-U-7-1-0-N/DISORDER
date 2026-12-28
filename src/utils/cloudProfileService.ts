@@ -1306,6 +1306,37 @@ function mapWalletRpcError(code: string): { ar: string; en: string } {
         ar: 'تم احتساب هذه العملية في خزنتك مسبقًا.',
         en: 'This reward or receipt was already credited.',
       };
+    case 'cooldown_active':
+      return {
+        ar: 'انتظر 3 دقائق بين كل مكافأة نهاية جولة وأخرى.',
+        en: 'Please wait 3 minutes between end-of-run coin claims.',
+      };
+    case 'invalid_receipt':
+      return {
+        ar: 'تعذّر التحقق من إيصال Google Play — تأكد من إتمام عملية الدفع ثم استخدم استعادة المشتريات.',
+        en: 'Could not verify Google Play receipt — ensure payment completed, then tap Restore Purchases.',
+      };
+    case 'purchase_pending':
+      return {
+        ar: 'عملية الدفع ما زالت قيد التأكيد لدى Google Play — سيتم تفعيلها فور اكتمالها عبر استعادة المشتريات.',
+        en: 'Payment is still pending on Google Play — tap Restore Purchases once confirmed.',
+      };
+    case 'purchase_cancelled':
+      return {
+        ar: 'تم إلغاء عملية الشراء لدى Google Play.',
+        en: 'This purchase was cancelled on Google Play.',
+      };
+    case 'receipt_already_claimed_by_other_account':
+      return {
+        ar: 'هذا الإيصال مسجّل بالفعل على حساب DISORDER آخر.',
+        en: 'This Google Play receipt is already linked to another DISORDER account.',
+      };
+    case 'verification_unavailable':
+    case 'verification_failed':
+      return {
+        ar: 'خادم التحقق من المشتريات غير متاح مؤقتًا — عملية الشراء محفوظة بأمان لدى Google Play، اضغط «استعادة المشتريات» بعد لحظات.',
+        en: 'Purchase verification server is temporarily unreachable — your purchase is safe on Google Play; tap Restore Purchases shortly.',
+      };
     case 'unauthenticated':
       return {
         ar: 'انتهت الجلسة — سجّل دخولك مجددًا.',
@@ -1506,18 +1537,87 @@ export async function recordPlayPurchaseCloud(params: {
   purchaseToken?: string;
   orderId?: string;
 }): Promise<CloudWalletActionResult> {
-  return callWalletRpc(
-    'wallet_record_play_purchase',
-    {
-      p_sku_id: params.skuId,
-      p_purchase_token: params.purchaseToken ?? null,
-      p_order_id: params.orderId ?? null,
-    },
-    {
-      ar: 'تمت مزامنة عملية الشراء مع خزنتك السحابية بنجاح!',
-      en: 'Google Play purchase synced to your cloud vault!',
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      code: 'offline',
+      messageAr: 'الربط السحابي غير مفعّل حاليًا.',
+      messageEn: 'Cloud service is offline.',
+    };
+  }
+
+  if (!params.purchaseToken || params.purchaseToken.trim().length < 12) {
+    const msg = mapWalletRpcError('invalid_receipt');
+    return { ok: false, code: 'invalid_receipt', messageAr: msg.ar, messageEn: msg.en };
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke('verify-play-purchase', {
+      body: {
+        skuId: params.skuId,
+        purchaseToken: params.purchaseToken.trim(),
+        orderId: params.orderId ?? null,
+      },
+    });
+
+    if (error) {
+      let errCode = 'verification_failed';
+      try {
+        const ctx = (error as { context?: { json?: () => Promise<unknown> } }).context;
+        if (ctx && typeof ctx.json === 'function') {
+          const parsed = (await ctx.json()) as { code?: string } | null;
+          if (parsed?.code && typeof parsed.code === 'string') {
+            errCode = parsed.code;
+          }
+        }
+      } catch {
+        // Ignore error body parse failures
+      }
+      const msg = mapWalletRpcError(errCode);
+      return { ok: false, code: errCode, messageAr: msg.ar, messageEn: msg.en };
     }
-  );
+
+    const payload = (data && typeof data === 'object' ? data : null) as {
+      ok?: boolean;
+      code?: string;
+      wallet?: CloudWalletRow;
+      entitlements?: unknown;
+    } | null;
+
+    if (!payload) {
+      const msg = mapWalletRpcError('verification_failed');
+      return { ok: false, code: 'verification_failed', messageAr: msg.ar, messageEn: msg.en };
+    }
+
+    const wallet = cloudWalletRowToState(payload.wallet) ?? undefined;
+    const entitlements = Array.isArray(payload.entitlements)
+      ? payload.entitlements.filter((x): x is string => typeof x === 'string')
+      : undefined;
+
+    if (!payload.ok) {
+      const code = payload.code || 'verification_failed';
+      const msg = mapWalletRpcError(code);
+      return { ok: false, code, wallet, entitlements, messageAr: msg.ar, messageEn: msg.en };
+    }
+
+    return {
+      ok: true,
+      code: payload.code || 'ok',
+      wallet,
+      entitlements,
+      messageAr: 'تم التحقق من إيصال Google Play ومزامنة مشترياتك في خزنتك السحابية بنجاح!',
+      messageEn: 'Google Play receipt verified and synced to your cloud vault!',
+    };
+  } catch {
+    const msg = mapWalletRpcError('verification_failed');
+    return {
+      ok: false,
+      code: 'verification_failed',
+      messageAr: msg.ar,
+      messageEn: msg.en,
+    };
+  }
 }
 
 export async function signOutCloud(): Promise<void> {

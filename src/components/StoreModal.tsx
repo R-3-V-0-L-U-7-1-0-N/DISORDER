@@ -40,7 +40,12 @@ import {
 import { Lang } from '../engine/types';
 import type { CloudProfileController } from '../hooks/useCloudProfile';
 import {
+  LocalizedPlayProduct,
+  PlayPurchaseReceipt,
+  consumePlayPurchase,
+  isNativeAndroidRuntime,
   purchasePlaySku,
+  queryPlayProducts,
   restorePlayPurchases,
   showRewardedAdPlacement,
 } from '../utils/monetizationBridge';
@@ -97,6 +102,21 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [activeTab, setActiveTab] = useState<StoreTabId>(initialTab);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: 'success' | 'warn' | 'error'; text: string } | null>(null);
+  const [localizedPrices, setLocalizedPrices] = useState<Record<string, LocalizedPlayProduct>>({});
+
+  useEffect(() => {
+    if (!open || !isNativeAndroidRuntime()) return;
+    let active = true;
+    const allSkus = Object.values(STORE_SKUS) as PlayStoreSkuId[];
+    void queryPlayProducts(allSkus).then((products) => {
+      if (active && Object.keys(products).length > 0) {
+        setLocalizedPrices(products);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -266,7 +286,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     if (busyKey) return;
     setBusyKey(skuId);
     try {
-      const res = await purchasePlaySku(skuId, { allowDevSimulation: false });
+      // Verify-Before-Consume (P0-2): defer Google Play consumption until Supabase verifies & credits
+      const res = await purchasePlaySku(skuId, {
+        allowDevSimulation: false,
+        deferConsume: useCloudWallet,
+      });
       if (!res.ok) {
         setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
         return;
@@ -278,9 +302,15 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           orderId: res.orderId,
         });
         if (cloudRes.ok) {
+          if (res.needsConsume && res.purchaseToken) {
+            await consumePlayPurchase(res.purchaseToken);
+          }
           setNotice({ tone: 'success', text: isAr ? cloudRes.messageAr : cloudRes.messageEn });
           return;
         }
+        // Fail closed for cloud accounts & keep Play purchase unconsumed so Restore Purchases recovers it safely
+        setNotice({ tone: 'error', text: isAr ? cloudRes.messageAr : cloudRes.messageEn });
+        return;
       }
       const applied = applyVerifiedPlayPurchase(profile.entitlements, wallet, skuId);
       onUpdateProfile((prev) => ({
@@ -301,21 +331,57 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     if (busyKey) return;
     setBusyKey('restore');
     try {
-      const res = await restorePlayPurchases();
+      const res = await restorePlayPurchases({ deferConsume: useCloudWallet });
       if (!res.ok) {
         setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
         return;
       }
-      if (useCloudWallet && cloudAuth?.walletRecordPlayPurchase && res.ownedSkus.length > 0) {
-        for (const sku of res.ownedSkus) {
-          const rec = res.receipts?.find((r) => r.skuId === sku);
-          await cloudAuth.walletRecordPlayPurchase({
-            skuId: sku,
-            purchaseToken: rec?.purchaseToken,
-            orderId: rec?.orderId,
+      if (useCloudWallet && cloudAuth?.walletRecordPlayPurchase) {
+        const receiptsToVerify: PlayPurchaseReceipt[] =
+          res.receipts && res.receipts.length > 0
+            ? res.receipts
+            : res.ownedSkus.map((skuId): PlayPurchaseReceipt => ({ skuId, needsConsume: false }));
+
+        if (receiptsToVerify.length === 0) {
+          setNotice({ tone: 'warn', text: isAr ? res.messageAr : res.messageEn });
+          return;
+        }
+
+        let verifiedCount = 0;
+        let lastErrorMsg = '';
+        for (const rec of receiptsToVerify) {
+          const cloudRes = await cloudAuth.walletRecordPlayPurchase({
+            skuId: rec.skuId,
+            purchaseToken: rec.purchaseToken,
+            orderId: rec.orderId,
+          });
+          if (cloudRes.ok) {
+            verifiedCount += 1;
+            if (rec.needsConsume && rec.purchaseToken) {
+              await consumePlayPurchase(rec.purchaseToken);
+            }
+          } else {
+            lastErrorMsg = isAr ? cloudRes.messageAr : cloudRes.messageEn;
+          }
+        }
+
+        if (verifiedCount > 0 && !lastErrorMsg) {
+          setNotice({ tone: 'success', text: isAr ? res.messageAr : res.messageEn });
+        } else if (verifiedCount > 0) {
+          setNotice({
+            tone: 'warn',
+            text: isAr
+              ? `تمت استعادة ${verifiedCount} عنصرًا، لكن تعذّر التحقق من عنصر آخر: ${lastErrorMsg}`
+              : `Restored ${verifiedCount} item(s), while another failed verification: ${lastErrorMsg}`,
+          });
+        } else {
+          setNotice({
+            tone: 'error',
+            text:
+              lastErrorMsg ||
+              (isAr ? 'تعذّر التحقق من المشتريات على الخادم.' : 'Could not verify restored purchases on server.'),
           });
         }
-        setNotice({ tone: 'success', text: isAr ? res.messageAr : res.messageEn });
         return;
       }
       let nextEnts = [...profile.entitlements];
@@ -908,7 +974,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                             ? isAr ? 'مملوك ومفعّل ✓' : 'OWNED ✓'
                             : busyKey === offer.skuId
                             ? isAr ? 'جاري الاتصال بـ Google Play...' : 'Connecting to Google Play...'
-                            : `${isAr ? 'شراء' : 'Buy'} • ${offer.priceUsd}`}
+                            : `${isAr ? 'شراء' : 'Buy'} • ${localizedPrices[offer.skuId]?.formattedPrice || offer.priceUsd}`}
                         </button>
                       </div>
                     );
@@ -959,7 +1025,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                           )}
                         </div>
                         <div className="py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 font-mono font-black text-xs text-cyan-100">
-                          {busyKey === pack.skuId ? (isAr ? 'جاري الاتصال...' : 'Loading...') : pack.priceUsd}
+                          {busyKey === pack.skuId ? (isAr ? 'جاري الاتصال...' : 'Loading...') : (localizedPrices[pack.skuId]?.formattedPrice || pack.priceUsd)}
                         </div>
                       </button>
                     ))}

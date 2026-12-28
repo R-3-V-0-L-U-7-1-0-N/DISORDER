@@ -27,7 +27,7 @@ android {
         applicationId "com.revolutiongames.disorder"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 12
+        versionCode 13
         versionName "6.7.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

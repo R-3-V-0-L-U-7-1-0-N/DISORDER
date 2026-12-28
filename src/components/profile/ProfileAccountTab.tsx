@@ -98,6 +98,20 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
     };
   }, [playGamesSupported]);
 
+  const oauthCallbackError = cloudAuth?.oauthCallbackError;
+  const clearOAuthCallbackError = cloudAuth?.clearOAuthCallbackError;
+
+  useEffect(() => {
+    if (!oauthCallbackError) return;
+    onSetAccountNotice(
+      isAr
+        ? `تعذّر إكمال تسجيل الدخول الخارجي: ${oauthCallbackError}`
+        : `Could not complete external sign-in: ${oauthCallbackError}`,
+      'error'
+    );
+    clearOAuthCallbackError?.();
+  }, [oauthCallbackError, clearOAuthCallbackError, isAr, onSetAccountNotice]);
+
   const handleConnectPlayGames = async () => {
     if (!playGamesSupported || playGamesBusy) return;
     setPlayGamesBusy(true);

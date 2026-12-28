@@ -26,15 +26,16 @@ public class MainActivity extends BridgeActivity {
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.dark(Color.TRANSPARENT)
         );
+        registerPlugin(PlayBillingPlugin.class);
+        registerPlugin(PlayGamesPlugin.class);
+        registerPlugin(OAuthBrowserPlugin.class);
+        super.onCreate(savedInstanceState);
+
         try {
             PlayGamesSdk.initialize(this);
         } catch (Throwable ignored) {
             // Ignore if Google Play Games Services is unavailable on this device
         }
-        registerPlugin(PlayBillingPlugin.class);
-        registerPlugin(PlayGamesPlugin.class);
-        registerPlugin(OAuthBrowserPlugin.class);
-        super.onCreate(savedInstanceState);
 
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
 

@@ -32,7 +32,7 @@ export const LEGAL_META = {
   termsPath: '/terms.html',
   aboutPath: '/about.html',
   deleteAccountPath: '/delete-account.html',
-  effectiveDate: '2026-12-23',
+  effectiveDate: '2026-12-28',
   copyrightYear: '2026',
   governingLawAr: 'جمهورية مصر العربية',
   governingLawEn: 'Arab Republic of Egypt',
@@ -146,6 +146,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'بيانات اللعب الجماعي (Online Multiplayer): عند الانضمام لغرفة أونلاين، يعالج خادم اللعبة (Render + Neon PostgreSQL) اسم العرض، حالة الجولة داخل الغرفة، رسائل الدردشة داخل الغرفة، ورمز جلسة مشفّر (SHA-256 authToken) لإعادة الاتصال ومنع الغش.',
           'بيانات الإعلانات والأجهزة: عند تفعيل الإعلانات (مثل Google AdMob أو شبكات الإعلان المعتمدة)، قد تجمع الشبكة الإعلانية معرّف الإعلان للجهاز (Advertising ID / AdID)، عنوان IP التقريبي لتحديد المنطقة، نوع الجهاز ونظام التشغيل، وبيانات التفاعل مع الإعلان لمنع الاحتيال وتحديد وتيرة العرض.',
           'بيانات المشتريات داخل التطبيق (IAP): تتم معالجة المدفوعات بالكامل عبر Google Play Billing أو مزودي الدفع المعتمدين. نحن لا نجمع ولا نطّلع ولا نخزّن أرقام بطاقات الائتمان أو بياناتك البنكية أبدًا؛ بل نستلم فقط إيصال التحقق من الصلاحية لفتح العناصر المشتراة على حسابك.',
+          'بيانات خدمات ألعاب Google Play (على Android): تُستخدم اختياريًا معرّف اللاعب (Player ID) واسم اللاعب (GamerTag) لمزامنة الإنجازات الرسمية ولوحات المتصدرين العالمية.',
         ],
         bulletsEn: [
           'Local Save Data (On-Device Only): Campaign saves, settings, language, theme, and Guest profile data remain stored locally on your device or exported .blsave / .blprofile.json files unless you opt into Cloud Sync.',
@@ -153,6 +154,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'Online Multiplayer Data: When joining an online room, our multiplayer server (Render + Neon PostgreSQL) temporarily processes your display name, room gameplay state, in-room chat messages, and a rotating SHA-256 session authToken for reconnection and anti-cheat validation.',
           'Advertising & Device Identifiers: Where ads are active (such as Google AdMob or certified ad networks), ad partners may collect your device Advertising ID (AdID), coarse IP-based region, device/OS diagnostics, and ad interaction events for frequency capping, attribution, and ad-fraud prevention.',
           'In-App Purchase (IAP) Receipts: Payments for cosmetic items or premium features are processed exclusively by Google Play Billing or authorized store processors. Revolution Games never collects, sees, or stores your credit card or banking credentials — we only store verified entitlement tokens to unlock your purchases.',
+          'Google Play Games Services (Android): Optionally processes your Google Play Games Player ID and GamerTag on Android to sync official Achievements and global Leaderboards.',
         ],
       },
       {
@@ -189,12 +191,12 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
         bulletsAr: [
           'Supabase: مصادقة الحسابات (Google / Discord / @Username) وتخزين الملف الشخصي السحابي بقواعد أمان Row-Level Security.',
           'Render وNeon PostgreSQL: استضافة خادم الأونلاين وحفظ الغرف النشطة مؤقتًا بمهلة حذف تلقائية (24h TTL).',
-          'Google Play Services / Google AdMob (على Android): معالجة مشتريات المظاهر التجميلية وعرض الإعلانات ومكافحة الاحتيال.',
+          'Google Play Services / Google Play Games Services / Google AdMob (على Android): معالجة مشتريات المتجر والتحقق منها، ومزامنة الإنجازات والمتصدرين، وعرض الإعلانات ومكافحة الاحتيال.',
         ],
         bulletsEn: [
           'Supabase: Optional account authentication (Google / Discord / @Username) and cloud profile storage protected by PostgreSQL Row-Level Security (RLS).',
           'Render & Neon PostgreSQL: Authoritative online multiplayer rooms with automatic 24-hour TTL expiration.',
-          'Google Play Services / Google AdMob (on Android): Cosmetic in-app billing, entitlement verification, and ad delivery.',
+          'Google Play Services / Google Play Games Services / Google AdMob (on Android): In-app billing, server-side receipt verification, Achievements & Leaderboards sync, and ad delivery.',
         ],
       },
       {

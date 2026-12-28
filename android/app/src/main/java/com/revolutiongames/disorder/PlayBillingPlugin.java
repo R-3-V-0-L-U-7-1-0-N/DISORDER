@@ -44,6 +44,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
     private PluginCall activePurchaseCall;
     private String activeSkuId;
     private boolean activeConsumable;
+    private boolean activeDeferConsume;
     private Runnable activeTimeoutTask;
 
     private static boolean isConsumableSku(@Nullable String skuId) {
@@ -152,6 +153,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
         activePurchaseCall = null;
         activeSkuId = null;
         activeConsumable = false;
+        activeDeferConsume = false;
     }
 
     private void resolveActivePurchase(@NonNull JSObject payload) {
@@ -180,6 +182,9 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
             final boolean consumable = Boolean.TRUE.equals(
                 call.getBoolean("consumable", isConsumableSku(cleanSku))
             );
+            final boolean deferConsume = Boolean.TRUE.equals(
+                call.getBoolean("deferConsume", false)
+            );
 
             synchronized (this) {
                 if (activePurchaseCall != null) {
@@ -192,6 +197,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                 activePurchaseCall = call;
                 activeSkuId = cleanSku;
                 activeConsumable = consumable;
+                activeDeferConsume = deferConsume;
                 schedulePreSheetTimeout();
             }
 
@@ -361,9 +367,11 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
 
             final String expectedSku;
             final boolean expectedConsumable;
+            final boolean expectedDeferConsume;
             synchronized (this) {
                 expectedSku = activeSkuId;
                 expectedConsumable = activeConsumable;
+                expectedDeferConsume = activeDeferConsume;
             }
 
             Purchase matched = null;
@@ -377,7 +385,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                 matched = purchases.get(0);
             }
 
-            handleCompletedPurchase(matched, expectedSku, expectedConsumable);
+            handleCompletedPurchase(matched, expectedSku, expectedConsumable, expectedDeferConsume);
         } catch (Throwable t) {
             JSObject out = new JSObject();
             out.put("ok", false);
@@ -389,7 +397,8 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
     private void handleCompletedPurchase(
         @NonNull Purchase purchase,
         @Nullable String expectedSku,
-        boolean consumable
+        boolean consumable,
+        boolean deferConsume
     ) {
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PENDING) {
             JSObject out = new JSObject();
@@ -417,6 +426,18 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
         final String orderId = purchase.getOrderId();
 
         if (consumable || isConsumableSku(finalSku)) {
+            if (deferConsume) {
+                // Verify-Before-Consume (P0-2): return token immediately so server verifies & credits
+                // before client invokes consumePurchase(). If network drops, Google Play keeps it for Restore!
+                JSObject out = new JSObject();
+                out.put("ok", true);
+                out.put("skuId", finalSku);
+                out.put("purchaseToken", token);
+                out.put("needsConsume", true);
+                if (orderId != null) out.put("orderId", orderId);
+                resolveActivePurchase(out);
+                return;
+            }
             ConsumeParams consumeParams = ConsumeParams.newBuilder()
                 .setPurchaseToken(token)
                 .build();
@@ -426,6 +447,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                     out.put("ok", true);
                     out.put("skuId", finalSku);
                     out.put("purchaseToken", token);
+                    out.put("needsConsume", false);
                     if (orderId != null) out.put("orderId", orderId);
                     resolveActivePurchase(out);
                 } else {
@@ -478,7 +500,77 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
     }
 
     @PluginMethod
+    public void consumePurchase(PluginCall call) {
+        String rawToken = call.getString("purchaseToken");
+        if (rawToken == null || rawToken.trim().isEmpty()) {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("error", "Missing purchaseToken");
+            call.resolve(out);
+            return;
+        }
+        final String cleanToken = rawToken.trim();
+        final AtomicBoolean resolved = new AtomicBoolean(false);
+        final Runnable timeoutTask = () -> {
+            if (resolved.compareAndSet(false, true)) {
+                JSObject out = new JSObject();
+                out.put("ok", false);
+                out.put("error", "Consume purchase timed out.");
+                call.resolve(out);
+            }
+        };
+        mainHandler.postDelayed(timeoutTask, PRE_SHEET_TIMEOUT_MS);
+
+        Consumer<JSObject> safeResolve = payload -> {
+            mainHandler.removeCallbacks(timeoutTask);
+            if (resolved.compareAndSet(false, true)) {
+                call.resolve(payload);
+            }
+        };
+
+        ensureConnected(
+            () -> {
+                try {
+                    ConsumeParams cp = ConsumeParams.newBuilder()
+                        .setPurchaseToken(cleanToken)
+                        .build();
+                    billingClient.consumeAsync(cp, (consumeResult, outToken) -> {
+                        JSObject out = new JSObject();
+                        int rc = consumeResult.getResponseCode();
+                        if (
+                            rc == BillingClient.BillingResponseCode.OK
+                                || rc == BillingClient.BillingResponseCode.ITEM_NOT_OWNED
+                        ) {
+                            out.put("ok", true);
+                            out.put("purchaseToken", outToken != null ? outToken : cleanToken);
+                        } else {
+                            out.put("ok", false);
+                            out.put(
+                                "error",
+                                "Failed to consume purchase (code " + rc + "): " + consumeResult.getDebugMessage()
+                            );
+                        }
+                        safeResolve.accept(out);
+                    });
+                } catch (Throwable t) {
+                    JSObject out = new JSObject();
+                    out.put("ok", false);
+                    out.put("error", "Consume error: " + t.getMessage());
+                    safeResolve.accept(out);
+                }
+            },
+            err -> {
+                JSObject out = new JSObject();
+                out.put("ok", false);
+                out.put("error", err);
+                safeResolve.accept(out);
+            }
+        );
+    }
+
+    @PluginMethod
     public void restore(PluginCall call) {
+        final boolean deferConsume = Boolean.TRUE.equals(call.getBoolean("deferConsume", false));
         final AtomicBoolean resolved = new AtomicBoolean(false);
         final Runnable resolveOnceTimeout = () -> {
             if (resolved.compareAndSet(false, true)) {
@@ -529,7 +621,15 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                                     boolean queuedOp = false;
                                     for (String sku : p.getProducts()) {
                                         if (isConsumableSku(sku)) {
-                                            if (!queuedOp) {
+                                            if (deferConsume) {
+                                                ownedSet.add(sku);
+                                                JSObject rec = new JSObject();
+                                                rec.put("skuId", sku);
+                                                rec.put("purchaseToken", p.getPurchaseToken());
+                                                rec.put("needsConsume", true);
+                                                if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
+                                                receipts.put(rec);
+                                            } else if (!queuedOp) {
                                                 pendingAsyncOps.add(p);
                                                 queuedOp = true;
                                             }
@@ -538,6 +638,7 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                                             JSObject rec = new JSObject();
                                             rec.put("skuId", sku);
                                             rec.put("purchaseToken", p.getPurchaseToken());
+                                            rec.put("needsConsume", false);
                                             if (p.getOrderId() != null) rec.put("orderId", p.getOrderId());
                                             receipts.put(rec);
                                             if (!p.isAcknowledged() && !queuedOp) {
