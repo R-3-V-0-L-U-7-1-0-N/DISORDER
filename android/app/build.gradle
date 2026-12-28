@@ -27,7 +27,7 @@ android {
         applicationId "com.revolutiongames.disorder"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 11
+        versionCode 12
         versionName "6.7.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -55,6 +55,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "com.android.billingclient:billing:8.0.0"
     implementation "com.google.android.gms:play-services-games-v2:20.1.2"
+    implementation "androidx.browser:browser:1.8.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -13,6 +13,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.gms.games.AuthenticationResult;
 import com.google.android.gms.games.GamesSignInClient;
 import com.google.android.gms.games.PlayGames;
+import com.google.android.gms.games.Player;
 import java.util.function.Consumer;
 
 @CapacitorPlugin(name = "PlayGames")
@@ -80,6 +81,33 @@ public class PlayGamesPlugin extends Plugin {
         }
     }
 
+    private void resolveWithPlayerProfile(@NonNull Activity activity, @NonNull PluginCall call) {
+        try {
+            PlayGames.getPlayersClient(activity)
+                .getCurrentPlayer()
+                .addOnCompleteListener(playerTask -> {
+                    JSObject out = new JSObject();
+                    out.put("ok", true);
+                    out.put("authenticated", true);
+                    if (playerTask.isSuccessful() && playerTask.getResult() != null) {
+                        Player player = playerTask.getResult();
+                        if (player.getDisplayName() != null) {
+                            out.put("displayName", player.getDisplayName());
+                        }
+                        if (player.getPlayerId() != null) {
+                            out.put("playerId", player.getPlayerId());
+                        }
+                    }
+                    call.resolve(out);
+                });
+        } catch (Throwable ignored) {
+            JSObject out = new JSObject();
+            out.put("ok", true);
+            out.put("authenticated", true);
+            call.resolve(out);
+        }
+    }
+
     @PluginMethod
     public void isAuthenticated(PluginCall call) {
         Activity activity = getActivity();
@@ -96,9 +124,13 @@ public class PlayGamesPlugin extends Plugin {
                 .addOnCompleteListener(task -> {
                     AuthenticationResult res = task.isSuccessful() ? task.getResult() : null;
                     boolean authed = res != null && res.isAuthenticated();
+                    if (authed) {
+                        resolveWithPlayerProfile(activity, call);
+                        return;
+                    }
                     JSObject out = new JSObject();
                     out.put("ok", task.isSuccessful());
-                    out.put("authenticated", authed);
+                    out.put("authenticated", false);
                     call.resolve(out);
                 });
         } catch (Throwable t) {
@@ -123,12 +155,7 @@ public class PlayGamesPlugin extends Plugin {
         }
         ensureSignedInInteractive(
             activity,
-            () -> {
-                JSObject out = new JSObject();
-                out.put("ok", true);
-                out.put("authenticated", true);
-                call.resolve(out);
-            },
+            () -> resolveWithPlayerProfile(activity, call),
             err -> {
                 JSObject out = new JSObject();
                 out.put("ok", false);

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Clock,
   Crown,
@@ -12,7 +12,9 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Gamepad2,
   Trash2,
+  Trophy,
   Upload,
   Wifi,
   WifiOff,
@@ -37,6 +39,15 @@ import {
 import { BannerBackdrop } from '../BannerBackdrop';
 import { CloudUsernameCheckResult, hasPremiumAutomation } from '../../utils/cloudProfileService';
 import { exportSaveFileSmart } from '../../utils/nativeBridge';
+import {
+  PlayGamesStatus,
+  connectPlayGames,
+  getPlayGamesStatus,
+  isPlayGamesAvailable,
+  openPlayGamesAchievements,
+  openPlayGamesLeaderboards,
+  syncPlayGamesProgress,
+} from '../../utils/playGamesBridge';
 import { getEffectiveCosmeticSkus, normalizeWalletState } from '../../utils/walletManager';
 import {
   PlayerProfileState,
@@ -72,6 +83,47 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const playGamesSupported = isPlayGamesAvailable();
+  const [playGamesStatus, setPlayGamesStatus] = useState<PlayGamesStatus>({ authenticated: false });
+  const [playGamesBusy, setPlayGamesBusy] = useState(false);
+
+  useEffect(() => {
+    if (!playGamesSupported) return;
+    let active = true;
+    void getPlayGamesStatus().then((status) => {
+      if (active) setPlayGamesStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [playGamesSupported]);
+
+  const handleConnectPlayGames = async () => {
+    if (!playGamesSupported || playGamesBusy) return;
+    setPlayGamesBusy(true);
+    try {
+      const status = await connectPlayGames();
+      setPlayGamesStatus(status);
+      if (status.authenticated) {
+        await syncPlayGamesProgress(profile);
+        onSetAccountNotice(
+          isAr
+            ? `تم ربط Google Play Games${status.displayName ? ` (${status.displayName})` : ''} ومزامنة الإنجازات والمتصدرين بنجاح.`
+            : `Connected to Google Play Games${status.displayName ? ` (${status.displayName})` : ''} and synced progress.`,
+          'success'
+        );
+      } else {
+        onSetAccountNotice(
+          isAr
+            ? `تعذر الربط بـ Google Play Games${status.error ? `: ${status.error}` : '.'}`
+            : `Could not connect to Google Play Games${status.error ? `: ${status.error}` : '.'}`,
+          'error'
+        );
+      }
+    } finally {
+      setPlayGamesBusy(false);
+    }
+  };
 
   const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
   const [authUsername, setAuthUsername] = useState('');
@@ -1264,6 +1316,81 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
               {renameNotice}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Android-only Google Play Games Services Connect Card (Achievements & Leaderboards) */}
+      {playGamesSupported && (
+        <div
+          data-play-games-account-card="true"
+          className="rounded-2xl border border-emerald-500/35 bg-emerald-950/20 p-4 space-y-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-bold text-sm text-emerald-100 flex items-center gap-2">
+              <Gamepad2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{isAr ? 'خدمات Google Play Games' : 'Google Play Games Services'}</span>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded border ${
+                playGamesStatus.authenticated
+                  ? 'bg-emerald-950/60 border-emerald-400/50 text-emerald-200'
+                  : 'bg-black/40 border-zinc-700 text-zinc-400'
+              }`}
+            >
+              {playGamesStatus.authenticated
+                ? isAr
+                  ? `متصل ✓${playGamesStatus.displayName ? ` • ${playGamesStatus.displayName}` : ''}`
+                  : `Connected ✓${playGamesStatus.displayName ? ` • ${playGamesStatus.displayName}` : ''}`
+                : isAr
+                ? 'غير متصل'
+                : 'Not Connected'}
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-300 leading-relaxed">
+            {isAr
+              ? 'اربط Google Play Games لمزامنة 25 إنجازًا رسميًا و5 لوحات متصدرين عالمية على أندرويد (بينما يظل حساب Supabase مسؤولًا عن محفظتك وسحابتك عبر كل الأجهزة).'
+              : 'Connect Google Play Games to sync 25 official Achievements and 5 global Leaderboards on Android (your Supabase account remains your cross-platform cloud save & vault).'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              data-play-games-connect-btn="true"
+              disabled={playGamesBusy}
+              onClick={() => void handleConnectPlayGames()}
+              className="min-h-[36px] px-3.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 disabled:opacity-50 border border-emerald-400/55 text-emerald-100 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              {playGamesBusy ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Gamepad2 className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {playGamesStatus.authenticated
+                  ? isAr
+                    ? 'مزامنة Play Games الآن'
+                    : 'Sync Play Games Now'
+                  : isAr
+                  ? 'ربط Google Play Games'
+                  : 'Connect Google Play Games'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void openPlayGamesAchievements()}
+              className="min-h-[36px] px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <span>{isAr ? 'الإنجازات' : 'Achievements'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void openPlayGamesLeaderboards()}
+              className="min-h-[36px] px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Crown className="w-3.5 h-3.5 text-emerald-300" />
+              <span>{isAr ? 'المتصدرون' : 'Leaderboards'}</span>
+            </button>
+          </div>
         </div>
       )}
 

@@ -31,10 +31,14 @@ interface CapacitorGlobal {
   Plugins?: {
     App?: {
       addListener?: (
-        eventName: 'backButton',
-        listenerFunc: (data: { canGoBack?: boolean }) => void
+        eventName: 'backButton' | 'appUrlOpen',
+        listenerFunc: (data: { canGoBack?: boolean; url?: string }) => void
       ) => Promise<{ remove: () => Promise<void> | void }> | { remove: () => void };
+      getLaunchUrl?: () => Promise<{ url?: string } | null | undefined>;
       exitApp?: () => Promise<void> | void;
+    };
+    OAuthBrowser?: {
+      openUrl?: (opts: { url: string }) => Promise<{ ok?: boolean; error?: string }>;
     };
     StatusBar?: {
       setStyle?: (opts: { style: string }) => Promise<void>;
@@ -268,4 +272,104 @@ export function registerPwaServiceWorker(): void {
   } else {
     window.addEventListener('load', doRegister, { once: true });
   }
+}
+
+interface CapacitorOAuthBrowserPlugin {
+  openUrl: (opts: { url: string }) => Promise<{ ok?: boolean; error?: string }>;
+}
+
+let cachedOAuthBrowserPlugin: CapacitorOAuthBrowserPlugin | null = null;
+
+async function getNativeOAuthBrowserHandle(): Promise<{ plugin: CapacitorOAuthBrowserPlugin } | null> {
+  if (!isNativeAndroid()) return null;
+  if (cachedOAuthBrowserPlugin) return { plugin: cachedOAuthBrowserPlugin };
+  try {
+    const direct = getCapacitorGlobal()?.Plugins?.OAuthBrowser;
+    if (direct && typeof direct.openUrl === 'function') {
+      cachedOAuthBrowserPlugin = direct as CapacitorOAuthBrowserPlugin;
+      return { plugin: cachedOAuthBrowserPlugin };
+    }
+    const { registerPlugin } = await import('@capacitor/core');
+    cachedOAuthBrowserPlugin = registerPlugin<CapacitorOAuthBrowserPlugin>('OAuthBrowser');
+    return { plugin: cachedOAuthBrowserPlugin };
+  } catch {
+    return null;
+  }
+}
+
+export async function openNativeAuthBrowser(
+  url: string
+): Promise<{ ok: boolean; error?: string }> {
+  const handle = await getNativeOAuthBrowserHandle();
+  if (!handle) {
+    return { ok: false, error: 'Native OAuth browser plugin unavailable.' };
+  }
+  try {
+    const res = await handle.plugin.openUrl({ url });
+    return { ok: Boolean(res?.ok), error: res?.error };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Could not launch external browser.';
+    return { ok: false, error: msg };
+  }
+}
+
+export function registerNativeUrlOpenHandler(handler: (url: string) => void): () => void {
+  if (!isNativeApp()) return () => {};
+
+  let disposed = false;
+  let removeHandle: { remove: () => Promise<void> | void } | null = null;
+
+  const dispatchUrl = (url: unknown) => {
+    if (disposed || typeof url !== 'string' || !url.trim()) return;
+    handler(url.trim());
+  };
+
+  void import('@capacitor/app')
+    .then(async ({ App }) => {
+      if (disposed) return;
+      try {
+        const launch = await App.getLaunchUrl();
+        if (launch?.url) dispatchUrl(launch.url);
+      } catch {
+        // Ignore launch URL lookup failures
+      }
+      if (disposed) return;
+      const listener = await App.addListener('appUrlOpen', (event) => {
+        dispatchUrl(event?.url);
+      });
+      if (disposed) {
+        void listener.remove();
+      } else {
+        removeHandle = listener;
+      }
+    })
+    .catch(() => {
+      const appPlugin = getCapacitorGlobal()?.Plugins?.App;
+      if (!appPlugin?.addListener || disposed) return;
+      void appPlugin.getLaunchUrl?.().then((launch) => {
+        if (launch?.url) dispatchUrl(launch.url);
+      }).catch(() => {});
+      const maybePromise = appPlugin.addListener('appUrlOpen', (event) => {
+        dispatchUrl(event?.url);
+      });
+      if (maybePromise && typeof (maybePromise as Promise<unknown>).then === 'function') {
+        void (maybePromise as Promise<{ remove: () => Promise<void> | void }>)
+          .then((h) => {
+            if (disposed) void h?.remove?.();
+            else removeHandle = h;
+          })
+          .catch(() => {});
+      } else if (maybePromise && typeof (maybePromise as { remove?: unknown }).remove === 'function') {
+        removeHandle = maybePromise as { remove: () => void };
+      }
+    });
+
+  return () => {
+    disposed = true;
+    try {
+      void removeHandle?.remove?.();
+    } catch {
+      // Ignore cleanup errors
+    }
+  };
 }

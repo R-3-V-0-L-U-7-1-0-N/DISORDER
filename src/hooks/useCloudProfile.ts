@@ -20,6 +20,7 @@ import {
   detectCloudProvider,
   exchangeDiamondsToCoinsCloud,
   fetchCloudProfileBundle,
+  handleNativeOAuthCallbackUrl,
   getRealAccountEmail,
   hasPremiumUsernameChange,
   mergeCloudWithLocalProfile,
@@ -33,6 +34,7 @@ import {
   updateCloudRecoveryEmail,
 } from '../utils/cloudProfileService';
 import { PlayerProfileState } from '../utils/profileManager';
+import { isNativeAndroid, registerNativeUrlOpenHandler } from '../utils/nativeBridge';
 import { getSupabaseClient, isSupabaseConfigured } from '../utils/supabaseClient';
 import { consumeUsernameRenameToken, normalizeWalletState } from '../utils/walletManager';
 
@@ -207,8 +209,15 @@ export function useCloudProfile({
       void hydrateFromSession(session ?? null, force);
     });
 
+    const unsubDeepLink = isNativeAndroid()
+      ? registerNativeUrlOpenHandler((url) => {
+          void handleNativeOAuthCallbackUrl(url);
+        })
+      : () => {};
+
     return () => {
       active = false;
+      unsubDeepLink();
       listener.subscription.unsubscribe();
     };
   }, [hydrateFromSession]);

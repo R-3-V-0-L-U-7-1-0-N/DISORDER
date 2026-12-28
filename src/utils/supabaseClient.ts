@@ -26,6 +26,7 @@ export function getSupabaseClient(): SupabaseClient | null {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      flowType: 'pkce',
       storageKey: 'disorder_supabase_auth_v1',
     },
   });

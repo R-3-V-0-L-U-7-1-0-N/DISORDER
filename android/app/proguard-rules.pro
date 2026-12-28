@@ -19,3 +19,4 @@
 -keep class com.revolutiongames.disorder.PlayBillingPlugin { *; }
 -keep class com.google.android.gms.games.** { *; }
 -keep class com.revolutiongames.disorder.PlayGamesPlugin { *; }
+-keep class com.revolutiongames.disorder.OAuthBrowserPlugin { *; }

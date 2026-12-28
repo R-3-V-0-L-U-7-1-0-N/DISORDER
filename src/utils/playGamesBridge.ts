@@ -51,9 +51,28 @@ export const PLAY_GAMES_LEADERBOARD_IDS = {
 
 export type PlayGamesLeaderboardKey = keyof typeof PLAY_GAMES_LEADERBOARD_IDS;
 
+export interface PlayGamesStatus {
+  authenticated: boolean;
+  displayName?: string;
+  playerId?: string;
+  error?: string;
+}
+
 interface CapacitorPlayGamesPlugin {
-  isAuthenticated: () => Promise<{ ok: boolean; authenticated?: boolean; error?: string }>;
-  signIn: () => Promise<{ ok: boolean; authenticated?: boolean; error?: string }>;
+  isAuthenticated: () => Promise<{
+    ok: boolean;
+    authenticated?: boolean;
+    displayName?: string;
+    playerId?: string;
+    error?: string;
+  }>;
+  signIn: () => Promise<{
+    ok: boolean;
+    authenticated?: boolean;
+    displayName?: string;
+    playerId?: string;
+    error?: string;
+  }>;
   unlockAchievement: (opts: { achievementId: string }) => Promise<{ ok: boolean }>;
   setAchievementSteps: (opts: { achievementId: string; steps: number }) => Promise<{ ok: boolean }>;
   submitScore: (opts: { leaderboardId: string; score: string }) => Promise<{ ok: boolean }>;
@@ -100,26 +119,48 @@ async function getNativePlayGamesHandle(): Promise<{ plugin: CapacitorPlayGamesP
   }
 }
 
-export async function initPlayGamesSession(): Promise<boolean> {
+export async function getPlayGamesStatus(): Promise<PlayGamesStatus> {
   const handle = await getNativePlayGamesHandle();
-  if (!handle) return false;
+  if (!handle) return { authenticated: false };
   try {
     const res = await handle.plugin.isAuthenticated();
-    return Boolean(res?.authenticated);
+    return {
+      authenticated: Boolean(res?.authenticated),
+      displayName: typeof res?.displayName === 'string' ? res.displayName : undefined,
+      playerId: typeof res?.playerId === 'string' ? res.playerId : undefined,
+      error: res?.error,
+    };
   } catch {
-    return false;
+    return { authenticated: false };
   }
 }
 
-export async function signInPlayGames(): Promise<boolean> {
+export async function connectPlayGames(): Promise<PlayGamesStatus> {
   const handle = await getNativePlayGamesHandle();
-  if (!handle) return false;
+  if (!handle) {
+    return { authenticated: false, error: 'Google Play Games is available on Android.' };
+  }
   try {
     const res = await handle.plugin.signIn();
-    return Boolean(res?.authenticated);
+    return {
+      authenticated: Boolean(res?.authenticated),
+      displayName: typeof res?.displayName === 'string' ? res.displayName : undefined,
+      playerId: typeof res?.playerId === 'string' ? res.playerId : undefined,
+      error: res?.error,
+    };
   } catch {
-    return false;
+    return { authenticated: false, error: 'Could not connect to Google Play Games.' };
   }
+}
+
+export async function initPlayGamesSession(): Promise<boolean> {
+  const status = await getPlayGamesStatus();
+  return status.authenticated;
+}
+
+export async function signInPlayGames(): Promise<boolean> {
+  const status = await connectPlayGames();
+  return status.authenticated;
 }
 
 /**

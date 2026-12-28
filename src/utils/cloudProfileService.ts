@@ -13,9 +13,11 @@ import {
   hydrateProfile,
   validateUsername,
 } from './profileManager';
+import { isNativeAndroid, openNativeAuthBrowser } from './nativeBridge';
 import { getSupabaseClient } from './supabaseClient';
 
 export const SHADOW_EMAIL_DOMAIN = 'users.disorder.app';
+export const NATIVE_OAUTH_REDIRECT_URL = 'com.revolutiongames.disorder://auth-callback';
 
 export type CloudAuthProvider = 'none' | 'guest' | 'google' | 'discord' | 'username';
 export type PremiumVaultTier = 'system' | 'mythic' | 'legendary' | 'rare';
@@ -484,6 +486,73 @@ export async function claimUsernameCloud(newUsername: string): Promise<CloudUser
   }
 }
 
+const processedNativeAuthCallbacks = new Set<string>();
+
+export async function handleNativeOAuthCallbackUrl(
+  rawUrl: string
+): Promise<{ ok: boolean; handled: boolean; error?: string }> {
+  const cleanUrl = rawUrl.trim();
+  if (!cleanUrl.toLowerCase().startsWith(NATIVE_OAUTH_REDIRECT_URL.toLowerCase())) {
+    return { ok: false, handled: false };
+  }
+  if (processedNativeAuthCallbacks.has(cleanUrl)) {
+    return { ok: true, handled: true };
+  }
+  processedNativeAuthCallbacks.add(cleanUrl);
+  if (processedNativeAuthCallbacks.size > 20) {
+    const first = processedNativeAuthCallbacks.values().next().value;
+    if (first) processedNativeAuthCallbacks.delete(first);
+  }
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    return { ok: false, handled: true, error: 'Cloud auth offline.' };
+  }
+
+  try {
+    const parsed = new URL(cleanUrl);
+    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+    const errorDesc =
+      parsed.searchParams.get('error_description') ||
+      hashParams.get('error_description') ||
+      parsed.searchParams.get('error') ||
+      hashParams.get('error');
+    if (errorDesc) {
+      return { ok: false, handled: true, error: errorDesc };
+    }
+
+    const code = parsed.searchParams.get('code');
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) {
+        return { ok: false, handled: true, error: error.message };
+      }
+      return { ok: true, handled: true };
+    }
+
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+    if (accessToken && refreshToken) {
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (error) {
+        return { ok: false, handled: true, error: error.message };
+      }
+      return { ok: true, handled: true };
+    }
+
+    return { ok: false, handled: true, error: 'No auth code or session tokens found in callback.' };
+  } catch (err) {
+    return {
+      ok: false,
+      handled: true,
+      error: err instanceof Error ? err.message : 'Invalid OAuth callback URL.',
+    };
+  }
+}
+
 export async function signInWithOAuthProvider(
   provider: 'google' | 'discord'
 ): Promise<CloudAuthActionResult> {
@@ -497,42 +566,98 @@ export async function signInWithOAuthProvider(
     };
   }
 
-  const redirectTo = getOAuthRedirectUrl();
+  const providerLabel = provider === 'google' ? 'Google' : 'Discord';
+  const nativeAndroid = isNativeAndroid();
+  const redirectTo = nativeAndroid ? NATIVE_OAUTH_REDIRECT_URL : getOAuthRedirectUrl();
+
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const currentUser = sessionData.session?.user ?? null;
 
     // Upgrade anonymous Guest in-place when possible
     if (currentUser?.is_anonymous) {
-      const { error: linkErr } = await supabase.auth.linkIdentity({
+      const { data: linkData, error: linkErr } = await supabase.auth.linkIdentity({
         provider,
-        options: redirectTo ? { redirectTo } : undefined,
+        options: nativeAndroid
+          ? { redirectTo, skipBrowserRedirect: true }
+          : redirectTo
+          ? { redirectTo }
+          : undefined,
       });
       if (!linkErr) {
-        return {
-          ok: true,
-          messageAr: `جارٍ تحويلك لربط حساب ${provider === 'google' ? 'Google' : 'Discord'}...`,
-          messageEn: `Redirecting to link your ${provider === 'google' ? 'Google' : 'Discord'} account...`,
-        };
+        if (nativeAndroid) {
+          if (linkData?.url) {
+            const opened = await openNativeAuthBrowser(linkData.url);
+            if (!opened.ok) {
+              return {
+                ok: false,
+                code: 'oauth_error',
+                messageAr: `تعذر فتح المتصفح الآمن لربط ${providerLabel}: ${opened.error || ''}`,
+                messageEn: `Failed to open secure browser for ${providerLabel}: ${opened.error || ''}`,
+              };
+            }
+            return {
+              ok: true,
+              messageAr: `أكمل ربط حساب ${providerLabel} في المتصفح الآمن وستعود تلقائيًا إلى DISORDER.`,
+              messageEn: `Complete ${providerLabel} linking in the secure browser to return automatically to DISORDER.`,
+            };
+          }
+        } else {
+          return {
+            ok: true,
+            messageAr: `جارٍ تحويلك لربط حساب ${providerLabel}...`,
+            messageEn: `Redirecting to link your ${providerLabel} account...`,
+          };
+        }
       }
     }
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: redirectTo ? { redirectTo } : undefined,
+      options: nativeAndroid
+        ? { redirectTo, skipBrowserRedirect: true }
+        : redirectTo
+        ? { redirectTo }
+        : undefined,
     });
     if (error) {
       return {
         ok: false,
         code: 'oauth_error',
-        messageAr: `تعذر فتح تسجيل الدخول عبر ${provider === 'google' ? 'Google' : 'Discord'}: ${error.message}`,
-        messageEn: `Failed to start ${provider === 'google' ? 'Google' : 'Discord'} sign-in: ${error.message}`,
+        messageAr: `تعذر فتح تسجيل الدخول عبر ${providerLabel}: ${error.message}`,
+        messageEn: `Failed to start ${providerLabel} sign-in: ${error.message}`,
       };
     }
+
+    if (nativeAndroid) {
+      if (!data?.url) {
+        return {
+          ok: false,
+          code: 'oauth_error',
+          messageAr: `لم يتم استلام رابط تسجيل الدخول من ${providerLabel}.`,
+          messageEn: `Did not receive sign-in URL from ${providerLabel}.`,
+        };
+      }
+      const opened = await openNativeAuthBrowser(data.url);
+      if (!opened.ok) {
+        return {
+          ok: false,
+          code: 'oauth_error',
+          messageAr: `تعذر فتح المتصفح الآمن لـ ${providerLabel}: ${opened.error || ''}`,
+          messageEn: `Failed to open secure browser for ${providerLabel}: ${opened.error || ''}`,
+        };
+      }
+      return {
+        ok: true,
+        messageAr: `أكمل تسجيل الدخول عبر ${providerLabel} في المتصفح الآمن وستعود تلقائيًا إلى DISORDER.`,
+        messageEn: `Complete ${providerLabel} sign-in in the secure browser to return automatically to DISORDER.`,
+      };
+    }
+
     return {
       ok: true,
-      messageAr: `جارٍ تحويلك لتسجيل الدخول عبر ${provider === 'google' ? 'Google' : 'Discord'}...`,
-      messageEn: `Redirecting to ${provider === 'google' ? 'Google' : 'Discord'} sign-in...`,
+      messageAr: `جارٍ تحويلك لتسجيل الدخول عبر ${providerLabel}...`,
+      messageEn: `Redirecting to ${providerLabel} sign-in...`,
     };
   } catch {
     return {

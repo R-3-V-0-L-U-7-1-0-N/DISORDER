@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         }
         registerPlugin(PlayBillingPlugin.class);
         registerPlugin(PlayGamesPlugin.class);
+        registerPlugin(OAuthBrowserPlugin.class);
         super.onCreate(savedInstanceState);
 
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
