@@ -20,10 +20,44 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.7.5',
-    date: '2026-12-28',
+    version: 'v6.8.0',
+    date: '2026-12-29',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'إصدار إطلاق أندرويد: تحقق سيرفري للمشتريات، Play Games v2، ودخول آمن عبر Chrome Custom Tabs — v6.8.0',
+    titleEn: 'v6.8.0 — Android Launch Seal: Server-Verified Play Billing 8, Play Games v2, Custom Tabs OAuth & GDPR/UMP',
+    summaryAr:
+      'تحديث الجاهزية النهائية لإطلاق أندرويد (versionCode 14): ترقية الفوترة إلى Google Play Billing 8.0.0 مع التحقق السيرفري الصارم عبر دالة Supabase Edge Function (verify-play-purchase) أمام Google Play Android Publisher API وتأجيل استهلاك الألماس حتى تأكيد الحفظ السحابي (Verify-Before-Consume) وعرض الأسعار بالعملة المحلية لكل لاعب، دمج Google Play Games Services v2 بـ 25 إنجازًا رسميًا (1,000 نقطة) و5 لوحات متصدرين عالمية وبطاقة ربط مخصّصة في تبويب الحساب، إصلاح تسجيل الدخول عبر Google وDiscord على أندرويد باستخدام Chrome Custom Tabs مع PKCE والعودة التلقائية للتطبيق، تفعيل موافقة إعلانات GDPR/UMP لـ AdMob، فرض سقف يومي (6 جولات/يوم UTC بفاصل 3 دقائق) لمكافآت نهاية الجولة، وتحديث سياسة الخصوصية والموسوعة والأكاديمية.',
+    summaryEn:
+      'Production Android launch seal (`versionCode 14`): upgrades billing to Google Play Billing Library 8.0.0 with server-authoritative receipt verification (`verify-play-purchase` Supabase Edge Function calling Google Play Android Publisher API v3 + service-role-only `wallet_record_play_purchase_verified` RPC), Verify-Before-Consume (`deferConsume` + `consumePurchase`) so paid Diamonds can never be lost on network drops, and live localized store pricing (`queryPlayProducts`); integrates Google Play Games Services v2 with 25 official Achievements (1,000 pts), 5 global Leaderboards, and a dedicated Android Connect card in Profile → Account; fixes Google & Discord sign-in on Android via native Chrome Custom Tabs (`OAuthBrowserPlugin`) with PKCE & deep-link callback error feedback; adds AdMob GDPR/UMP consent before ad initialization; caps end-of-run coin claims at 6/UTC day (3m cooldown); and updates Privacy Policy, Codex, Academy & README.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'التحقق السيرفري من مشتريات Google Play 8.0.0 والأسعار المحلية: إغلاق استدعاء RPC المباشر من العميل وتوجيه كل مشتريات Google Play عبر Edge Function (verify-play-purchase) للتحقق من purchaseToken أمام Google Play API ومنع تكرار الإيصال بين حسابين، مع تأجيل الاستهلاك (Verify-Before-Consume) لحماية الألماس عند انقطاع الشبكة وعرض أسعار المتجر بالعملة المحلية تلقائيًا.',
+        en: 'Server-Verified Google Play Billing 8.0.0 & Localized Pricing: Locked down client purchase RPCs, routed every purchase & restore through `verify-play-purchase` (Google Play Android Publisher API v3 + cross-account replay guard), implemented Verify-Before-Consume (`deferConsume` + `consumePurchase`), and wired live localized Play Store pricing via `queryPlayProducts()`.',
+      },
+      {
+        kind: 'feature',
+        ar: 'دمج Google Play Games Services v2 الكامل على أندرويد: ربط 25 إنجازًا رسميًا (1,000 نقطة) و5 لوحات متصدرين عالمية بمزامنة تلقائية صامتة مع تقدم ملف الزعيم، وإضافة بطاقة «خدمات Google Play Games» في البروفايل ← الحساب لعرض حالة الاتصال واسم اللاعب (GamerTag) وفتح شاشات الإنجازات والمتصدرين مباشرة.',
+        en: 'Google Play Games Services v2 Integration: Wired 25 official Android Achievements (1,000 pts) and 5 global Leaderboards with silent progress sync, plus a dedicated Android Connect card inside Profile → Account displaying live connection status, GamerTag, and one-tap Achievements/Leaderboards launchers.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح تسجيل الدخول بـ Google وDiscord على أندرويد (Chrome Custom Tabs + PKCE): إضافة OAuthBrowserPlugin لفتح المتصفح الآمن الداكن وتجاوز قيود WebView، وتفعيل تدفق PKCE ورابط العودة العميق (com.revolutiongames.disorder://auth-callback) مع عرض رسائل الخطأ بوضوح في تبويب الحساب.',
+        en: 'Native Android Google & Discord OAuth (Chrome Custom Tabs + PKCE): Added `OAuthBrowserPlugin` launching dark Chrome Custom Tabs to bypass WebView OAuth restrictions, enabled PKCE with `com.revolutiongames.disorder://auth-callback` deep-link exchange, and surfaced callback error feedback in Profile → Account.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'امتثال GDPR/UMP وحماية مكافآت الجولات وتحديث الخصوصية: إضافة فحص وعرض نموذج موافقة AdMob UMP قبل تهيئة الإعلانات، فرض حد يومي (6 جولات/يوم UTC + 3 دقائق فاصل) في wallet_credit_run_reward، تحديث سياسة الخصوصية ومركز الوثائق بإفصاح Play Games Services، وترتيب تهيئة PlayGamesSdk بعد super.onCreate.',
+        en: 'AdMob GDPR/UMP Consent, Run Reward Anti-Farm Cap & Legal Parity: Added UMP consent flow prior to `AdMob.initialize()`, enforced a 6/UTC day cap + 3-minute cooldown in `wallet_credit_run_reward`, added bilingual Play Games Services disclosures to `privacy.html` & `legal.ts`, and moved `PlayGamesSdk.initialize()` safely after `super.onCreate()`.',
+      },
+    ],
+  },
+  {
+    version: 'v6.7.5',
+    date: '2026-12-28',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إصلاح أندرويد Edge-to-Edge، فوترة Google Play Billing 7، AdMob، ومزامنة الخزنة — v6.7.5',
     titleEn: 'v6.7.5 — Android Play Billing 7, WindowInsets Edge-to-Edge Fix, AdMob Integration & Run Coins Cloud Sync',
     summaryAr:

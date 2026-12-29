@@ -1,14 +1,16 @@
 <div align="center">
 
-# ♠️ DISORDER (`v6.7.5`)
+# ♠️ DISORDER (`v6.8.0`)
 
-**A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Web & PWA).**
+**A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Android, Web & PWA).**
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-Multiplayer-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
 [![PostgreSQL](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.tech/)
+[![Capacitor Android](https://img.shields.io/badge/Android-Capacitor_9-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://capacitorjs.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_Edge_Functions-3ECF8E?style=for-the-badge&logo=supabase&logoColor=black)](https://supabase.com/)
 [![Vitest](https://img.shields.io/badge/Tested_with-Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [**Play Live on Vercel**](https://disorder-game.vercel.app) • [**3-Pillar Engine**](#-the-3-pillar-security--perception-engine) • [**Core Systems**](#-core-game-systems) • [**Local Setup**](#-local-development)
@@ -53,7 +55,8 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 * **Travel Atlas 4.0 (`Map` Tab):** Interactive 24-city / 6-tier global network with live route heat, sorting (`Recommended`, `Cheapest`, `Safest`, `Fastest`, `Highest Profit`), customs risk & bribe telemetry, local Precinct Payroll / Port Greenlane indicators, and instant 1d escape routing.
 * **Bank & Finance 2.1 (4-Panel Command Hub):** Predatory Loan Shark rates up to `250%` with 8 default actions (`Double Debt ×2`, `Debt Enlist`, `Roll Over +50%`), Pawn/AAA exploit seals, Live **Credit Rating (`300–850` / `AAA–D`)**, Formal Bank Credit (with Refinancing & Street Debt Consolidation), **Swiss Lombard Offshore Credit (`70%` LTV, `0%` Suspicion)**, **Cargo Pawn Bridge Loans**, **Allied Don Syndicate Credit**, a live **World-Linked Lending Deal Board** (`Weekly Vig`, Collateral Clauses, `Recall` / `Factor` / `Reroute`, 5-way default resolution), and tiered Offshore interest capped at `$500K/month`.
 * **Audit Ledger 4.0 & Multi-Theme Luxury UI:** 4-tab Forensic CFO Dossier featuring an S–F strategic grade, **Operational Readiness Telemetry Strip** (Credit Score, Fleet Posture, Combat Morale & Peak Agency Case/Wiretap), **6 cross-pillar CFO leak signals**, reconciled Opening→Closing Daily Journal bridges, Fleet-accurate Burn Rate & Runway, and CSV/JSON export — styled across **3 switchable themes** (`Classic Noir`, `Velvet Eclipse`, and `Neon Synthwave`).
-* **Android Play Billing 7, Edge-to-Edge Insets, AdMob & Cloud Run Sync (`v6.7.5`):** Integrated Google Play Billing Library `7.1.1` via a native Capacitor `PlayBillingPlugin` (`com.android.vending.BILLING`, permanent unlocks, consumable Diamond packs, Restore Purchases & Supabase receipt sync), applied `WindowInsetsCompat` in `MainActivity` (`overlaysWebView: false`) with `.pb-mobile-dock` clearance and mobile TopBar Row-1 refinement, updated production AdMob IDs & `app-ads.txt` (with Vercel static passthrough and surfaced AdMob error diagnostics), pre-gated the 4/day consumable ad cap before playback, and added `wallet_credit_run_reward` RPC for end-of-run Coins & 2× Multiplier cloud sync (`versionCode 7`).
+* **Android Launch Security Seal, Play Billing 8, Play Games v2 & Custom Tabs OAuth (`v6.8.0`):** Upgraded to Google Play Billing Library `8.0.0` with server-authoritative receipt validation (`verify-play-purchase` Supabase Edge Function calling Google Play Android Publisher API v3 + service-role-only `wallet_record_play_purchase_verified` RPC with cross-account replay protection), **Verify-Before-Consume** (`deferConsume` + `consumePurchase`), and live localized store pricing (`queryPlayProducts`); integrated **Google Play Games Services v2** (`play-services-games-v2:20.1.2`) with 25 official Achievements (1,000 pts), 5 global Leaderboards, and a dedicated Android Connect card in Profile → Account; fixed Google & Discord sign-in on Android via native **Chrome Custom Tabs** (`OAuthBrowserPlugin`, PKCE + `com.revolutiongames.disorder://auth-callback`); added AdMob **GDPR/UMP** consent before ad init; enforced a 6/UTC day cap + 3m cooldown on `wallet_credit_run_reward`; and updated Privacy Policy & Legal Hub disclosures (`versionCode 14`).
+* **Android Play Billing, Edge-to-Edge Insets, AdMob & Cloud Run Sync (`v6.7.5`):** Integrated Google Play Billing Library `7.1.1` via a native Capacitor `PlayBillingPlugin` (`com.android.vending.BILLING`, permanent unlocks, consumable Diamond packs, Restore Purchases & Supabase receipt sync), applied `WindowInsetsCompat` in `MainActivity` (`overlaysWebView: false`) with `.pb-mobile-dock` clearance and mobile TopBar Row-1 refinement, updated production AdMob IDs & `app-ads.txt` (with Vercel static passthrough and surfaced AdMob error diagnostics), pre-gated the 4/day consumable ad cap before playback, and added `wallet_credit_run_reward` RPC for end-of-run Coins & 2× Multiplier cloud sync (`versionCode 7`).
 * **Desktop & Android QA UI/UX & Accessibility Seal (`v6.7.4`):** Eliminated Gold/Ledger overlap in the classic desktop TopBar (`min-w-fit shrink-0`), fixed Velvet theme's mobile campaign drawer on Android Chrome (removing nested `backdrop-filter`), added short-landscape mobile viewport adaptation (`≤540px` height unsticks header & compacts bottom dock), removed the `*/*` wildcard from `.blsave` import to stop Android camera prompts, pinned Academy Step 2 `Back`/`Skip` controls with top-aligned tall-panel scrolling, hardened Hold-to-Inspect against touch text selection, and added full `Tab`/`Shift+Tab` keyboard focus trapping to the Codex modal.
 * **Boss Profile, Wardrobe Studio & Protected Dual-Currency Store (`v6.7.3`):** Persistent career profile with **140 Achievements** across 7 categories, **334 customizable accessories** (`24` Boss Banners displayed across Main Menu, Mobile/Desktop HUD & Run Summary, `48` Portraits & Bespoke Vector Crests, `36` Prestige Frames, `48` Boss Titles, `60` uniform-scale `scaleEm=1.0` Name Styles, and `48` Profile Badges), Top-10 Hall of Fame, Pure Ironman certification, and an in-game **Coins & Diamonds Store** featuring 7-Day UTC Login Streaks, Daily Diamond Contracts, expandable **5–10 Manual Save Slots**, **Second Chance Rescue** tokens, **2× End-of-Run Multipliers**, and **@Username Rename Tokens** — backed by a read-only RLS `public.user_wallets` table with atomic Supabase RPCs (including server-synced rewarded ads, 24h cosmetic trials & atomic `@Username` rename token consumption), fail-closed production ads/billing, and recovery-email sign-in.
 * **PC TopBar Redesign & 334-Accessory Artistic Remaster (`v6.7.0–v6.7.3`):** Relocated Desktop **Diamonds & Coins** into the central Tier-1 bar (freeing the Boss Card to full 2-row height), remastered all banners with **9 Noir architectural pattern overlays**, upgraded badges to **Metallic Enamel Pins**, deepened vector crests with metallic SVG gradients, and expanded the Wardrobe to **334 total accessories** (32 Banners, 66 Avatars incl. 42 illustrated Noir portraits, 44 Frames, 60 Titles, 60 Badges & 72 uniform Name Styles) with 92 server-priced premium SKUs.
@@ -65,19 +68,26 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 
 ```text
 disorder/
+├── android/app/src/main/java/com/revolutiongames/disorder/
+│   ├── MainActivity.java       # Edge-to-Edge WindowInsetsCompat, PlayGamesSdk & native Capacitor plugin registry
+│   ├── PlayBillingPlugin.java  # Google Play Billing 8.0.0 (verify-before-consume, localized pricing, restore)
+│   ├── PlayGamesPlugin.java    # Google Play Games Services v2 (25 achievements, 5 leaderboards, GamerTag)
+│   └── OAuthBrowserPlugin.java # Chrome Custom Tabs native OAuth launcher (Google & Discord PKCE)
 ├── server/
-│   ├── index.ts          # Server-authoritative Express + Socket.IO multiplayer engine
-│   └── store.ts          # Debounced Neon PostgreSQL room persistence + local file fallback
+│   ├── index.ts                # Server-authoritative Express + Socket.IO multiplayer engine
+│   └── store.ts                # Debounced Neon PostgreSQL room persistence + local file fallback
 ├── src/
-│   ├── engine/           # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
-│   │   └── __tests__/    # 125 Vitest automated engine, UI, security, localization, achievements & regression suites (532 tests)
-│   ├── data/             # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex)
-│   ├── hooks/            # useMultiplayer.ts (Socket lifecycle, authToken storage, reconnects)
-│   ├── components/       # Unified Luxury Noir UI (7 main tabs, modals, TopBar, Pager & Live Toast)
-│   ├── tutorial/         # 5-chapter Interactive Command Academy (40 steps, Beginner → Sovereign 2.0)
-│   └── utils/            # Save Manager (.blsave + FNV-1a integrity seal), formatters & Web Audio SFX
-├── supabase/migrations/  # PostgreSQL SECURITY INVOKER RLS triggers, server-authoritative user_wallets & atomic store/auth RPCs
-├── public/               # PWA manifest, icons, CSP-safe theme-init.js & Service Worker (v2 SWR)
+│   ├── engine/                 # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
+│   │   └── __tests__/          # 127 Vitest automated engine, UI, security, localization, achievements & regression suites (543 tests)
+│   ├── data/                   # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex, legal & updates)
+│   ├── hooks/                  # useCloudProfile.ts (Supabase sync + deep-link OAuth), useMultiplayer.ts, useGameActions.ts & useTutorialRunner.ts
+│   ├── components/             # Unified Luxury Noir UI (7 main tabs, StoreModal, Profile Studio, Codex, Academy, TopBar & Pager)
+│   ├── tutorial/               # 5-chapter Interactive Command Academy (40 steps, Beginner → Sovereign 2.0)
+│   └── utils/                  # Cloud/Wallet/Billing/PlayGames bridges, Save Manager (.blsave + FNV-1a seal), formatters & Web Audio SFX
+├── supabase/
+│   ├── functions/verify-play-purchase/  # Deno Edge Function verifying Play receipts via Google Play Android Publisher API v3
+│   └── migrations/                      # PostgreSQL SECURITY INVOKER RLS triggers, read-only user_wallets & atomic store/auth RPCs
+├── public/                     # PWA manifest, icons, app-ads.txt, legal pages (privacy/terms/delete-account), theme-init.js & Service Worker (v3 SWR)
 └── index.html
 ```
 
@@ -103,13 +113,15 @@ npm run qa:daily
 
 ---
 
-## Deployment (Vercel + Render + Neon)
+## Deployment (Android Google Play + Supabase + Vercel + Render + Neon)
 
-| Service | Role | Required Environment Variables |
+| Service | Role | Required Environment Variables / Secrets |
 | :--- | :--- | :--- |
-| **Vercel** | Frontend Web / PWA | `VITE_SERVER_URL=https://<your-render-service>.onrender.com` |
+| **Google Play** | Android AAB (`com.revolutiongames.disorder`), Billing 8.0.0, Play Games v2 & AdMob UMP | Signed `app-release.aab`, Play Games Project ID `725925902931`, AdMob `app-ads.txt` |
+| **Supabase** | Auth (Google/Discord PKCE + `@Username`), PostgreSQL RLS Vault & `verify-play-purchase` Edge Function | Edge Secrets: `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `GOOGLE_PLAY_PACKAGE_NAME`; Redirect URL: `com.revolutiongames.disorder://auth-callback` |
+| **Vercel** | Frontend Web / PWA & Public Legal Pages (`/privacy.html`, `/delete-account.html`, `/app-ads.txt`) | `VITE_SERVER_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` |
 | **Render** | Node.js Socket.IO Server (`npm run start:server`, `/ready` health check) | `DATABASE_URL=<neon-pooled-url>`, `ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app` |
-| **Neon** | Managed PostgreSQL | Auto-creates `disorder_rooms` table on startup |
+| **Neon** | Managed PostgreSQL (Multiplayer rooms) | Auto-creates `disorder_rooms` table on startup |
 
 ---
 

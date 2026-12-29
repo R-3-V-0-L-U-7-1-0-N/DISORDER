@@ -42,3 +42,11 @@ android/keystore.properties
 android/app/release/
 **/mapping.txt
 result_*.txt
+# Local packaging helpers, archives & service account keys (never commit)
+pack.ps1
+pack-audit.mjs
+audit-bundles/
+disorder-*.zip
+result.txt
+*service*account*.json
+disorder-mafia-simulator-*.json

@@ -41,13 +41,13 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
       'اشترِ دائمًا من الأحياء الرخيصة (البرونكس) وبِع في الأحياء الفاخرة (مانهاتن)، لكن راقب ارتفاع الـ Heat في مانهاتن.',
       'راقب وزن الشنطة (Cargo) والتشبّع (Saturation)؛ بيع كميات ضخمة من نفس السلعة يكسر سعرها مؤقتًا.',
       'افتح الدفتر المالي (Ledger) بانتظام لتعرف بالضبط لماذا تغيّر رصيدك وحرارتك في كل يوم.',
-      'يمكنك العودة للقائمة الرئيسية أو تخصيص اسم شخصيتك وصورتك ولقبك وإنجازاتك الدائمة في أي وقت من «ملف الزعيم (Boss Profile)» (كما يُمنح وسام خريج الأكاديمية عند إتمام 5/5 فصول).',
+      'يمكنك العودة للقائمة الرئيسية أو تخصيص اسم شخصيتك وصورتك ولقبك وإنجازاتك الدائمة وربط Google Play Games (على أندرويد) في أي وقت من «ملف الزعيم (Boss Profile)» (كما يُمنح وسام خريج الأكاديمية عند إتمام 5/5 فصول).',
     ],
     masteryTakeawaysEn: [
       'Buy cheap in The Bronx and flip in Manhattan—but watch Manhattan’s aggressive police Heat multiplier.',
       'Watch Cargo weight and market Saturation; dumping huge volumes crashes local prices temporarily.',
       'Open the Syndicate Ledger regularly to see the exact Opening → Closing bridge for both Cash and Heat.',
-      'Return to the Main Menu or customize your Dealer Name, Portrait, Title & Achievements anytime inside Boss Profile (completing all 5 Academy chapters unlocks the Academy Graduate achievement).',
+      'Return to the Main Menu or customize your Dealer Name, Portrait, Title, Achievements & Google Play Games link (on Android) anytime inside Boss Profile (completing all 5 Academy chapters unlocks the Academy Graduate achievement).',
     ],
     accentColor: 'emerald',
     createPreset: createBeginnerPreset,
@@ -707,9 +707,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     subtitleAr: 'الاحتكار، ضباب الحرب، مصمّم العمليات والإنذارات، معاهدات السلام، والتكافؤ الشامل',
     subtitleEn: 'Monopolies, Fog of War, Strike & Ultimatum Builders, Sit-Down Treaties & Grand Symmetry',
     briefingAr:
-      'في هذا التدريب المتقدم على أنظمة DISORDER الشاملة (v6.7.5): تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا أوامر المخزن الذكية، الرعاية وحروب الوكالة، ضباب الحرب ومصمّم العمليات والإنذارات وغرفة الحرب الحية، ومراسيم العرّاب والانقلابات المتكافئة.',
+      'في هذا التدريب المتقدم على أنظمة DISORDER الشاملة (v6.8.0): تقف على قمة العالم السفلي كعرّاب في نمط حروب الكارتيلات. ستجرب عمليًا أوامر المخزن الذكية، الرعاية وحروب الوكالة، ضباب الحرب ومصمّم العمليات والإنذارات وغرفة الحرب الحية، ومراسيم العرّاب والانقلابات المتكافئة.',
     briefingEn:
-      'Welcome to DISORDER Grand Mastery (v6.7.5)! You enter as a seated Godfather in Cartel War mode to hands-on master Stash Smart Orders, Symmetric Vassal Patronage & Proxy Strikes, Fog of War, Custom Ultimatums, the Tactical Strike Planner, War Theater 2.0 & Sit-Down Treaties, and Council 2.0 governance.',
+      'Welcome to DISORDER Grand Mastery (v6.8.0)! You enter as a seated Godfather in Cartel War mode to hands-on master Stash Smart Orders, Symmetric Vassal Patronage & Proxy Strikes, Fog of War, Custom Ultimatums, the Tactical Strike Planner, War Theater 2.0 & Sit-Down Treaties, and Council 2.0 governance.',
     masteryTakeawaysAr: [
       'إتقان أنماط اللعب (Tycoon وCartel War ووضع المشاهد AI vs AI) وأوامر المخزن الذكية',
       'ضباب الحرب المنطقي (الاستطلاع ومخبر الكارتيل) ومصمّم الإنذار الحربي ومصمّم العمليات (بما فيها Inside Job وFalse Flag)',
@@ -866,9 +866,9 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
         titleAr: '8. تخرّجت برتبة السيادة المطلقة (Sovereign 2.0)!',
         titleEn: '8. Sovereign 2.0 Graduated — The World Is Yours!',
         bodyAr:
-          'أتقنت منظومة DISORDER v6.7.5 المتكافئة بالكامل عبر المحاور السبعة: السوق 4.0 (النقاء الكيميائي 70%–99%، سياسة الاحتكار، تقطيع الدفعات ≥4، ومداهمات المخازن)، المصانع 4.0 (تطهير المواقع والأتمتة السحابية)، أطلس السفر 4.0، البنك 2.1 (التقييم الائتماني AAA–D وSwiss Lombard وعتبة النجاة الحرة في الأوفشور)، المافيا 4.1 (ضباب الاستخبارات المتماثل والمعاهدات والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي والتنصّت وتكتيكات المحكمة)، والعصابة 4.0 (معنويات الولاء وArmorer وMedic عبر كل الحروب والكمائن وأوضاع الأسطول) — مع الدفتر المالي 4.0 وخزنة المتجر السحابية المحمية (5–10 خانات حفظ، فرصة ثانية، مضاعِف 2×، 140 إنجازًا، و334 إكسسوارًا)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
+          'أتقنت منظومة DISORDER v6.8.0 المتكافئة بالكامل عبر المحاور السبعة: السوق 4.0 (النقاء الكيميائي 70%–99%، سياسة الاحتكار، تقطيع الدفعات ≥4، ومداهمات المخازن)، المصانع 4.0 (تطهير المواقع والأتمتة السحابية)، أطلس السفر 4.0، البنك 2.1 (التقييم الائتماني AAA–D وSwiss Lombard وعتبة النجاة الحرة في الأوفشور)، المافيا 4.1 (ضباب الاستخبارات المتماثل والمعاهدات والمؤامرات)، القانون 4.0 (مسار التحقيق الرباعي والتنصّت وتكتيكات المحكمة)، والعصابة 4.0 (معنويات الولاء وArmorer وMedic عبر كل الحروب والكمائن وأوضاع الأسطول) — مع الدفتر المالي 4.0 وخزنة المتجر السحابية المحمية بالتحقق السيرفري (5–10 خانات حفظ، فرصة ثانية، مضاعِف 2×، 140 إنجازًا مع مزامنة 25 إنجازًا و5 لوحات متصدرين على Google Play Games v2، و334 إكسسوارًا)! أغلق الأكاديمية الآن للعودة لحفظك الحقيقي.',
         bodyEn:
-          'You have mastered the complete DISORDER v6.7.5 Grand Symmetry simulation — Elastic Contextual Economics across all 7 pillars: Market 4.0 (70%–99% Purity, Monopoly Pricing Policy, ≥4u Cut Batch & Stash Bust Risk), Assets 4.0 (Scrub Site, Fire-Sale & Cloud Auto-Logistics), Travel Atlas 4.0, Bank 2.1 (AAA–D Credit Score, Swiss Lombard & Unpledged Offshore rescue), Mafia 4.1 (Symmetric Fog of War, Treaties & Plots), Law 4.0 (4-Stage Agency Cases, Wiretaps & Courtroom Tactics), and Gang 4.0 (Morale, Armorer/Medic parity across all wars & ambushes, Fleet Postures & Burnable Gear) — backed by Audit Ledger 4.0 CFO Radar and the Protected Store Vault (5–10 Save Slots, Second Chance, 2× Multiplier, 140 Achievements & 334 Accessories)! Exit Academy to return straight to your real save.',
+          'You have mastered the complete DISORDER v6.8.0 Grand Symmetry simulation — Elastic Contextual Economics across all 7 pillars: Market 4.0 (70%–99% Purity, Monopoly Pricing Policy, ≥4u Cut Batch & Stash Bust Risk), Assets 4.0 (Scrub Site, Fire-Sale & Cloud Auto-Logistics), Travel Atlas 4.0, Bank 2.1 (AAA–D Credit Score, Swiss Lombard & Unpledged Offshore rescue), Mafia 4.1 (Symmetric Fog of War, Treaties & Plots), Law 4.0 (4-Stage Agency Cases, Wiretaps & Courtroom Tactics), and Gang 4.0 (Morale, Armorer/Medic parity across all wars & ambushes, Fleet Postures & Burnable Gear) — backed by Audit Ledger 4.0 CFO Radar, Google Play Games v2 (25 official Android Achievements & 5 global Leaderboards), and the Server-Verified Store Vault (5–10 Save Slots, Second Chance, 2× Multiplier, 140 Achievements & 334 Accessories)! Exit Academy to return straight to your real save.',
       },
     ],
   },
