@@ -1,8 +1,8 @@
 /**
- * DISORDER — Web & PWA Platform Bridge
+ * DISORDER — Web, PWA & Native Android Platform Bridge
  *
- * Pure browser/PWA utility module (Capacitor/Android removed for focused Web development).
- * Preserves nested-modal LIFO Back/Escape stack, smart Web save export, and HTTPS PWA SW registration.
+ * Bridges Capacitor native Android plugins (OAuthBrowser, FileExport, App/Back, StatusBar/SplashScreen)
+ * alongside browser/PWA download, Web Share, Clipboard, and HTTPS Service Worker registration.
  */
 
 export type RuntimePlatform = 'android' | 'ios' | 'web';
@@ -40,6 +40,7 @@ interface CapacitorGlobal {
     OAuthBrowser?: {
       openUrl?: (opts: { url: string }) => Promise<{ ok?: boolean; error?: string }>;
     };
+    FileExport?: CapacitorFileExportPlugin;
     StatusBar?: {
       setStyle?: (opts: { style: string }) => Promise<void>;
       setBackgroundColor?: (opts: { color: string }) => Promise<void>;
@@ -202,29 +203,108 @@ export function registerNativeBackHandler(handler: () => boolean): () => void {
   };
 }
 
+export type NativeFileExportMode = 'prompt' | 'save' | 'share';
+
+export interface SaveExportOptions {
+  mode?: NativeFileExportMode;
+  lang?: 'ar' | 'en';
+}
+
+interface CapacitorFileExportPlugin {
+  exportFile: (opts: {
+    filename: string;
+    content: string;
+    title?: string;
+    mode?: NativeFileExportMode;
+    labelSave?: string;
+    labelShare?: string;
+    labelCancel?: string;
+  }) => Promise<{
+    ok?: boolean;
+    method?: SaveExportMethod;
+    savedPath?: string;
+    detail?: string;
+  }>;
+}
+
+let cachedFileExportPlugin: CapacitorFileExportPlugin | null = null;
+
+async function getNativeFileExportHandle(): Promise<{ plugin: CapacitorFileExportPlugin } | null> {
+  if (!isNativeAndroid()) return null;
+  if (cachedFileExportPlugin) return { plugin: cachedFileExportPlugin };
+  try {
+    const direct = getCapacitorGlobal()?.Plugins?.FileExport;
+    if (direct && typeof direct.exportFile === 'function') {
+      cachedFileExportPlugin = direct;
+      return { plugin: cachedFileExportPlugin };
+    }
+    const { registerPlugin } = await import('@capacitor/core');
+    cachedFileExportPlugin = registerPlugin<CapacitorFileExportPlugin>('FileExport');
+    return { plugin: cachedFileExportPlugin };
+  } catch {
+    return null;
+  }
+}
+
 export async function exportSaveFileSmart(
   filename: string,
   content: string,
-  shareTitle: string = 'DISORDER Save Backup'
+  shareTitle: string = 'DISORDER Save Backup',
+  opts?: SaveExportOptions
 ): Promise<SaveExportResult> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return { ok: false, method: 'error', detail: 'DOM unavailable' };
   }
 
-  try {
-    const blob = new Blob([content], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return { ok: true, method: 'browser_download', savedPath: filename };
-  } catch {
-    // Fall through
+  // Native Android (Capacitor WebView): <a download> on blob: URLs is silently ignored by Android WebView.
+  // Always route through our native FileExportPlugin (Save to Device via SAF OR Android Share Sheet via FileProvider).
+  if (isNativeAndroid()) {
+    const nativeHandle = await getNativeFileExportHandle();
+    if (nativeHandle) {
+      const isAr = opts?.lang === 'ar';
+      try {
+        const res = await nativeHandle.plugin.exportFile({
+          filename,
+          content,
+          title: shareTitle,
+          mode: opts?.mode ?? 'prompt',
+          labelSave: isAr ? 'حفظ في الجهاز (Downloads / الملفات)' : 'Save to Device (Downloads / Files)',
+          labelShare: isAr ? 'مشاركة الملف (واتساب / Drive...)' : 'Share File (WhatsApp / Drive...)',
+          labelCancel: isAr ? 'إلغاء' : 'Cancel',
+        });
+        const method: SaveExportMethod = res?.method ?? (res?.ok ? 'native_file' : 'error');
+        return {
+          ok: Boolean(res?.ok),
+          method,
+          savedPath: res?.savedPath,
+          detail: res?.detail,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.toLowerCase().includes('cancel')) {
+          return { ok: false, method: 'cancelled' };
+        }
+      }
+    }
+  } else {
+    try {
+      const mimeType = filename.toLowerCase().endsWith('.csv')
+        ? 'text/csv;charset=utf-8'
+        : 'application/json;charset=utf-8';
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      return { ok: true, method: 'browser_download', savedPath: filename };
+    } catch {
+      // Fall through
+    }
   }
 
   try {

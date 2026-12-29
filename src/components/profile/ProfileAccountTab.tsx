@@ -235,7 +235,8 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
     const res = await exportSaveFileSmart(
       filename,
       content,
-      isAr ? 'نسخة احتياطية لملف الزعيم DISORDER' : 'DISORDER Boss Profile Backup'
+      isAr ? 'نسخة احتياطية لملف الزعيم DISORDER' : 'DISORDER Boss Profile Backup',
+      { lang: isAr ? 'ar' : 'en' }
     );
     if (res.method === 'cancelled') return;
     if (res.ok) {
@@ -244,6 +245,10 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
           ? isAr
             ? 'تم نسخ بيانات البروفايل إلى الحافظة (Clipboard).'
             : 'Copied portable profile JSON to clipboard.'
+          : res.method === 'native_file' && res.savedPath
+          ? isAr
+            ? `تم حفظ نسخة البروفايل على الجهاز: ${res.savedPath}`
+            : `Saved profile backup to device: ${res.savedPath}`
           : isAr
           ? 'تم تصدير ملف البروفايل (.blprofile.json) بنجاح.'
           : 'Exported portable profile (.blprofile.json) cleanly.',

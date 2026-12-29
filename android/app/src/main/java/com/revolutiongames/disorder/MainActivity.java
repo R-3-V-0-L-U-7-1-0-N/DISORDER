@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlayBillingPlugin.class);
         registerPlugin(PlayGamesPlugin.class);
         registerPlugin(OAuthBrowserPlugin.class);
+        registerPlugin(FileExportPlugin.class);
         super.onCreate(savedInstanceState);
 
         try {

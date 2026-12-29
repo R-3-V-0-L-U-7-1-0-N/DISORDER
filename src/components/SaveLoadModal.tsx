@@ -85,7 +85,7 @@ async function triggerSmartExport(envelope: SaveEnvelope, isAr: boolean) {
   const title = isAr
     ? `ملف حفظ DISORDER (${envelope.meta.label})`
     : `DISORDER Save (${envelope.meta.label})`;
-  return exportSaveFileSmart(filename, content, title);
+  return exportSaveFileSmart(filename, content, title, { lang: isAr ? 'ar' : 'en' });
 }
 
 export const SaveLoadModal: React.FC<Props> = ({
@@ -465,14 +465,12 @@ export const SaveLoadModal: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleExportEnvelope(autoSave)}
-                    className="flex items-center gap-1 bg-zinc-950 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 px-2.5 py-1.5 rounded-lg font-semibold cursor-pointer shrink-0"
+                  <span
+                    data-autosave-live-badge="true"
+                    className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg bg-sky-950/60 border border-sky-500/35 text-sky-300 shrink-0"
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    {isAr ? 'تصدير' : 'Export'}
-                  </button>
+                    {isAr ? 'حفظ تلقائي حيّ' : 'LIVE AUTO'}
+                  </span>
                 </div>
               )}
 

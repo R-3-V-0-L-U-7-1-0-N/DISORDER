@@ -202,8 +202,13 @@ function diagnosticCardStyle(sev: DiagnosticSeverity): {
   };
 }
 
-function triggerFileDownload(content: string, filename: string, shareTitle: string): void {
-  void exportSaveFileSmart(filename, content, shareTitle);
+async function triggerFileDownload(
+  content: string,
+  filename: string,
+  shareTitle: string,
+  lang: Lang
+) {
+  return exportSaveFileSmart(filename, content, shareTitle, { lang });
 }
 
 const TrajectorySparkline: React.FC<{
@@ -530,27 +535,51 @@ export const LedgerModal: React.FC<Props> = ({
     stats.totalLaunderFees -
     stats.totalFinesAndBribes;
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     const csv = buildLedgerCsv(filteredEntries.length > 0 ? filteredEntries : ledger.entries, lang);
-    triggerFileDownload(
+    const res = await triggerFileDownload(
       csv,
       `DISORDER_D${state.day}_Statement.csv`,
-      isAr ? 'كشف حساب DISORDER (CSV)' : 'DISORDER Statement (CSV)'
+      isAr ? 'كشف حساب DISORDER (CSV)' : 'DISORDER Statement (CSV)',
+      lang
     );
+    if (res.method === 'cancelled') return;
+    if (!res.ok) {
+      setExportNotice(isAr ? 'تعذّر تصدير ملف CSV على هذا الجهاز.' : 'Failed to export CSV statement on this device.');
+      return;
+    }
     setExportNotice(
-      isAr ? 'تم تجهيز كشف الحساب بصيغة CSV (جاهز لـ Excel).' : 'Exported CSV financial statement (Excel-ready).'
+      res.method === 'native_file' && res.savedPath
+        ? isAr
+          ? `تم حفظ كشف الحساب (CSV): ${res.savedPath}`
+          : `Saved CSV statement: ${res.savedPath}`
+        : isAr
+        ? 'تم تجهيز كشف الحساب بصيغة CSV (جاهز لـ Excel).'
+        : 'Exported CSV financial statement (Excel-ready).'
     );
   };
 
-  const handleExportJson = () => {
+  const handleExportJson = async () => {
     const json = buildLedgerJsonReport(state, analytics, strategyReport);
-    triggerFileDownload(
+    const res = await triggerFileDownload(
       json,
       `DISORDER_D${state.day}_CFO_Report.json`,
-      isAr ? 'التقرير المالي الاستراتيجي DISORDER (JSON)' : 'DISORDER CFO Strategy Report (JSON)'
+      isAr ? 'التقرير المالي الاستراتيجي DISORDER (JSON)' : 'DISORDER CFO Strategy Report (JSON)',
+      lang
     );
+    if (res.method === 'cancelled') return;
+    if (!res.ok) {
+      setExportNotice(isAr ? 'تعذّر تصدير التقرير بصيغة JSON على هذا الجهاز.' : 'Failed to export JSON report on this device.');
+      return;
+    }
     setExportNotice(
-      isAr ? 'تم تجهيز التقرير الاستراتيجي الكامل بصيغة JSON.' : 'Exported complete CFO Strategy Report (.json).'
+      res.method === 'native_file' && res.savedPath
+        ? isAr
+          ? `تم حفظ التقرير الاستراتيجي (JSON): ${res.savedPath}`
+          : `Saved CFO Strategy Report: ${res.savedPath}`
+        : isAr
+        ? 'تم تجهيز التقرير الاستراتيجي الكامل بصيغة JSON.'
+        : 'Exported complete CFO Strategy Report (.json).'
     );
   };
 
@@ -1035,7 +1064,7 @@ export const LedgerModal: React.FC<Props> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={handleExportCsv}
+              onClick={() => void handleExportCsv()}
               className="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-bold text-[11px] cursor-pointer"
               title={isAr ? 'تصدير كشف الحساب CSV' : 'Export CSV Statement'}
             >
@@ -1044,7 +1073,7 @@ export const LedgerModal: React.FC<Props> = ({
             </button>
             <button
               type="button"
-              onClick={handleExportJson}
+              onClick={() => void handleExportJson()}
               className="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-bold text-[11px] cursor-pointer"
               title={isAr ? 'تصدير التقرير الكامل JSON' : 'Export Full JSON Report'}
             >
@@ -1513,7 +1542,7 @@ export const LedgerModal: React.FC<Props> = ({
               <div className="flex sm:hidden gap-2">
                 <button
                   type="button"
-                  onClick={handleExportCsv}
+                  onClick={() => void handleExportCsv()}
                   className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-emerald-300 font-bold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -1521,7 +1550,7 @@ export const LedgerModal: React.FC<Props> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleExportJson}
+                  onClick={() => void handleExportJson()}
                   className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-sky-300 font-bold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />

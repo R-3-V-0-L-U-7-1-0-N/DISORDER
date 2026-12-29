@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.8.0',
+    version: 'v6.8.1',
     date: '2026-12-29',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'تصدير نيتف لملفات الحفظ والبروفايل والتقارير على أندرويد وتنقية نافذة الحفظ — v6.8.1',
+    titleEn: 'v6.8.1 — Native Android File Export (Save to Device & Share Sheet) & Streamlined Save Vault',
+    summaryAr:
+      'إصلاح تصدير الملفات بالكامل داخل تطبيق أندرويد (versionCode 15): إضافة بلجن Capacitor نيتف جديد (FileExportPlugin) يتجاوز تجاهل Android WebView لتحميلات blob: ويمنح اللاعب خيارين رسميين عند تصدير أي جولة (.blsave.json) أو ملف بروفايل (.blprofile.json) أو تقرير الدفتر المالي (CSV/JSON) — إما الحفظ المباشر في الجهاز عبر نافذة أندرويد الرسمية (Storage Access Framework / Downloads) أو المشاركة الفورية عبر Android Share Sheet وFileProvider، مع إزالة زر التصدير المكرر من بطاقة الحفظ التلقائي (Auto-Save) وتحديث رسائل تأكيد التصدير في الدفتر المالي وحساب الزعيم والموسوعة والأكاديمية.',
+    summaryEn:
+      'Complete native Android file export fix (`versionCode 15`): adds a dedicated Capacitor `FileExportPlugin` that replaces silently ignored WebView `blob:` `<a download>` clicks with a localized native Android chooser offering **Save to Device** (Storage Access Framework `ACTION_CREATE_DOCUMENT` into Downloads/Documents) or **Share File** (native Android Share Sheet via `FileProvider`), covering `.blsave.json` saves, `.blprofile.json` backups, and Ledger CSV/JSON reports; removes the duplicate Export button from the live Auto-Save card in `SaveLoadModal` (keeping top Export Current + per-manual-slot Export); and awaits accurate export feedback across Ledger, Profile, Codex, Academy & README.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'تصدير نيتف كامل على أندرويد عبر FileExportPlugin: حفظ مباشر في Downloads/Documents عبر نظام Storage Access Framework الرسمي (ACTION_CREATE_DOCUMENT) أو مشاركة عبر Android Share Sheet وFileProvider مع حفظ ملفات الحفظ بصيغة .blsave.json (application/json) لضمان قبولها الفوري عند الاستيراد والمشاركة.',
+        en: 'Native Android FileExportPlugin (Save to Device & Share Sheet): Routes Android exports through `ACTION_CREATE_DOCUMENT` (Downloads/Files) or `FileProvider` Share Sheet with `.blsave.json` (`application/json`) normalization so backups are always importable and shareable.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'تنقية نافذة الحفظ (Save Vault) وإزالة التكرار: حذف زر التصدير المكرر من بطاقة الحفظ التلقائي (Auto-Save) واستبداله بشارة حالة «حفظ تلقائي حيّ»، مع الإبقاء على زر «تصدير الجولة (.blsave)» في الأعلى وزر «تصدير» المستقل على كل خانة يدوية (#1–#10).',
+        en: 'Streamlined Save Vault UX: Removed the redundant Export button from the live Auto-Save card (replaced with a crisp LIVE AUTO status pill) while retaining top Export Current and individual Manual Slot (#1–#10) export controls.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'إشعارات تصدير دقيقة في الدفتر المالي والبروفايل: ربط تصدير تقارير CSV وJSON في Audit Ledger 4.0 وملف .blprofile.json في تبويب الحساب بنتائج التصدير الفعلية (إظهار اسم الملف المحفوظ أو تجاهل الإشعار عند الإلغاء) مع قاعدة حفظ ProGuard لـ FileExportPlugin.',
+        en: 'Accurate Ledger & Profile Export Telemetry: Awaited `exportSaveFileSmart` results in `LedgerModal` (CSV/JSON) and `ProfileAccountTab` (`.blprofile.json`) to surface exact saved filenames, suppress false success toasts on cancel, and added R8 keep rules for `FileExportPlugin`.',
+      },
+    ],
+  },
+  {
+    version: 'v6.8.0',
+    date: '2026-12-29',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'إصدار إطلاق أندرويد: تحقق سيرفري للمشتريات، Play Games v2، ودخول آمن عبر Chrome Custom Tabs — v6.8.0',
     titleEn: 'v6.8.0 — Android Launch Seal: Server-Verified Play Billing 8, Play Games v2, Custom Tabs OAuth & GDPR/UMP',
     summaryAr:

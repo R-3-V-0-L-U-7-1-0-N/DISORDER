@@ -1,6 +1,6 @@
 <div align="center">
 
-# ♠️ DISORDER (`v6.8.0`)
+# ♠️ DISORDER (`v6.8.1`)
 
 **A deep black-market economy, syndicate logistics, and 3-pillar cartel strategy game — playable Solo or Online Multiplayer (Android, Web & PWA).**
 
@@ -55,6 +55,7 @@ Built with a **bilingual Arabic (RTL) / English (LTR)** Luxury Noir interface, l
 * **Travel Atlas 4.0 (`Map` Tab):** Interactive 24-city / 6-tier global network with live route heat, sorting (`Recommended`, `Cheapest`, `Safest`, `Fastest`, `Highest Profit`), customs risk & bribe telemetry, local Precinct Payroll / Port Greenlane indicators, and instant 1d escape routing.
 * **Bank & Finance 2.1 (4-Panel Command Hub):** Predatory Loan Shark rates up to `250%` with 8 default actions (`Double Debt ×2`, `Debt Enlist`, `Roll Over +50%`), Pawn/AAA exploit seals, Live **Credit Rating (`300–850` / `AAA–D`)**, Formal Bank Credit (with Refinancing & Street Debt Consolidation), **Swiss Lombard Offshore Credit (`70%` LTV, `0%` Suspicion)**, **Cargo Pawn Bridge Loans**, **Allied Don Syndicate Credit**, a live **World-Linked Lending Deal Board** (`Weekly Vig`, Collateral Clauses, `Recall` / `Factor` / `Reroute`, 5-way default resolution), and tiered Offshore interest capped at `$500K/month`.
 * **Audit Ledger 4.0 & Multi-Theme Luxury UI:** 4-tab Forensic CFO Dossier featuring an S–F strategic grade, **Operational Readiness Telemetry Strip** (Credit Score, Fleet Posture, Combat Morale & Peak Agency Case/Wiretap), **6 cross-pillar CFO leak signals**, reconciled Opening→Closing Daily Journal bridges, Fleet-accurate Burn Rate & Runway, and CSV/JSON export — styled across **3 switchable themes** (`Classic Noir`, `Velvet Eclipse`, and `Neon Synthwave`).
+* **Native Android File Export & Streamlined Save Vault (`v6.8.1`):** Added native Capacitor `FileExportPlugin` (`ACTION_CREATE_DOCUMENT` Save to Device + `FileProvider` Android Share Sheet) so `.blsave.json` saves, `.blprofile.json` backups, and Audit Ledger CSV/JSON exports work reliably inside Android WebView (`versionCode 15`), removed the redundant Export button from the live Auto-Save card, and wired awaited export status feedback across Save Vault, Ledger & Profile.
 * **Android Launch Security Seal, Play Billing 8, Play Games v2 & Custom Tabs OAuth (`v6.8.0`):** Upgraded to Google Play Billing Library `8.0.0` with server-authoritative receipt validation (`verify-play-purchase` Supabase Edge Function calling Google Play Android Publisher API v3 + service-role-only `wallet_record_play_purchase_verified` RPC with cross-account replay protection), **Verify-Before-Consume** (`deferConsume` + `consumePurchase`), and live localized store pricing (`queryPlayProducts`); integrated **Google Play Games Services v2** (`play-services-games-v2:20.1.2`) with 25 official Achievements (1,000 pts), 5 global Leaderboards, and a dedicated Android Connect card in Profile → Account; fixed Google & Discord sign-in on Android via native **Chrome Custom Tabs** (`OAuthBrowserPlugin`, PKCE + `com.revolutiongames.disorder://auth-callback`); added AdMob **GDPR/UMP** consent before ad init; enforced a 6/UTC day cap + 3m cooldown on `wallet_credit_run_reward`; and updated Privacy Policy & Legal Hub disclosures (`versionCode 14`).
 * **Android Play Billing, Edge-to-Edge Insets, AdMob & Cloud Run Sync (`v6.7.5`):** Integrated Google Play Billing Library `7.1.1` via a native Capacitor `PlayBillingPlugin` (`com.android.vending.BILLING`, permanent unlocks, consumable Diamond packs, Restore Purchases & Supabase receipt sync), applied `WindowInsetsCompat` in `MainActivity` (`overlaysWebView: false`) with `.pb-mobile-dock` clearance and mobile TopBar Row-1 refinement, updated production AdMob IDs & `app-ads.txt` (with Vercel static passthrough and surfaced AdMob error diagnostics), pre-gated the 4/day consumable ad cap before playback, and added `wallet_credit_run_reward` RPC for end-of-run Coins & 2× Multiplier cloud sync (`versionCode 7`).
 * **Desktop & Android QA UI/UX & Accessibility Seal (`v6.7.4`):** Eliminated Gold/Ledger overlap in the classic desktop TopBar (`min-w-fit shrink-0`), fixed Velvet theme's mobile campaign drawer on Android Chrome (removing nested `backdrop-filter`), added short-landscape mobile viewport adaptation (`≤540px` height unsticks header & compacts bottom dock), removed the `*/*` wildcard from `.blsave` import to stop Android camera prompts, pinned Academy Step 2 `Back`/`Skip` controls with top-aligned tall-panel scrolling, hardened Hold-to-Inspect against touch text selection, and added full `Tab`/`Shift+Tab` keyboard focus trapping to the Codex modal.
@@ -72,13 +73,14 @@ disorder/
 │   ├── MainActivity.java       # Edge-to-Edge WindowInsetsCompat, PlayGamesSdk & native Capacitor plugin registry
 │   ├── PlayBillingPlugin.java  # Google Play Billing 8.0.0 (verify-before-consume, localized pricing, restore)
 │   ├── PlayGamesPlugin.java    # Google Play Games Services v2 (25 achievements, 5 leaderboards, GamerTag)
-│   └── OAuthBrowserPlugin.java # Chrome Custom Tabs native OAuth launcher (Google & Discord PKCE)
+│   ├── OAuthBrowserPlugin.java # Chrome Custom Tabs native OAuth launcher (Google & Discord PKCE)
+│   └── FileExportPlugin.java   # Native Android Storage Access Framework (Save As) & FileProvider Share Sheet
 ├── server/
 │   ├── index.ts                # Server-authoritative Express + Socket.IO multiplayer engine
 │   └── store.ts                # Debounced Neon PostgreSQL room persistence + local file fallback
 ├── src/
 │   ├── engine/                 # Deterministic simulation core (wanted, underworld, bulkMarket, market, economy, assets, bank, combat, council, sandbox)
-│   │   └── __tests__/          # 127 Vitest automated engine, UI, security, localization, achievements & regression suites (543 tests)
+│   │   └── __tests__/          # 128 Vitest automated engine, UI, security, localization, achievements & regression suites (546 tests)
 │   ├── data/                   # Static game tables (cities, commodities, assets, upgrades, difficulties, 16-chapter codex, legal & updates)
 │   ├── hooks/                  # useCloudProfile.ts (Supabase sync + deep-link OAuth), useMultiplayer.ts, useGameActions.ts & useTutorialRunner.ts
 │   ├── components/             # Unified Luxury Noir UI (7 main tabs, StoreModal, Profile Studio, Codex, Academy, TopBar & Pager)
