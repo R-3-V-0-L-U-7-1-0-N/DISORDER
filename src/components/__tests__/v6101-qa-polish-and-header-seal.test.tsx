@@ -43,7 +43,7 @@ describe('v6.10.1 — Post-QA Polish, Compact MainMenu Header & Go Dark Manhunt 
     );
     expect(html).toContain('data-menu-studio-badge="true"');
     expect(html).toContain('data-menu-version-badge="true"');
-    expect(html).toContain('text-[8px]');
+    expect(html).toContain('min-[410px]:text-[10.5px]');
     expect(html).toContain('v6.10.1');
   });
 
