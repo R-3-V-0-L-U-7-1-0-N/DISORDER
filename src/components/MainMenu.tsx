@@ -144,14 +144,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <div className="flex flex-1 sm:flex-none items-center gap-1.5 sm:gap-2.5 min-w-0">
           <span
             data-menu-studio-badge="true"
-            className="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-xs font-mono font-bold uppercase tracking-[0.02em] min-[380px]:tracking-[0.04em] min-[410px]:tracking-[0.06em] sm:tracking-[0.12em] pl-1.5 pr-2 min-[380px]:pl-2 min-[380px]:pr-2.5 sm:pl-2.5 sm:pr-3.5 py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap shrink-0"
+            className="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 text-[9px] min-[380px]:text-[9.5px] min-[410px]:text-[10.5px] sm:text-xs font-mono font-bold uppercase tracking-[0.02em] min-[380px]:tracking-[0.03em] min-[410px]:tracking-[0.06em] sm:tracking-[0.12em] pl-1.5 pr-2 min-[380px]:pl-1.5 min-[380px]:pr-2.5 sm:pl-2 sm:pr-3.5 py-0.5 sm:py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap shrink-0"
           >
             <img
               src="/logo-revolution-games.webp"
               alt="Revolution Games"
               data-studio-logo="true"
               draggable={false}
-              className="w-4 h-4 min-[380px]:w-[18px] min-[380px]:h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 select-none"
+              className="w-5 h-5 min-[380px]:w-[22px] min-[380px]:h-[22px] sm:w-6 sm:h-6 object-contain shrink-0 select-none"
             />
             <span>REVOLUTION GAMES</span>
           </span>
