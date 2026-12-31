@@ -42,6 +42,8 @@ describe('v6.10.1 — Post-QA Polish, Compact MainMenu Header & Go Dark Manhunt 
       />
     );
     expect(html).toContain('data-menu-studio-badge="true"');
+    expect(html).toContain('data-studio-logo="true"');
+    expect(html).toContain('/logo-revolution-games.webp');
     expect(html).toContain('data-menu-version-badge="true"');
     expect(html).toContain('min-[410px]:text-[10.5px]');
     expect(html).toContain('v6.10.1');

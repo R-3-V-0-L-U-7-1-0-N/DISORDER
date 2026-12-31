@@ -11,7 +11,6 @@ import {
   Play,
   Plus,
   Sparkles,
-  Star,
   Users,
   Zap,
 } from 'lucide-react';
@@ -142,20 +141,23 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     >
       {/* Top Utility Bar: Single Clean Non-Cluttered Row on Both PC & Mobile */}
       <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-1.5 sm:gap-2 pb-3.5 border-b border-white/[0.08]">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex flex-1 sm:flex-none items-center gap-1.5 sm:gap-2.5 min-w-0">
           <span
             data-menu-studio-badge="true"
-            className="min-h-[34px] sm:min-h-[36px] inline-flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2 text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-xs font-mono font-bold uppercase tracking-[0.03em] min-[380px]:tracking-[0.05em] min-[410px]:tracking-[0.06em] sm:tracking-[0.12em] px-2 min-[380px]:px-2.5 sm:px-3.5 py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap shrink-0"
+            className="min-h-[36px] inline-flex items-center gap-1.5 sm:gap-2 text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-xs font-mono font-bold uppercase tracking-[0.02em] min-[380px]:tracking-[0.04em] min-[410px]:tracking-[0.06em] sm:tracking-[0.12em] pl-1.5 pr-2 min-[380px]:pl-2 min-[380px]:pr-2.5 sm:pl-2.5 sm:pr-3.5 py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap shrink-0"
           >
-            <Star
-              aria-hidden="true"
-              className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400 fill-amber-400 shrink-0"
+            <img
+              src="/logo-revolution-games.webp"
+              alt="Revolution Games"
+              data-studio-logo="true"
+              draggable={false}
+              className="w-4 h-4 min-[380px]:w-[18px] min-[380px]:h-[18px] sm:w-5 sm:h-5 object-contain shrink-0 select-none"
             />
             <span>REVOLUTION GAMES</span>
           </span>
           <span
             data-menu-version-badge="true"
-            className="text-[10.5px] min-[410px]:text-[11px] font-mono font-semibold text-zinc-400 whitespace-nowrap shrink-0"
+            className="flex-1 sm:flex-none text-center sm:text-start text-[10.5px] min-[380px]:text-[11px] sm:text-xs font-mono font-semibold text-zinc-400 whitespace-nowrap"
           >
             {LATEST_GAME_UPDATE.version}
           </span>
@@ -166,7 +168,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             data-menu-theme-toggle="true"
             onClick={onToggleTheme}
-            className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full border text-[11px] min-[380px]:text-[11.5px] sm:text-xs font-bold cursor-pointer transition ${
+            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full border text-[11px] min-[380px]:text-[11.5px] sm:text-xs font-bold cursor-pointer transition ${
               uiTheme === 'velvet'
                 ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
                 : uiTheme === 'neon'
@@ -215,7 +217,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             data-menu-lang-toggle="true"
             onClick={onToggleLang}
-            className="min-h-[34px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] min-[380px]:text-[11.5px] sm:text-xs font-bold cursor-pointer transition"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] min-[380px]:text-[11.5px] sm:text-xs font-bold cursor-pointer transition"
           >
             <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>{isAr ? 'EN' : 'عربي'}</span>
