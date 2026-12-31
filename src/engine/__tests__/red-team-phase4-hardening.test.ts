@@ -31,7 +31,7 @@ describe('Phase 4 — Red-Team Exploit Hardening, Sandbox 3-Pillar & Long-Run St
     };
     s = refreshBulkTenders(s, true);
     const tenders = s.bulkMarket!.tenders;
-    expect(tenders.length).toBe(4);
+    expect(tenders.length).toBe(6);
 
     // Verify ZERO same-city same-commodity buy+sell arbitrage pair on the same board
     const rotSellComms = new Set(
@@ -115,7 +115,7 @@ describe('Phase 4 — Red-Team Exploit Hardening, Sandbox 3-Pillar & Long-Run St
     expect(xray.underworldScore).toBe(-1350);
     expect(xray.underworldTier).toBe('infamy_5');
     expect(s.wanted!.leverageFiles.length).toBe(1);
-    expect(s.bulkMarket!.tenders.length).toBe(4);
+    expect(s.bulkMarket!.tenders.length).toBe(6);
 
     const presetFbi = applySandboxAction(s, { kind: 'apply_preset', presetId: 'fbi_most_wanted' });
     expect(computeMathXRay(presetFbi).wantedStars).toBe(5);

@@ -1,4 +1,4 @@
-import { CITY_MAP } from '../data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import { buildVictoryPresetConfig } from '../data/modes';
 import {
   BANK_CONSTANTS,
@@ -321,7 +321,7 @@ export function isBankrupt(state: GameState, actorId: string = 'player'): boolea
     const reachable =
       shCityId === state.cityId ||
       isLocalSameRegion ||
-      (shCity ? liquidPreCheck >= shCity.travelCost : false);
+      (shCity ? liquidPreCheck >= getRouteTravelMetrics(state.cityId, shCity.id).travelCost : false);
     if (hasActiveDrip || reachable) return false;
   }
 

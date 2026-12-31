@@ -1,6 +1,6 @@
 import { Dispatch, SetStateAction, useCallback, useMemo } from 'react';
 import { TabId } from '../components/navTabs';
-import { CITY_MAP } from '../data/cities';
+import { getRouteTravelMetrics } from '../data/cities';
 import {
   assignAssetGarrison,
   buildAsset,
@@ -305,10 +305,11 @@ export function useGameActions({
         setTab('market');
         return;
       }
-      const days = CITY_MAP[cityId]?.travelDays ?? 1;
-      setLocalState((s) =>
-        s.spectatorMode ? observeSpectatorCity(s, cityId) : advanceDays(s, days, cityId, withBribe)
-      );
+      setLocalState((s) => {
+        if (s.spectatorMode) return observeSpectatorCity(s, cityId);
+        const days = Math.max(1, getRouteTravelMetrics(s.cityId, cityId).travelDays);
+        return advanceDays(s, days, cityId, withBribe);
+      });
       setTab('market');
     },
     [emitMp, isOnline, setLocalState, setTab]

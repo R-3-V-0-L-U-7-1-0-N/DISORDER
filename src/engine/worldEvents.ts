@@ -1,5 +1,5 @@
 import { getIndustrialSynergies } from '../data/assets';
-import { CITY_MAP } from '../data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import { DIFFICULTY_CONFIGS } from '../data/difficulty';
 import { getFrontModeModifiers } from './bankingOverhaul';
 import { COMMODITY_MAP, getCommodityCityPriceMult, getCommodityCityVolumeScale } from '../data/commodities';
@@ -54,7 +54,7 @@ const EVENT_TEMPLATES: EventTemplate[] = [
       dubai: ['captagon', 'hashish'],
       tokyo: ['fentanyl', 'lsd'],
     },
-    durationDays: 4,
+    durationDays: 8,
     titleAr: (c) => `موسم مهرجانات في ${c}`,
     titleEn: (c) => `${c} Festival Surge`,
     effectAr: '+45% سعر وطلب على سلع المدينة المميزة',
@@ -63,7 +63,7 @@ const EVENT_TEMPLATES: EventTemplate[] = [
   {
     kind: 'customs_strike',
     cityIds: ['rotterdam', 'antwerp', 'istanbul', 'marseille', 'hongkong', 'sydney'],
-    durationDays: 3,
+    durationDays: 6,
     titleAr: (c) => `إضراب موظفي الجمارك في ${c}`,
     titleEn: (c) => `${c} Customs Strike`,
     effectAr: '-45% خطر التفتيش الجمركي و-30% تكلفة الرشوة',
@@ -72,7 +72,7 @@ const EVENT_TEMPLATES: EventTemplate[] = [
   {
     kind: 'dea_crackdown',
     cityIds: ['miami', 'tijuana', 'juarez', 'medellin', 'tokyo', 'london', 'dubai'],
-    durationDays: 3,
+    durationDays: 5,
     titleAr: (c) => `حملة أمنية مشددة في ${c}`,
     titleEn: (c) => `${c} Joint DEA Sweep`,
     effectAr: '+25% خطر الجمارك و+30% شراسة الشرطة',
@@ -90,7 +90,7 @@ const EVENT_TEMPLATES: EventTemplate[] = [
       kabul: ['heroin', 'morphine'],
       rotterdam: ['ecstasy', 'lsd'],
     },
-    durationDays: 3,
+    durationDays: 7,
     titleAr: (c) => `فائض شحنات ضخم في ${c}`,
     titleEn: (c) => `${c} Supply Glut`,
     effectAr: '-28% سعر شراء و+70% مخزون على سلع المنبع',
@@ -99,7 +99,7 @@ const EVENT_TEMPLATES: EventTemplate[] = [
   {
     kind: 'shadow_amnesty',
     cityIds: ['zurich', 'cayman', 'dubai', 'london'],
-    durationDays: 4,
+    durationDays: 7,
     titleAr: (c) => `نافذة تمويل ظل في ${c}`,
     titleEn: (c) => `${c} Shadow Finance Window`,
     effectAr: '-2% رسوم أوفشور إضافية و+30% سقف غسيل يومي',
@@ -480,7 +480,7 @@ export function estimateCargoPayoutInCity(
   const arrivalDay =
     targetCityId === state.cityId
       ? state.day
-      : state.day + Math.max(1, city.travelDays || 1);
+      : state.day + Math.max(1, getRouteTravelMetrics(state.cityId, targetCityId).travelDays || 1);
   const arrivalEvents = (state.mapEvents || []).filter(
     (e) => e.expiresDay > arrivalDay
   );

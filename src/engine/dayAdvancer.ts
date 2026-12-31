@@ -1,4 +1,4 @@
-import { CITY_MAP } from '../data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import { DifficultyConfig } from '../data/difficulty';
 import { REPUTATION_CONSTANTS } from '../data/reputation';
 import {
@@ -47,6 +47,7 @@ import { processDebtCollectorTick } from './loanShark';
 import {
   calculateCustomsRisk,
   decayAllSaturation,
+  decaySupplyDepletion,
   decayRouteHeat,
   doesCustomsBribeApply,
   generateCityPrices,
@@ -68,6 +69,7 @@ import {
 import { buildWorldMarketContext, processDailyMonopolyTick } from './monopoly';
 import { nextRand } from './prng';
 import { awardReputation, penalizeReputation, reconcileReputationRank } from './reputation';
+import { adjustSyndicateDonTreasury } from './rivalSync';
 import { processDailySyndicateWorldTick } from './syndicates';
 import { appendLog, calculateNetWorth, checkBankruptcy, spendCash } from './turnCore';
 import { GameState } from './types';
@@ -183,16 +185,17 @@ function prepareTravelDeparture(
   if (!target) {
     return { aborted: true, state: origState, pendingArrival: null, pendingCustomsIntercept: null };
   }
-  // BL-24 Fix: Never charge fare or log a false arrival if travel cannot finish before campaign deadline
-  if (!skipTravelCost && current.maxDays !== null && current.day + target.travelDays > current.maxDays) {
+  const routeMetrics = getRouteTravelMetrics(current.cityId, targetCityId);
+  // BL-24 + v6.10.0 Fix: Validate deadline & charge fare using real origin -> destination geographic routing
+  if (!skipTravelCost && current.maxDays !== null && current.day + routeMetrics.travelDays > current.maxDays) {
     const remaining = Math.max(0, current.maxDays - current.day);
     return {
       aborted: true,
       state: appendLog(
         current,
         'warn',
-        `لا يمكن السفر إلى ${target.nameAr}: الرحلة تستغرق ${target.travelDays} أيام ولا يتبقى سوى ${remaining} يوم قبل نهاية الجولة.`,
-        `Cannot travel to ${target.nameEn}: trip takes ${target.travelDays}d with only ${remaining}d left before the run deadline.`
+        `لا يمكن السفر إلى ${target.nameAr}: الرحلة تستغرق ${routeMetrics.travelDays} أيام ولا يتبقى سوى ${remaining} يوم قبل نهاية الجولة.`,
+        `Cannot travel to ${target.nameEn}: trip takes ${routeMetrics.travelDays}d with only ${remaining}d left before the run deadline.`
       ),
       pendingArrival: null,
       pendingCustomsIntercept: null,
@@ -272,7 +275,8 @@ function prepareTravelDeparture(
   }
 
   const bribe = bribeApplicable ? getCustomsBribeCost(current, targetCityId) : 0;
-  const totalTravelCost = skipTravelCost ? 0 : target.travelCost + bribe;
+  const routeFare = routeMetrics.travelCost;
+  const totalTravelCost = skipTravelCost ? 0 : routeFare + bribe;
   if (totalTravelCost > 0) {
     const paid = spendCash(current, totalTravelCost, true);
     if (!paid) {
@@ -287,13 +291,13 @@ function prepareTravelDeparture(
         cashDelta: -totalTravelCost,
         titleAr: `سفر إلى ${target.nameAr}${bribe > 0 ? ' (برشوة جمارك)' : ''}`,
         titleEn: `Traveled to ${target.nameEn}${bribe > 0 ? ' (Customs Bribed)' : ''}`,
-        detailAr: `تذكرة $${formatUsd(target.travelCost)}${bribe > 0 ? ` • رشوة جمارك $${formatUsd(bribe)}` : ''}`,
-        detailEn: `Ticket $${formatUsd(target.travelCost)}${bribe > 0 ? ` • Customs bribe $${formatUsd(bribe)}` : ''}`,
+        detailAr: `تذكرة $${formatUsd(routeFare)}${bribe > 0 ? ` • رشوة جمارك $${formatUsd(bribe)}` : ''}`,
+        detailEn: `Ticket $${formatUsd(routeFare)}${bribe > 0 ? ` • Customs bribe $${formatUsd(bribe)}` : ''}`,
         severity: 'neutral',
       },
-      target.travelCost > 0 || bribe > 0
+      routeFare > 0 || bribe > 0
         ? {
-            ...(target.travelCost > 0 ? { totalTravelFares: target.travelCost } : {}),
+            ...(routeFare > 0 ? { totalTravelFares: routeFare } : {}),
             ...(bribe > 0 ? { totalFinesAndBribes: bribe } : {}),
           }
         : undefined
@@ -828,6 +832,7 @@ function applyWorldPoliticsStage(
   let current: GameState = {
     ...currentIn,
     saturation: decayAllSaturation(currentIn.saturation, 1),
+    supplyDepletion: decaySupplyDepletion(currentIn.supplyDepletion, 1),
   };
   const councilRes = processRivalsAndCouncilTurn(current, actorId);
   const godfatherTributeDelta = Math.max(0, councilRes.dirtyCashDelta);
@@ -840,6 +845,7 @@ function applyWorldPoliticsStage(
     rivals: councilRes.nextRivals,
     council: councilRes.nextCouncil,
     saturation: councilRes.nextSaturation,
+    supplyDepletion: councilRes.nextSupplyDepletion,
     thirst: councilRes.nextThirst,
     prngState: councilRes.nextPrng,
     dirtyCash: safeNonNeg(current.dirtyCash) + councilRes.dirtyCashDelta,
@@ -1021,6 +1027,13 @@ function applyWorldPoliticsStage(
     };
   } else {
     current = { ...current, marketControl: monTick.nextMarketControl };
+  }
+  // v6.10.0 Symmetric AI Monopoly Street Skim: credit AI Dons who hold >=75% monopoly
+  for (const [skimDonId, skimAmt] of Object.entries(monTick.aiMonopolySkims || {})) {
+    if (skimAmt > 0) {
+      const credited = adjustSyndicateDonTreasury(current.rivals, current.syndicateWorld, skimDonId, skimAmt);
+      current = { ...current, rivals: credited.rivals, syndicateWorld: credited.syndicateWorld };
+    }
   }
   if (monTick.streetSkimDirtyCash > 0) {
     monopolySkimDelta = monTick.streetSkimDirtyCash;

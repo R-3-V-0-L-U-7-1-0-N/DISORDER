@@ -715,6 +715,7 @@ export function hydrateSavedState(parsed: GameState): GameState {
   const cityId =
     typeof parsed.cityId === 'string' && CITY_MAP[parsed.cityId] ? parsed.cityId : 'bronx';
   const cleanSaturation = sanitizeNestedNumberMap(parsed.saturation);
+  const cleanSupplyDepletion = sanitizeNestedNumberMap(parsed.supplyDepletion);
   const cleanRouteHeat = sanitizeRouteHeatMap(parsed.routeHeat);
   const cleanThirst = sanitizeNestedNumberMap(parsed.thirst);
 
@@ -835,6 +836,7 @@ export function hydrateSavedState(parsed: GameState): GameState {
     policeRaidImmunityUntilDay: Math.max(0, Math.floor(safeNum(parsed.policeRaidImmunityUntilDay, 0))),
     inventory: sanitizeInventoryMap(parsed.inventory),
     saturation: cleanSaturation,
+    ...(Object.keys(cleanSupplyDepletion).length > 0 ? { supplyDepletion: cleanSupplyDepletion } : {}),
     routeHeat: cleanRouteHeat,
     thirst: cleanThirst,
     stashHouses: sanitizeStashHousesMap(parsed.stashHouses),

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { Server } from 'socket.io';
-import { CITY_MAP } from '../src/data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../src/data/cities';
 import { getParamilitaryCouncilInfluence } from '../src/data/upgrades';
 import {
   COUNCIL_CONSTANTS,
@@ -701,22 +701,24 @@ export function createRoomSyncController(deps: {
         }
       } else if (p.pendingTravel) {
         const dest = CITY_MAP[p.pendingTravel.cityId];
-        const tDays = Math.max(1, dest?.travelDays ?? 1);
+        const routeMetrics = dest ? getRouteTravelMetrics(p.state.cityId, dest.id) : { travelDays: 1, travelCost: 0, band: 'local' as const };
+        const tDays = Math.max(1, routeMetrics.travelDays);
         const nw = getNetWorth(p.state, p.playerId);
         const crossBorder = dest ? isCrossBorderRoute(p.state.cityId, dest.id) : false;
         const bribeApp = Boolean(
           dest && p.pendingTravel.withBribe && doesCustomsBribeApply(p.state, dest.id)
         );
         const bribeCost = dest && bribeApp ? getCustomsBribeCost(p.state, dest.id) : 0;
-        const upfrontFare = dest ? dest.travelCost + bribeCost : 0;
+        const upfrontFare = dest ? routeMetrics.travelCost + bribeCost : 0;
         const availFunds =
           safeNonNeg(p.state.dirtyCash) +
           safeNonNeg(p.state.cleanCash) +
           safeNonNeg(p.state.bank?.checking);
+        // v6.10.0 Online Security Seal: 5★ Red Notice & Interpol Indictment cannot be bypassed by Fake Passport alone!
         const blockedByNoFly =
           crossBorder &&
           (getHeatEffects(p.state.heat).internationalBlocked || isWantedNoFlyActive(p.state)) &&
-          !p.state.gang.hasFakePassport &&
+          (!p.state.gang.hasFakePassport || isWantedNoFlyActive(p.state)) &&
           !bribeApp;
         const travelStillValid = Boolean(
           dest &&
@@ -758,8 +760,8 @@ export function createRoomSyncController(deps: {
                   cashDelta: -upfrontFare,
                   titleAr: `سفر إلى ${dest.nameAr}${bribeCost > 0 ? ' (برشوة جمارك)' : ''}`,
                   titleEn: `Traveled to ${dest.nameEn}${bribeCost > 0 ? ' (Customs Bribed)' : ''}`,
-                  detailAr: `تذكرة $${formatUsd(dest.travelCost)}${bribeCost > 0 ? ` • رشوة جمارك $${formatUsd(bribeCost)}` : ''}`,
-                  detailEn: `Ticket $${formatUsd(dest.travelCost)}${bribeCost > 0 ? ` • Customs bribe $${formatUsd(bribeCost)}` : ''}`,
+                  detailAr: `تذكرة $${formatUsd(routeMetrics.travelCost)}${bribeCost > 0 ? ` • رشوة جمارك $${formatUsd(bribeCost)}` : ''}`,
+                  detailEn: `Ticket $${formatUsd(routeMetrics.travelCost)}${bribeCost > 0 ? ` • Customs bribe $${formatUsd(bribeCost)}` : ''}`,
                   severity: 'neutral',
                 },
                 bribeCost > 0 ? { totalFinesAndBribes: bribeCost } : undefined

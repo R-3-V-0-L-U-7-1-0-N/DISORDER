@@ -34,6 +34,7 @@ import {
   onDebtRepaidLoanShark,
 } from './loanShark';
 import {
+  applySupplyDepletion,
   applyTradeSaturation,
   getCargoCapacity,
   getCargoUsed,
@@ -153,6 +154,13 @@ export function buyCommodity(
   });
 
   const nextSat = applyTradeSaturation(state.saturation, state.cityId, commodityId, -actualQty);
+  const nextDepletion = applySupplyDepletion(
+    state.supplyDepletion,
+    state.cityId,
+    commodityId,
+    actualQty,
+    itemStockCap
+  );
   const nextThirst = adjustCityThirst(state.thirst, state.cityId, commodityId, thirstDelta);
 
   return recordLedger(
@@ -176,6 +184,7 @@ export function buyCommodity(
         [commodityId]: safeNonNegInt(state.streetBoughtToday?.[commodityId]) + actualQty,
       },
       saturation: nextSat,
+      supplyDepletion: nextDepletion,
       thirst: nextThirst,
     },
     {

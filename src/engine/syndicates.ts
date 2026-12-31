@@ -330,8 +330,10 @@ function sanitizeActor(raw: Partial<SyndicateActor>, fallbackTier: 'don' | 'risi
         ? {
             local_pd: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.local_pd, 0)))),
             fbi: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.fbi, 0)))),
+            customs_dea: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.customs_dea, 0)))),
+            interpol: Math.max(0, Math.min(100, Math.round(num(raw.agencyCases.interpol, 0)))),
           }
-        : { local_pd: 0, fbi: 0 },
+        : { local_pd: 0, fbi: 0, customs_dea: 0, interpol: 0 },
     ...(raw.precinctPayrollUntilDay !== undefined
       ? { precinctPayrollUntilDay: Math.max(0, Math.floor(num(raw.precinctPayrollUntilDay, 0))) }
       : {}),
@@ -1396,16 +1398,29 @@ export function processDailySyndicateWorldTick(
     let nextDonWp = Math.max(0, Math.min(2500, don.wantedPoints ?? 0));
     let pdCase = Math.max(0, Math.min(100, don.agencyCases?.local_pd ?? 0));
     let fbiCase = Math.max(0, Math.min(100, don.agencyCases?.fbi ?? 0));
+    let deaCase = Math.max(0, Math.min(100, don.agencyCases?.customs_dea ?? 0));
+    let interpolCase = Math.max(0, Math.min(100, don.agencyCases?.interpol ?? 0));
     let payrollUntil = don.precinctPayrollUntilDay ?? 0;
+    const operatesIntl =
+      Boolean(CITY_MAP[don.cityId]?.isInternational) ||
+      activeDonAssets.some((a) => Boolean(CITY_MAP[a.cityId]?.isInternational));
 
     if (nextDonHeat >= 45 || isAtWarWithAny) {
       pdCase = Math.min(100, pdCase + (nextDonHeat >= 70 ? 4 : 2));
+      if (operatesIntl) {
+        deaCase = Math.min(100, deaCase + (nextDonHeat >= 70 ? 4 : 2));
+      }
       if (nextDonWp >= 300 || activeDonAssets.length >= 2 || isAtWarWithAny) {
         fbiCase = Math.min(100, fbiCase + (isAtWarWithAny ? 4 : 2));
+        if (operatesIntl && (nextDonWp >= 600 || nextDonHeat >= 75)) {
+          interpolCase = Math.min(100, interpolCase + 3);
+        }
       }
     } else if (nextDonHeat <= 22) {
       pdCase = Math.max(0, pdCase - 1);
       fbiCase = Math.max(0, fbiCase - 1);
+      deaCase = Math.max(0, deaCase - 1);
+      interpolCase = Math.max(0, interpolCase - 1);
     }
 
     if (pdCase >= 45 && payrollUntil <= state.day && don.cash >= 30_000) {
@@ -1418,9 +1433,12 @@ export function processDailySyndicateWorldTick(
 
     const aiPayrollActive = payrollUntil > state.day;
     const fbiIndicted = fbiCase >= 95 && don.disruptedDaysLeft <= 0;
-    if (fbiIndicted || (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0)) {
-      const baseBust = fbiIndicted ? 1.0 : nextDonHeat >= 80 ? 0.3 : 0.16;
-      const bustChance = fbiIndicted ? 1.0 : aiPayrollActive ? baseBust * 0.75 : baseBust;
+    const deaIndicted = deaCase >= 90 && don.disruptedDaysLeft <= 0;
+    const interpolIndicted = interpolCase >= 95 && don.disruptedDaysLeft <= 0;
+    const agencyIndicted = fbiIndicted || deaIndicted || interpolIndicted;
+    if (agencyIndicted || (nextDonHeat >= 62 && don.disruptedDaysLeft <= 0)) {
+      const baseBust = agencyIndicted ? 1.0 : nextDonHeat >= 80 ? 0.3 : 0.16;
+      const bustChance = agencyIndicted ? 1.0 : aiPayrollActive ? baseBust * 0.75 : baseBust;
       if (rLaw.value < bustChance) {
         const seizeRate = fbiIndicted ? 0.25 : 0.18;
         const seized = Math.min(don.cash, computeElasticProgressiveValue(don.cash, seizeRate, { floor: 0, roundStep: 100 }));
@@ -1443,9 +1461,10 @@ export function processDailySyndicateWorldTick(
             sealedSites += 1;
           }
         }
-        if (fbiIndicted) {
-          fbiCase = 25;
-        } else {
+        if (fbiIndicted) fbiCase = 25;
+        if (deaIndicted) deaCase = 20;
+        if (interpolIndicted) interpolCase = 25;
+        if (!agencyIndicted) {
           pdCase = Math.max(0, pdCase - 35);
         }
         const bustCity = CITY_MAP[bustCityId];
@@ -1502,7 +1521,7 @@ export function processDailySyndicateWorldTick(
 
     don.heat = nextDonHeat;
     don.wantedPoints = nextDonWp;
-    don.agencyCases = { local_pd: pdCase, fbi: fbiCase };
+    don.agencyCases = { local_pd: pdCase, fbi: fbiCase, customs_dea: deaCase, interpol: interpolCase };
     don.precinctPayrollUntilDay = payrollUntil;
 
     if (don.sponsorId === actorId) {
@@ -1645,12 +1664,29 @@ export function processDailySyndicateWorldTick(
 
     const sponsoredBoost = crew.sponsorId ? 1.28 : 1.0;
     // v4.1.0: Balanced gradual Rising Crew income (never outpaces Commission Dons 10x early)
-    const dailyProfit = Math.round(
-      (1_900 + crew.assets.length * 3_100 + rRoll.value * 2_400) *
+    const grossCrewProfit = Math.round(
+      (2_400 + crew.assets.length * 3_600 + rRoll.value * 2_400) *
         Math.min(1.55, rivalGrowthMult) *
         sponsoredBoost
     );
-    crew.cash += dailyProfit;
+    // v6.10.0 Grand Symmetry: Rising Crews pay real facility OpEx, gang wages & face real street Heat busts!
+    const crewOpEx = crew.assets.reduce((sum, a) => {
+      const bp = ASSET_BLUEPRINT_MAP[a.typeId];
+      return sum + (bp && !a.mothballed && a.sealedDaysLeft <= 0 ? Math.round(bp.baseDailyOpEx * Math.max(1, a.tier) * 0.65) : 0);
+    }, 0);
+    const crewWages = Math.max(0, Math.round(crew.enforcers * 65));
+    const dailyProfit = Math.max(0, grossCrewProfit - crewOpEx - crewWages);
+    crew.cash = Math.max(0, crew.cash + grossCrewProfit - crewOpEx - crewWages);
+    const nextCrewHeat = Math.max(
+      0,
+      Math.min(100, Math.round(((crew.heat ?? 8) + (crew.assets.length > 0 ? 2.2 : 1.1) - 1.8) * 10) / 10)
+    );
+    crew.heat = nextCrewHeat;
+    if (nextCrewHeat >= 65 && rRoll.value < 0.14 && crew.cash >= 10_000) {
+      const crewSeized = Math.round(crew.cash * 0.15);
+      crew.cash = Math.max(2_000, crew.cash - crewSeized);
+      crew.heat = Math.max(15, nextCrewHeat - 25);
+    }
 
     if (crew.assets.length === 0 && crew.cash >= 90_000) {
       const bpId = ARCHETYPE_DEFAULT_BLUEPRINT[crew.archetype] || 'cannabis_estate';

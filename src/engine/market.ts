@@ -1,5 +1,5 @@
 import { COMMODITY_MAP, getEffectiveItemMarketCap } from '../data/commodities';
-import { CITY_MAP } from '../data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import {
   CARGO_UPGRADES,
   FLEET_MODE_SPECS,
@@ -53,8 +53,12 @@ export const MARKET_CONSTANTS = {
   precursorConservativeValue: 200,
   saturationCapMultiplier: 2.2,
   saturationMaxAbs: 0.65,
-  saturationDailyRetention: 0.86,
+  saturationDailyRetention: 0.9,
   saturationPruneEpsilon: 0.005,
+  supplyDepletionDailyRecovery: 0.2,
+  supplyDepletionMax: 0.92,
+  supplyDepletionPruneEpsilon: 0.01,
+  supplyDepletionScarcityMaxBonus: 0.25,
   routeHeatBaseDailyDecay: 3,
   masking: {
     hotCustomsFactorMin: 1.0,
@@ -402,6 +406,67 @@ export function decayAllSaturation(
   return next;
 }
 
+/**
+ * v6.10.0 Persistent Supply Depletion Memory:
+ * Records real shelf drawdown when the player or AI Dons buy/hoard stock in a city so
+ * source cities gradually refill (~20%/day) instead of magically respawning 100% stock every trip.
+ */
+export function applySupplyDepletion(
+  depletionMap: GameState['supplyDepletion'],
+  cityId: string,
+  commodityId: string,
+  boughtQty: number,
+  itemStockCap?: number
+): Record<string, Record<string, number>> {
+  const city = CITY_MAP[cityId];
+  if (!city || !Number.isFinite(boughtQty) || boughtQty <= 0) {
+    return depletionMap || {};
+  }
+  const cap = Math.max(
+    8,
+    itemStockCap && Number.isFinite(itemStockCap) && itemStockCap > 0
+      ? itemStockCap
+      : getEffectiveItemMarketCap(city, commodityId, 'stock')
+  );
+  const cityDep = { ...(depletionMap?.[cityId] || {}) };
+  const current = clamp(safeFinite(cityDep[commodityId], 0), 0, MARKET_CONSTANTS.supplyDepletionMax);
+  const delta = safeDivide(boughtQty, cap, 0) * 0.85;
+  const nextVal = clamp(roundTo(current + delta, 3), 0, MARKET_CONSTANTS.supplyDepletionMax);
+  if (nextVal > MARKET_CONSTANTS.supplyDepletionPruneEpsilon) {
+    cityDep[commodityId] = nextVal;
+  }
+  return {
+    ...(depletionMap || {}),
+    [cityId]: cityDep,
+  };
+}
+
+/** Daily natural production refill across all depleted city shelves (-20% depletion per day). */
+export function decaySupplyDepletion(
+  depletionMap: GameState['supplyDepletion'],
+  daysPassed: number
+): Record<string, Record<string, number>> {
+  if (!depletionMap) return {};
+  const safeDays = safeNonNeg(daysPassed);
+  if (safeDays === 0) return depletionMap;
+  const recovery = MARKET_CONSTANTS.supplyDepletionDailyRecovery * safeDays;
+  const next: Record<string, Record<string, number>> = {};
+
+  for (const [cityId, items] of Object.entries(depletionMap)) {
+    const nextCity: Record<string, number> = {};
+    for (const [cid, val] of Object.entries(items || {})) {
+      const rem = roundTo(Math.max(0, safeFinite(val, 0) - recovery), 3);
+      if (rem > MARKET_CONSTANTS.supplyDepletionPruneEpsilon) {
+        nextCity[cid] = rem;
+      }
+    }
+    if (Object.keys(nextCity).length > 0) {
+      next[cityId] = nextCity;
+    }
+  }
+  return next;
+}
+
 export function decayRouteHeat(
   routeHeat: Record<string, number> | undefined,
   daysPassed: number,
@@ -620,7 +685,9 @@ export function getCustomsBribeCost(state: GameState, targetCityId: string): num
 
   const valueCut = cargoBaseValue * cu.bribeValueCutRate;
   const base =
-    (target.travelCost * cu.bribeTravelCostScale + cargoUsed * cu.bribeWeightRate + valueCut) *
+    (getRouteTravelMetrics(state.cityId, targetCityId).travelCost * cu.bribeTravelCostScale +
+      cargoUsed * cu.bribeWeightRate +
+      valueCut) *
     heatFx.bribeMult *
     routeMult *
     cityBribeMult *

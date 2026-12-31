@@ -24,7 +24,7 @@ async function readTextRelative(relPath: string): Promise<string> {
 
 describe('v6.8.2 — Android Keyboard Double-IME Fix, Scrollable Modals & .dsave / .dprofile Seal', () => {
   it('1. Release Metadata: LATEST_GAME_UPDATE version is sealed at v6.8.2', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.9.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.0');
   });
 
   it('2. Save filenames use .dsave while SaveLoadModal & parser stay 100% backward-compatible with legacy .blsave files', () => {

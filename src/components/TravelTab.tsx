@@ -11,7 +11,7 @@ import {
   Swords,
   TrendingUp,
 } from 'lucide-react';
-import { CITIES, CITY_MAP } from '../data/cities';
+import { CITIES, CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import { COMMODITY_MAP } from '../data/commodities';
 import { CityType, GameState, Lang } from '../engine/types';
 import {
@@ -406,8 +406,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
                   const rb = b.id === state.cityId ? -1 : calculateCustomsRisk(state, b.id, withBribe && doesCustomsBribeApply(state, b.id));
                   return ra - rb;
                 }
-                const pa = a.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, a.id, a.travelCost).estDay1NetProfit;
-                const pb = b.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, b.id, b.travelCost).estDay1NetProfit;
+                const pa = a.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, a.id, getRouteTravelMetrics(state.cityId, a.id).travelCost).estDay1NetProfit;
+                const pb = b.id === state.cityId ? -Infinity : estimateCargoPayoutInCity(state, b.id, getRouteTravelMetrics(state.cityId, b.id).travelCost).estDay1NetProfit;
                 return pb - pa;
               });
         if (list.length === 0) return null;
@@ -427,10 +427,11 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const crossBorder = isCrossBorderRoute(state.cityId, city.id);
                 const bribeApplies =
                   !isHere && withBribe && doesCustomsBribeApply(state, city.id);
+                const routeInfo = getRouteTravelMetrics(state.cityId, city.id);
                 const bribeCost = bribeApplies
                   ? getCustomsBribeCost(state, city.id)
                   : 0;
-                const totalFare = city.travelCost + bribeCost;
+                const totalFare = routeInfo.travelCost + bribeCost;
 
                 const risk = isHere
                   ? 0
@@ -447,7 +448,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                   !bribeApplies;
 
                 const exceedsRunDeadline =
-                  !isHere && state.maxDays !== null && state.day + city.travelDays > state.maxDays;
+                  !isHere && state.maxDays !== null && state.day + routeInfo.travelDays > state.maxDays;
                 const canAfford = isSpectator || totalFunds >= totalFare;
                 const canTravel = isSpectator
                   ? !isHere
@@ -481,14 +482,38 @@ export const TravelTab: React.FC<Props> = React.memo(({
                 const hasCityGreenlane = isPortGreenlaneActive(state, city.id);
                 const hasCityPayroll = isPrecinctPayrollActive(state, city.id);
                 const cityTradePact = getTradePactModifiers(state, city.id, undefined, myActorId).homePartnerIds.length > 0;
-                const estTripUpkeep = estDailyBurn * city.travelDays;
+                const estTripUpkeep = estDailyBurn * routeInfo.travelDays;
                 const corridorActive = getCouncilCustomsModifiers(state.council, state.cityId, city.id, state.day).corridorActive;
                 const cargoPreview =
                   !isHere && cargoUsed > 0
                     ? estimateCargoPayoutInCity(state, city.id, totalFare)
                     : null;
 
-                const specEntries = Object.entries(city.specialties).slice(0, 4);
+                const specEntries = Object.entries(city.specialties).slice(0, 5);
+                // v6.10.0 Live Market Intel Signals (visible even with empty cargo!)
+                const cityDepMap = state.supplyDepletion?.[city.id] || {};
+                const citySatMap = state.saturation?.[city.id] || {};
+                const cityThirstMap = state.thirst?.[city.id] || {};
+                let peakDepletion = 0;
+                let peakSat = 0;
+                let peakThirst = 0;
+                let peakThirstItemId = '';
+                for (const [cid, val] of Object.entries(cityDepMap)) {
+                  if (cid in city.specialties && val > peakDepletion) peakDepletion = val;
+                }
+                for (const val of Object.values(citySatMap)) {
+                  if (val > peakSat) peakSat = val;
+                }
+                for (const [cid, val] of Object.entries(cityThirstMap)) {
+                  if (val > peakThirst) {
+                    peakThirst = val;
+                    peakThirstItemId = cid;
+                  }
+                }
+                const shelfStockPct = Math.max(8, Math.round((1 - peakDepletion) * 100));
+                const showLowStockSignal = !isHere && peakDepletion >= 0.25;
+                const showSaturatedSignal = !isHere && peakSat >= 0.25;
+                const showThirstSignal = !isHere && peakThirst >= 30;
 
                 return (
                   <div
@@ -524,7 +549,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                           }
                           className="font-mono text-zinc-300 bg-zinc-950/80 border border-zinc-800 rounded-md px-1.5 py-0.5 text-[11px] shrink-0"
                         >
-                          {city.travelDays}d • ${city.travelCost.toLocaleString('en-US')}
+                          {isHere ? 0 : routeInfo.travelDays}d • ${(isHere ? 0 : routeInfo.travelCost).toLocaleString('en-US')}
                           {!isHere && estTripUpkeep > 0 && (
                             <span className="text-zinc-500">
                               {' '}(~-${estTripUpkeep.toLocaleString('en-US')})
@@ -534,7 +559,7 @@ export const TravelTab: React.FC<Props> = React.memo(({
                       </div>
 
                       {/* Trait Badge + Active Global Event Pill + Council Customs Corridor + Hostile Turf War Warning */}
-                      {(city.traits || cityEv || corridorActive || isHostileTurf || cityWarzonePct >= 40 || cityStash || cityAssets.length > 0 || hasCityGreenlane || hasCityPayroll || cityTradePact) && (
+                      {(city.traits || cityEv || corridorActive || isHostileTurf || cityWarzonePct >= 40 || cityStash || cityAssets.length > 0 || hasCityGreenlane || hasCityPayroll || cityTradePact || showLowStockSignal || showSaturatedSignal || showThirstSignal) && (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {cityWarzonePct >= 40 && (
                             <span
@@ -630,6 +655,32 @@ export const TravelTab: React.FC<Props> = React.memo(({
                               <Sparkles className="w-3 h-3 shrink-0" />
                               {isAr ? cityEv.titleAr : cityEv.titleEn} (
                               {Math.max(1, cityEv.expiresDay - state.day)}d)
+                            </span>
+                          )}
+                          {showLowStockSignal && (
+                            <span
+                              data-travel-stock-signal={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-amber-950/60 border border-amber-500/45 text-amber-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? `📦 مخزون ${shelfStockPct}%` : `📦 Stock ${shelfStockPct}%`}
+                            </span>
+                          )}
+                          {showSaturatedSignal && (
+                            <span
+                              data-travel-sat-signal={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-zinc-900 border border-zinc-600/60 text-zinc-300 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr ? `📉 شبعان ${Math.round(peakSat * 100)}%` : `📉 Saturated ${Math.round(peakSat * 100)}%`}
+                            </span>
+                          )}
+                          {showThirstSignal && (
+                            <span
+                              data-travel-thirst-signal={city.id}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 px-2 py-0.5 rounded-md"
+                            >
+                              {isAr
+                                ? `🔥 عطش ${COMMODITY_MAP[peakThirstItemId]?.nameAr || ''} (${Math.round(peakThirst)}%)`
+                                : `🔥 High Thirst ${COMMODITY_MAP[peakThirstItemId]?.nameEn || ''} (${Math.round(peakThirst)}%)`}
                             </span>
                           )}
                         </div>
@@ -786,8 +837,8 @@ export const TravelTab: React.FC<Props> = React.memo(({
                         <span className="inline-flex items-center gap-1 text-amber-400 font-bold text-[11px]">
                           <Lock className="w-3.5 h-3.5" />
                           {isAr
-                            ? `يتجاوز مدة الجولة (${city.travelDays}ي)`
-                            : `Exceeds run deadline (${city.travelDays}d)`}
+                            ? `يتجاوز مدة الجولة (${routeInfo.travelDays}ي)`
+                            : `Exceeds run deadline (${routeInfo.travelDays}d)`}
                         </span>
                       ) : (
                         <button

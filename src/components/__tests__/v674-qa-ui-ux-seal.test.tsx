@@ -24,7 +24,7 @@ async function readTextRelative(relPath: string): Promise<string> {
 
 describe('v6.7.4 QA UI/UX Seal — All 7 Exploratory & Android Discovery Fixes', () => {
   it('0. Release Metadata: LATEST_GAME_UPDATE version is sealed at v6.7.4', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.9.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.0');
   });
 
   it('1. Desktop D-01: TopBar desktop wallet row uses min-w-fit shrink-0 so Gold never overlaps Ledger', () => {

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { CITY_MAP } from '../src/data/cities';
+import { CITY_MAP, getRouteTravelMetrics } from '../src/data/cities';
 import { COMMODITY_MAP } from '../src/data/commodities';
 import {
   assignAssetGarrison,
@@ -1501,13 +1501,15 @@ function handleCrisisTurnAndSandboxAction(ctx: ActionContext, type: string, p: U
         const crossBorder = isCrossBorderRoute(slot.state.cityId, cityId);
         const bribeApplies = wantBribe && doesCustomsBribeApply(slot.state, cityId);
         const heatFx = getHeatEffects(slot.state.heat);
+        // v6.10.0 Online Security Seal: Match singleplayer parity — 5★ Red Notice & Interpol Indictment cannot be cleared by Fake Passport alone!
         const blockedByNoFly =
           crossBorder &&
           (heatFx.internationalBlocked || isWantedNoFlyActive(slot.state)) &&
-          !slot.state.gang.hasFakePassport &&
+          (!slot.state.gang.hasFakePassport || isWantedNoFlyActive(slot.state)) &&
           !bribeApplies;
         const bribeCost = bribeApplies ? getCustomsBribeCost(slot.state, cityId) : 0;
-        const totalTripCost = targetCity.travelCost + bribeCost;
+        const routeMetrics = getRouteTravelMetrics(slot.state.cityId, cityId);
+        const totalTripCost = routeMetrics.travelCost + bribeCost;
         const availFunds =
           safeNonNeg(slot.state.dirtyCash) +
           safeNonNeg(slot.state.cleanCash) +

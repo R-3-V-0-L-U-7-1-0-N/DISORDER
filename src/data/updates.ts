@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.9.0',
+    version: 'v6.10.0',
     date: '2026-12-31',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'اقتصاد العالم الحي 5.0 (الموجة 2): إنهاء الـ Ping-Pong، الجغرافيا الإقليمية، ذاكرة المخزون وتكافؤ الـ 4 وكالات — v6.10.0',
+    titleEn: 'v6.10.0 — Living World Trade 5.0 (Wave 2): Regional Travel Matrix, Supply Depletion Memory, Trade Circuits & Full AI Parity',
+    summaryAr:
+      'إعادة هندسة كاملة لتدفق التجارة العالمية والترحال عبر الـ 24 مدينة واستكمال عقيدة التكافؤ الشامل (Wave 2 • versionCode 18): إنهاء حلقة الـ Ping-Pong (A ↔ B) بالمنطق الاقتصادي البحت عبر ذاكرة استنزاف المخزون المستمرة (supplyDepletion بتعافٍ تدريجي 20%/يوم وعلاوة ندرة حتى +25% مع تشبّع ألصق 0.90)، خريطة سفر جغرافية من 6 أقاليم (getRouteTravelMetrics: 1 يوم و65% تذكرة داخل نفس الإقليم، يومان للمجاور، 3 أيام عبر القارات)، حلقات تجارية موجّهة بدون رحلات عودة فاضية عبر سلع تصدير ثانوية للمدن الفاخرة (0.70×–0.74×)، إقليمية الـ 75% Market Makers (1.45× داخل نفس الإقليم)، إطالة أعمار الأحداث العالمية (5–8 أيام) وعقود Bulk (7 أيام على 6 موانئ) وإضافة إشارات السوق الحية في TravelTab، مع سفر فعلي متعدد الأيام للدونز (inTransitDaysLeft) ومطاردة الـ 4 وكالات القانونية وتآكل الحصص الخاملة وحماية الأونلاين ضد تخطي النشرة الحمراء 5★.',
+    summaryEn:
+      'Complete Living World Trade 5.0 & Grand Symmetry Wave 2 overhaul (`versionCode 18`): eliminates repetitive `A ↔ B` Ping-Pong travel through pure emergent economics with persistent city shelf depletion (`supplyDepletion`, ~20%/day refill + up to +25% scarcity lift + stickier `0.90` saturation retention), a 6-region geographic travel matrix (`getRouteTravelMetrics`: 1d @ 65% fare intra-region, 2d adjacent, 3d long-haul), Directed Trade Circuits giving all 6 Luxury hubs non-reciprocal export goods (`0.70x–0.74x`), regionalized 75% Market Maker physical supply (`1.45x` regional weight), longer chaseable World Events (5–8d) & 6-slot 7d Bulk Tenders, Live Market Intel badges in `TravelTab`, multi-day AI Don transit (`inTransitDaysLeft`), AI No-Fly & Council Decree parity, 4-agency AI Law Enforcement (`local_pd`/`fbi`/`customs_dea`/`interpol`), idle AI Market Share decay & Monopoly Skim, Rising Crew OpEx/wages/heat busts, and an Online MP 5★ Red Notice Fake Passport security fix.',
+    highlights: [
+      {
+        kind: 'feature',
+        ar: 'ذاكرة المخزون الحقيقية (Supply Depletion) + الحلقات التجارية الموجّهة (Directed Trade Circuits): سحب مخزون أي مدينة (شراء أو تكديس أو شراء دون AI) يفرّغ أرففها فعليًا وتتعافى تدريجيًا (+20%/يوم) مع تشبّع ألصق (0.90)، بينما تضيف المدن الفاخرة الـ 6 سلع تصدير ثانوية غير متبادلة (0.70×–0.74×) لإنهاء الرحلات الفاضية وتحويل الخريطة لحلقات A → B → C.',
+        en: 'Persistent Supply Depletion & Directed Trade Circuits: Buying or hoarding genuinely draws down city shelves (refilling ~20%/day with up to +25% scarcity lift & stickier `0.90` saturation), while all 6 Luxury hubs gain non-reciprocal secondary export commodities (`0.70x–0.74x`) to eliminate empty return legs.',
+      },
+      {
+        kind: 'feature',
+        ar: 'خريطة المسافات الجغرافية (6 أقاليم) + رادار السوق الحي + إقليمية الـ 75% Market Makers: حساب زمن وتكلفة السفر حسب القارة بين مدينتك والوجهة (`getRouteTravelMetrics`)، ترجيح مصانع نفس الإقليم بـ 1.45×، تمديد الأحداث العالمية إلى 5–8 أيام وعقود Bulk إلى 7 أيام (6 عقود متنوعة)، وإظهار شارات المخزون والتشبّع والعطش في أطلس السفر حتى مع الشنطة الفاضية.',
+        en: '6-Region Travel Matrix, Live Atlas Intel & Regionalized 75% Supply: Dynamic `from -> to` transit days & fares (`getRouteTravelMetrics`), `1.45x` regional weight on Asset-Backed Market Maker supply, longer 5–8d Global Events & 7d 6-slot Bulk Tenders, plus compact Stock/Saturated/Thirst intel badges on `TravelTab`.',
+      },
+      {
+        kind: 'fix',
+        ar: 'استكمال التكافؤ الشامل 5.0 وإصلاح ثغرة الأونلاين 5★: سفر فعلي متعدد الأيام للدونز (`inTransitDaysLeft`) واحترام حظر الطيران ومراسيم العرّاب الاقتصادية، توسيع ملفات الدونز لجميع الوكالات الأربع (`customs_dea` و`interpol`)، تآكل حصص الدونز الخاملة (-2%/يوم) + Street Skim متماثل، مصاريف وأجور وحرارة حقيقية للعصابات الصاعدة، وسدّ ثغرة تخطي النشرة الحمراء 5★ بالجواز المزور في سيرفر الأونلاين.',
+        en: 'Full Grand Symmetry 5.0 & Online 5★ Security Seal: Multi-day AI Don transit (`inTransitDaysLeft`), AI No-Fly & Council Decree profit parity, 4-agency AI Law cases (`customs_dea`/`interpol`), idle AI market-share decay (-2%/d) & Monopoly Skim, Rising Crew OpEx/wages/heat busts, and Online MP 5★ Red Notice / Interpol Indictment Fake Passport bypass fix.',
+      },
+    ],
+  },
+  {
+    version: 'v6.9.0',
+    date: '2026-12-31',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'التكافؤ الاقتصادي الشامل 5.0: خزائن الدونز الحقيقية، سيولة حاويات الكارتيل، وتنفيذ مؤامرات الـ AI — v6.9.0',
     titleEn: 'v6.9.0 — Grand Symmetry Economy 5.0: Real Don Treasuries, Counterparty Cartel Bulk, Real Syndicate Loans & Live AI Plots',
     summaryAr:

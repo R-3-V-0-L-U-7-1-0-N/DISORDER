@@ -1,5 +1,5 @@
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
-import { CITY_MAP } from '../data/cities';
+import { CITY_MAP, getRouteGeoBand } from '../data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { DifficultyConfig } from '../data/difficulty';
 import { getModeConfig } from '../data/modes';
@@ -87,6 +87,7 @@ const VALID_CARTEL_POLICIES = new Set<string>(['undercut', 'balanced', 'squeeze'
 
 export interface WorldMarketContext {
   physicalSupply?: Record<string, PhysicalSupplyProfile>;
+  supplyDepletion?: GameState['supplyDepletion'];
   lockedCategories?: Set<string>;
   sourceBottlenecks?: Record<string, string>;
   dominantCommodities?: Set<string>;
@@ -362,7 +363,8 @@ export function getMonopolyPolicySellMultiplier(
  * - Layer 2 (75% World Cartel Assets): real production facilities owned by Dons, Rising Crews & Player.
  */
 export function computeGlobalPhysicalSupply(
-  state: GameState
+  state: GameState,
+  targetCityId?: string
 ): Record<string, PhysicalSupplyProfile> {
   const modeCfg = getModeConfig(state.gameMode);
   const profiles: Record<string, PhysicalSupplyProfile> = {};
@@ -381,8 +383,15 @@ export function computeGlobalPhysicalSupply(
     if (!bp) return;
     const cid = a.commodityId;
     const tier = Math.max(1, safeNonNeg(a.tier, 1));
-    const tierPower =
+    const basePower =
       MONOPOLY_CONFIG.assetTierBasePower + tier * MONOPOLY_CONFIG.assetTierStepPower;
+    // v6.10.0 Regionalized 75% Market Makers: facilities in the same geo-region carry 1.45x supply influence!
+    let geoWeight = 1.0;
+    if (targetCityId && CITY_MAP[targetCityId] && CITY_MAP[a.cityId]) {
+      const band = getRouteGeoBand(a.cityId, targetCityId);
+      geoWeight = band === 'local' || band === 'regional' ? 1.45 : band === 'adjacent' ? 0.95 : 0.6;
+    }
+    const tierPower = basePower * geoWeight;
     const isActive = !a.mothballed && safeNonNeg(a.sealedDaysLeft) <= 0 && !ownerDisrupted;
     totalWeight[cid] = (totalWeight[cid] ?? 0) + tierPower;
     if (isActive) {
@@ -479,7 +488,7 @@ export function buildWorldMarketContext(
   state: GameState,
   cityId: string = state.cityId
 ): WorldMarketContext {
-  const physicalSupply = computeGlobalPhysicalSupply(state);
+  const physicalSupply = computeGlobalPhysicalSupply(state, cityId);
   const lockedCategories = getLockedCategoriesInCity(state, cityId);
   const sourceBottlenecks = getSourceBottleneckCommodities(state);
   const dominantCommodities = new Set<string>();
@@ -494,6 +503,7 @@ export function buildWorldMarketContext(
   }
   return {
     physicalSupply,
+    supplyDepletion: state.supplyDepletion,
     lockedCategories,
     sourceBottlenecks,
     dominantCommodities,
@@ -649,6 +659,8 @@ function advanceCityMarketShares(params: {
   diff: DifficultyConfig;
   actorId: string;
   playerPresence: Set<string>;
+  aiDonPresence: Set<string>;
+  disruptedDonIds: Set<string>;
   donByHomeComm: Map<string, CouncilRival>;
   tradePartnerIds: Set<string>;
   counterDumpLogged: boolean;
@@ -657,7 +669,7 @@ function advanceCityMarketShares(params: {
   counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null;
   counterDumpCosts: Record<string, number>;
 } {
-  const { city, items, cityPolicy, diff, actorId, playerPresence, donByHomeComm, tradePartnerIds } = params;
+  const { city, items, cityPolicy, diff, actorId, playerPresence, aiDonPresence, disruptedDonIds, donByHomeComm, tradePartnerIds } = params;
   const nextCity: Record<string, MarketControlEntry> = {};
   const counterDumpCosts: Record<string, number> = {};
   let counterDumpLog: { type: PagerMessage['type']; ar: string; en: string } | null = null;
@@ -705,6 +717,19 @@ function advanceCityMarketShares(params: {
             en: `Rival Counter-Dumping! ${turfDon.nameEn} flooded ${city.nameEn} to push back your ${com.nameEn} squeeze (-${pushDrop}% share).`,
           };
         }
+      }
+    }
+
+    // v6.10.0 Grand Symmetry: Idle or disrupted AI Don market shares also decay daily (-2%/d) instead of staying immortal!
+    for (const [aid, shVal] of Object.entries(shares)) {
+      if (aid === actorId || safeNonNeg(shVal) <= 0) continue;
+      const isDisrupted = disruptedDonIds.has(aid);
+      const hasAiPresence = !isDisrupted && aiDonPresence.has(`${aid}:${city.id}:${cid}`);
+      if (!hasAiPresence) {
+        const isHomeTurf = donByHomeComm.get(`${city.id}:${cid}`)?.id === aid;
+        const decayFloor = !isDisrupted && isHomeTurf ? 12 : 0;
+        const decayed = Math.max(decayFloor, safeNonNeg(shVal) - 2);
+        shares[aid] = decayed;
       }
     }
 
@@ -764,12 +789,14 @@ export function processDailyMonopolyTick(
   scrutinyHeatDelta: number;
   scrutinyWpDelta: number;
   counterDumpCosts: Record<string, number>;
+  aiMonopolySkims: Record<string, number>;
   logs: { type: PagerMessage['type']; ar: string; en: string }[];
 } {
   const mc = normalizeMarketControl(state.marketControl, state.rivals);
   const diff = getDifficultyConfig(state.difficulty);
   const nextMap: Record<string, Record<string, MarketControlEntry>> = {};
   const counterDumpCosts: Record<string, number> = {};
+  const aiMonopolySkims: Record<string, number> = {};
   const logs: { type: PagerMessage['type']; ar: string; en: string }[] = [];
 
   let streetSkimDirtyCash = 0;
@@ -779,6 +806,28 @@ export function processDailyMonopolyTick(
 
   const playerPresence = buildPlayerPresenceSet(state);
   const donByHomeComm = buildTurfDonMap(state.rivals);
+  const aiDonPresence = new Set<string>();
+  const disruptedDonIds = new Set<string>();
+  for (const r of state.rivals || []) {
+    if (safeNonNeg(r.disruptedDaysLeft) > 0) {
+      disruptedDonIds.add(r.id);
+    } else {
+      for (const spec of r.specialtyCommodities || []) {
+        aiDonPresence.add(`${r.id}:${r.cityId}:${spec}`);
+      }
+    }
+  }
+  for (const don of Object.values(state.syndicateWorld?.dons || {})) {
+    if (safeNonNeg(don.disruptedDaysLeft) > 0) {
+      disruptedDonIds.add(don.id);
+      continue;
+    }
+    for (const a of don.assets || []) {
+      if (!a.mothballed && safeNonNeg(a.sealedDaysLeft) <= 0) {
+        aiDonPresence.add(`${don.id}:${a.cityId}:${a.commodityId}`);
+      }
+    }
+  }
   const tradePartnerIds = new Set<string>();
   for (const r of state.rivals || []) {
     if (hasTreatyTierOrHigher(state.warfare, actorId, r.id, 'trade', state.day)) {
@@ -802,6 +851,8 @@ export function processDailyMonopolyTick(
       diff,
       actorId,
       playerPresence,
+      aiDonPresence,
+      disruptedDonIds,
       donByHomeComm,
       tradePartnerIds,
       counterDumpLogged,
@@ -824,6 +875,24 @@ export function processDailyMonopolyTick(
     );
     scrutinyHeatDelta = Math.min(maxHeatCap, roundTo(scrutinyHeatDelta + yieldRes.heatDelta, 1));
     scrutinyWpDelta = Math.min(maxWpCap, scrutinyWpDelta + yieldRes.wpDelta);
+
+    // v6.10.0 Symmetric AI Monopoly Skim: Dons holding >=75% monopoly also collect street skim
+    for (const [cid, entry] of Object.entries(nextCity)) {
+      const ctrl = entry.controllerId;
+      if (!ctrl || ctrl === actorId || disruptedDonIds.has(ctrl)) continue;
+      if (safeNonNeg(entry.shares?.[ctrl]) < MONOPOLY_CONFIG.monopolyThreshold) continue;
+      const com = COMMODITY_MAP[cid];
+      if (!com) continue;
+      const rawSkim = clamp(
+        Math.round(city.marketCapacity * Math.sqrt(com.basePrice) * MONOPOLY_CONFIG.skimBaseFactor),
+        MONOPOLY_CONFIG.skimMinPerMonopoly,
+        MONOPOLY_CONFIG.dailyMaxSkimPerMonopoly
+      );
+      aiMonopolySkims[ctrl] = Math.min(
+        MONOPOLY_CONFIG.dailyMaxTotalSkim,
+        (aiMonopolySkims[ctrl] ?? 0) + rawSkim
+      );
+    }
   }
 
   return {
@@ -832,6 +901,7 @@ export function processDailyMonopolyTick(
     scrutinyHeatDelta,
     scrutinyWpDelta,
     counterDumpCosts,
+    aiMonopolySkims,
     logs,
   };
 }

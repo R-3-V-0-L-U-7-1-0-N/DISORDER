@@ -30,6 +30,7 @@ import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { adjustSyndicateDonTreasury, hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import {
+  applySupplyDepletion,
   applyTradeSaturation,
   getCargoCapacity,
   getCargoUsed,
@@ -282,6 +283,13 @@ export function hoardMarketToStash(
   const evPolMult = getCityCustomsEventModifiers(state.mapEvents, state.cityId).policeMult;
   const nextThirst = adjustCityThirst(state.thirst, state.cityId, commodityId, thirstGain);
   const nextSat = applyTradeSaturation(state.saturation, state.cityId, commodityId, -actualQty);
+  const nextDepletion = applySupplyDepletion(
+    state.supplyDepletion,
+    state.cityId,
+    commodityId,
+    actualQty,
+    hoardItemCap
+  );
 
   const volumeHeat = actualQty * item.weight * ec.hoardVolumeHeatRate;
   const valueHeat = Math.pow(cost / ec.hoardValueHeatDivisor, ec.hoardValueHeatExp) * ec.hoardValueHeatScale;
@@ -324,6 +332,7 @@ export function hoardMarketToStash(
       },
       thirst: nextThirst,
       saturation: nextSat,
+      supplyDepletion: nextDepletion,
       prices: {
         ...state.prices,
         [commodityId]: {

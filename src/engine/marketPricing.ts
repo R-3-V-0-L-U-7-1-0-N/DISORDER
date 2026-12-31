@@ -472,9 +472,15 @@ export function generateCityPrices(
       worldMarketCtx?.sourceBottlenecks?.[c.id] &&
         (city.type === 'luxury' || city.type === 'hub')
     );
-    const bottleneckMult = hasSourceBottleneck
-      ? 1 + MONOPOLY_CONFIG.sourceBottleneckPriceBonus
-      : 1.0;
+    const depletion = clamp(
+      safeFinite(worldMarketCtx?.supplyDepletion?.[cityId]?.[c.id], 0),
+      0,
+      0.92
+    );
+    const depletionScarcityMult = depletion > 0 ? 1 + depletion * 0.25 : 1.0;
+    const bottleneckMult =
+      (hasSourceBottleneck ? 1 + MONOPOLY_CONFIG.sourceBottleneckPriceBonus : 1.0) *
+      depletionScarcityMult;
 
     const { price, prevPrice, trend } = computeCommodityPriceAndTrend({
       c,
@@ -492,13 +498,20 @@ export function generateCityPrices(
       prevEntry: prevPrices?.[c.id],
     });
 
+    const liveStock =
+      status === 'crackdown' || maxStock <= 0
+        ? 0
+        : depletion > 0
+        ? Math.max(1, Math.round(maxStock * Math.max(0.08, 1 - depletion)))
+        : maxStock;
+
     prices[c.id] = {
       price,
       prevPrice,
       saturation: roundTo(sat, 3),
       thirst,
       trend,
-      stock: maxStock,
+      stock: liveStock,
       maxStock,
       demand: maxDemand,
       maxDemand,

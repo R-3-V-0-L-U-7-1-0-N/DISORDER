@@ -565,6 +565,9 @@ export interface CouncilRival {
   disruptedDaysLeft?: number; // Halts supply convoys after FBI raid / sabotage
   /** v4.1.0 Diplomatic memory: true if player flipped on or FBI-tipped this Don */
   betrayedByPlayer?: boolean;
+  /** v6.10.0 Grand Symmetry: Real multi-day transit tracking for AI Dons (zero 0-day teleporting) */
+  inTransitDaysLeft?: number;
+  inTransitDestCityId?: string;
 }
 
 export interface ElectionCandidate {
@@ -659,8 +662,8 @@ export interface SyndicateActor {
   /** v4.8.0 Grand Symmetry: Real Police Heat (0..100) & Institutional Wanted Points (0..2500) for AI Dons */
   heat?: number;
   wantedPoints?: number;
-  /** v6.0.3 Law 4.0 Grand Symmetry: AI Don independent Agency Case Files, Precinct Payroll & RICO cooldown */
-  agencyCases?: { local_pd: number; fbi: number };
+  /** v6.0.3 + v6.10.0 Law 4.0 Grand Symmetry: AI Don 4-Agency Case Files, Precinct Payroll & RICO cooldown */
+  agencyCases?: { local_pd: number; fbi: number; customs_dea?: number; interpol?: number };
   precinctPayrollUntilDay?: number;
   ricoCooldownUntil?: number;
   lastActionAr: string;
@@ -1542,6 +1545,8 @@ export interface GameState {
 
   inventory: Record<string, InventoryItem>;
   saturation: Record<string, Record<string, number>>;
+  /** v6.10.0 Persistent City Shelf Depletion Memory (cityId -> commodityId -> 0..0.92; refills ~20%/day) */
+  supplyDepletion?: Record<string, Record<string, number>>;
   thirst?: Record<string, Record<string, number>>; // cityId -> commodityId -> 0..100
   routeHeat: Record<string, number>;
   prices: Record<string, MarketPriceEntry>;

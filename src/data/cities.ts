@@ -336,7 +336,7 @@ export const CITIES: City[] = [
     policeMult: 1.45,
     customsBaseRisk: 0.28,
     marketCapacity: 250,
-    specialties: { cocaine: 2.15, oxycodone: 2.05, codeine: 1.98 },
+    specialties: { cocaine: 2.15, oxycodone: 2.05, codeine: 1.98, weed: 0.72 },
     prosAr: 'أسرع سوق فاخر (يوم واحد) وطلب ناري على الكوكايين والأوكسي والكودايين.',
     prosEn: 'Fast 1-day luxury market for Cocaine, Oxycodone & Codeine.',
     consAr: 'مراقبة خفر سواحل وDEA شديدة.',
@@ -357,7 +357,7 @@ export const CITIES: City[] = [
     policeMult: 1.55,
     customsBaseRisk: 0.26,
     marketCapacity: 310,
-    specialties: { ketamine: 2.15, heroin: 2.1, xanax: 1.95 },
+    specialties: { ketamine: 2.15, heroin: 2.1, xanax: 1.95, lsd: 0.72 },
     prosAr: 'عاصمة أوروبا للكيتامين والهيروين والزاناكس بعوائد قوية.',
     prosEn: 'Europe’s premier buyer for Ketamine, Heroin & Xanax.',
     consAr: 'رقابة مالية صارمة ترفع شك غسيل الأموال +20%.',
@@ -383,7 +383,7 @@ export const CITIES: City[] = [
     policeMult: 1.35,
     customsBaseRisk: 0.22,
     marketCapacity: 230,
-    specialties: { ecstasy: 2.18, dmt: 2.12, shrooms: 2.05, pcp: 1.95 },
+    specialties: { ecstasy: 2.18, dmt: 2.12, shrooms: 2.05, pcp: 1.95, xanax: 0.72 },
     prosAr: 'سوق الحفلات والمهلوسات الأول: الإكستاسي والـ DMT والماشروم والـ PCP.',
     prosEn: 'Top party & psychedelic payouts: Ecstasy, DMT, Shrooms & PCP.',
     consAr: 'تذبذب أسعار جنوني (+35% Volatility) وسريع التشبّع.',
@@ -409,7 +409,7 @@ export const CITIES: City[] = [
     policeMult: 1.9,
     customsBaseRisk: 0.4,
     marketCapacity: 310,
-    specialties: { captagon: 2.22, hashish: 2.1, morphine: 2.05, cocaine: 1.92 },
+    specialties: { captagon: 2.22, hashish: 2.1, morphine: 2.05, cocaine: 1.92, codeine: 0.72 },
     prosAr: 'أعلى سوق عالمي للكبتاجون والحشيش والمورفين + خصم -2% على حوالة الأوفشور!',
     prosEn: 'World #1 for Captagon, Hashish & Morphine + -2% Offshore wire fee!',
     consAr: 'جمارك شرسة (40%) وشرطة عالية الحساسية (1.9x).',
@@ -435,7 +435,7 @@ export const CITIES: City[] = [
     policeMult: 1.8,
     customsBaseRisk: 0.38,
     marketCapacity: 260,
-    specialties: { meth: 2.38, speed: 2.25, ecstasy: 2.08, crack: 1.95 },
+    specialties: { meth: 2.38, speed: 2.25, ecstasy: 2.08, crack: 1.95, shrooms: 0.7 },
     prosAr: 'سوق أوقيانوسيا المعزول: أعلى عوائد للميث والسبيد والإكستاسي والكراك.',
     prosEn: 'Isolated Oceania jackpot: peak payouts for Meth, Speed, Ecstasy & Crack.',
     consAr: 'رحلة 3 أيام باهظة ($3,900) وتفتيش موانئ صارم (38%).',
@@ -456,7 +456,7 @@ export const CITIES: City[] = [
     policeMult: 2.1,
     customsBaseRisk: 0.44,
     marketCapacity: 340,
-    specialties: { fentanyl: 2.48, meth: 2.32, lsd: 2.25 },
+    specialties: { fentanyl: 2.48, meth: 2.32, lsd: 2.25, pcp: 0.72 },
     prosAr: 'قمة السلع التخليقية (Fentanyl/Meth/LSD) بأغلى أسعار على الكوكب (2.25x+).',
     prosEn: 'Apex synthetic endgame (Fentanyl/Meth/LSD) at Earth’s highest prices (2.25x+).',
     consAr: 'أشرس جمارك (44%) وشرطة (2.1x) في اللعبة؛ غلطة واحدة = كارثة.',
@@ -588,3 +588,115 @@ export const CITIES: City[] = [
 export const CITY_MAP: Record<string, City> = Object.fromEntries(
   CITIES.map((c) => [c.id, c])
 );
+
+export type GeoRegionId =
+  | 'local'
+  | 'north_america'
+  | 'south_america'
+  | 'europe'
+  | 'mena_asia'
+  | 'east_asia_oceania';
+
+export type RouteGeoBand = 'local' | 'regional' | 'adjacent' | 'long_haul';
+
+export interface RouteTravelMetrics {
+  travelDays: number;
+  travelCost: number;
+  band: RouteGeoBand;
+}
+
+/** 6-Region Geographic Atlas mapping all 24 cities to authentic real-world corridors. */
+export const CITY_GEO_REGION: Record<string, GeoRegionId> = {
+  bronx: 'local',
+  manhattan: 'local',
+  local_docks: 'local',
+  miami: 'north_america',
+  vegas: 'north_america',
+  cayman: 'north_america',
+  tijuana: 'north_america',
+  juarez: 'north_america',
+  medellin: 'south_america',
+  london: 'europe',
+  rotterdam: 'europe',
+  schiphol: 'europe',
+  antwerp: 'europe',
+  prague: 'europe',
+  zurich: 'europe',
+  marseille: 'europe',
+  chefchaouen: 'europe',
+  istanbul: 'mena_asia',
+  dubai: 'mena_asia',
+  kabul: 'mena_asia',
+  mumbai: 'mena_asia',
+  hongkong: 'east_asia_oceania',
+  tokyo: 'east_asia_oceania',
+  sydney: 'east_asia_oceania',
+};
+
+const ADJACENT_REGION_PAIRS = new Set<string>([
+  'north_america__south_america',
+  'europe__north_america',
+  'europe__mena_asia',
+  'east_asia_oceania__mena_asia',
+]);
+
+export function getCityGeoRegion(cityId: string): GeoRegionId {
+  return CITY_GEO_REGION[cityId] ?? 'north_america';
+}
+
+export function getRouteGeoBand(fromCityId: string, toCityId: string): RouteGeoBand {
+  if (fromCityId === toCityId) return 'local';
+  const fromReg = getCityGeoRegion(fromCityId);
+  const toReg = getCityGeoRegion(toCityId);
+  if (fromReg === 'local' && toReg === 'local') return 'local';
+  const effFrom = fromReg === 'local' ? 'north_america' : fromReg;
+  const effTo = toReg === 'local' ? 'north_america' : toReg;
+  if (effFrom === effTo) return 'regional';
+  const pairKey = [effFrom, effTo].sort().join('__');
+  return ADJACENT_REGION_PAIRS.has(pairKey) ? 'adjacent' : 'long_haul';
+}
+
+/**
+ * Single Source of Truth for Origin -> Destination geographic transit time & ticket fare (v6.10.0):
+ * - Local <-> Local or returning Home (`to.type === 'local'`): free ($0, 1d) so players never strand.
+ * - Departing Local Home -> International: uses the city's canonical baseline fare & days.
+ * - International -> International: true geographic routing (same region = 1d @ 65% fare,
+ *   adjacent region = 2d @ 90% fare, cross-continent long-haul = 3d @ 115% fare).
+ */
+export function getRouteTravelMetrics(fromCityId: string, toCityId: string): RouteTravelMetrics {
+  const fromCity = CITY_MAP[fromCityId];
+  const toCity = CITY_MAP[toCityId];
+  if (!toCity || fromCityId === toCityId) {
+    return { travelDays: 0, travelCost: 0, band: 'local' };
+  }
+  if (!toCity.isInternational) {
+    return { travelDays: 1, travelCost: 0, band: 'local' };
+  }
+  const band = getRouteGeoBand(fromCityId, toCityId);
+  if (!fromCity || !fromCity.isInternational) {
+    return {
+      travelDays: Math.max(1, toCity.travelDays),
+      travelCost: Math.max(0, toCity.travelCost),
+      band,
+    };
+  }
+  if (band === 'regional') {
+    return {
+      travelDays: 1,
+      travelCost: Math.max(600, Math.round((toCity.travelCost * 0.65) / 100) * 100),
+      band,
+    };
+  }
+  if (band === 'adjacent') {
+    return {
+      travelDays: 2,
+      travelCost: Math.max(1_000, Math.round((toCity.travelCost * 0.9) / 100) * 100),
+      band,
+    };
+  }
+  return {
+    travelDays: 3,
+    travelCost: Math.max(toCity.travelCost, Math.round((toCity.travelCost * 1.15) / 100) * 100),
+    band: 'long_haul',
+  };
+}

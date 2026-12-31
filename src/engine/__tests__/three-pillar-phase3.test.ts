@@ -86,7 +86,7 @@ describe('3-Pillar Architecture Phase 3 — Endgame Assets, Weighted Garrisons &
     expect(estimateConvoyEscortFp(s)).toBeGreaterThan(0);
 
     s = refreshBulkTenders(s, true);
-    expect(s.bulkMarket!.tenders.length).toBe(4);
+    expect(s.bulkMarket!.tenders.length).toBe(6);
 
     // Find the local sell_contract tender in chefchaouen
     const sellTender = s.bulkMarket!.tenders.find(

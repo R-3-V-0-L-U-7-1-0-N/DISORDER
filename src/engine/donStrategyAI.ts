@@ -242,11 +242,26 @@ export function pickStrategicMarketMove(params: {
 
     const sat = safeFinite(saturation[candCity.id]?.[candComm.id], 0);
     const th = safeFinite(thirst[candCity.id]?.[candComm.id], 0);
-    const hasCrackdown = (state.mapEvents || []).some(
-      (ev) => ev.cityId === candCity.id && ev.kind === 'dea_crackdown' && ev.expiresDay >= state.day
+    const activeCityEv = (state.mapEvents || []).find(
+      (ev) => ev.cityId === candCity.id && ev.expiresDay > state.day
     );
-    const smartDump = sat > 0.2 ? false : th >= 10 || r3 > 0.48;
+    const hasCrackdown = activeCityEv?.kind === 'dea_crackdown';
+    const isBoomTarget =
+      activeCityEv?.kind === 'festival_boom' &&
+      (!activeCityEv.commodities || activeCityEv.commodities.includes(candComm.id));
+    const isSurplusOrigin =
+      activeCityEv?.kind === 'port_surplus' &&
+      (!activeCityEv.commodities || activeCityEv.commodities.includes(candComm.id));
+    const smartDump = isBoomTarget
+      ? true
+      : isSurplusOrigin
+      ? false
+      : sat > 0.2
+      ? false
+      : th >= 10 || r3 > 0.48;
     let util = smartDump ? th * 1.4 - sat * 45 : -th * 0.8 + sat * 30 + 12;
+    if (isBoomTarget) util += 28;
+    if (isSurplusOrigin) util += 22;
     if (specs.includes(candComm.id)) util += 14;
     if (hasCrackdown && prof.tier !== 'reactive') util -= 40;
 

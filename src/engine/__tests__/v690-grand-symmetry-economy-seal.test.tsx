@@ -30,7 +30,7 @@ const noop = () => {};
 
 describe('v6.9.0 — Grand Symmetry Economy 5.0 (Wave 1: Real Don Treasuries, Bulk Liquidity & Live AI Plots)', () => {
   it('1. Release Metadata & CAUVR Sync: v6.9.0 is LATEST and documented in Codex', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.9.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.0');
     const faqCodex = CODEX_PAGES.find((p) => p.id === 'faqs')!;
     const allFaqEn = faqCodex.sections.flatMap((s) => s.bulletsEn || []).join('\n');
     expect(allFaqEn).toContain('Cartel Bulk 3.0');

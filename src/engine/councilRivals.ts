@@ -1,4 +1,4 @@
-import { CITIES, CITY_MAP } from '../data/cities';
+import { CITIES, CITY_MAP, getRouteTravelMetrics } from '../data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../data/commodities';
 import { getParamilitaryCouncilInfluence } from '../data/upgrades';
 import { deductWalletFunds } from './assetEconomics';
@@ -9,6 +9,7 @@ import {
   getActiveCouncilDecrees,
   getCouncilLegitimacy,
   isActorCouncilSanctioned,
+  getCouncilMarketModifiers,
   isPaxMafiosaActive,
 } from './councilDecrees';
 import {
@@ -27,7 +28,7 @@ import {
 } from './rivalSync';
 import { computeTotalSyndicateFirepower } from './localForce';
 import { recordLedger } from './ledger';
-import { applyTradeSaturation, getNetWorth } from './market';
+import { applySupplyDepletion, applyTradeSaturation, getNetWorth } from './market';
 import { estimatePerceivedPlayerFirepower, estimatePlayerSurfaceWealth } from './treatyQueries';
 import {
   formatUsd,
@@ -429,11 +430,13 @@ function tickSingleRival(params: {
   actorId: string;
   mm: number;
   saturation: GameState['saturation'];
+  supplyDepletion: GameState['supplyDepletion'];
   thirst: Record<string, Record<string, number>>;
   rngStart: number;
 }): {
   nextRival: CouncilRival;
   saturation: GameState['saturation'];
+  supplyDepletion: GameState['supplyDepletion'];
   thirst: Record<string, Record<string, number>>;
   heatDelta: number;
   wpDelta: number;
@@ -446,6 +449,7 @@ function tickSingleRival(params: {
   const aiProf = getDonAiProfile(state.difficulty);
   let rng = params.rngStart;
   let nextSaturation = params.saturation;
+  let nextDepletion = params.supplyDepletion;
   let nextThirst = params.thirst;
   let heatDelta = 0;
   let wpDelta = 0;
@@ -493,6 +497,7 @@ function tickSingleRival(params: {
             : 'Just restored supply convoys.',
       },
       saturation: nextSaturation,
+      supplyDepletion: nextDepletion,
       thirst: nextThirst,
       heatDelta: 0,
       wpDelta: 0,
@@ -513,6 +518,71 @@ function tickSingleRival(params: {
         lastActionEn: `Zero active facilities — bleeding -$${formatUsd(upkeepBurn)}/day toward bankruptcy.`,
       },
       saturation: nextSaturation,
+      supplyDepletion: nextDepletion,
+      thirst: nextThirst,
+      heatDelta: 0,
+      wpDelta: 0,
+      nextPrng: rng,
+      logs,
+    };
+  }
+
+  // v6.10.0 Grand Symmetry: Real multi-day transit for AI Dons (zero 0-day cross-continent teleport!)
+  if (safeNonNegInt(rival.inTransitDaysLeft) > 0 && rival.inTransitDestCityId && CITY_MAP[rival.inTransitDestCityId]) {
+    const remTransit = safeNonNegInt(rival.inTransitDaysLeft) - 1;
+    const destCity = CITY_MAP[rival.inTransitDestCityId];
+    if (remTransit > 0) {
+      return {
+        nextRival: {
+          ...rival,
+          inTransitDaysLeft: remTransit,
+          lastActionAr: `في طريق الشحن إلى ${destCity.nameAr} (${remTransit}ي متبقية).`,
+          lastActionEn: `In transit to ${destCity.nameEn} (${remTransit}d remaining).`,
+        },
+        saturation: nextSaturation,
+        supplyDepletion: nextDepletion,
+        thirst: nextThirst,
+        heatDelta: 0,
+        wpDelta: 0,
+        nextPrng: rng,
+        logs,
+      };
+    }
+    // Arrived today — complete the planned trade in destination city immediately!
+    const arrivalTaper = getRivalGrowthTaper(rivalNw);
+    const arrivalSpecs = rival.specialtyCommodities?.length ? rival.specialtyCommodities : ['cocaine'];
+    const arrCommId = arrivalSpecs[Math.floor(r2.value * arrivalSpecs.length)] || 'cocaine';
+    const arrComm = COMMODITY_MAP[arrCommId] || COMMODITIES[0];
+    const arrivalRate =
+      rival.archetype === 'whale'
+        ? c.whaleGrowthRate
+        : rival.archetype === 'shark'
+        ? c.sharkGrowthRate
+        : c.stdGrowthRate;
+    const arrivalHaul = Math.round(
+      (rivalNw * arrivalRate * arrivalTaper + c.growthFlatBonus) *
+        (1.15 + r1.value * 0.55) *
+        aiProf.activeTradeGrowthMult
+    );
+    const arrQty = Math.round((c.stdBaseQty + r2.value * c.qtySpan) * mm);
+    const arrDump = destCity.type === 'luxury' || destCity.type === 'hub' || r3.value > 0.45;
+    nextSaturation = applyTradeSaturation(nextSaturation, destCity.id, arrComm.id, arrDump ? arrQty : -arrQty);
+    if (!arrDump) {
+      nextDepletion = applySupplyDepletion(nextDepletion, destCity.id, arrComm.id, arrQty);
+    }
+    nextThirst = adjustCityThirst(nextThirst, destCity.id, arrComm.id, arrDump ? c.dumpThirstDrop : c.buyThirstAdd);
+    return {
+      nextRival: {
+        ...rival,
+        cityId: destCity.id,
+        netWorth: Math.min(c.maxRivalNetWorth, Math.max(floorNw, rivalNw + arrivalHaul)),
+        inTransitDaysLeft: 0,
+        inTransitDestCityId: undefined,
+        lastActionAr: `وصل إلى ${destCity.nameAr} وأتم صفقة ${arrComm.nameAr}.`,
+        lastActionEn: `Arrived in ${destCity.nameEn} and closed a ${arrComm.nameEn} shipment.`,
+      },
+      saturation: nextSaturation,
+      supplyDepletion: nextDepletion,
       thirst: nextThirst,
       heatDelta: 0,
       wpDelta: 0,
@@ -549,6 +619,7 @@ function tickSingleRival(params: {
           lastActionEn: actEn,
         },
         saturation: nextSaturation,
+        supplyDepletion: nextDepletion,
         thirst: nextThirst,
         heatDelta: 0,
         wpDelta: 0,
@@ -581,6 +652,7 @@ function tickSingleRival(params: {
           : {}),
       },
       saturation: nextSaturation,
+      supplyDepletion: nextDepletion,
       thirst: nextThirst,
       heatDelta: 0,
       wpDelta: 0,
@@ -600,14 +672,67 @@ function tickSingleRival(params: {
     saturation: nextSaturation,
     thirst: nextThirst,
   });
-  const targetCity = CITY_MAP[move.cityId] || CITIES[0];
+  let targetCity = CITY_MAP[move.cityId] || CITIES[0];
   const targetCommodity = COMMODITY_MAP[move.commodityId] || COMMODITIES[0];
   const isDumping = move.isDumping;
   const isTargetedSnipe = move.isTargetedSnipe;
+
+  // v6.10.0 Grand Symmetry: AI Dons under No-Fly (Heat >= 80 or Interpol >= 95) pay a real border bribe or stay local!
+  const donHotNoFly =
+    safeNonNeg(donActor?.heat) >= 80 || safeNonNeg(donActor?.agencyCases?.interpol) >= 95;
+  const crossingBorder =
+    targetCity.id !== rival.cityId &&
+    Boolean(CITY_MAP[rival.cityId]?.isInternational || targetCity.isInternational);
+  let aiBorderBribeFee = 0;
+  if (donHotNoFly && crossingBorder) {
+    const bribeNeeded = Math.max(3_500, Math.round(getRouteTravelMetrics(rival.cityId, targetCity.id).travelCost * 1.6));
+    if (rivalNw > floorNw + bribeNeeded + 6_000) {
+      aiBorderBribeFee = bribeNeeded;
+    } else {
+      targetCity = CITY_MAP[rival.cityId] || CITIES[0];
+    }
+  }
+
+  // v6.10.0 Multi-day geographic transit: Rational AI Dons only book expensive multi-day flights when wealthy enough to profit; otherwise stay regional/local!
+  let routeMetrics = getRouteTravelMetrics(rival.cityId, targetCity.id);
+  if (
+    targetCity.id !== rival.cityId &&
+    routeMetrics.travelDays > 1 &&
+    !isTargetedSnipe &&
+    rivalNw < Math.max(45_000, (routeMetrics.travelCost + aiBorderBribeFee) * 14)
+  ) {
+    targetCity = CITY_MAP[rival.cityId] || CITIES[0];
+    routeMetrics = getRouteTravelMetrics(rival.cityId, targetCity.id);
+  }
+  if (targetCity.id !== rival.cityId && routeMetrics.travelDays > 1 && !isTargetedSnipe) {
+    const farePaid = Math.min(Math.max(0, rivalNw - floorNw), routeMetrics.travelCost + aiBorderBribeFee);
+    const transitDaysRem = routeMetrics.travelDays - 1;
+    return {
+      nextRival: {
+        ...rival,
+        netWorth: Math.max(floorNw, rivalNw - farePaid),
+        inTransitDaysLeft: transitDaysRem,
+        inTransitDestCityId: targetCity.id,
+        lastActionAr: `أقلع إلى ${targetCity.nameAr} (${routeMetrics.travelDays}ي سفر • تذكرة $${formatUsd(farePaid)}).`,
+        lastActionEn: `Departed for ${targetCity.nameEn} (${routeMetrics.travelDays}d transit • $${formatUsd(farePaid)} fare).`,
+      },
+      saturation: nextSaturation,
+      supplyDepletion: nextDepletion,
+      thirst: nextThirst,
+      heatDelta: 0,
+      wpDelta: 0,
+      nextPrng: rng,
+      logs,
+    };
+  }
+
   const preTradeSat = nextSaturation[targetCity.id]?.[targetCommodity.id] ?? 0;
   const baseQty = (rival.archetype === 'whale' ? c.whaleBaseQty : c.stdBaseQty) * mm;
   const qty = Math.round(baseQty + r2.value * c.qtySpan * mm);
   nextSaturation = applyTradeSaturation(nextSaturation, targetCity.id, targetCommodity.id, isDumping ? qty : -qty);
+  if (!isDumping) {
+    nextDepletion = applySupplyDepletion(nextDepletion, targetCity.id, targetCommodity.id, qty);
+  }
   nextThirst = adjustCityThirst(
     nextThirst,
     targetCity.id,
@@ -661,16 +786,26 @@ function tickSingleRival(params: {
         : rival.archetype === 'shark'
         ? c.sharkGrowthRate
         : c.stdGrowthRate;
+    // v6.10.0 Council Decree Symmetry: Active Market Embargo / Price Floor genuinely affect AI Don trade margins!
+    const decreeMod = getCouncilMarketModifiers(
+      state.council,
+      targetCity.id,
+      targetCommodity.id,
+      targetCommodity.category,
+      state.day
+    );
+    const decreeProfitMult =
+      decreeMod.stockMult < 0.8 ? 0.65 : decreeMod.priceMult > 1.05 ? 1.12 : 1.0;
     const profit = Math.round(
       (rivalNw * growthRate * taper + c.growthFlatBonus) *
         (0.75 + r1.value * 0.65) *
-        aiProf.activeTradeGrowthMult
+        aiProf.activeTradeGrowthMult *
+        decreeProfitMult
     );
-    // v4.8.0 Symmetric Travel Cost: Crossing cities deducts realistic fare capped at 22% of trade profit
     const travelFee =
       targetCity.id !== rival.cityId && rivalNw > floorNw + 5_000
-        ? Math.min(targetCity.travelCost, Math.round(profit * 0.22))
-        : 0;
+        ? Math.min(routeMetrics.travelCost + aiBorderBribeFee, Math.round(profit * 0.35))
+        : aiBorderBribeFee;
     nextNw = Math.min(c.maxRivalNetWorth, Math.max(floorNw, rivalNw + profit - travelFee));
     lastActionAr = isTargetedSnipe
       ? `قنص سوقك عمدًا وأغرق ${cityAr} بـ ${targetCommodity.nameAr} لضرب هامش ربحك!`
@@ -742,6 +877,7 @@ function tickSingleRival(params: {
       lastActionEn,
     },
     saturation: nextSaturation,
+    supplyDepletion: nextDepletion,
     thirst: nextThirst,
     heatDelta,
     wpDelta,
@@ -1001,6 +1137,7 @@ export function processRivalsAndCouncilTurn(
   nextRivals: CouncilRival[];
   nextCouncil: CouncilState;
   nextSaturation: GameState['saturation'];
+  nextSupplyDepletion: GameState['supplyDepletion'];
   nextThirst: Record<string, Record<string, number>>;
   nextPrng: number;
   dirtyCashDelta: number;
@@ -1014,6 +1151,7 @@ export function processRivalsAndCouncilTurn(
   const c = COUNCIL_CONSTANTS;
   let rng = state.prngState;
   let nextSaturation = state.saturation;
+  let nextSupplyDepletion = state.supplyDepletion || {};
   let nextThirst = state.thirst || {};
   let dirtyCashDelta = 0;
   let heatDelta = 0;
@@ -1045,6 +1183,7 @@ export function processRivalsAndCouncilTurn(
       actorId,
       mm,
       saturation: nextSaturation,
+      supplyDepletion: nextSupplyDepletion,
       thirst: nextThirst,
       rngStart: rng,
     });
@@ -1059,6 +1198,7 @@ export function processRivalsAndCouncilTurn(
         : step.nextRival;
     nextRivals.push(decayedRival);
     nextSaturation = step.saturation;
+    nextSupplyDepletion = step.supplyDepletion || {};
     nextThirst = step.thirst;
     heatDelta += step.heatDelta;
     wpDelta += step.wpDelta;
@@ -1252,6 +1392,7 @@ export function processRivalsAndCouncilTurn(
     nextRivals,
     nextCouncil,
     nextSaturation,
+    nextSupplyDepletion,
     nextThirst,
     nextPrng: rng,
     dirtyCashDelta,

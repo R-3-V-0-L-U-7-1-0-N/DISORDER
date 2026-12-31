@@ -52,8 +52,8 @@ import { getCityMarketEventModifiers } from './worldEvents';
 export type NormalizedBulkMarketState = Required<BulkMarketState>;
 
 export const BULK_MARKET_CONFIG = {
-  refreshIntervalDays: 5,
-  tenderLifetimeDays: 4,
+  refreshIntervalDays: 6,
+  tenderLifetimeDays: 7,
   manualRefreshFee: 8_000,
   manualRefreshCooldownDays: 2,
   maxDailyContracts: 2,
@@ -452,6 +452,16 @@ export function refreshBulkTenders(state: GameState, force: boolean = false): Ga
       kind: 'buy_container',
       vipOnly: false,
     },
+    {
+      hub: BULK_HUB_SPECS[(state.day + 6) % BULK_HUB_SPECS.length],
+      kind: 'sell_contract',
+      vipOnly: false,
+    },
+    {
+      hub: BULK_HUB_SPECS[(state.day + 9) % BULK_HUB_SPECS.length],
+      kind: 'buy_container',
+      vipOnly: false,
+    },
   ];
 
   for (let i = 0; i < slots.length; i++) {
@@ -542,7 +552,7 @@ export function refreshBulkTenders(state: GameState, force: boolean = false): Ga
           ...preservedTenders,
           ...generated
             .filter((g) => !preservedTenders.some((p) => p.cityId === g.cityId && p.commodityId === g.commodityId && p.kind === g.kind))
-            .slice(0, Math.max(0, 4 - preservedTenders.length)),
+            .slice(0, Math.max(0, 6 - preservedTenders.length)),
         ]
       : generated;
 
