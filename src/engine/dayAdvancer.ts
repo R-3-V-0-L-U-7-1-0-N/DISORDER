@@ -1416,7 +1416,14 @@ function resolveNightlyRaidStage(
       !layingLowToday
   );
   const indictmentRaidDue = !layingLowToday && (fbiCasePct >= 95 || pdCasePct >= 95);
+  // v6.10.1 QA Seal: Reconstruct pre-immediate-drop Go Dark entry heat so activating Go Dark at 90%+ Heat
+  // (which immediately drops -14% to 76%–86%) still triggers the Day-1 federal manhunt sweep floor!
+  const goDarkEntryHeat = layingLowToday
+    ? preCoolHeat + safeNonNeg(currentIn.heatOps?.goDarkImmediateDropped)
+    : preCoolHeat;
+  const extremeGoDarkManhunt = layingLowToday && (goDarkEntryHeat >= 90 || fbiCasePct >= 95);
   const isFbiThreat =
+    extremeGoDarkManhunt ||
     (scheduledWarrantDue && tipoff?.agency === 'fbi') ||
     fbiCasePct >= 95 ||
     raidHeatRef >= hc.fbiHeatThreshold ||
@@ -1428,7 +1435,7 @@ function resolveNightlyRaidStage(
   if (
     isInTransitToday ||
     hasRaidImmunity ||
-    (!scheduledWarrantDue && !indictmentRaidDue && raidHeatRef < diff.raidHeatThreshold)
+    (!scheduledWarrantDue && !indictmentRaidDue && !extremeGoDarkManhunt && raidHeatRef < diff.raidHeatThreshold)
   ) {
     return { state: currentIn, triggered: false };
   }
@@ -1511,17 +1518,16 @@ function resolveNightlyRaidStage(
   );
   const hideMult =
     raidHeatRef >= hc.manhuntHeatThreshold ? hc.goDarkManhuntRaidMult : hc.goDarkRaidMult;
-  // v6.10.1 QA Seal (EXPLOIT_GODARK_FBI_DODGE): Extreme 90%+ Heat Manhunt or 95%+ Indictment
-  // retains a real minimum federal sweep risk even while hiding on Easy so Go Dark is never a 0-risk immunity loop.
-  const extremeManhuntFloor =
-    layingLowToday && (raidHeatRef >= 90 || fbiCasePct >= 95)
-      ? Math.max(0.05, (isFbiThreat ? 0.14 : 0.08) * (1 - moleSupp))
-      : 0;
+  // v6.10.1 QA Seal (EXPLOIT_GODARK_FBI_DODGE): Extreme 90%+ Entry Heat Manhunt or 95%+ Indictment
+  // retains a real minimum federal sweep risk on Night 1 of hiding (even on Easy) before the trail cools down.
+  const extremeManhuntFloor = extremeGoDarkManhunt
+    ? Math.max(0.05, 0.14 * (1 - moleSupp))
+    : 0;
   const raidProb = layingLowToday
     ? Math.max(extremeManhuntFloor, rawRaidProb * hideMult)
     : rawRaidProb;
   const noMoleRaidProb = layingLowToday
-    ? Math.max(raidHeatRef >= 90 || fbiCasePct >= 95 ? (isFbiThreat ? 0.14 : 0.08) : 0, noMoleRawProb * hideMult)
+    ? Math.max(extremeGoDarkManhunt ? 0.14 : 0, noMoleRawProb * hideMult)
     : noMoleRawProb;
 
   if (rRaid.value >= raidProb) {

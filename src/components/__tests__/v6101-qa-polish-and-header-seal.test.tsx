@@ -93,9 +93,10 @@ describe('v6.10.1 — Post-QA Polish, Compact MainMenu Header & Go Dark Manhunt 
       gang: normalizeGangState({ ...base.gang, hasSafeHouse: true }),
     };
     const hiding = activateGoDark(hotBase, 'player');
+    expect(hiding.heat).toBe(86); // Immediate -14% Go Dark drop
     let fbiTriggered = false;
     for (let sd = 1; sd <= 40; sd++) {
-      const next = advanceDays({ ...hiding, heat: 96, prngState: sd * 7919 }, 1);
+      const next = advanceDays({ ...hiding, prngState: sd * 7919 }, 1);
       if (next.activeRaid?.agency === 'fbi') {
         fbiTriggered = true;
         break;
