@@ -25,7 +25,7 @@ const noop = () => {};
 
 describe('v6.10.0 — Living World Trade 5.0 & Grand Symmetry Wave 2 Seal', () => {
   it('1. CAUVR Sync: v6.10.0 is LATEST and documented in Codex FAQs', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.1');
     const faq = CODEX_PAGES.find((p) => p.id === 'faqs')!;
     const textEn = faq.sections.flatMap((s) => s.bulletsEn || []).join('\n');
     expect(textEn).toContain('Living World Trade 5.0');

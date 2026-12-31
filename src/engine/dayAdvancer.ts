@@ -65,6 +65,7 @@ import {
   roundTo,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
 } from './mathGuards';
 import { buildWorldMarketContext, processDailyMonopolyTick } from './monopoly';
 import { nextRand } from './prng';
@@ -934,7 +935,7 @@ function applyWorldPoliticsStage(
         current,
         'fbi',
         'raid',
-        `أحبط تلفيق ملف RICO من الدون ${rico.fromNameAr} قبل وصوله للقاضي الفيدرالي!`,
+        `أحبط تلفيق ملف RICO من ${withDonTitleAr(rico.fromNameAr)} قبل وصوله للقاضي الفيدرالي!`,
         `Killed a fake RICO dossier planted by ${rico.fromNameEn} before it reached the federal judge!`
       );
       if (current.warfare) {
@@ -1510,8 +1511,18 @@ function resolveNightlyRaidStage(
   );
   const hideMult =
     raidHeatRef >= hc.manhuntHeatThreshold ? hc.goDarkManhuntRaidMult : hc.goDarkRaidMult;
-  const raidProb = layingLowToday ? rawRaidProb * hideMult : rawRaidProb;
-  const noMoleRaidProb = layingLowToday ? noMoleRawProb * hideMult : noMoleRawProb;
+  // v6.10.1 QA Seal (EXPLOIT_GODARK_FBI_DODGE): Extreme 90%+ Heat Manhunt or 95%+ Indictment
+  // retains a real minimum federal sweep risk even while hiding on Easy so Go Dark is never a 0-risk immunity loop.
+  const extremeManhuntFloor =
+    layingLowToday && (raidHeatRef >= 90 || fbiCasePct >= 95)
+      ? Math.max(0.05, (isFbiThreat ? 0.14 : 0.08) * (1 - moleSupp))
+      : 0;
+  const raidProb = layingLowToday
+    ? Math.max(extremeManhuntFloor, rawRaidProb * hideMult)
+    : rawRaidProb;
+  const noMoleRaidProb = layingLowToday
+    ? Math.max(raidHeatRef >= 90 || fbiCasePct >= 95 ? (isFbiThreat ? 0.14 : 0.08) : 0, noMoleRawProb * hideMult)
+    : noMoleRawProb;
 
   if (rRaid.value >= raidProb) {
     // Mole Network 2.0: Mathematically verified raid cancellation (roll fell strictly in mole shield band)

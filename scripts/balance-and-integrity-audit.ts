@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import { ASSET_BLUEPRINTS, ASSET_TIERS } from '../src/data/assets';
-import { CITIES, CITY_MAP } from '../src/data/cities';
+import { CITIES, CITY_MAP, CITY_GEO_REGION, getRouteGeoBand, getRouteTravelMetrics } from '../src/data/cities';
 import { DIFFICULTY_CONFIGS } from '../src/data/difficulty';
 import { CODEX_PAGES } from '../src/data/codex';
 import { COMMODITIES, COMMODITY_MAP, getCommodityCityPriceMult } from '../src/data/commodities';
@@ -255,17 +255,43 @@ function runThreePillarAndWorldAudit() {
     assertCheck(cnt >= 2, `City tier ${tier} has orphan count ${cnt}`);
   }
 
-  // 5. Geographic Diversity Contract: ZERO single-city monopoly & every Luxury specialty > basePriceMult
+  // 5. Geographic Diversity & v6.10.0 Directed Trade Circuits Contract:
+  //    Every Luxury hub MUST hold >=3 signature high-demand specialties (> basePriceMult)
+  //    AND >=1 non-reciprocal secondary export specialty (<= 0.75x) to eliminate empty return legs.
   for (const c of CITIES) {
     if (c.type === 'luxury') {
-      for (const [cid, sm] of Object.entries(c.specialties)) {
+      const specs = Object.entries(c.specialties);
+      const highDemand = specs.filter(([, sm]) => sm > c.basePriceMult);
+      const circuitExports = specs.filter(([, sm]) => sm <= 0.75);
+      assertCheck(
+        highDemand.length >= 3,
+        `LUXURY_WEAK_DEMAND: ${c.id} has only ${highDemand.length} high-demand specialties (> ${c.basePriceMult})`
+      );
+      assertCheck(
+        circuitExports.length >= 1,
+        `LUXURY_MISSING_CIRCUIT_EXPORT: ${c.id} lacks a secondary export specialty (<= 0.75x)`
+      );
+      for (const [cid, sm] of specs) {
         assertCheck(
-          sm > c.basePriceMult,
-          `LUXURY_BROKEN_SPECIALTY: ${c.id}.${cid} (${sm}) <= basePriceMult (${c.basePriceMult})`
+          sm > c.basePriceMult || sm <= 0.75,
+          `LUXURY_AMBIGUOUS_SPECIALTY: ${c.id}.${cid} (${sm}) is neither high-demand (> ${c.basePriceMult}) nor export (<= 0.75)`
         );
       }
     }
   }
+
+  // 5b. v6.10.0 6-Region Geographic Travel Matrix Integrity (24/24 cities mapped, zero NaN/negative fares)
+  for (const c of CITIES) {
+    assertCheck(Boolean(CITY_GEO_REGION[c.id]), `GEO_REGION_MISSING: ${c.id}`);
+    const retHome = getRouteTravelMetrics(c.id, 'bronx');
+    assertCheck(retHome.travelCost === 0, `HOME_RETURN_NOT_FREE: ${c.id} -> bronx cost=${retHome.travelCost}`);
+  }
+  assertCheck(
+    getRouteGeoBand('london', 'rotterdam') === 'regional' &&
+      getRouteTravelMetrics('london', 'rotterdam').travelDays === 1 &&
+      getRouteTravelMetrics('london', 'tokyo').travelDays === 3,
+    'GEO_MATRIX_BAND_MISMATCH: London->Rotterdam must be 1d regional and London->Tokyo 3d long_haul'
+  );
   const worldBestCounts: Record<string, number> = {};
   for (const com of COMMODITIES) {
     let bestCity = CITIES[0];

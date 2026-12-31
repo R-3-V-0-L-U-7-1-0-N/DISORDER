@@ -29,6 +29,8 @@ import {
   roundTo,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { nextRand } from './prng';
 import { awardReputation, penalizeReputation } from './reputation';
@@ -516,8 +518,8 @@ function executeLethalAssassinationGameOver(
   causeAr: string,
   causeEn: string
 ): MafiaAmbushResolutionResult {
-  const endReasonAr = `تمت تصفيتك واغتيالك على يد فرقة الدون ${ambush.attackerNameAr}! ${causeAr}`;
-  const endReasonEn = `ASSASSINATED! Don ${ambush.attackerNameEn}'s hit squad eliminated you. ${causeEn}`;
+  const endReasonAr = `تمت تصفيتك واغتيالك على يد فرقة ${withDonTitleAr(ambush.attackerNameAr)}! ${causeAr}`;
+  const endReasonEn = `ASSASSINATED! ${withDonTitleEn(ambush.attackerNameEn)}'s hit squad eliminated you. ${causeEn}`;
   const deadState = recordLedger(
     {
       ...state,
@@ -969,8 +971,8 @@ export function resolveMafiaAmbushChoice(
     winState = shiftUnderworldRep(
       winState,
       45,
-      `سحق كمين الدون ${ambush.attackerNameAr} في معركة شوارع`,
-      `Crushed Don ${ambush.attackerNameEn}'s hit squad in a street shootout`
+      `سحق كمين ${withDonTitleAr(ambush.attackerNameAr)} في معركة شوارع`,
+      `Crushed ${withDonTitleEn(ambush.attackerNameEn)}'s hit squad in a street shootout`
     );
     winState = awardReputation(
       winState,
@@ -1201,11 +1203,11 @@ export function maybeTriggerHostileTurfTravelAmbush(
     kind,
     inHostileTurf: true,
     reasonAr: overwhelming
-      ? `دخلت معقل عدوك الدون ${strongest.nameAr} (${city?.nameAr || targetCityId}) فأطلق عليك فرقة تصفية فورية لاغتيالك!`
-      : `رجال الدون ${strongest.nameAr} نصبوا لك كمينًا مسلحًا فور وصولك إلى ${city?.nameAr || targetCityId}!`,
+      ? `دخلت معقل عدوك ${withDonTitleAr(strongest.nameAr)} (${city?.nameAr || targetCityId}) فأطلق عليك فرقة تصفية فورية لاغتيالك!`
+      : `رجال ${withDonTitleAr(strongest.nameAr)} نصبوا لك كمينًا مسلحًا فور وصولك إلى ${city?.nameAr || targetCityId}!`,
     reasonEn: overwhelming
-      ? `You stepped straight into enemy Don ${strongest.nameEn}'s turf (${city?.nameEn || targetCityId}) — they dispatched a lethal execution squad!`
-      : `Don ${strongest.nameEn}'s enforcers ambushed you the moment you arrived in ${city?.nameEn || targetCityId}!`,
+      ? `You stepped straight into enemy ${withDonTitleEn(strongest.nameEn)}'s turf (${city?.nameEn || targetCityId}) — they dispatched a lethal execution squad!`
+      : `${withDonTitleEn(strongest.nameEn)}'s enforcers ambushed you the moment you arrived in ${city?.nameEn || targetCityId}!`,
     actorId,
   });
 

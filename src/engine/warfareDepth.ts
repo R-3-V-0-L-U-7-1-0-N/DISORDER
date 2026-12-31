@@ -1459,8 +1459,8 @@ export function executePlannedStrike(
       killState = awardReputation(
         killState,
         140,
-        `تصفية مخطّطة للدون ${don.nameAr}`,
-        `Planned assassination of Don ${don.nameEn}`,
+        `تصفية مخطّطة لـ ${withDonTitleAr(don.nameAr)}`,
+        `Planned assassination of ${withDonTitleEn(don.nameEn)}`,
         { actorId }
       );
       killState = addWantedPoints(killState, prev.estWpGain, {

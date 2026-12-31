@@ -1,4 +1,4 @@
-import { CITIES, CITY_MAP } from '../src/data/cities';
+import { CITIES, getRouteTravelMetrics } from '../src/data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../src/data/commodities';
 import { CARGO_UPGRADES, FRONT_UPGRADES, normalizeGangState } from '../src/data/upgrades';
 import {
@@ -81,17 +81,17 @@ function handleCrisisIfNeeded(state: GameState): GameState {
     if (cur.activeRaid) {
       const r = cur.activeRaid;
       const liquid = cur.dirtyCash + cur.cleanCash + (cur.bank?.checking || 0);
-      if (r.bribeCost > 0 && liquid >= r.bribeCost && r.bribeChance >= 45) {
+      if (r.bribeCost > 0 && liquid >= r.bribeCost && r.bribeChance >= 35) {
         const res = resolveRaidChoice(cur, 'bribe', 'player', false);
+        cur = res.nextState;
+      } else if (r.escapeChance >= r.firefightChance && r.escapeChance >= 20) {
+        const res = resolveRaidChoice(cur, 'escape', 'player', false);
         cur = res.nextState;
       } else if (r.firefightChance >= 52) {
         const res = resolveRaidChoice(cur, 'firefight', 'player', false);
         cur = res.nextState;
-      } else if (r.escapeChance >= 35) {
-        const res = resolveRaidChoice(cur, 'escape', 'player', false);
-        cur = res.nextState;
       } else {
-        const res = resolveRaidChoice(cur, 'firefight', 'player', false);
+        const res = resolveRaidChoice(cur, 'escape', 'player', false);
         cur = res.nextState;
       }
     } else if (cur.activeTrial) {
@@ -128,12 +128,12 @@ function manageHeatAndRisk(state: GameState): GameState {
   const nw = calculateNetWorth(cur, 'player');
   const cleanLiquid = cur.cleanCash + (cur.bank?.checking || 0);
 
-  if (cur.heat >= 75) {
-    if (ops.dossierEligible && cleanLiquid >= ops.dossierCost * 1.35) {
+  if (cur.heat >= 55) {
+    if (ops.dossierEligible && cleanLiquid >= ops.dossierCost * 1.25) {
       cur = burnFederalDossier(cur, 'player');
-    } else if (cur.heat >= 84 && ops.scapegoatEligible && nw >= 150_000) {
+    } else if (cur.heat >= 78 && ops.scapegoatEligible && nw >= 120_000) {
       cur = executePreemptiveScapegoat(cur, 'player');
-    } else if (ops.goDarkEligible && cur.heat >= 68) {
+    } else if (ops.goDarkEligible && cur.heat >= 58) {
       cur = activateGoDark(cur, 'player');
     }
   }
@@ -287,7 +287,7 @@ function chooseNextCity(state: GameState): string | undefined {
     if (c.id === state.cityId) return false;
     if (c.unlockMinNetWorth > nw) return false;
     if (noFlyBlocked && c.isInternational) return false;
-    if (c.travelCost > cash * 0.4) return false;
+    if (getRouteTravelMetrics(state.cityId, c.id).travelCost > cash * 0.4) return false;
     return true;
   });
 
@@ -310,7 +310,7 @@ function chooseNextCity(state: GameState): string | undefined {
       score += (1.5 - c.basePriceMult) * 90;
     }
     score -= c.customsBaseRisk * 40;
-    score -= c.travelCost / 200;
+    score -= getRouteTravelMetrics(state.cityId, c.id).travelCost / 200;
 
     if (score > bestScore) {
       bestScore = score;
@@ -345,7 +345,7 @@ export function runBotToTarget(
     state = buyArbitrageCargoInCurrentCity(state);
 
     const targetCityId = chooseNextCity(state);
-    const travelDays = targetCityId ? Math.max(1, CITY_MAP[targetCityId]?.travelDays ?? 1) : 1;
+    const travelDays = targetCityId ? Math.max(1, getRouteTravelMetrics(state.cityId, targetCityId).travelDays) : 1;
 
     state = advanceDays(state, travelDays, targetCityId, false, 'player', true, false);
     state = handleCrisisIfNeeded(state);

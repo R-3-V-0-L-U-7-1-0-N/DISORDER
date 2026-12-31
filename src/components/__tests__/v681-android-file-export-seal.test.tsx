@@ -10,7 +10,7 @@ const noop = () => {};
 
 describe('v6.8.1 — Native Android File Export & Streamlined Save Vault Seal', () => {
   it('1. Release Metadata: LATEST_GAME_UPDATE version is sealed at v6.8.1', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.0');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.10.1');
   });
 
   it('2. SaveLoadModal removes duplicate Export button from Auto-Save card while preserving Export Current & Manual Slot exports', () => {

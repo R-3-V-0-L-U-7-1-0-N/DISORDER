@@ -142,25 +142,31 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     >
       {/* Top Utility Bar: Single Clean Non-Cluttered Row on Both PC & Mobile */}
       <div className="max-w-3xl w-full mx-auto flex items-center justify-between gap-1.5 sm:gap-2 pb-3.5 border-b border-white/[0.08]">
-        <div className="flex items-center gap-1.5 min-[410px]:gap-2 min-w-0">
-          <span className="min-h-[36px] inline-flex items-center gap-1 min-[380px]:gap-1.5 sm:gap-2 text-[9.5px] min-[380px]:text-[10.5px] min-[410px]:text-[11px] sm:text-xs font-mono font-bold uppercase tracking-[0.05em] min-[380px]:tracking-[0.07em] min-[410px]:tracking-[0.1em] sm:tracking-[0.14em] px-2 min-[380px]:px-2.5 min-[410px]:px-3 sm:px-3.5 py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span
+            data-menu-studio-badge="true"
+            className="min-h-[28px] sm:min-h-[34px] inline-flex items-center gap-1 sm:gap-1.5 text-[8px] min-[380px]:text-[8.5px] min-[420px]:text-[9.5px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.02em] min-[380px]:tracking-[0.04em] sm:tracking-[0.11em] px-1.5 min-[380px]:px-2 sm:px-3 py-0.5 sm:py-1 rounded-full bg-amber-500/12 border border-amber-400/45 text-amber-300 shadow-[0_0_16px_rgba(245,158,11,0.12)] whitespace-nowrap shrink-0"
+          >
             <Star
               aria-hidden="true"
-              className="w-2.5 h-2.5 min-[380px]:w-3 min-[380px]:h-3 sm:w-3.5 sm:h-3.5 text-amber-400 fill-amber-400 shrink-0"
+              className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400 fill-amber-400 shrink-0"
             />
             <span>REVOLUTION GAMES</span>
           </span>
-          <span className="text-[10px] min-[380px]:text-[11px] font-mono text-zinc-400 shrink-0">
+          <span
+            data-menu-version-badge="true"
+            className="text-[10px] sm:text-[11px] font-mono font-semibold text-zinc-400 whitespace-nowrap shrink-0"
+          >
             {LATEST_GAME_UPDATE.version}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             data-menu-theme-toggle="true"
             onClick={onToggleTheme}
-            className={`min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full border text-xs font-bold cursor-pointer transition ${
+            className={`min-h-[32px] sm:min-h-[36px] inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full border text-[11px] sm:text-xs font-bold cursor-pointer transition ${
               uiTheme === 'velvet'
                 ? 'bg-purple-950/75 hover:bg-purple-900/75 text-fuchsia-100 border-fuchsia-400/70'
                 : uiTheme === 'neon'
@@ -209,7 +215,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             type="button"
             data-menu-lang-toggle="true"
             onClick={onToggleLang}
-            className="min-h-[36px] inline-flex items-center gap-1.5 px-2 min-[380px]:px-2.5 sm:px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold cursor-pointer transition"
+            className="min-h-[32px] sm:min-h-[36px] inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] sm:text-xs font-bold cursor-pointer transition"
           >
             <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>{isAr ? 'EN' : 'عربي'}</span>

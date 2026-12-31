@@ -20,10 +20,39 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.10.0',
+    version: 'v6.10.1',
     date: '2026-12-31',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'صقل ما بعد فحص الـ QA الشامل وإصلاح شريط القائمة الرئيسية على الموبايل — v6.10.1',
+    titleEn: 'v6.10.1 — Post-QA Stress Audit Polish, MainMenu Mobile Header Fit & Go Dark Manhunt Floor',
+    summaryAr:
+      'إصدار صقل جراحي مبني على نتائج حزمة فحص الـ QA الشاملة على v6.10.0 (versionCode 19): تصغير شارة REVOLUTION GAMES في الشريط العلوي للقائمة الرئيسية على الشاشات الضيقة لمنح رقم الإصدار v6.10.1 مساحة واضحة تمامًا دون تداخل مع زر الثيم أو اللغة، إزالة تكرار لقب «Don Don / الدون الدون» من 6 مواضع في رسائل الاغتيال والكمائن والمجلس والـ RICO عبر الدالة الموحّدة withDonTitleAr/En، سدّ ثغرة EXPLOIT_GODARK_FBI_DODGE بفرض حد أدنى واقعي لمخاطرة مداهمة الـ FBI أثناء الاختباء عند حرارة 90%+ أو لائحة اتهام 95%+ حتى على Easy، وتحسين منطق نجاة بوت playtest-2m.ts على Legendary.',
+    summaryEn:
+      'Surgical QA polish release based on the full v6.10.0 stress audit (`versionCode 19`): shrinks the `REVOLUTION GAMES` studio pill in `MainMenu` on compact mobile viewports so the `v6.10.1` version badge always renders with clean breathing room and zero overlap against the Theme/Language toggles; eliminates duplicate `"Don Don"` / `"الدون الدون"` titles across 6 engine log/gameover sites (`mafiaAmbush.ts`, `dayAdvancer.ts`, `warfareCore.ts`, `warfareDepth.ts`) via `withDonTitleAr/En`; hardens `EXPLOIT_GODARK_FBI_DODGE` with a real minimum federal sweep floor during 90%+ Heat Manhunts or 95%+ Indictments even on Easy; and tunes `scripts/playtest-2m.ts` crisis defense.',
+    highlights: [
+      {
+        kind: 'improvement',
+        ar: 'شريط القائمة الرئيسية على الموبايل (`MainMenu`): تصغير شارة `REVOLUTION GAMES` وضبط أبعاد أزرار الثيم واللغة على شاشات الهواتف الضيقة حتى يظهر رقم الإصدار `v6.10.1` كاملًا وواضحًا بلا أي قصّ أو تداخل.',
+        en: 'Compact Mobile Header (`MainMenu`): Downsized the `REVOLUTION GAMES` studio badge and tightened mobile toggle spacing so the `v6.10.1` version indicator never clips or collides on narrow phone screens.',
+      },
+      {
+        kind: 'fix',
+        ar: 'إصلاح تكرار لقب «Don Don / الدون الدون» في 6 مواضع بالمحرك: توحيد صياغة ألقاب الدونز عبر `withDonTitleAr` و`withDonTitleEn` في رسائل الاغتيال والكمائن وخلافة مجلس العرّاب وإحباط ملفات الـ RICO.',
+        en: 'Zero Duplicate "Don Don" Titles: Unified all 6 remaining manual `Don ${name}` / `الدون ${name}` strings in `mafiaAmbush.ts`, `dayAdvancer.ts`, `warfareCore.ts`, and `warfareDepth.ts` through `withDonTitleAr/En`.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تشديد مطاردة الـ FBI أثناء الاختباء (`Go Dark` عند حرارة 90%+ أو لائحة اتهام 95%+): فرض حد أدنى فعلي لمخاطرة المداهمة الفيدرالية يغلق ثغرة `EXPLOIT_GODARK_FBI_DODGE` على صعوبة Easy مع الحفاظ الكامل على تبريد الاختباء في الحالات العادية.',
+        en: 'Go Dark 90%+ Manhunt Floor (`EXPLOIT_GODARK_FBI_DODGE` Seal): Enforces a real minimum federal sweep floor when hiding under 90%+ Heat or a 95%+ Indictment (even on Easy), keeping normal Go Dark cooling intact.',
+      },
+    ],
+  },
+  {
+    version: 'v6.10.0',
+    date: '2026-12-31',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'اقتصاد العالم الحي 5.0 (الموجة 2): إنهاء الـ Ping-Pong، الجغرافيا الإقليمية، ذاكرة المخزون وتكافؤ الـ 4 وكالات — v6.10.0',
     titleEn: 'v6.10.0 — Living World Trade 5.0 (Wave 2): Regional Travel Matrix, Supply Depletion Memory, Trade Circuits & Full AI Parity',
     summaryAr:

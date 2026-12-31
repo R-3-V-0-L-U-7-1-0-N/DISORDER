@@ -12,6 +12,8 @@ import {
   safeFinite,
   safeNonNeg,
   safeNonNegInt,
+  withDonTitleAr,
+  withDonTitleEn,
 } from './mathGuards';
 import { purgeActorFromMarketControl } from './monopoly';
 import { normalizeSyndicateWorldState } from './syndicates';
@@ -1273,8 +1275,8 @@ export function eliminateSyndicateDon(
         godfatherId: aiSuccessor.id,
         godfatherNameAr: aiSuccessor.nameAr,
         godfatherNameEn: aiSuccessor.nameEn,
-        lastElectionSummaryAr: `تولّى الدون ${aiSuccessor.nameAr} رئاسة مجلس العرّاب بعد سقوط ${fallenEntry.nameAr}.`,
-        lastElectionSummaryEn: `Don ${aiSuccessor.nameEn} assumed the Commission Chair following the fall of ${fallenEntry.nameEn}.`,
+        lastElectionSummaryAr: `تولّى ${withDonTitleAr(aiSuccessor.nameAr)} رئاسة مجلس العرّاب بعد سقوط ${fallenEntry.nameAr}.`,
+        lastElectionSummaryEn: `${withDonTitleEn(aiSuccessor.nameEn)} assumed the Commission Chair following the fall of ${fallenEntry.nameEn}.`,
       };
     } else {
       nextCouncil = {

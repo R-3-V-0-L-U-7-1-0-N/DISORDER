@@ -14,7 +14,7 @@
  *   npx tsx scripts/anomaly-hunter.ts --profile=industrial_assets_stress --difficulty=legendary --runs=3
  */
 
-import { CITIES, CITY_MAP } from '../src/data/cities';
+import { CITIES, CITY_MAP, getRouteTravelMetrics } from '../src/data/cities';
 import { COMMODITIES, COMMODITY_MAP } from '../src/data/commodities';
 import { DIFFICULTY_CONFIGS } from '../src/data/difficulty';
 import { ASSET_BLUEPRINTS, getMaxAssets } from '../src/data/assets';
@@ -235,6 +235,9 @@ interface RunReport {
   endReason: string;
   crisesCount: number;
   anomaliesCount: number;
+  distinctCitiesVisited: number;
+  minDonNw: number;
+  maxDonNw: number;
   telemetry: ExploitTelemetry;
 }
 
@@ -731,6 +734,48 @@ function checkStateInvariants(
     }
   }
 
+  // 23. v6.10.0 Supply Depletion Invariants (valid city/commodity, strictly 0..0.92)
+  if (state.supplyDepletion) {
+    for (const [cid, items] of Object.entries(state.supplyDepletion)) {
+      if (!CITY_MAP[cid]) {
+        emit('SUPPLY_DEPLETION_INVARIANT', 'P1_BUG', `Invalid cityId in supplyDepletion: ${cid}`);
+        continue;
+      }
+      for (const [comId, val] of Object.entries(items || {})) {
+        if (!COMMODITY_MAP[comId] || !Number.isFinite(val) || val < 0 || val > 0.925) {
+          emit('SUPPLY_DEPLETION_INVARIANT', 'P0_BUG', `Invalid depletion ${cid}.${comId}=${val}`);
+        }
+      }
+    }
+  }
+
+  // 24. v6.9.0 + v6.10.0 Grand Symmetry AI Treasury, Transit & 4-Agency Law Invariants
+  for (const r of state.rivals || []) {
+    if (
+      r.inTransitDaysLeft !== undefined &&
+      (!Number.isFinite(r.inTransitDaysLeft) || r.inTransitDaysLeft < 0 || r.inTransitDaysLeft > 5)
+    ) {
+      emit('AI_TRANSIT_INVARIANT', 'P1_BUG', `Invalid inTransitDaysLeft=${r.inTransitDaysLeft} on ${r.id}`);
+    }
+    if (r.inTransitDestCityId && !CITY_MAP[r.inTransitDestCityId]) {
+      emit('AI_TRANSIT_INVARIANT', 'P1_BUG', `Invalid inTransitDestCityId=${r.inTransitDestCityId} on ${r.id}`);
+    }
+  }
+  if (state.syndicateWorld?.dons) {
+    for (const don of Object.values(state.syndicateWorld.dons)) {
+      if (!Number.isFinite(don.cash) || don.cash < 0) {
+        emit('DON_TREASURY_INVARIANT', 'P0_BUG', `Invalid Don cash ${don.id}=${don.cash}`);
+      }
+      if (don.agencyCases) {
+        for (const [ag, v] of Object.entries(don.agencyCases)) {
+          if (v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100)) {
+            emit('DON_LAW4_INVARIANT', 'P1_BUG', `Invalid Don agencyCase ${don.id}.${ag}=${v}`);
+          }
+        }
+      }
+    }
+  }
+
   return localHits;
 }
 
@@ -927,18 +972,19 @@ function safeTravelOrStay(
   const spendable = getSpendableWithChecking(state);
   const heatFx = getHeatEffects(state.heat);
   const crossBorder = Boolean(CITY_MAP[state.cityId]?.isInternational || target.isInternational);
+  const routeInfo = getRouteTravelMetrics(state.cityId, targetCityId);
   const noFlyNeedsBribe =
     crossBorder &&
     (heatFx.internationalBlocked || isWantedNoFlyActive(state)) &&
-    !normalizeGangState(state.gang).hasFakePassport;
+    (!normalizeGangState(state.gang).hasFakePassport || isWantedNoFlyActive(state));
 
   const bribeEligible = doesCustomsBribeApply(state, targetCityId);
   let useBribe = (wantBribe || noFlyNeedsBribe) && bribeEligible;
   let bribeCost = useBribe ? getCustomsBribeCost(state, targetCityId) : 0;
 
-  if (target.travelCost + bribeCost > spendable) {
+  if (routeInfo.travelCost + bribeCost > spendable) {
     // If bribe pushed us over budget and it's not No-Fly mandatory, drop bribe
-    if (!noFlyNeedsBribe && target.travelCost <= spendable) {
+    if (!noFlyNeedsBribe && routeInfo.travelCost <= spendable) {
       useBribe = false;
       bribeCost = 0;
     } else {
@@ -963,7 +1009,7 @@ function safeTravelOrStay(
     }
   }
 
-  const days = Math.max(1, target.travelDays);
+  const days = Math.max(1, routeInfo.travelDays);
   const nextState = advanceDays(state, days, targetCityId, useBribe, 'player', true, false);
   return { nextState, didTravel: true, usedBribe: useBribe, bribeCost };
 }
@@ -1002,13 +1048,14 @@ function pickBestSellCity(state: GameState, allowInternational: boolean, withBri
     const bribeNeeded =
       (withBribeBudgetCheck || (crossBorder && intlBlocked && !hasPassport)) &&
       doesCustomsBribeApply(state, c.id);
+    const rMetrics = getRouteTravelMetrics(state.cityId, c.id);
     const bribeCost = bribeNeeded ? getCustomsBribeCost(state, c.id) : 0;
-    const totalCost = c.travelCost + bribeCost;
+    const totalCost = rMetrics.travelCost + bribeCost;
     if (totalCost > spendable) continue;
-    if (crossBorder && intlBlocked && !hasPassport && !bribeNeeded) continue;
+    if (crossBorder && intlBlocked && (!hasPassport || isWantedNoFlyActive(state)) && !bribeNeeded) continue;
 
     const grossProfit = estimateCargoGrossProfitInCity(state, c.id);
-    const netScore = grossProfit - totalCost * 1.2 - c.travelDays * 400;
+    const netScore = grossProfit - totalCost * 1.2 - rMetrics.travelDays * 400;
     if (netScore > bestNetProfit) {
       bestNetProfit = netScore;
       bestId = c.id;
@@ -1037,10 +1084,16 @@ function pickBestSourceCity(state: GameState, allowInternational: boolean): stri
     if (c.unlockMinNetWorth > nw) continue;
     const crossBorder = Boolean(CITY_MAP[state.cityId]?.isInternational || c.isInternational);
     const needsBribe =
-      crossBorder && (heatFx.internationalBlocked || isWantedNoFlyActive(state)) && !hasPassport;
+      crossBorder &&
+      (heatFx.internationalBlocked || isWantedNoFlyActive(state)) &&
+      (!hasPassport || isWantedNoFlyActive(state));
     const bribe = needsBribe && doesCustomsBribeApply(state, cid) ? getCustomsBribeCost(state, cid) : 0;
     if (needsBribe && bribe === 0) continue;
-    if (c.travelCost + bribe > spendable * 0.35) continue;
+    const srcRoute = getRouteTravelMetrics(state.cityId, cid);
+    if (srcRoute.travelCost + bribe > spendable * 0.35) continue;
+    // Skip heavily depleted source shelves (>=55%) so bots naturally rotate across source regions
+    const cityDep = state.supplyDepletion?.[cid];
+    if (cityDep && Object.values(cityDep).some((v) => v >= 0.55)) continue;
     return cid;
   }
 
@@ -2024,6 +2077,7 @@ function executeSingleRun(
   let peakHeat = state.heat;
   let stalledTicks = 0;
   let zombieDays = 0;
+  const visitedCities = new Set<string>([state.cityId]);
   let anomaliesCount = 0;
   const ctx: RunContext = { sourceCampDays: 0 };
 
@@ -2123,6 +2177,7 @@ function executeSingleRun(
       }
     }
 
+    visitedCities.add(state.cityId);
     const nw = calculateNetWorth(state, 'player');
     if (nw > peakNetWorth) peakNetWorth = nw;
     if (state.heat > peakHeat) peakHeat = state.heat;
@@ -2170,6 +2225,7 @@ function executeSingleRun(
   }
 
   const finalNw = calculateNetWorth(state, 'player');
+  const donNws = (state.rivals || []).map((r) => r.netWorth);
   return {
     profile,
     difficulty,
@@ -2183,6 +2239,9 @@ function executeSingleRun(
     endReason: state.gameOver ? state.endReasonEn || 'Game Over' : `Survived ${maxDays}d`,
     crisesCount: computeEmpireAnalytics(state).totalCrises,
     anomaliesCount,
+    distinctCitiesVisited: visitedCities.size,
+    minDonNw: donNws.length > 0 ? Math.min(...donNws) : 0,
+    maxDonNw: donNws.length > 0 ? Math.max(...donNws) : 0,
     telemetry,
   };
 }
@@ -2302,6 +2361,22 @@ function main() {
       `  DISORDER 2.0 : War Raids=${totWarRaids} | Petitions Voted=${totPetitions} | Crews Sponsored=${totSponsored} | Council 2.0 Decrees=${totDecreesV2} | City Policies=${totPolicies}`
     );
   }
+  const avgCities =
+    reports.length > 0
+      ? reports.reduce((a, r) => a + r.distinctCitiesVisited, 0) / reports.length
+      : 0;
+  const maxCities = Math.max(0, ...reports.map((r) => r.distinctCitiesVisited));
+  const avgMaxDon =
+    reports.length > 0
+      ? Math.round(reports.reduce((a, r) => a + r.maxDonNw, 0) / reports.length)
+      : 0;
+  console.log('\n[v6.10.0 LIVING WORLD TRADE & GRAND SYMMETRY TELEMETRY]');
+  console.log(
+    `  Atlas Diversity  : Avg Distinct Cities/Run = ${avgCities.toFixed(1)} | Peak = ${maxCities}/24 cities`
+  );
+  console.log(
+    `  AI Don Economy   : Avg Top Don Net Worth at End = $${avgMaxDon.toLocaleString()}`
+  );
 
   const counts = collector.getCodeCounts();
   let hasBlockingBug = false;
