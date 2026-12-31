@@ -10,7 +10,7 @@ const noop = () => {};
 
 describe('v6.8.1 — Native Android File Export & Streamlined Save Vault Seal', () => {
   it('1. Release Metadata: LATEST_GAME_UPDATE version is sealed at v6.8.1', () => {
-    expect(LATEST_GAME_UPDATE.version).toBe('v6.8.1');
+    expect(LATEST_GAME_UPDATE.version).toBe('v6.9.0');
   });
 
   it('2. SaveLoadModal removes duplicate Export button from Auto-Save card while preserving Export Current & Manual Slot exports', () => {
@@ -26,7 +26,7 @@ describe('v6.8.1 — Native Android File Export & Streamlined Save Vault Seal', 
         onLoadSave={noop}
       />
     );
-    expect(htmlEn).toContain('Export Current (.blsave)');
+    expect(htmlEn).toContain('Export Current (.dsave)');
     expect(saveLoadSrc).toContain('data-autosave-live-badge="true"');
     expect(saveLoadSrc).not.toContain('handleExportEnvelope(autoSave)');
     expect(saveLoadSrc).toContain('handleExportEnvelope(slot)');
@@ -52,7 +52,7 @@ describe('v6.8.1 — Native Android File Export & Streamlined Save Vault Seal', 
               return {
                 ok: true,
                 method: 'native_file',
-                savedPath: 'DISORDER_D10_R2_Dealer.blsave.json',
+                savedPath: 'DISORDER_D10_R2_Dealer.dsave.json',
               };
             },
           },
@@ -63,17 +63,17 @@ describe('v6.8.1 — Native Android File Export & Streamlined Save Vault Seal', 
 
     try {
       const res = await exportSaveFileSmart(
-        'DISORDER_D10_R2_Dealer.blsave',
+        'DISORDER_D10_R2_Dealer.dsave',
         '{"demo":true}',
         'DISORDER Save',
         { lang: 'ar' }
       );
       expect(res.ok).toBe(true);
       expect(res.method).toBe('native_file');
-      expect(res.savedPath).toBe('DISORDER_D10_R2_Dealer.blsave.json');
+      expect(res.savedPath).toBe('DISORDER_D10_R2_Dealer.dsave.json');
       expect(capturedOpts).not.toBeNull();
       expect((capturedOpts as unknown as { filename: string }).filename).toBe(
-        'DISORDER_D10_R2_Dealer.blsave'
+        'DISORDER_D10_R2_Dealer.dsave'
       );
       expect((capturedOpts as unknown as { mode: string }).mode).toBe('prompt');
     } finally {

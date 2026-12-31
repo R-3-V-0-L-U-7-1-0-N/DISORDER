@@ -13,7 +13,7 @@ import {
 } from './mathGuards';
 import { applySabotageMarketShareHit } from './monopoly';
 import { nextRand } from './prng';
-import { syncRivalsToSyndicateWorld } from './rivalSync';
+import { adjustSyndicateDonTreasury, syncRivalsToSyndicateWorld } from './rivalSync';
 import { normalizeSyndicateWorldState } from './syndicates';
 import {
   BloodVendetta,
@@ -108,14 +108,14 @@ export function initiateSecretPlot(
   if (isActionCrisisLocked(state) || isLayingLow(state)) return state;
   const wf = normalizeWarfareState(state.warfare);
   const existingPlots = wf.activePlots || [];
-  if (existingPlots.length >= PLOTS4_CONFIG.maxActivePlots) return state;
+  if (existingPlots.filter((p) => p.initiatorId === actorId).length >= PLOTS4_CONFIG.maxActivePlots) return state;
 
   const world = normalizeSyndicateWorldState(state.syndicateWorld, state.rivals, state.difficulty);
   const target = world.dons[payload.targetDonId];
   if (!target) return state;
 
   // Avoid duplicate active plot of same kind on same target
-  if (existingPlots.some((p) => p.kind === payload.kind && p.targetId === payload.targetDonId)) {
+  if (existingPlots.some((p) => p.initiatorId === actorId && p.kind === payload.kind && p.targetId === payload.targetDonId)) {
     return state;
   }
 
@@ -1047,9 +1047,30 @@ export function processPlotsDailyTick(
     nextIntel[donId] = { ...rec, moleExposure: nextExp };
   }
 
-  // 3. Plot Secrecy Drift & Cowardly Co-Conspirator Leak Check
+  // 3. Plot Secrecy Drift, Co-Conspirator Leak Check & Symmetric AI Plot Execution against Player!
   const keptPlots: SecretPlot[] = [];
+  const executedAiPlotsAgainstPlayer: SecretPlot[] = [];
   for (const plot of wf.activePlots || []) {
+    // v6.9.0 Grand Symmetry: Preserve & trigger incoming AI plots targeting the Player instead of silently dropping them!
+    if (plot.targetId === actorId && plot.initiatorId !== actorId) {
+      const plotterDon = nextDons[plot.initiatorId];
+      if (!plotterDon || safeNonNegInt(plotterDon.disruptedDaysLeft) > 0) continue;
+      if (state.day >= plot.readyDay) {
+        if (isLayingLow(state)) {
+          keptPlots.push({ ...plot, readyDay: plot.readyDay + 1 });
+        } else {
+          executedAiPlotsAgainstPlayer.push(plot);
+        }
+      } else {
+        const moleDetected =
+          Boolean(plot.exposed) ||
+          Boolean(wf.intelMatrix?.[actorId]?.[plotterDon.id]?.moleUntilDay && wf.intelMatrix[actorId][plotterDon.id].moleUntilDay > state.day) ||
+          Boolean(nextIntel[plotterDon.id]?.moleUntilDay && nextIntel[plotterDon.id].moleUntilDay > state.day);
+        keptPlots.push({ ...plot, exposed: moleDetected });
+      }
+      continue;
+    }
+
     const target = nextDons[plot.targetId];
     if (!target) continue;
     const hasSnitch = (plot.coConspirators || []).some(
@@ -1160,8 +1181,76 @@ export function processPlotsDailyTick(
   for (const b of burnedLogs) {
     cur = appendWarLog(cur, 'danger', b.ar, b.en);
   }
-  // 5. v6.0.2 Symmetric AI Shadow Plots (hostile/cunning AI Dons spend their own cash to plot against rivals or Player)
-  if (state.day >= 10 && state.day % 6 === 0 && (cur.warfare?.activePlots || []).length < PLOTS4_CONFIG.maxActivePlots) {
+  // 4b. v6.9.0 Grand Symmetry: Resolve matured AI Shadow Plots targeting the Player!
+  for (const aiPlot of executedAiPlotsAgainstPlayer) {
+    const liveW = normalizeSyndicateWorldState(cur.syndicateWorld, cur.rivals, cur.difficulty);
+    const plotter = liveW.dons[aiPlot.initiatorId];
+    if (!plotter) continue;
+    if (aiPlot.exposed) {
+      const nextLoy = clamp(safeNonNeg(cur.gang?.loyalty, 75) - 4, 0, 100);
+      const liveWf = normalizeWarfareState(cur.warfare);
+      cur = appendWarLog(
+        {
+          ...cur,
+          gang: { ...cur.gang, loyalty: nextLoy },
+          warfare: {
+            ...liveWf,
+            grievances: [
+              ...(liveWf.grievances || []),
+              {
+                id: `cb-aiplot-${plotter.id}-${state.day}`,
+                victimId: actorId,
+                againstId: plotter.id,
+                reasonAr: `محاولة شراء كابو داخل عصابتك (${plotter.nameAr})`,
+                reasonEn: `Attempted Buy Capo conspiracy against your crew (${plotter.nameEn})`,
+                createdDay: state.day,
+                expiresDay: state.day + WARFARE_CONFIG.casusBelliDays,
+                consumed: false,
+              },
+            ].slice(-40),
+          },
+        },
+        'warn',
+        `إحباط مؤامرة! كشف مخبرك الخائن الذي استأجره ${plotter.nameAr} وأوقف الاختراق (-4% ولاء ومبرر ثأر ضده)!`,
+        `CONSPIRACY FOILED! Your intel caught ${plotter.nameEn}'s bribed insider before cash leaked (-4% Loyalty + Casus Belli)!`
+      );
+    } else {
+      const skim = Math.min(15_000, Math.round(safeNonNeg(cur.dirtyCash) * 0.03));
+      const nextLoy = clamp(safeNonNeg(cur.gang?.loyalty, 75) - 12, 0, 100);
+      const creditedPlotter = adjustSyndicateDonTreasury(cur.rivals, cur.syndicateWorld, plotter.id, skim);
+      cur = appendWarLog(
+        {
+          ...cur,
+          dirtyCash: Math.max(0, safeNonNeg(cur.dirtyCash) - skim),
+          gang: { ...cur.gang, loyalty: nextLoy },
+          rivals: creditedPlotter.rivals,
+          syndicateWorld: creditedPlotter.syndicateWorld,
+        },
+        'danger',
+        `اختراق داخلي (Buy Capo)! اشترى ${plotter.nameAr} أحد رجالك (-12% ولاء${skim > 0 ? ` وتسريب $${formatUsd(skim)}` : ''})!`,
+        `INSIDE JOB (BUY CAPO)! ${plotter.nameEn} flipped one of your lieutenants (-12% Loyalty${skim > 0 ? ` & $${formatUsd(skim)} siphoned` : ''})!`
+      );
+      if (skim > 0) {
+        cur = recordLedger(cur, {
+          category: 'gang',
+          kind: 'war_raid',
+          cityId: cur.cityId,
+          cashDelta: -skim,
+          titleAr: `اختراق كابو من ${plotter.nameAr}`,
+          titleEn: `Buy Capo Breach by ${plotter.nameEn}`,
+          detailAr: `خيانة داخلية (-12% ولاء • -$${formatUsd(skim)})`,
+          detailEn: `Insider betrayal (-12% Loyalty • -$${formatUsd(skim)})`,
+          severity: 'danger',
+        });
+      }
+    }
+  }
+  // 5. v6.0.2 + v6.9.0 Symmetric AI Shadow Plots (hostile/cunning AI Dons spend real treasury cash to plot against Player)
+  if (
+    state.day >= 10 &&
+    state.day % 6 === 0 &&
+    (cur.warfare?.activePlots || []).filter((p) => p.initiatorId !== actorId).length < PLOTS4_CONFIG.maxActivePlots
+  ) {
     const rAi = nextRand(((cur.prngState ^ Math.imul(state.day + 509, 0x85ebca6b)) >>> 0) || 331);
     cur = { ...cur, prngState: rAi.nextState };
     if (rAi.value < 0.25) {
@@ -1188,13 +1277,13 @@ export function processPlotsDailyTick(
             Boolean(liveWf.intelMatrix?.player?.[plotter.id]?.moleUntilDay && liveWf.intelMatrix.player[plotter.id].moleUntilDay > state.day) ||
             Boolean(liveWf.donIntel?.[plotter.id]?.moleUntilDay && liveWf.donIntel[plotter.id].moleUntilDay > state.day),
         };
-        const updatedDons = {
-          ...liveW.dons,
-          [plotter.id]: { ...plotter, cash: Math.max(0, safeNonNeg(plotter.cash) - plotCost) },
-        };
+        const debitedPlotter = adjustSyndicateDonTreasury(cur.rivals, liveW, plotter.id, -plotCost, {
+          minFloor: 2_000,
+        });
         cur = {
           ...cur,
-          syndicateWorld: { ...liveW, dons: updatedDons },
+          rivals: debitedPlotter.rivals,
+          syndicateWorld: debitedPlotter.syndicateWorld,
           warfare: { ...liveWf, activePlots: [...(liveWf.activePlots || []), nextPlot].slice(0, 10) },
         };
         if (nextPlot.exposed) {

@@ -19,7 +19,7 @@ import {
 } from './mathGuards';
 import { nextRand } from './prng';
 import { normalizeReputationState } from './reputation';
-import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
+import { adjustSyndicateDonTreasury, getDonLiquidCash, hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import {
   BankCreditLoan,
   BankState,
@@ -920,8 +920,11 @@ export function getSyndicateCreditOptions(
 
     const leverageRatio = isBloodAlly ? 0.4 : 0.25;
     const capCeiling = isBloodAlly ? cfg.syndicateBloodAllyMaxLoan : cfg.syndicateMaxLoan;
+    const donLiquidCash = getDonLiquidCash(state.rivals, state.syndicateWorld, rival.id);
+    const cashLiquidityCap = Math.floor((donLiquidCash * 0.75) / 1000) * 1000;
     const maxLoan = Math.min(
       capCeiling,
+      cashLiquidityCap,
       Math.floor((safeNonNeg(rival.netWorth) * leverageRatio) / 1000) * 1000
     );
     if (maxLoan < cfg.syndicateMinLoan) continue;
@@ -984,10 +987,18 @@ export function borrowFromSyndicateDon(
     defaulted: false,
   };
 
+  // v6.9.0 Grand Symmetry: Syndicate loan principal is genuinely disbursed from the lender Don's liquid cash!
+  const donDisbursed = adjustSyndicateDonTreasury(state.rivals, state.syndicateWorld, opt.donId, -amount, {
+    minFloor: 0,
+    affectNetWorth: false,
+  });
+
   let next: GameState = {
     ...state,
     prngState: r.nextState,
     dirtyCash: safeNonNeg(state.dirtyCash) + amount,
+    rivals: donDisbursed.rivals,
+    syndicateWorld: donDisbursed.syndicateWorld,
     bank: {
       ...state.bank,
       syndicateLoans: [...(state.bank.syndicateLoans || []), loan],
@@ -1049,10 +1060,33 @@ export function repaySyndicateLoan(
       ? loans.filter((l) => l.id !== loanId)
       : loans.map((l) => (l.id === loanId ? { ...l, remainingBalance: newBal } : l));
 
+  // v6.9.0 Grand Symmetry: Repayments flow back into the lender Don's real liquid cash (and interest increases Don NW!)
+  const accruedInterestEst = Math.max(0, Math.round(safeNonNeg(target.remainingBalance) - safeNonNeg(target.principal)));
+  const interestPortion = Math.min(pay, accruedInterestEst);
+  const principalPortion = Math.max(0, pay - interestPortion);
+  let nextRivalsRepay = state.rivals;
+  let nextWorldRepay = state.syndicateWorld;
+  if (principalPortion > 0) {
+    const pRes = adjustSyndicateDonTreasury(nextRivalsRepay, nextWorldRepay, target.lenderDonId, principalPortion, {
+      affectNetWorth: false,
+    });
+    nextRivalsRepay = pRes.rivals;
+    nextWorldRepay = pRes.syndicateWorld;
+  }
+  if (interestPortion > 0) {
+    const iRes = adjustSyndicateDonTreasury(nextRivalsRepay, nextWorldRepay, target.lenderDonId, interestPortion, {
+      affectNetWorth: true,
+    });
+    nextRivalsRepay = iRes.rivals;
+    nextWorldRepay = iRes.syndicateWorld;
+  }
+
   let next: GameState = {
     ...state,
     dirtyCash: dirty - takeDirty,
     cleanCash: clean - takeClean,
+    rivals: nextRivalsRepay,
+    syndicateWorld: nextWorldRepay,
     bank: {
       ...state.bank,
       checking: checking - takeCheck,

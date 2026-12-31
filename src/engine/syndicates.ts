@@ -1,12 +1,12 @@
 import { ASSET_BLUEPRINT_MAP } from '../data/assets';
 import { CITIES, CITY_MAP } from '../data/cities';
-import { COMMODITY_MAP } from '../data/commodities';
+import { COMMODITY_MAP, getCommodityCityPriceMult } from '../data/commodities';
 import {
   computeDonTargetFirepower,
   deriveDonStrategyTag,
   getDonAiProfile,
 } from './donStrategyAI';
-import { DIFFICULTY_MARKET_MAKER_MULT } from './economy';
+import { DIFFICULTY_MARKET_MAKER_MULT, getAssetPhysicsKind, getPrecursorsPerBatch } from './economy';
 import { getModeConfig } from '../data/modes';
 import {
   ARCHETYPE_DEFAULT_BLUEPRINT,
@@ -24,7 +24,7 @@ import { computeTotalSyndicateFirepower } from './localForce';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
-import { getNetWorth } from './market';
+import { applyTradeSaturation, getNetWorth } from './market';
 import { safeNonNeg, withDonTitleAr, withDonTitleEn } from './mathGuards';
 import { estimatePerceivedPlayerFirepower } from './treatyQueries';
 import { nextRand } from './prng';
@@ -1037,6 +1037,7 @@ export function processDailySyndicateWorldTick(
   nextWorld: SyndicateWorldState;
   nextRivals: CouncilRival[];
   tributeDirtyCashDelta: number;
+  nextSaturation?: GameState['saturation'];
   incomingAiRico?: {
     fromDonId: string;
     fromNameAr: string;
@@ -1053,6 +1054,7 @@ export function processDailySyndicateWorldTick(
 
   const logs: { type: PagerMessage['type']; ar: string; en: string }[] = [];
   let tributeDirtyCashDelta = 0;
+  let nextSaturation = state.saturation;
   let incomingAiRico: {
     fromDonId: string;
     fromNameAr: string;
@@ -1074,15 +1076,22 @@ export function processDailySyndicateWorldTick(
     const rSync = rivalMap.get(id);
     if (!rSync) continue;
 
+    // v6.9.0 Grand Symmetry Accounting: Preserve Don's real liquid cash by applying only the live
+    // net-worth delta from `councilRivals` instead of resetting cash to 65% of NW every morning!
+    const nwDeltaFromRivalTick = Math.round(
+      safeNonNeg(rSync.netWorth) - safeNonNeg(rawDon.netWorth)
+    );
+    const syncedCash =
+      rawDon.assets.length === 0
+        ? Math.max(0, Math.min(Math.round(safeNonNeg(rawDon.cash) + Math.min(0, nwDeltaFromRivalTick)), Math.round(safeNonNeg(rSync.netWorth))))
+        : Math.max(0, Math.min(Math.round(safeNonNeg(rSync.netWorth)), Math.round(safeNonNeg(rawDon.cash) + nwDeltaFromRivalTick)));
+
+    let aiPrecursorCostTotal = 0;
     const don: SyndicateActor = {
       ...rawDon,
       cityId: rSync.cityId,
       netWorth: rSync.netWorth,
-      // P2-10 + v2.4.2 Fix: Allow 0-asset Dons to bleed cash smoothly to $0 so Bankruptcy triggers naturally!
-      cash:
-        rawDon.assets.length === 0
-          ? Math.max(0, Math.min(rawDon.cash, Math.round(rSync.netWorth * 0.65)))
-          : Math.max(2_000, Math.round(rSync.netWorth * 0.65)),
+      cash: syncedCash,
       relation: rSync.relation,
       bribedForElection: rSync.bribedForElection,
       disruptedDaysLeft: rSync.disruptedDaysLeft ?? 0,
@@ -1098,12 +1107,33 @@ export function processDailySyndicateWorldTick(
         const nextProg = a.cycleProgress + 1;
         const nextSiteHeat = Math.min(100, Math.round(((a.assetHeat ?? 10) + 1.8) * 10) / 10);
         if (nextProg >= bp.cycleDays) {
-          const produced = Math.min(bp.baseStorage, a.storedQty + Math.round(bp.baseBatchOutput * 0.5));
-          return { ...a, cycleProgress: 0, storedQty: produced, assetHeat: nextSiteHeat };
+          const batchUnits = Math.round(bp.baseBatchOutput * (0.45 + 0.1 * Math.max(1, a.tier)));
+          let batchPurity = a.storedPurity || 1.0;
+          // v6.9.0 Chemical Precursor Symmetry: AI chemical labs pay precursor drum costs or take -0.10x purity penalty
+          const reqDrums =
+            getAssetPhysicsKind(a.typeId) === 'chemical'
+              ? getPrecursorsPerBatch(a.typeId, a.tier)
+              : 0;
+          if (reqDrums > 0) {
+            const neededPrecCost = reqDrums * 380;
+            if (syncedCash - aiPrecursorCostTotal >= neededPrecCost + 4_000) {
+              aiPrecursorCostTotal += neededPrecCost;
+            } else {
+              batchPurity = Math.max(0.85, Number((batchPurity - 0.1).toFixed(2)));
+            }
+          }
+          const produced = Math.min(bp.baseStorage, a.storedQty + batchUnits);
+          return { ...a, cycleProgress: 0, storedQty: produced, storedPurity: batchPurity, assetHeat: nextSiteHeat };
         }
         return { ...a, cycleProgress: nextProg, assetHeat: nextSiteHeat };
       }),
     };
+    if (aiPrecursorCostTotal > 0) {
+      const paidPrec = Math.min(don.cash, aiPrecursorCostTotal);
+      don.cash = Math.max(0, don.cash - paidPrec);
+      don.netWorth = Math.max(0, don.netWorth - paidPrec);
+      rSync.netWorth = don.netWorth;
+    }
 
     const aiProf = getDonAiProfile(state.difficulty);
     const isAtWarWithAny = (state.warfare?.activeWars || []).some(
@@ -1171,19 +1201,49 @@ export function processDailySyndicateWorldTick(
       }
       survivingAiSites.push(site);
     }
-    don.assets = survivingAiSites;
-    if (aiFacilityOpEx > 0) {
-      don.cash = Math.max(0, don.cash - Math.min(don.cash, aiFacilityOpEx));
+    // v6.9.0 Grand Symmetry Production Distribution: Active non-disrupted Dons liquidate real
+    // facility `storedQty` into their site city's market (real cash revenue + real city saturation!).
+    if (don.disruptedDaysLeft <= 0) {
+      for (const site of survivingAiSites) {
+        if (site.sealedDaysLeft > 0 || site.mothballed || site.storedQty <= 0) continue;
+        const item = COMMODITY_MAP[site.commodityId];
+        const siteCity = CITY_MAP[site.cityId];
+        if (!item || !siteCity) continue;
+        const sellQty = Math.min(site.storedQty, Math.max(4, Math.round(site.storedQty * 0.35)));
+        if (sellQty <= 0) continue;
+        const cityMult = getCommodityCityPriceMult(siteCity, site.commodityId);
+        const purityMult = Math.max(0.85, Math.min(1.38, site.storedPurity || 1.0));
+        const unitRealized = Math.max(5, Math.round(item.basePrice * cityMult * purityMult * 0.62));
+        const saleRev = sellQty * unitRealized;
+        site.storedQty = Math.max(0, site.storedQty - sellQty);
+        don.cash += saleRev;
+        don.netWorth = Math.min(250_000_000, don.netWorth + saleRev);
+        rSync.netWorth = don.netWorth;
+        nextSaturation = applyTradeSaturation(nextSaturation, site.cityId, site.commodityId, sellQty * 0.45);
+      }
     }
 
-    // v6.1.0 Grand Symmetry: AI Dons pay real daily gang wages & suffer loyalty drop + desertion if broke!
+    don.assets = survivingAiSites;
+    if (aiFacilityOpEx > 0) {
+      const paidOpEx = Math.min(don.cash, aiFacilityOpEx);
+      don.cash = Math.max(0, don.cash - paidOpEx);
+      don.netWorth = Math.max(0, don.netWorth - paidOpEx);
+      rSync.netWorth = don.netWorth;
+    }
+
+    // v6.1.0 + v6.9.0 Grand Symmetry: AI Dons pay real daily gang wages from BOTH cash & NW (persists across turns!)
     const aiGangDailyWage = Math.max(0, Math.round(don.enforcers * 85));
     if (aiGangDailyWage > 0) {
       if (don.cash >= aiGangDailyWage) {
         don.cash = Math.max(0, don.cash - aiGangDailyWage);
+        don.netWorth = Math.max(0, don.netWorth - aiGangDailyWage);
+        rSync.netWorth = don.netWorth;
         don.loyalty = Math.min(90, Math.max(0, (don.loyalty ?? 75) + (don.disruptedDaysLeft > 0 ? -2 : 1)));
       } else {
+        const partialWage = don.cash;
         don.cash = 0;
+        don.netWorth = Math.max(0, don.netWorth - partialWage);
+        rSync.netWorth = don.netWorth;
         don.loyalty = Math.max(5, (don.loyalty ?? 75) - 8);
       }
       if ((don.loyalty ?? 75) < 30 && don.enforcers > 1) {
@@ -1447,8 +1507,15 @@ export function processDailySyndicateWorldTick(
 
     if (don.sponsorId === actorId) {
       const rate = don.tributeRate ?? 0.12;
-      const dailyTribute = computeElasticProgressiveValue(don.netWorth, 0.008 * rate, { floor: 400, roundStep: 100 });
-      tributeDirtyCashDelta += dailyTribute;
+      const rawTribute = computeElasticProgressiveValue(don.netWorth, 0.008 * rate, { floor: 400, roundStep: 100 });
+      // v6.9.0 Grand Symmetry: Vassal Don tribute MUST be deducted from the Don's real treasury (zero printed cash!)
+      const paidTribute = Math.min(rawTribute, Math.max(0, don.cash));
+      if (paidTribute > 0) {
+        don.cash = Math.max(0, don.cash - paidTribute);
+        don.netWorth = Math.max(0, don.netWorth - paidTribute);
+        rSync.netWorth = don.netWorth;
+        tributeDirtyCashDelta += paidTribute;
+      }
 
       let loy = don.sponsorLoyalty ?? 70;
       let amb = don.ambition ?? 25;
@@ -1818,6 +1885,7 @@ export function processDailySyndicateWorldTick(
     },
     nextRivals,
     tributeDirtyCashDelta,
+    nextSaturation,
     incomingAiRico,
     logs,
   };

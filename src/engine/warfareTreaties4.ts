@@ -9,6 +9,7 @@ import {
   withDonTitleEn,
 } from './mathGuards';
 import { nextRand } from './prng';
+import { adjustSyndicateDonTreasury } from './rivalSync';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import {
   BloodAlliance,
@@ -751,6 +752,15 @@ export function processTreatiesDailyTick(
           if (!nextTier) continue;
 
           const cfg = TREATY_CONFIG[nextTier];
+          // v6.9.0 Grand Symmetry: AI-to-AI treaties cost real diplomatic treasury fees from both signatories!
+          const halfFee = Math.round(cfg.baseCost * 0.5);
+          if (safeNonNeg(a.cash) < halfFee + 12_000 || safeNonNeg(b.cash) < halfFee + 12_000) continue;
+          const debA = adjustSyndicateDonTreasury(cur.rivals, cur.syndicateWorld, a.id, -halfFee, {
+            minFloor: 2_000,
+          });
+          const debB = adjustSyndicateDonTreasury(debA.rivals, debA.syndicateWorld, b.id, -halfFee, {
+            minFloor: 2_000,
+          });
           const aiTreaty: DiplomaticTreaty = {
             id: `treaty-ai-${nextTier}-${a.id}-${b.id}-${state.day}`,
             actorA: a.id,
@@ -763,6 +773,8 @@ export function processTreatiesDailyTick(
           cur = appendWarLog(
             {
               ...cur,
+              rivals: debB.rivals,
+              syndicateWorld: debB.syndicateWorld,
               warfare: {
                 ...curWf,
                 donRelations: updatedMatrix,

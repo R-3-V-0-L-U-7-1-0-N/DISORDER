@@ -97,7 +97,11 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
     : state.rivals[0]?.id || '';
 
   const totalFunds = state.dirtyCash + state.cleanCash + state.bank.checking;
-  const activePlots = wf.activePlots || [];
+  const allActivePlots = wf.activePlots || [];
+  const activePlots = allActivePlots.filter((p) => p.initiatorId === myActorId);
+  const exposedIncomingPlots = allActivePlots.filter(
+    (p) => p.initiatorId !== myActorId && p.targetId === myActorId && Boolean(p.exposed)
+  );
   const plotCost = effectiveTargetId ? getSecretPlotCost(state, plotKind, effectiveTargetId) : 0;
 
   const friendlyCoupDons = Object.values(world.dons).filter(
@@ -145,6 +149,41 @@ export const ShadowPlotsPanel: React.FC<Props> = ({
             {isAr ? 'الزفاف الأحمر • شراء كابو • تمويل سري • انقلاب' : 'Red Wedding • Capo • Secret Funding • Coup'}
           </span>
         </div>
+
+        {/* Exposed Incoming AI Conspiracies (Counter-Intel Alert — hidden plots never leak!) */}
+        {exposedIncomingPlots.length > 0 && (
+          <div className="space-y-2">
+            {exposedIncomingPlots.map((plot) => {
+              const plotter = world.dons[plot.initiatorId];
+              const meta = PLOT_META[plot.kind];
+              const daysLeft = Math.max(0, plot.readyDay - state.day);
+              return (
+                <div
+                  key={plot.id}
+                  data-incoming-ai-plot={plot.id}
+                  className="rounded-xl border border-rose-500/55 bg-rose-950/35 p-3 flex items-center justify-between gap-2.5"
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <div className="font-black text-rose-200 text-xs">
+                        {isAr ? 'مؤامرة معادية مكشوفة ضدك!' : 'EXPOSED ENEMY CONSPIRACY!'}
+                      </div>
+                      <div className="text-[11px] text-rose-200/85">
+                        {isAr
+                          ? `${plotter?.nameAr || plot.initiatorId} يُعدّ «${meta.nameAr}» ضد عصابتك — مخبرك جاهز لإحباط الضربة.`
+                          : `${plotter?.nameEn || plot.initiatorId} is plotting "${meta.nameEn}" against you — your mole will foil cash theft.`}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[10px] font-black px-2 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/45 shrink-0">
+                    {daysLeft <= 0 ? (isAr ? 'اليوم!' : 'TODAY!') : isAr ? `${daysLeft}ي` : `${daysLeft}d`}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Active Plots List */}
         {activePlots.length > 0 && (

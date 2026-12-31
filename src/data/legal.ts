@@ -141,7 +141,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'We collect only the minimum data required to run the game, sync optional cloud profiles, serve advertisements, and verify optional purchases:',
         ],
         bulletsAr: [
-          'بيانات الحفظ المحلي (على جهازك فقط): الجولات المحفوظة، الإعدادات، اللغة، الثيم، وملف الضيف تُحفظ محليًا على جهازك فقط أو عبر ملفات التصدير (.blsave / .blprofile.json) ولا تُرسل لخوادمنا ما لم تختر المزامنة السحابية.',
+          'بيانات الحفظ المحلي (على جهازك فقط): الجولات المحفوظة، الإعدادات، اللغة، الثيم، وملف الضيف تُحفظ محليًا على جهازك فقط أو عبر ملفات التصدير (.dsave / .dprofile.json) ولا تُرسل لخوادمنا ما لم تختر المزامنة السحابية.',
           'بيانات الحساب السحابي الاختياري (Supabase): عند اختيار ربط حسابك عبر Google أو Discord أو (@Username وكلمة مرور)، نخزّن معرّف الحساب الداخلي، اسم الشخصية، المعرّف الفريد (@Username)، بريد الاسترداد الإلكتروني (اختياري أو عبر مزود OAuth)، الإنجازات، إحصائيات المسيرة، الإكسسوارات المفعّلة، وقاعة المشاهير.',
           'بيانات اللعب الجماعي (Online Multiplayer): عند الانضمام لغرفة أونلاين، يعالج خادم اللعبة (Render + Neon PostgreSQL) اسم العرض، حالة الجولة داخل الغرفة، رسائل الدردشة داخل الغرفة، ورمز جلسة مشفّر (SHA-256 authToken) لإعادة الاتصال ومنع الغش.',
           'بيانات الإعلانات والأجهزة: عند تفعيل الإعلانات (مثل Google AdMob أو شبكات الإعلان المعتمدة)، قد تجمع الشبكة الإعلانية معرّف الإعلان للجهاز (Advertising ID / AdID)، عنوان IP التقريبي لتحديد المنطقة، نوع الجهاز ونظام التشغيل، وبيانات التفاعل مع الإعلان لمنع الاحتيال وتحديد وتيرة العرض.',
@@ -149,7 +149,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
           'بيانات خدمات ألعاب Google Play (على Android): تُستخدم اختياريًا معرّف اللاعب (Player ID) واسم اللاعب (GamerTag) لمزامنة الإنجازات الرسمية ولوحات المتصدرين العالمية.',
         ],
         bulletsEn: [
-          'Local Save Data (On-Device Only): Campaign saves, settings, language, theme, and Guest profile data remain stored locally on your device or exported .blsave / .blprofile.json files unless you opt into Cloud Sync.',
+          'Local Save Data (On-Device Only): Campaign saves, settings, language, theme, and Guest profile data remain stored locally on your device or exported .dsave / .dprofile.json files unless you opt into Cloud Sync.',
           'Optional Cloud Account Data (Supabase): If you link an account via Google OAuth, Discord OAuth, or @Username & Password, we store your internal user ID, display character name, unique @Username, optional recovery/OAuth email, career stats, unlocked achievements, equipped cosmetics, and Hall of Fame records.',
           'Online Multiplayer Data: When joining an online room, our multiplayer server (Render + Neon PostgreSQL) temporarily processes your display name, room gameplay state, in-room chat messages, and a rotating SHA-256 session authToken for reconnection and anti-cheat validation.',
           'Advertising & Device Identifiers: Where ads are active (such as Google AdMob or certified ad networks), ad partners may collect your device Advertising ID (AdID), coarse IP-based region, device/OS diagnostics, and ad interaction events for frequency capping, attribution, and ad-fraud prevention.',

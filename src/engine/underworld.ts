@@ -4,7 +4,7 @@ import { getAvailableCombatUnitsByRank } from './assets';
 import { COUNCIL_V2_CONFIG, isActorCouncilSanctioned, isPaxMafiosaActive } from './councilDecrees';
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { recordLedger } from './ledger';
-import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
+import { adjustSyndicateDonTreasury, hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import { canDeployHeavyWeapons, getEffectiveJamCutoff } from './localForce';
 import {
   clamp,
@@ -700,10 +700,14 @@ export function executeFamilyGift(
   const paid = spendMafiaFunds(state, cost);
   if (!paid) return state;
 
-  const nextRivals = paid.rivals.map((r) =>
+  const relRivals = paid.rivals.map((r) =>
     r.id === rivalId ? { ...r, relation: Math.min(100, r.relation + c.giftRelationBoost) } : r
   );
-  let nextSyndicateWorld = syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals);
+  // v6.9.0 Grand Symmetry: Family goodwill gift genuinely credits the recipient Don's treasury!
+  const syncedGiftWorld = syncRivalsToSyndicateWorld(paid.syndicateWorld, relRivals);
+  const giftedTreasury = adjustSyndicateDonTreasury(relRivals, syncedGiftWorld, rivalId, cost);
+  const nextRivals = giftedTreasury.rivals;
+  let nextSyndicateWorld = giftedTreasury.syndicateWorld;
   const giftedDon = nextSyndicateWorld?.dons?.[rivalId];
   if (nextSyndicateWorld && giftedDon && giftedDon.sponsorId) {
     nextSyndicateWorld = {

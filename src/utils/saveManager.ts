@@ -1089,9 +1089,9 @@ export function saveToManualSlot(
     return {
       ok: false,
       errorAr:
-        'مستوى Legendary يعمل بنظام Ironman الصارم (حفظ تلقائي فقط بدون خانات يدوية). يمكنك تصدير ملف .blsave لنقل الجولة لجهاز آخر.',
+        'مستوى Legendary يعمل بنظام Ironman الصارم (حفظ تلقائي فقط بدون خانات يدوية). يمكنك تصدير ملف .dsave لنقل الجولة لجهاز آخر.',
       errorEn:
-        'Legendary runs enforce Ironman Mode (Auto-Save only, no manual checkpoints). Use Export .blsave to transfer across devices.',
+        'Legendary runs enforce Ironman Mode (Auto-Save only, no manual checkpoints). Use Export .dsave to transfer across devices.',
       slots,
     };
   }
@@ -1164,7 +1164,7 @@ export function serializeSaveFile(envelope: SaveEnvelope): string {
 
 export function buildExportFilename(meta: SaveMetadata): string {
   const rankName = getRankConfig(meta.rank).nameEn.replace(/[^a-zA-Z0-9]+/g, '');
-  return `DISORDER_D${meta.day}_R${meta.rank}_${rankName}.blsave`;
+  return `DISORDER_D${meta.day}_R${meta.rank}_${rankName}.dsave`;
 }
 
 export function parseAndValidateSaveFile(rawText: string): SaveOpResult {
@@ -1248,8 +1248,8 @@ export function parseAndValidateSaveFile(rawText: string): SaveOpResult {
   } catch {
     return {
       ok: false,
-      errorAr: 'تعذّر قراءة الملف — تأكد أنه ملف .blsave أو JSON سليم.',
-      errorEn: 'Failed to parse file — ensure it is a valid .blsave or JSON file.',
+      errorAr: 'تعذّر قراءة الملف — تأكد أنه ملف .dsave أو .blsave أو JSON سليم.',
+      errorEn: 'Failed to parse file — ensure it is a valid .dsave, .blsave, or JSON file.',
     };
   }
 }

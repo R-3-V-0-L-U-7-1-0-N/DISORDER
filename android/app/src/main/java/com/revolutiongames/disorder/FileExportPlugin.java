@@ -353,8 +353,9 @@ public class FileExportPlugin extends Plugin {
         if (name.isEmpty()) {
             name = "DISORDER_Export.json";
         }
-        // Keep .blsave files as .blsave.json on Android so SAF & file pickers always recognize MIME application/json
-        if (name.toLowerCase(Locale.ROOT).endsWith(".blsave")) {
+        // Keep .dsave / legacy .blsave files as *.json on Android so SAF & file pickers always recognize MIME application/json
+        String lowerName = name.toLowerCase(Locale.ROOT);
+        if (lowerName.endsWith(".dsave") || lowerName.endsWith(".blsave")) {
             name = name + ".json";
         }
         return name;

@@ -20,6 +20,7 @@ import {
 import { DIFFICULTY_MARKET_MAKER_MULT, adjustCityThirst } from './economy';
 import { computeElasticProgressiveValue, computeElasticWealthCost, getRegimeInstabilityMultiplier } from './elasticEconomics';
 import {
+  adjustSyndicateDonTreasury,
   hasBloodAllianceBetween,
   isRivalAutoSupportingPlayer,
   syncRivalsToSyndicateWorld,
@@ -1093,12 +1094,27 @@ export function processRivalsAndCouncilTurn(
 
   if (nextCouncil.godfatherId === actorId && state.day <= nextCouncil.marketTaxActiveUntil) {
     const totalRivalWealth = nextRivals.reduce((s, r) => s + safeNonNeg(r.netWorth), 0);
-    dirtyCashDelta += computeElasticProgressiveValue(totalRivalWealth, c.marketTaxTributeRate, {
+    const targetTax = computeElasticProgressiveValue(totalRivalWealth, c.marketTaxTributeRate, {
       floor: 0,
       midBreak: 10_000_000,
       ultraBreak: 80_000_000,
       roundStep: 100,
     });
+    // v6.9.0 Grand Symmetry: Godfather Market Tax is genuinely deducted proportionally from each rival's wealth!
+    if (targetTax > 0 && totalRivalWealth > 0) {
+      let collectedTax = 0;
+      for (let idx = 0; idx < nextRivals.length; idx++) {
+        const rv = nextRivals[idx];
+        const share = Math.round(targetTax * (safeNonNeg(rv.netWorth) / totalRivalWealth));
+        const maxTake = Math.max(0, safeNonNeg(rv.netWorth) - 2_000);
+        const actualTake = Math.min(share, maxTake);
+        if (actualTake > 0) {
+          nextRivals[idx] = { ...rv, netWorth: Math.max(2_000, safeNonNeg(rv.netWorth) - actualTake) };
+          collectedTax += actualTake;
+        }
+      }
+      dirtyCashDelta += collectedTax;
+    }
   }
 
   const aiDecRes = maybeIssueHostileAiEmbargo({
@@ -1522,14 +1538,17 @@ export function lobbyRival(
   if (!paid) return state;
 
   const c = COUNCIL_CONSTANTS;
-  const nextRivals = paid.rivals.map((r) =>
+  const relRivals = paid.rivals.map((r) =>
     r.id === rivalId
       ? { ...r, relation: Math.min(100, r.relation + c.lobbyRelBoost), bribedForElection: true }
       : r
   );
+  // v6.9.0 Grand Symmetry: Political lobby payment flows directly into the bribed Don's treasury!
+  const lobbySyncedWorld = syncRivalsToSyndicateWorld(paid.syndicateWorld, relRivals);
+  const creditedLobby = adjustSyndicateDonTreasury(relRivals, lobbySyncedWorld, rivalId, cost);
 
   const nextState = appendCouncilLog(
-    { ...paid, rivals: nextRivals, syndicateWorld: syncRivalsToSyndicateWorld(paid.syndicateWorld, nextRivals) },
+    { ...paid, rivals: creditedLobby.rivals, syndicateWorld: creditedLobby.syndicateWorld },
     'success',
     `دفعت رشوة سياسية ($${formatUsd(cost)}) لـ ${rival.nameAr} — ضمنت صوته في الانتخابات القادمة!`,
     `Lobbied ${rival.nameEn} ($${formatUsd(cost)}) — secured their vote for the next election!`

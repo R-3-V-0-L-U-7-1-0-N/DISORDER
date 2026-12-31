@@ -645,6 +645,7 @@ function applyLivingEconomyStage(
     thirst: ecoRes.thirst,
     saturation: ecoRes.saturation,
     marketControl: ecoRes.marketControl,
+    ...(ecoRes.nextSyndicateWorld ? { syndicateWorld: ecoRes.nextSyndicateWorld } : {}),
     prngState: ecoRes.nextPrng,
     heat: clamp(roundTo(safeNonNeg(currentIn.heat) + ecoRes.heatDelta, 1), 0, 100),
   };
@@ -905,7 +906,12 @@ function applyWorldPoliticsStage(
 
   const synTick = processDailySyndicateWorldTick(current, actorId);
   let vassalTributeDelta = 0;
-  current = { ...current, syndicateWorld: synTick.nextWorld, rivals: synTick.nextRivals };
+  current = {
+    ...current,
+    syndicateWorld: synTick.nextWorld,
+    rivals: synTick.nextRivals,
+    ...(synTick.nextSaturation ? { saturation: synTick.nextSaturation } : {}),
+  };
   if (synTick.tributeDirtyCashDelta > 0) {
     vassalTributeDelta = synTick.tributeDirtyCashDelta;
     councilDirtyCashDelta += vassalTributeDelta;

@@ -1,7 +1,7 @@
 import { computeElasticProgressiveValue, computeElasticWealthCost } from './elasticEconomics';
 import { getPurityPercentage } from '../data/assets';
 import { CITY_MAP } from '../data/cities';
-import { COMMODITY_MAP, getCommodityCityPriceMult } from '../data/commodities';
+import { COMMODITY_MAP, getCommodityCityPriceMult, getEffectiveItemMarketCap } from '../data/commodities';
 import {
   COMBAT_RANKS,
   ENFORCER_TIERS,
@@ -10,7 +10,7 @@ import {
   normalizeGangState,
 } from '../data/upgrades';
 import { getAvailableEnforcers } from './assets';
-import { getStashUsedWeight } from './economy';
+import { adjustCityThirst, getStashUsedWeight } from './economy';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
 import { LOCAL_FORCE_CONSTANTS, getWeaponConditionMultiplier } from './localForce';
@@ -33,6 +33,7 @@ import {
 import { applyMarketShareGain } from './monopoly';
 import { nextRand } from './prng';
 import { awardReputation, normalizeReputationState } from './reputation';
+import { adjustSyndicateDonTreasury, getDonLiquidCash } from './rivalSync';
 import {
   BulkMarketState,
   BulkTender,
@@ -1093,6 +1094,18 @@ function executeBulkSellContract(
       actorId,
       bulkShareGain
     ),
+    saturation: applyTradeSaturation(
+      next.saturation,
+      origState.cityId,
+      tender.commodityId,
+      Math.round(tender.qty * 0.65)
+    ),
+    thirst: (() => {
+      const originCity = CITY_MAP[origState.cityId];
+      const cap = originCity ? getEffectiveItemMarketCap(originCity, tender.commodityId, 'demand') : 40;
+      const relief = -Math.min(24, Math.round((tender.qty / Math.max(8, cap)) * 16));
+      return adjustCityThirst(next.thirst, origState.cityId, tender.commodityId, relief);
+    })(),
     dirtyCash: safeNonNeg(next.dirtyCash) + finalPayout,
     heat: clamp(roundTo(safeNonNeg(next.heat) + heatGain, 1), 0, 100),
   };
@@ -1666,12 +1679,12 @@ export function postGlobalBulkListing(
   );
 }
 
-/** Settles a sold Global Bulk Sell Order for its seller (used by daily AI demand & P2P online buys). */
+/** Settles a full or partial Global Bulk Sell Order (used by real AI Don/Port demand & P2P online buys). */
 export function settleGlobalBulkSaleForSeller(
   sellerState: GameState,
   listing: GlobalBulkListing,
   actorId: string = 'player',
-  opts?: { isP2p?: boolean }
+  opts?: { isP2p?: boolean; fillQty?: number; buyerNameAr?: string; buyerNameEn?: string }
 ): { nextState: GameState; intercepted: boolean; finalPayout: number } {
   const item = Object.hasOwn(COMMODITY_MAP, listing.commodityId)
     ? COMMODITY_MAP[listing.commodityId]
@@ -1681,38 +1694,81 @@ export function settleGlobalBulkSaleForSeller(
   const r = nextRand(sellerState.prngState);
   const intercepted = r.value * 100 < listing.lockedRiskPct;
 
-  const grossBase = Math.round(listing.qty * listing.unitPrice);
-  // In P2P online sales, buyer pays exact grossBase (listing.qty * unitPrice), so seller MUST NOT
+  const filledQty =
+    opts?.fillQty !== undefined && Number.isFinite(opts.fillQty)
+      ? clamp(Math.floor(opts.fillQty), 1, listing.qty)
+      : listing.qty;
+  const remainingQty = Math.max(0, listing.qty - filledQty);
+  const isPartial = remainingQty > 0;
+  const fillFraction = filledQty / Math.max(1, listing.qty);
+
+  const grossBase = Math.round(filledQty * listing.unitPrice);
+  // In P2P online sales, buyer pays exact grossBase (qty * unitPrice), so seller MUST NOT
   // receive an extra purity multiplier minted from thin air (prevents 1.38^N infinite money loop).
   const grossPayout = opts?.isP2p
     ? grossBase
     : Math.round(grossBase * Math.min(cfg.sellMaxPurityBonus, Math.max(1, listing.purity)));
   const finalPayout = intercepted ? Math.round(grossPayout * cfg.sellPayoutRatioOnAmbush) : grossPayout;
-  const origCostTotal = Math.round(listing.qty * (listing.origAvgCost ?? item.basePrice));
-  const realizedProfit = finalPayout - origCostTotal - listing.escortFeePaid;
+  const origCostTotal = Math.round(filledQty * (listing.origAvgCost ?? item.basePrice));
+  const proportionalEscortFee = Math.round(safeNonNeg(listing.escortFeePaid) * fillFraction);
+  const realizedProfit = finalPayout - origCostTotal - proportionalEscortFee;
 
   const diff = getDifficultyConfig(sellerState.difficulty);
   const cleanHeat = clamp(
     roundTo(
       (cfg.sellHeatBase + Math.log10(1 + finalPayout / cfg.sellHeatValueDivisor) * cfg.sellHeatLogCoeff) *
         Math.max(cfg.minItemHeatFactor, item.heatFactor) *
-        diff.heatGainMult,
+        diff.heatGainMult *
+        (isPartial ? Math.max(0.4, fillFraction) : 1),
       1
     ),
-    cfg.sellHeatMin,
+    isPartial ? 1.5 : cfg.sellHeatMin,
     cfg.sellHeatMax
   );
   const heatGain = intercepted
     ? Math.min(cfg.sellHeatAmbushMax, roundTo(cleanHeat * cfg.sellHeatAmbushMult + cfg.sellHeatAmbushAdd, 1))
     : cleanHeat;
-  const shareGain = clamp(Math.round(listing.qty / cfg.shareGainDivisor), cfg.shareGainMin, cfg.shareGainMax);
+  const shareGain = clamp(Math.round(filledQty / cfg.shareGainDivisor), isPartial ? 1 : cfg.shareGainMin, cfg.shareGainMax);
+
+  // v6.9.0 Grand Symmetry: Bulk exports genuinely saturate the origin city and cool drought thirst!
+  const originCity = CITY_MAP[listing.originCityId];
+  const originCap = originCity
+    ? getEffectiveItemMarketCap(originCity, listing.commodityId, 'demand')
+    : 40;
+  const nextSat = applyTradeSaturation(
+    sellerState.saturation,
+    listing.originCityId,
+    listing.commodityId,
+    Math.round(filledQty * 0.65)
+  );
+  const thirstRelief = -Math.min(24, Math.round((filledQty / Math.max(8, originCap)) * 16));
+  const nextThirst = adjustCityThirst(
+    sellerState.thirst,
+    listing.originCityId,
+    listing.commodityId,
+    thirstRelief
+  );
 
   const bm = normalizeBulkMarketState(sellerState.bulkMarket);
+  const nextGlobalListings = isPartial
+    ? (bm.globalListings || []).map((l) =>
+        l.id === listing.id
+          ? {
+              ...l,
+              qty: remainingQty,
+              escortFeePaid: Math.max(0, safeNonNeg(l.escortFeePaid) - proportionalEscortFee),
+            }
+          : l
+      )
+    : (bm.globalListings || []).filter((l) => l.id !== listing.id);
+
   let next: GameState = {
     ...sellerState,
     prngState: r.nextState,
     dirtyCash: safeNonNeg(sellerState.dirtyCash) + finalPayout,
     heat: clamp(roundTo(safeNonNeg(sellerState.heat) + heatGain, 1), 0, 100),
+    saturation: nextSat,
+    thirst: nextThirst,
     marketControl: applyMarketShareGain(
       sellerState.marketControl,
       listing.originCityId,
@@ -1722,8 +1778,8 @@ export function settleGlobalBulkSaleForSeller(
     ),
     bulkMarket: {
       ...bm,
-      globalListings: (bm.globalListings || []).filter((l) => l.id !== listing.id),
-      completedCount: bm.completedCount + 1,
+      globalListings: nextGlobalListings,
+      completedCount: isPartial ? bm.completedCount : bm.completedCount + 1,
     },
   };
 
@@ -1735,30 +1791,37 @@ export function settleGlobalBulkSaleForSeller(
       agency: 'customs_dea',
     });
   } else {
+    const upAward = Math.max(10, Math.round(cfg.sellCleanUpStd * fillFraction));
+    const rpAward = Math.max(8, Math.round(cfg.sellCleanRpStd * fillFraction));
     next = shiftUnderworldRep(
       next,
-      cfg.sellCleanUpStd,
-      `بيع حاوية عالمية (${listing.qty} ${item.nameAr})`,
-      `Sold Global Bulk Container (${listing.qty}x ${item.nameEn})`
+      upAward,
+      `بيع حاوية عالمية (${filledQty} ${item.nameAr})`,
+      `Sold Global Bulk Container (${filledQty}x ${item.nameEn})`
     );
     next = awardReputation(
       next,
-      cfg.sellCleanRpStd,
-      `بيع حاوية تصدير عالمية (${listing.qty} ${item.nameAr})`,
-      `Global Bulk Export Settled (${listing.qty}x ${item.nameEn})`,
+      rpAward,
+      `بيع حاوية تصدير عالمية (${filledQty} ${item.nameAr})`,
+      `Global Bulk Export Settled (${filledQty}x ${item.nameEn})`,
       { actorId }
     );
   }
+
+  const buyerTagAr = opts?.buyerNameAr ? ` عبر ${opts.buyerNameAr}` : '';
+  const buyerTagEn = opts?.buyerNameEn ? ` to ${opts.buyerNameEn}` : '';
+  const partialTagAr = isPartial ? ` (بيع جزئي • متبقٍ ${remainingQty})` : '';
+  const partialTagEn = isPartial ? ` (Partial fill • ${remainingQty}u left)` : '';
 
   next = pushBulkLog(
     next,
     intercepted ? 'warn' : 'success',
     intercepted
-      ? `تم بيع حاويتك العالمية (${listing.qty} ${item.nameAr}) مع اعتراض جزئي! استلمت $${formatUsd(finalPayout)} (+${heatGain}% Heat).`
-      : `تم شراء حاويتك العالمية! شُحنت ${listing.qty} ${item.nameAr} (نقاء ${getPurityPercentage(listing.purity)}%) وعادت بـ $${formatUsd(finalPayout)}.`,
+      ? `تم بيع حاويتك العالمية (${filledQty} ${item.nameAr}${buyerTagAr}) مع اعتراض جزئي! استلمت $${formatUsd(finalPayout)} (+${heatGain}% Heat)${partialTagAr}.`
+      : `تم شراء حاويتك العالمية${buyerTagAr}! شُحنت ${filledQty} ${item.nameAr} (نقاء ${getPurityPercentage(listing.purity)}%) وعادت بـ $${formatUsd(finalPayout)}${partialTagAr}.`,
     intercepted
-      ? `Global Container Sold with Partial Ambush! Collected $${formatUsd(finalPayout)} for ${listing.qty}x ${item.nameEn} (+${heatGain}% Heat).`
-      : `Global Container Sold! Shipped ${listing.qty}x ${item.nameEn} (${getPurityPercentage(listing.purity)}% Pure) for $${formatUsd(finalPayout)}.`
+      ? `Global Container Sold${buyerTagEn} with Partial Ambush! Collected $${formatUsd(finalPayout)} for ${filledQty}x ${item.nameEn} (+${heatGain}% Heat)${partialTagEn}.`
+      : `Global Container Sold${buyerTagEn}! Shipped ${filledQty}x ${item.nameEn} (${getPurityPercentage(listing.purity)}% Pure) for $${formatUsd(finalPayout)}${partialTagEn}.`
   );
   next = recordLedger(
     next,
@@ -1767,15 +1830,15 @@ export function settleGlobalBulkSaleForSeller(
       kind: 'bulk_contract_sell',
       cityId: listing.originCityId,
       itemId: listing.commodityId,
-      qty: listing.qty,
+      qty: filledQty,
       unitPrice: listing.unitPrice,
       cashDelta: finalPayout,
       profit: realizedProfit,
       heatDelta: heatGain,
-      titleAr: `بيع حاوية عالمية: ${listing.qty} ${item.nameAr}`,
-      titleEn: `Global Bulk Sale: ${listing.qty}x ${item.nameEn}`,
-      detailAr: `عائد $${formatUsd(finalPayout)} • نقاء ${getPurityPercentage(listing.purity)}% • ${intercepted ? 'كمين جزئي' : 'تسليم نظيف'}`,
-      detailEn: `Payout $${formatUsd(finalPayout)} • ${getPurityPercentage(listing.purity)}% Pure • ${intercepted ? 'Partial ambush' : 'Clean delivery'}`,
+      titleAr: `بيع حاوية عالمية: ${filledQty} ${item.nameAr}${partialTagAr}`,
+      titleEn: `Global Bulk Sale: ${filledQty}x ${item.nameEn}${partialTagEn}`,
+      detailAr: `عائد $${formatUsd(finalPayout)}${buyerTagAr} • نقاء ${getPurityPercentage(listing.purity)}% • ${intercepted ? 'كمين جزئي' : 'تسليم نظيف'}`,
+      detailEn: `Payout $${formatUsd(finalPayout)}${buyerTagEn} • ${getPurityPercentage(listing.purity)}% Pure • ${intercepted ? 'Partial ambush' : 'Clean delivery'}`,
       severity: intercepted ? 'warn' : 'positive',
     },
     { totalTradeRevenue: finalPayout, totalRealizedProfit: realizedProfit }
@@ -2112,7 +2175,7 @@ export function processDailyGlobalBulkTick(
       continue;
     }
 
-    // 1. Check natural AI buyer/supplier match
+    // 1. v6.9.0 Grand Symmetry Counterparty Matching (75% Real AI Dons + 25% Bounded Port Broker Floor, Partial Fills!)
     if (cur.day <= listing.expiresDay) {
       const r = nextRand(cur.prngState);
       cur = { ...cur, prngState: r.nextState };
@@ -2128,11 +2191,148 @@ export function processDailyGlobalBulkTick(
 
       if (fillChance > 0 && r.value < fillChance) {
         if (side === 'buy') {
-          cur = settleGlobalBulkBuyOrderForBuyer(cur, listing, actorId).nextState;
+          // Match a real active AI Don supplier when available and credit them the locked Escrow cash!
+          const activeWarEnemyIds = new Set(
+            (cur.warfare?.activeWars || [])
+              .filter((w) => w.expiresDay >= cur.day && (w.actorA === actorId || w.actorB === actorId))
+              .map((w) => (w.actorA === actorId ? w.actorB : w.actorA))
+          );
+          const candidateDons = (cur.rivals || [])
+            .filter((rv) => safeNonNeg(rv.disruptedDaysLeft) <= 0 && !activeWarEnemyIds.has(rv.id))
+            .map((rv) => {
+              const synDon = cur.syndicateWorld?.dons?.[rv.id];
+              const matchSite = synDon?.assets?.find(
+                (a) => a.commodityId === listing.commodityId && safeNonNeg(a.sealedDaysLeft) <= 0 && !a.mothballed
+              );
+              const isSpec = (rv.specialtyCommodities || []).includes(listing.commodityId);
+              const score = (matchSite ? 100 : 0) + (isSpec ? 40 : 0) + (rv.cityId === listing.originCityId ? 25 : 0);
+              return { rv, synDon, matchSite, score };
+            })
+            .sort((a, b) => b.score - a.score);
+
+          const chosen = candidateDons[0];
+          const escrowPaid = safeNonNegInt(listing.escrowCash, Math.round(listing.qty * listing.unitPrice));
+          let supplierAr = 'وسطاء الميناء (السوق الحر 25%)';
+          let supplierEn = 'Port Brokers (25% Artisanal Pool)';
+          let deliveredPurity = 1;
+
+          if (chosen && chosen.score >= 25) {
+            supplierAr = chosen.rv.nameAr;
+            supplierEn = chosen.rv.nameEn;
+            if (chosen.matchSite?.storedPurity && chosen.matchSite.storedPurity > 0) {
+              deliveredPurity = clamp(chosen.matchSite.storedPurity, 0.9, 1.38);
+            }
+            const credited = adjustSyndicateDonTreasury(cur.rivals, cur.syndicateWorld, chosen.rv.id, escrowPaid);
+            let nextWorld = credited.syndicateWorld;
+            if (chosen.matchSite && nextWorld?.dons?.[chosen.rv.id]) {
+              const dObj = nextWorld.dons[chosen.rv.id];
+              nextWorld = {
+                ...nextWorld,
+                dons: {
+                  ...nextWorld.dons,
+                  [chosen.rv.id]: {
+                    ...dObj,
+                    assets: dObj.assets.map((a) =>
+                      a.id === chosen.matchSite!.id
+                        ? { ...a, storedQty: Math.max(0, a.storedQty - Math.min(a.storedQty, listing.qty)) }
+                        : a
+                    ),
+                  },
+                },
+              };
+            }
+            cur = { ...cur, rivals: credited.rivals, syndicateWorld: nextWorld };
+          }
+          cur = settleGlobalBulkBuyOrderForBuyer(
+            cur,
+            listing,
+            actorId,
+            deliveredPurity,
+            supplierAr,
+            supplierEn
+          ).nextState;
+          continue;
         } else {
-          cur = settleGlobalBulkSaleForSeller(cur, listing, actorId).nextState;
+          // Sell Order: Match against real active AI Dons' liquid cash first (75% Cartel Layer), then bounded Port Broker floor (25%)
+          const activeWarEnemyIds = new Set(
+            (cur.warfare?.activeWars || [])
+              .filter((w) => w.expiresDay >= cur.day && (w.actorA === actorId || w.actorB === actorId))
+              .map((w) => (w.actorA === actorId ? w.actorB : w.actorA))
+          );
+          const purityFactor = Math.min(BULK_MARKET_CONFIG.sellMaxPurityBonus, Math.max(1, listing.purity));
+          const effUnitCost = Math.max(1, Math.round(listing.unitPrice * purityFactor));
+
+          let unitsStillToFill = listing.qty;
+          let totalMatchedUnits = 0;
+          const buyerNamesAr: string[] = [];
+          const buyerNamesEn: string[] = [];
+
+          const eligibleBuyers = (cur.rivals || [])
+            .filter((rv) => safeNonNeg(rv.disruptedDaysLeft) <= 0 && !activeWarEnemyIds.has(rv.id))
+            .map((rv) => {
+              const liquidCash = getDonLiquidCash(cur.rivals, cur.syndicateWorld, rv.id);
+              const isSpec = (rv.specialtyCommodities || []).includes(listing.commodityId);
+              const sameCity = rv.cityId === listing.originCityId || rv.homeCityId === listing.originCityId;
+              const priority = (sameCity ? 40 : 0) + (isSpec ? 30 : 0) + Math.min(50, Math.floor(liquidCash / 20_000));
+              return { rv, liquidCash, priority };
+            })
+            .filter((b) => b.liquidCash >= effUnitCost * 3 + 2_000)
+            .sort((a, b) => b.priority - a.priority);
+
+          for (const buyer of eligibleBuyers) {
+            if (unitsStillToFill <= 0) break;
+            const maxBudget = Math.floor(Math.max(0, buyer.liquidCash - 2_000) * 0.35);
+            const affordableUnits = Math.floor(maxBudget / effUnitCost);
+            if (affordableUnits <= 0) continue;
+            const takeUnits = Math.min(unitsStillToFill, affordableUnits);
+            const donCost = takeUnits * effUnitCost;
+            const debited = adjustSyndicateDonTreasury(cur.rivals, cur.syndicateWorld, buyer.rv.id, -donCost, {
+              minFloor: 2_000,
+            });
+            if (debited.actualDelta < 0) {
+              const paidUnits = Math.max(1, Math.min(takeUnits, Math.floor(Math.abs(debited.actualDelta) / effUnitCost)));
+              cur = { ...cur, rivals: debited.rivals, syndicateWorld: debited.syndicateWorld };
+              unitsStillToFill -= paidUnits;
+              totalMatchedUnits += paidUnits;
+              buyerNamesAr.push(buyer.rv.nameAr);
+              buyerNamesEn.push(buyer.rv.nameEn);
+            }
+          }
+
+          // Layer 2 (25% Bounded Port Broker Floor — prevents deadlocks when Dons are small/eliminated, NEVER prints infinite millions!)
+          if (unitsStillToFill > 0) {
+            const originCity = CITY_MAP[listing.originCityId];
+            const portMult =
+              originCity?.type === 'hub' ? 750 : originCity?.type === 'luxury' ? 520 : 320;
+            const portDailyBudget = Math.max(15_000, Math.round((originCity?.marketCapacity ?? 150) * portMult));
+            const portUnits = Math.min(unitsStillToFill, Math.floor(portDailyBudget / effUnitCost));
+            if (portUnits > 0) {
+              totalMatchedUnits += portUnits;
+              unitsStillToFill -= portUnits;
+              if (buyerNamesEn.length === 0) {
+                buyerNamesAr.push('وسطاء الميناء (السوق الحر 25%)');
+                buyerNamesEn.push('Port Brokers (25% Pool)');
+              }
+            }
+          }
+
+          if (totalMatchedUnits > 0) {
+            const labelAr =
+              buyerNamesAr.length > 1
+                ? `${buyerNamesAr[0]} + ${buyerNamesAr.length - 1}`
+                : buyerNamesAr[0];
+            const labelEn =
+              buyerNamesEn.length > 1
+                ? `${buyerNamesEn[0]} + ${buyerNamesEn.length - 1}`
+                : buyerNamesEn[0];
+            cur = settleGlobalBulkSaleForSeller(cur, listing, actorId, {
+              fillQty: totalMatchedUnits,
+              buyerNameAr: labelAr,
+              buyerNameEn: labelEn,
+            }).nextState;
+            continue;
+          }
         }
-        continue;
       }
     }
 

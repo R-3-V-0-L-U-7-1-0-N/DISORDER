@@ -20,10 +20,68 @@ export interface GameUpdateRelease {
 
 export const GAME_UPDATES: readonly GameUpdateRelease[] = [
   {
-    version: 'v6.8.1',
-    date: '2026-12-29',
+    version: 'v6.9.0',
+    date: '2026-12-31',
     badgeAr: 'أحدث إصدار',
     badgeEn: 'LATEST',
+    titleAr: 'التكافؤ الاقتصادي الشامل 5.0: خزائن الدونز الحقيقية، سيولة حاويات الكارتيل، وتنفيذ مؤامرات الـ AI — v6.9.0',
+    titleEn: 'v6.9.0 — Grand Symmetry Economy 5.0: Real Don Treasuries, Counterparty Cartel Bulk, Real Syndicate Loans & Live AI Plots',
+    summaryAr:
+      'أكبر عملية تطهير لمبدأ التكافؤ الشامل في المحرك (Wave 1 • versionCode 17): إلغاء التصفير الصباحي لكاش الدونز (netWorth × 65%) وبناء دفتر خزينة حقيقي موحّد (adjustSyndicateDonTreasury) يخصم مصاريف المصانع وأجور المقاتلين وتكلفة السلائف والاستطلاع والمؤامرات ومعاهدات الـ AI وإتاوة التابعين ومرسوم ضريبة السوق فعليًا بدون طباعة أموال، ربط إنتاج مصانع الدونز (storedQty) بتصريف يومي حقيقي في مدنهم مع تشبّع سوقي وسحب عروض الجملة منه، تحويل بورصة Cartel Bulk إلى نظام أطراف مقابلة حقيقي (75% دونز يشترون من كاشهم الفعلي + 25% سقف وسطاء الميناء + بيع جزئي تدريجي Partial Fills + تشبّع وتبريد عطش حقيقي)، ربط كاش الدونز فعليًا في قروض المافيا والإقراض وهدايا العائلات ورشاوى المجلس، وتفعيل تنفيذ مؤامرات الـ AI السرية (buy_capo) ضد اللاعب مع عزل المؤامرات غير المكشوفة عن واجهة Shadow Plots.',
+    summaryEn:
+      'Comprehensive Grand Symmetry Economy 5.0 audit seal (Wave 1 • `versionCode 17`): eliminates the daily 65% Don cash reset and introduces atomic Don treasury accounting (`adjustSyndicateDonTreasury`) so facility OpEx, gang wages, chemical precursors, Field Recon, Shadow Plots, AI-to-AI Treaties, Vassal Don Tributes, and Godfather `market_tax` genuinely debit and credit real Don treasuries with zero thin-air cash printing; connects AI Don facility `storedQty` to real daily market liquidation (with city saturation) and physical wholesale lots; upgrades `Cartel Bulk` to real counterparty matching (75% AI Dons spending real liquid cash + 25% bounded Port Broker floor + Partial Fills + city saturation & thirst relief, while Buy Orders pay supplying Dons); wires real Don liquidity into Syndicate Loans, Loan Shark Desk lending, Family Gifts, Council Lobbying & Wholesale buys; and activates live AI `buy_capo` conspiracies against the player while keeping unexposed enemy plots hidden in `ShadowPlotsPanel`.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'دفتر خزينة حقيقي للدونز وإغلاق كل ثغرات طباعة الأموال: إلغاء إعادة ضبط don.cash اليومية، وربط كل التدفقات المالية بين اللاعب والدونز بخصم وإيداع حقيقي متماثل عبر adjustSyndicateDonTreasury (مصاريف المصانع، الأجور، السلائف الكيميائية، إتاوة الدون التابع، مرسوم market_tax، هدايا العائلات، رشوة الانتخابات، وشراء الجملة).',
+        en: 'Real Don Treasury Accounting (Zero Thin-Air Cash): Eliminated the daily `netWorth * 0.65` cash overwrite and routed Facility OpEx, Gang Wages, Chemical Precursors, Vassal Don Tributes, `market_tax`, Family Gifts, Council Lobbying, Field Recon, AI Treaties & Wholesale buys through atomic `adjustSyndicateDonTreasury`.',
+      },
+      {
+        kind: 'feature',
+        ar: 'بورصة حاويات الكارتيل الحقيقية (Cartel Bulk 3.0 — 75%/25% + البيع الجزئي): الدونز النشطون يشترون عروضك من كاشهم الحقيقي بحد 35% من سيولتهم وتُخصم فعليًا بأسمائهم، مع سقف سيولة يومي لوسطاء الميناء (الـ 25%) وبيع جزئي تدريجي (Partial Fills) للشحنات الضخمة وتطبيق تشبّع سوقي وتبريد عطش حقيقي على المدينة، مع تحويل ضمان أوامر الشراء للدون المورّد.',
+        en: 'Real Counterparty Cartel Bulk 3.0 (75% Dons / 25% Port Floor + Partial Fills): Active Dons purchase your Sell Orders using real liquid cash (up to 35% per Don, named in Pager/Ledger), backed by a bounded 25% Port Broker floor, gradual Partial Fills for mega-lots, real city Saturation & Thirst relief, and real Escrow payouts to supplying Dons on Buy Orders.',
+      },
+      {
+        kind: 'fix',
+        ar: 'تكافؤ بنك المافيا وتنفيذ مؤامرات الـ AI السرية: سحب وإعادة أصل وفائدة قروض الدونز وإقراض الدونز من خزائنهم الفعلية (مع تعثّر حقيقي للدون المفلس)، وتفعيل تنفيذ مؤامرات buy_capo المعادية ضد اللاعب عند اكتمالها (أو إحباط سرقة الكاش عند كشفها بمخبرك) مع إخفاء المؤامرات غير المكشوفة وفصل خاناتها في ShadowPlotsPanel.',
+        en: 'Syndicate Banking Parity & Live AI Conspiracies: Wired real Don cash disbursement/repayment and insolvency defaults across `borrowFromSyndicateDon`, `repaySyndicateLoan`, and Loan Shark Desk lending; fixed AI `buy_capo` plots so they mature and strike the player (or get foiled by Cartel Moles) while isolating unexposed enemy plots in `ShadowPlotsPanel`.',
+      },
+    ],
+  },
+  {
+    version: 'v6.8.2',
+    date: '2026-12-30',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
+    titleAr: 'إصلاح الفراغ الأسود مع لوحة المفاتيح على أندرويد وتوحيد امتدادات الحفظ (.dsave / .dprofile) — v6.8.2',
+    titleEn: 'v6.8.2 — Android Keyboard Double-IME Fix, Scrollable Confirm Modals & Official .dsave / .dprofile Rebrand',
+    summaryAr:
+      'إصلاح جذري لمظهر لوحة المفاتيح على أندرويد وتوحيد هوية ملفات الحفظ (versionCode 16): إلغاء الخصم المزدوج لارتفاع الكيبورد (Double IME Inset) الذي كان يُظهر مساحة سوداء فوق لوحة المفاتيح ويضغط النوافذ عبر جعل MainActivity المصدر الوحيد لحساب WindowInsetsCompat (Math.max(sysBars.bottom, ime.bottom)) مع ضبط overlaysWebView: true وadjustMarginsForEdgeToEdge: disable وadjustResize، نقل نافذة تأكيد حذف الحساب إلى OverlayPortal وجعلها قابلة للتمرير (max-h + overflow-y-auto) مع ترقية StoreModal وLegalModal إلى dvh، وتحديث امتدادات ملفات التصدير الرسمية إلى .dsave و.dprofile.json مع الحفاظ الكامل على استيراد الملفات القديمة (.blsave و.blprofile).',
+    summaryEn:
+      'Eliminates the Android soft-keyboard black gap and unifies DISORDER backup extensions (`versionCode 16`): resolves double-IME inset subtraction by making `MainActivity` the single Edge-to-Edge inset authority (`WindowCompat.setDecorFitsSystemWindows(window, false)`, `Math.max(sysBars.bottom, ime.bottom)` + `CONSUMED`, `StatusBar.overlaysWebView: true`, `android.adjustMarginsForEdgeToEdge: "disable"`, and `adjustResize`), portals and enables vertical scrolling on the Account Deletion confirmation modal (`OverlayPortal` + `max-h-[calc(100dvh-1.5rem)] overflow-y-auto`) alongside `dvh` sizing for `StoreModal` & `LegalModal`, and rebrands exported saves/profiles to `.dsave` (`.dsave.json` on Android) and `.dprofile.json` while keeping 100% backward-compatible import support for legacy `.blsave` & `.blprofile` files.',
+    highlights: [
+      {
+        kind: 'fix',
+        ar: 'إصلاح الفراغ الأسود فوق الكيبورد على أندرويد (Single-Pass IME Insets): توحيد التحكم في Edge-to-Edge داخل MainActivity (onCreate + onResume) باستخدام Math.max(sysBars.bottom, ime.bottom)، ضبط overlaysWebView: true في capacitor.config.json وnativeBridge.ts، تعطيل adjustMarginsForEdgeToEdge في Capacitor، وإضافة adjustResize في AndroidManifest لمنع خصم ارتفاع الكيبورد مرتين.',
+        en: 'Android Keyboard Black-Gap Fix (Single-Pass IME Insets): Unified Edge-to-Edge inset handling inside `MainActivity` (`onCreate` + `onResume`) using `Math.max(sysBars.bottom, ime.bottom)`, switched `StatusBar.overlaysWebView` to `true`, disabled Capacitor’s competing `adjustMarginsForEdgeToEdge`, and set `windowSoftInputMode="adjustResize"` so the keyboard never double-shrinks the WebView.',
+      },
+      {
+        kind: 'fix',
+        ar: 'منع قصّ نافذة تأكيد حذف الحساب والنوافذ المنبثقة عند فتح الكيبورد: نقل نافذة تأكيد الحذف (delete) في ProfileModal إلى OverlayPortal وتزويدها بتمرير رأسي كامل (max-h-[calc(100dvh-1.5rem)] overflow-y-auto) لضمان ظهور العنوان وحقل الكتابة وأزرار الإلغاء والتأكيد دائمًا، مع ترقية StoreModal وLegalModal لاستخدام dvh.',
+        en: 'Keyboard-Safe Scrollable Modals: Portaled the `ProfileModal` account deletion confirmation dialog into `OverlayPortal` with `max-h-[calc(100dvh-1.5rem)] overflow-y-auto` so its header, input, and Cancel/Confirm buttons never clip under the soft keyboard, and upgraded `StoreModal` & `LegalModal` to `dvh`.',
+      },
+      {
+        kind: 'improvement',
+        ar: 'توحيد امتدادات ملفات التصدير إلى .dsave و.dprofile.json بتوافق رجعي 100%: تحويل تصدير الجولات إلى .dsave (.dsave.json على أندرويد) والنسخ الاحتياطي للبروفايل إلى .dprofile.json عبر المتجر والخزنة وFileExportPlugin وسياسة الخصوصية، مع استمرار قبول استيراد كل ملفات .blsave و.blprofile القديمة وختم السلامة FNV-1a دون أي فقدان.',
+        en: 'Official .dsave & .dprofile.json Rebrand (100% Backward-Compatible): Switched campaign save exports to `.dsave` (`.dsave.json` on Android SAF/Share) and profile backups to `.dprofile.json` across `SaveLoadModal`, `MainMenu`, `ProfileAccountTab`, `FileExportPlugin`, Privacy Policy & Codex, while retaining full legacy `.blsave`/`.blprofile` import & FNV-1a integrity support.',
+      },
+    ],
+  },
+  {
+    version: 'v6.8.1',
+    date: '2026-12-29',
+    badgeAr: 'إصدار سابق',
+    badgeEn: 'PREVIOUS',
     titleAr: 'تصدير نيتف لملفات الحفظ والبروفايل والتقارير على أندرويد وتنقية نافذة الحفظ — v6.8.1',
     titleEn: 'v6.8.1 — Native Android File Export (Save to Device & Share Sheet) & Streamlined Save Vault',
     summaryAr:

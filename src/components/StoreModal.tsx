@@ -651,7 +651,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-amber-500/40 bg-zinc-950/98 shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden"
+          className="w-full max-w-4xl max-h-[90dvh] flex flex-col rounded-2xl border border-amber-500/40 bg-zinc-950/98 shadow-[0_24px_80px_rgba(0,0,0,0.9)] overflow-hidden"
         >
           {/* Header + Live Balances */}
           <div className="relative px-4 py-3.5 pe-14 border-b border-zinc-800/90 bg-gradient-to-r from-zinc-950 via-amber-950/25 to-cyan-950/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">

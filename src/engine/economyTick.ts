@@ -711,17 +711,18 @@ function processWholesaleBoardTick(params: {
   };
 }
 
-/** Phase C: AI Market Makers post fresh physical wholesale lots (once per room turn). */
+/** Phase C: AI Market Makers post fresh physical wholesale lots backed by real Don facilities (once per room turn). */
 function postAiMarketMakerLots(
   state: GameState,
   survivingListings: WholesaleListing[],
   thirst: Record<string, Record<string, number>>,
   rngStart: number
-): { listings: WholesaleListing[]; nextPrng: number } {
+): { listings: WholesaleListing[]; nextSyndicateWorld?: GameState['syndicateWorld']; nextPrng: number } {
   const tk = ECONOMY_CONSTANTS.tick;
   const mmMult = DIFFICULTY_MARKET_MAKER_MULT[state.difficulty || 'medium'] ?? 1.0;
   let rng = rngStart;
   const out = [...survivingListings];
+  let nextWorld = state.syndicateWorld;
 
   for (const r of state.rivals) {
     if (safeNonNeg(r.disruptedDaysLeft) > 0) continue;
@@ -745,10 +746,31 @@ function postAiMarketMakerLots(
       continue;
     }
 
-    const qty = Math.max(tk.mmMinQty, Math.round((tk.mmBaseQty + rPost.value * tk.mmQtySpan) * mmMult));
-    const purity = Number(
+    let qty = Math.max(tk.mmMinQty, Math.round((tk.mmBaseQty + rPost.value * tk.mmQtySpan) * mmMult));
+    let purity = Number(
       (1.0 + (r.archetype === 'chemist' ? tk.mmChemistPurityBonus : tk.mmStdPurityBonus)).toFixed(2)
     );
+    // v6.9.0 Grand Symmetry: Pull lot quantity directly from matching Don facility `storedQty` when available
+    if (synDon && nextWorld?.dons?.[r.id]) {
+      const liveDon = nextWorld.dons[r.id];
+      const matchIdx = liveDon.assets.findIndex(
+        (a) => a.commodityId === cid && safeNonNeg(a.sealedDaysLeft) <= 0 && !a.mothballed && safeNonNeg(a.storedQty) >= tk.mmMinQty
+      );
+      if (matchIdx >= 0) {
+        const site = liveDon.assets[matchIdx];
+        qty = Math.min(qty, Math.floor(site.storedQty));
+        if (site.storedPurity && site.storedPurity > 0) {
+          purity = Number(clamp(site.storedPurity, 0.85, 1.38).toFixed(2));
+        }
+        const nextAssets = liveDon.assets.map((a, idx) =>
+          idx === matchIdx ? { ...a, storedQty: Math.max(0, a.storedQty - qty) } : a
+        );
+        nextWorld = {
+          ...nextWorld,
+          dons: { ...nextWorld.dons, [r.id]: { ...liveDon, assets: nextAssets } },
+        };
+      }
+    }
     const cityMult = getCommodityCityPriceMult(city, cid);
     const tVal = safeNonNeg(thirst[cityId]?.[cid]);
     const unitPrice = Math.max(
@@ -778,7 +800,7 @@ function postAiMarketMakerLots(
     });
   }
 
-  return { listings: out, nextPrng: rng };
+  return { listings: out, nextSyndicateWorld: nextWorld, nextPrng: rng };
 }
 
 /** Phase D: Smuggler Arbitrage Magnet (breaks extreme droughts unless rivals are disrupted). */
@@ -890,6 +912,7 @@ export function processLivingEconomyTick(
   wholesaleRevenueTotal: number;
   wholesaleCarryFeesTotal: number;
   wholesaleExpiryLiquidationTotal: number;
+  nextSyndicateWorld?: GameState['syndicateWorld'];
   nextPrng: number;
   logs: EcoLog[];
 } {
@@ -919,9 +942,11 @@ export function processLivingEconomyTick(
   let rng = phaseB.nextPrng;
   const logs: EcoLog[] = [...phaseA.logs, ...phaseB.logs];
 
+  let nextSyndicateWorld = state.syndicateWorld;
   if (generateMarketMakers) {
     const phaseC = postAiMarketMakerLots(state, listings, thirst, rng);
     listings = phaseC.listings;
+    if (phaseC.nextSyndicateWorld) nextSyndicateWorld = phaseC.nextSyndicateWorld;
     rng = phaseC.nextPrng;
 
     const phaseD = processSmugglerArbitrageMagnet(state, actorId, thirst, rng);
@@ -950,6 +975,7 @@ export function processLivingEconomyTick(
     wholesaleRevenueTotal: phaseB.wholesaleRevenueTotal,
     wholesaleCarryFeesTotal: phaseB.wholesaleCarryFeesTotal,
     wholesaleExpiryLiquidationTotal: phaseB.wholesaleExpiryLiquidationTotal,
+    nextSyndicateWorld,
     nextPrng: rng,
     logs,
   };

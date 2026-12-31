@@ -28,7 +28,7 @@ import {
 } from './economyCore';
 import { isLayingLow } from './heatOps';
 import { recordLedger } from './ledger';
-import { hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
+import { adjustSyndicateDonTreasury, hasBloodAllianceBetween, syncRivalsToSyndicateWorld } from './rivalSync';
 import {
   applyTradeSaturation,
   getCargoCapacity,
@@ -949,11 +949,15 @@ export function buyWholesaleListing(
     .map((l) => (l.id === listingId ? { ...l, qty: listingQty - buyQty } : l))
     .filter((l) => l.qty > 0);
 
-  const nextRivals = state.rivals.map((r) =>
-    r.id === listing.sellerId
-      ? { ...r, netWorth: r.netWorth + Math.round(cost * ec.wholesaleRivalRevenueShare) }
-      : r
+  const sellerRev = Math.round(cost * ec.wholesaleRivalRevenueShare);
+  const sellerCredited = adjustSyndicateDonTreasury(
+    state.rivals,
+    state.syndicateWorld,
+    listing.sellerId,
+    sellerRev
   );
+  const nextRivals = sellerCredited.rivals;
+  const nextSynWorldAfterWl = sellerCredited.syndicateWorld;
 
   const city = CITY_MAP[state.cityId];
   const wlItemCap = getEffectiveItemMarketCap(city, listing.commodityId, 'stock');
@@ -984,6 +988,7 @@ export function buyWholesaleListing(
       cleanCash: paid.cleanCash,
       heat: nextHeatAfterWlBuy,
       rivals: nextRivals,
+      ...(nextSynWorldAfterWl ? { syndicateWorld: nextSynWorldAfterWl } : {}),
       thirst: nextThirst,
       wholesaleListings: nextListings,
       streetBoughtToday: {

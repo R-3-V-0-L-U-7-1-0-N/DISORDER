@@ -62,7 +62,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-2xl border border-amber-500/35 bg-zinc-950/98 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden"
+          className="w-full max-w-3xl max-h-[88dvh] flex flex-col rounded-2xl border border-amber-500/35 bg-zinc-950/98 shadow-[0_24px_70px_rgba(0,0,0,0.85)] overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3.5 border-b border-zinc-800/90 bg-gradient-to-r from-zinc-950 via-zinc-900/90 to-amber-950/25 flex items-center justify-between gap-3 shrink-0">

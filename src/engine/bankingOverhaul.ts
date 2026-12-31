@@ -33,7 +33,7 @@ import {
 import { getEffectiveDailyLaunderCap } from './worldEvents';
 import { nextRand } from './prng';
 import { awardReputation, normalizeReputationState } from './reputation';
-import { syncRivalsToSyndicateWorld } from './rivalSync';
+import { adjustSyndicateDonTreasury, getDonLiquidCash, syncRivalsToSyndicateWorld } from './rivalSync';
 import {
   BankCreditLoan,
   BankState,
@@ -1402,6 +1402,12 @@ export function issuePlayerLoan(
       rv.id === opts.entityId ? { ...rv, relation: Math.min(100, rv.relation + 12) } : rv
     );
     nextSynWorld = syncRivalsToSyndicateWorld(state.syndicateWorld, nextRivals);
+    // v6.9.0 Grand Symmetry: Borrowing Don genuinely receives the loaned principal into liquid cash!
+    const creditedDon = adjustSyndicateDonTreasury(nextRivals, nextSynWorld, opts.entityId, contract.principal, {
+      affectNetWorth: false,
+    });
+    nextRivals = creditedDon.rivals;
+    nextSynWorld = creditedDon.syndicateWorld;
   }
 
   let next: GameState = {
@@ -1489,8 +1495,32 @@ export function processDailyPlayerLendingTick(
     if (c.status === 'active' && cur.day >= c.dueDay) {
       const roll = nextRand(rng);
       rng = roll.nextState;
-      const defaulted = roll.value * 100 < c.defaultRiskPct;
+      // v6.9.0 Grand Symmetry: Borrowing Don defaults for real if genuinely insolvent; otherwise pays from real cash!
+      const isDonBorrower = c.entityKind === 'don' && Boolean(c.entityId) && cur.rivals.some((rv) => rv.id === c.entityId);
+      const donBorrowerCash = isDonBorrower ? getDonLiquidCash(cur.rivals, cur.syndicateWorld, c.entityId!) : Infinity;
+      const insolventDon = isDonBorrower && donBorrowerCash < Math.round(c.totalDue * 0.25);
+      const defaulted = insolventDon || roll.value * 100 < c.defaultRiskPct;
       if (!defaulted) {
+        if (isDonBorrower && c.entityId) {
+          const interestCost = Math.max(0, c.totalDue - c.principal);
+          let nextRv = cur.rivals;
+          let nextSw = cur.syndicateWorld;
+          const pDeb = adjustSyndicateDonTreasury(nextRv, nextSw, c.entityId, -c.principal, {
+            minFloor: 0,
+            affectNetWorth: false,
+          });
+          nextRv = pDeb.rivals;
+          nextSw = pDeb.syndicateWorld;
+          if (interestCost > 0) {
+            const iDeb = adjustSyndicateDonTreasury(nextRv, nextSw, c.entityId, -interestCost, {
+              minFloor: 0,
+              affectNetWorth: true,
+            });
+            nextRv = iDeb.rivals;
+            nextSw = iDeb.syndicateWorld;
+          }
+          cur = { ...cur, rivals: nextRv, syndicateWorld: nextSw };
+        }
         const dest: LendingAccountId = c.repaymentDest || 'dirty';
         const srcPool: LendingFundingSource = c.fundingSource || 'local';
         const credited = creditRepaymentDestination(cur, c.totalDue, dest, srcPool);
@@ -1560,9 +1590,22 @@ export function processDailyPlayerLendingTick(
       const weeksLeft = Math.max(1, Math.ceil((c.dueDay - cur.day) / 7) + 1);
       const vigAmt = Math.min(interestRem, Math.max(50, Math.round(interestRem / weeksLeft)));
       if (vigAmt > 0) {
+        let actualVigAmt = vigAmt;
+        if (c.entityKind === 'don' && c.entityId && cur.rivals.some((rv) => rv.id === c.entityId)) {
+          const vDeb = adjustSyndicateDonTreasury(cur.rivals, cur.syndicateWorld, c.entityId, -vigAmt, {
+            minFloor: 0,
+            affectNetWorth: true,
+          });
+          cur = { ...cur, rivals: vDeb.rivals, syndicateWorld: vDeb.syndicateWorld };
+          actualVigAmt = Math.abs(vDeb.actualDelta);
+        }
+        if (actualVigAmt <= 0) {
+          remaining.push({ ...c, lastVigPaidDay: cur.day });
+          continue;
+        }
         const dest: LendingAccountId = c.repaymentDest || 'dirty';
         const srcPool: LendingFundingSource = c.fundingSource || 'local';
-        const vigCredited = creditRepaymentDestination(cur, vigAmt, dest, srcPool);
+        const vigCredited = creditRepaymentDestination(cur, actualVigAmt, dest, srcPool);
         cur = {
           ...cur,
           dirtyCash: vigCredited.nextDirtyCash,
@@ -1606,7 +1649,7 @@ export function processDailyPlayerLendingTick(
         });
         remaining.push({
           ...c,
-          totalDue: Math.max(c.principal, c.totalDue - vigAmt),
+          totalDue: Math.max(c.principal, c.totalDue - actualVigAmt),
           lastVigPaidDay: cur.day,
         });
       } else {

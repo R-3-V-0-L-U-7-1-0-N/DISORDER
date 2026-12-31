@@ -19,6 +19,7 @@ import {
   withDonTitleEn,
 } from './mathGuards';
 import { nextRand } from './prng';
+import { adjustSyndicateDonTreasury } from './rivalSync';
 import { isCommissionGraceActive, normalizeSyndicateWorldState } from './syndicates';
 import { COMMODITY_MAP } from '../data/commodities';
 import { getActorMarketShare } from './monopoly';
@@ -824,13 +825,14 @@ export function processDailyWarfareTick(
           reconUntilDay: cur.day + 6,
           moleUntilDay: liveWf.intelMatrix?.[scout.id]?.[actorId]?.moleUntilDay ?? 0,
         };
+        const scoutDebited = adjustSyndicateDonTreasury(cur.rivals, liveW, scout.id, -6_000, {
+          minFloor: 2_000,
+        });
         cur = appendWarLog(
           {
             ...cur,
-            syndicateWorld: {
-              ...liveW,
-              dons: { ...liveW.dons, [scout.id]: { ...scout, cash: Math.max(0, safeNonNeg(scout.cash) - 6_000) } },
-            },
+            rivals: scoutDebited.rivals,
+            syndicateWorld: scoutDebited.syndicateWorld,
             warfare: {
               ...liveWf,
               intelMatrix: {

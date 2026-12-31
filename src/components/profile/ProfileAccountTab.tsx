@@ -231,7 +231,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
 
   const handleExportProfile = async () => {
     const content = exportProfileJson(profile);
-    const filename = `DISORDER_Profile_${profile.profileId}.blprofile.json`;
+    const filename = `DISORDER_Profile_${profile.profileId}.dprofile.json`;
     const res = await exportSaveFileSmart(
       filename,
       content,
@@ -250,8 +250,8 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
             ? `تم حفظ نسخة البروفايل على الجهاز: ${res.savedPath}`
             : `Saved profile backup to device: ${res.savedPath}`
           : isAr
-          ? 'تم تصدير ملف البروفايل (.blprofile.json) بنجاح.'
-          : 'Exported portable profile (.blprofile.json) cleanly.',
+          ? 'تم تصدير ملف البروفايل (.dprofile.json) بنجاح.'
+          : 'Exported portable profile (.dprofile.json) cleanly.',
         'success'
       );
     } else {
@@ -270,7 +270,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
       const imported = importProfileJson(String(reader.result || ''));
       if (!imported) {
         onSetAccountNotice(
-          isAr ? 'ملف البروفايل غير صالح أو تالف.' : 'Invalid or corrupted .blprofile file.',
+          isAr ? 'ملف البروفايل غير صالح أو تالف.' : 'Invalid or corrupted .dprofile file.',
           'error'
         );
         return;
@@ -1417,7 +1417,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="rounded-2xl border border-white/[0.08] bg-zinc-900/65 p-3.5 space-y-2">
           <div className="font-bold text-xs text-zinc-200">
-            {isAr ? 'نسخ احتياطي محمول (.blprofile)' : 'Portable Profile Backup (.blprofile)'}
+            {isAr ? 'نسخ احتياطي محمول (.dprofile)' : 'Portable Profile Backup (.dprofile)'}
           </div>
           <p className="text-[11px] text-zinc-400">
             {isAr
@@ -1444,7 +1444,7 @@ export const ProfileAccountTab: React.FC<ProfileAccountTabProps> = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".json,.blprofile"
+              accept=".dprofile,.blprofile,.json"
               onChange={handleImportFile}
               className="hidden"
             />

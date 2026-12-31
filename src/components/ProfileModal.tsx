@@ -15,7 +15,7 @@ import { ProfileCareerTab } from './profile/ProfileCareerTab';
 import { ProfileIdentityTab } from './profile/ProfileIdentityTab';
 import { ProfileAvatar } from './ProfileAvatar';
 import { ProfileBadgesRow } from './ProfileBadgesRow';
-import { ModalShell } from './ui';
+import { ModalShell, OverlayPortal } from './ui';
 
 export type ProfileModalTab = 'identity' | 'career' | 'achievements' | 'account';
 
@@ -202,11 +202,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
       {/* ==================== MANDATORY "delete" CONFIRMATION MODAL ==================== */}
       {deleteModalOpen && (
+        <OverlayPortal>
         <div
           data-delete-confirm-modal="true"
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          dir={isAr ? 'rtl' : 'ltr'}
+          className="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-black/80 backdrop-blur-sm p-3 sm:p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-rose-500/55 bg-zinc-950 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain my-auto rounded-2xl border border-rose-500/55 bg-zinc-950 p-4 sm:p-5 shadow-2xl space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5 text-rose-300">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/50 flex items-center justify-center shrink-0">
@@ -296,6 +298,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </ModalShell>
   );

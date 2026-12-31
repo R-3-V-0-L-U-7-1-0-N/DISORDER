@@ -203,8 +203,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       setFeedback({
         type: 'ok',
         text: isAr
-          ? 'تم تجهيز ملف الحفظ (.blsave.json) للمشاركة أو الحفظ على الجهاز.'
-          : 'Save file (.blsave.json) shared / saved via native share sheet.',
+          ? 'تم تجهيز ملف الحفظ (.dsave.json) للمشاركة أو الحفظ على الجهاز.'
+          : 'Save file (.dsave.json) shared / saved via native share sheet.',
       });
     } else if (res.method === 'native_file') {
       setFeedback({
@@ -224,8 +224,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       setFeedback({
         type: 'ok',
         text: isAr
-          ? 'تم تنزيل ملف الحفظ (.blsave) — يمكنك نقله لأي جهاز آخر.'
-          : 'Downloaded .blsave file — transfer it to any device.',
+          ? 'تم تنزيل ملف الحفظ (.dsave) — يمكنك نقله لأي جهاز آخر.'
+          : 'Downloaded .dsave file — transfer it to any device.',
       });
     }
   };
@@ -301,8 +301,8 @@ export const SaveLoadModal: React.FC<Props> = ({
       title={isAr ? 'إدارة الحفظ والتحميل' : 'Save & Load Manager'}
       subtitle={
         isAr
-          ? `حفظ تلقائي + ${maxSlots} خانات يدوية + نقل عبر ملفات .blsave`
-          : `Auto-Save + ${maxSlots} Manual Slots + Portable .blsave Transfer`
+          ? `حفظ تلقائي + ${maxSlots} خانات يدوية + نقل عبر ملفات .dsave`
+          : `Auto-Save + ${maxSlots} Manual Slots + Portable .dsave Transfer`
       }
       icon={<HardDrive className="w-5 h-5" />}
     >
@@ -328,8 +328,8 @@ export const SaveLoadModal: React.FC<Props> = ({
                   <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <span>
                     {isAr
-                      ? 'وضع Ironman الصارم مفعّل (Legendary): الحفظ اليدوي مقفل للحفاظ على نزاهة التحدي. الحفظ التلقائي يحميك دائمًا عند إغلاق الجهاز، ويمكنك تصدير ملف .blsave لنقل الجولة لجهاز آخر.'
-                      : 'Ironman Mode Active (Legendary): Manual save checkpoints are locked to preserve challenge integrity. Auto-Save protects against shutdowns, and Export .blsave transfers your run across devices.'}
+                      ? 'وضع Ironman الصارم مفعّل (Legendary): الحفظ اليدوي مقفل للحفاظ على نزاهة التحدي. الحفظ التلقائي يحميك دائمًا عند إغلاق الجهاز، ويمكنك تصدير ملف .dsave لنقل الجولة لجهاز آخر.'
+                      : 'Ironman Mode Active (Legendary): Manual save checkpoints are locked to preserve challenge integrity. Auto-Save protects against shutdowns, and Export .dsave transfers your run across devices.'}
                   </span>
                 </div>
               )}
@@ -375,7 +375,7 @@ export const SaveLoadModal: React.FC<Props> = ({
                     className="min-h-[38px] flex items-center justify-center gap-1.5 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-sky-300 border border-zinc-700 rounded-lg font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    {isAr ? 'تصدير الجولة (.blsave)' : 'Export Current (.blsave)'}
+                    {isAr ? 'تصدير الجولة (.dsave)' : 'Export Current (.dsave)'}
                   </button>
 
                   <button
@@ -385,12 +385,12 @@ export const SaveLoadModal: React.FC<Props> = ({
                     className="min-h-[38px] flex items-center justify-center gap-1.5 bg-zinc-950 hover:bg-zinc-800 disabled:opacity-35 disabled:cursor-not-allowed text-amber-300 border border-zinc-700 rounded-lg font-semibold cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    {isAr ? 'استيراد ملف (.blsave)' : 'Import File (.blsave)'}
+                    {isAr ? 'استيراد ملف (.dsave)' : 'Import File (.dsave)'}
                   </button>
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".blsave,.json,application/json,text/plain"
+                    accept=".dsave,.blsave,.json,application/json,text/plain"
                     onChange={handleImportFile}
                     className="hidden"
                   />

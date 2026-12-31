@@ -527,7 +527,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                   {isAr ? 'خزنة الحفظ' : 'Load Save Vault'}
                 </div>
                 <div className="text-[11px] text-zinc-400 truncate">
-                  {isAr ? '5 خانات + استيراد .blsave' : '5 Slots + .blsave Import'}
+                  {isAr ? '5 خانات + استيراد .dsave' : '5 Slots + .dsave Import'}
                 </div>
               </div>
             </button>
